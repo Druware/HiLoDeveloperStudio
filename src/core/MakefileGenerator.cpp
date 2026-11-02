@@ -177,6 +177,7 @@ MakefileGenerator::Generate(const Project& project, const Target& target,
 	switch (target.type) {
 		case TargetType::Application:
 		case TargetType::CommandLineTool:
+		case TargetType::UnitTest:
 			out += "\t$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) $(LIBS)\n";
 			break;
 		case TargetType::SharedLibrary:

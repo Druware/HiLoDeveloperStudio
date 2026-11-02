@@ -85,6 +85,12 @@ TEST(BuildPlannerPaths)
 	library.type = TargetType::SharedLibrary;
 	EXPECT_EQ(BuildPlanner::ProductPath(project, library, debug),
 		"/boot/home/HelloHaiku/build/Kit-Debug/libKit.so");
+
+	Target unitTest = target;
+	unitTest.name = "KitTests";
+	unitTest.type = TargetType::UnitTest;
+	EXPECT_EQ(BuildPlanner::ProductPath(project, unitTest, debug),
+		"/boot/home/HelloHaiku/build/KitTests-Debug/KitTests");
 }
 
 

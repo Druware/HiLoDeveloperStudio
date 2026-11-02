@@ -42,7 +42,8 @@ static const HaikuCode::TargetType kTargetTypes[] = {
 	HaikuCode::TargetType::Application,
 	HaikuCode::TargetType::CommandLineTool,
 	HaikuCode::TargetType::SharedLibrary,
-	HaikuCode::TargetType::StaticLibrary
+	HaikuCode::TargetType::StaticLibrary,
+	HaikuCode::TargetType::UnitTest
 };
 
 static const float kFieldMinWidth = 60;

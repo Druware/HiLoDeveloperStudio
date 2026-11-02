@@ -189,6 +189,23 @@ TEST(MakefileGeneratorProductRulePerTargetType)
 	EXPECT_FALSE(Contains(archive, "rc -o"));
 	EXPECT_FALSE(Contains(archive, "xres"));
 	EXPECT_FALSE(Contains(archive, "mimeset"));
+
+	// Unit tests build like tools; the target lists cppunit as a library.
+	Target unitTest = MakeTarget("tests", TargetType::UnitTest,
+		"TestRunner.cpp");
+	unitTest.libraries = { "cppunit" };
+	std::string tests = generator.Generate(project, unitTest,
+		configuration);
+	EXPECT_TRUE(Contains(tests, "PRODUCT := tests\n"));
+	EXPECT_TRUE(Contains(tests, "LIBS := -lcppunit\n"));
+	EXPECT_TRUE(Contains(tests,
+		"\t$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) $(LIBS)\n"));
+	EXPECT_FALSE(Contains(tests, " -fPIC"));
+	EXPECT_FALSE(Contains(tests, "-shared"));
+	EXPECT_FALSE(Contains(tests, "RDEFS"));
+	EXPECT_FALSE(Contains(tests, "rc -o"));
+	EXPECT_FALSE(Contains(tests, "xres"));
+	EXPECT_FALSE(Contains(tests, "mimeset"));
 }
 
 
@@ -236,7 +253,8 @@ TEST(MakefileGeneratorDryRunsWithMake)
 	// The other target types, compiled from the fixture's real source.
 	Configuration debug = *project.FindConfiguration("Debug");
 	const TargetType types[] = { TargetType::CommandLineTool,
-		TargetType::SharedLibrary, TargetType::StaticLibrary };
+		TargetType::SharedLibrary, TargetType::StaticLibrary,
+		TargetType::UnitTest };
 	for (TargetType type : types) {
 		Target other = MakeTarget(TargetTypeName(type), type,
 			"src/main.cpp");

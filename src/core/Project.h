@@ -18,7 +18,8 @@ enum class TargetType {
 	Application,
 	CommandLineTool,
 	SharedLibrary,
-	StaticLibrary
+	StaticLibrary,
+	UnitTest
 };
 
 

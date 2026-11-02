@@ -220,6 +220,34 @@ TEST(ProjectFileRoundTripsEveryFeature)
 }
 
 
+TEST(ProjectFileRoundTripsUnitTestTarget)
+{
+	const char* text =
+		"# HaikuCode project file\n"
+		"project P\n"
+		"format 1\n"
+		"\n"
+		"target PTests\n"
+		"\ttype unit-test\n"
+		"\tsource tests/PTests/PTestsTest.cpp\n"
+		"\tsource tests/PTests/TestRunner.cpp\n"
+		"\theader tests/PTests/PTestsTest.h\n"
+		"\tlibrary cppunit\n"
+		"end\n";
+
+	Project project;
+	std::string error;
+	std::vector<std::string> warnings;
+	EXPECT_TRUE(ProjectFile::Parse(text, project, error, &warnings));
+	EXPECT_EQ(error, "");
+	EXPECT_TRUE(warnings.empty());
+	EXPECT_EQ(project.targets.size(), 1u);
+	if (project.targets.size() == 1)
+		EXPECT_TRUE(project.targets[0].type == TargetType::UnitTest);
+	EXPECT_EQ(ProjectFile::Serialize(project), text);
+}
+
+
 TEST(ProjectFileIgnoresCommentsAndIndentation)
 {
 	Project project;
@@ -371,6 +399,8 @@ TEST(TargetProductNamesAndEffectiveSettings)
 	EXPECT_EQ(target.ProductName(), "libFoo.so");
 	target.type = TargetType::StaticLibrary;
 	EXPECT_EQ(target.ProductName(), "libFoo.a");
+	target.type = TargetType::UnitTest;
+	EXPECT_EQ(target.ProductName(), "Foo");
 
 	Configuration configuration;
 	configuration.name = "Debug";
@@ -395,4 +425,7 @@ TEST(TargetProductNamesAndEffectiveSettings)
 	EXPECT_FALSE(TargetTypeFromName("gadget", type));
 	EXPECT_STREQ(TargetTypeName(TargetType::CommandLineTool),
 		"command-line-tool");
+	EXPECT_TRUE(TargetTypeFromName("unit-test", type));
+	EXPECT_TRUE(type == TargetType::UnitTest);
+	EXPECT_STREQ(TargetTypeName(TargetType::UnitTest), "unit-test");
 }

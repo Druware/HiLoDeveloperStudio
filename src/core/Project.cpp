@@ -20,7 +20,8 @@ static const TargetTypeEntry kTargetTypes[] = {
 	{ TargetType::Application, "application" },
 	{ TargetType::CommandLineTool, "command-line-tool" },
 	{ TargetType::SharedLibrary, "shared-library" },
-	{ TargetType::StaticLibrary, "static-library" }
+	{ TargetType::StaticLibrary, "static-library" },
+	{ TargetType::UnitTest, "unit-test" }
 };
 
 
@@ -82,6 +83,7 @@ Target::ProductName() const
 			return "lib" + name + ".a";
 		case TargetType::Application:
 		case TargetType::CommandLineTool:
+		case TargetType::UnitTest:
 			break;
 	}
 	return name;
