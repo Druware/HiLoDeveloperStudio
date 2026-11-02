@@ -217,6 +217,42 @@ TEST(ProjectEditTargetMembership)
 }
 
 
+TEST(ProjectEditAllFiles)
+{
+	Project project;
+	EXPECT_TRUE(AllFiles(project).empty());
+
+	std::string error;
+	EXPECT_TRUE(ProjectFile::Parse(
+		"project Sample\n"
+		"group Sources\n"
+		"\tfile src/main.cpp\n"
+		"\tgroup Detail\n"
+		"\t\tfile src/detail/a.cpp\n"
+		"\t\tgroup Deeper\n"
+		"\t\t\tfile src/detail/deeper/b.cpp\n"
+		"\t\tend\n"
+		"\t\tfile src/detail/c.cpp\n"
+		"\tend\n"
+		"\tgroup Empty\n"
+		"\tend\n"
+		"\tfile src/util.cpp\n"
+		"end\n"
+		"group Documentation\n"
+		"\tfile README.md\n"
+		"end\n"
+		"file LICENSE\n", project, error));
+
+	// A group's own files come before its subgroups, whatever the order of
+	// the lines in the project file; the root group's files come first.
+	EXPECT_TRUE(AllFiles(project) == (Strings{ "LICENSE", "src/main.cpp",
+		"src/util.cpp", "src/detail/a.cpp", "src/detail/c.cpp",
+		"src/detail/deeper/b.cpp", "README.md" }));
+
+	EXPECT_TRUE(AllFiles(SampleProject()) == Strings{ "src/main.cpp" });
+}
+
+
 TEST(ProjectEditKnownBuildSettings)
 {
 	const std::vector<BuildSettingInfo>& settings = KnownBuildSettings();

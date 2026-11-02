@@ -6,11 +6,14 @@
 
 #include "NavigatorView.h"
 
-#include <Button.h>
 #include <CardLayout.h>
 #include <CardView.h>
 #include <Catalog.h>
 #include <LayoutBuilder.h>
+#include <MenuField.h>
+#include <MenuItem.h>
+#include <PopUpMenu.h>
+#include <Window.h>
 #include <new>
 
 #include "BreakpointsNavigatorView.h"
@@ -19,28 +22,12 @@
 #include "IssuesNavigatorView.h"
 #include "Messages.h"
 #include "ProjectNavigatorView.h"
+#include "SourceControlNavigatorView.h"
+#include "SymbolsNavigatorView.h"
 
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "NavigatorView"
-
-
-static BButton*
-SelectorButton(const char* name, const char* label, int32 index)
-{
-	BMessage* message = new (std::nothrow) BMessage(kMsgShowNavigator);
-	if (message != NULL)
-		message->AddInt32("index", index);
-	BButton* button = new (std::nothrow) BButton(name, label, message);
-	if (button != NULL) {
-		// A button's maximum is its preferred size; letting the selectors
-		// stretch keeps them from capping the width of the pane.
-		button->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-		// Nor may their labels widen it; narrow buttons truncate them.
-		button->SetExplicitMinSize(BSize(24, B_SIZE_UNSET));
-	}
-	return button;
-}
 
 
 NavigatorView::NavigatorView()
@@ -51,38 +38,73 @@ NavigatorView::NavigatorView()
 	// weights and the window frame, not from its content.
 	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 
+	// In the order of the enum, which is also the order of the cards.
+	const char* labels[kNavigatorCount] = {
+		B_TRANSLATE("Project"),
+		B_TRANSLATE("Source Control"),
+		B_TRANSLATE("Symbols"),
+		B_TRANSLATE("Find"),
+		B_TRANSLATE("Issues"),
+		B_TRANSLATE("Debug"),
+		B_TRANSLATE("Breakpoints")
+	};
+	fSelectorMenu = new (std::nothrow) BPopUpMenu(B_TRANSLATE("Navigator"));
+	for (int32 i = 0; i < kNavigatorCount; i++) {
+		BMessage* message = new (std::nothrow) BMessage(kMsgShowNavigator);
+		if (message != NULL)
+			message->AddInt32("index", i);
+		fSelectorMenu->AddItem(new (std::nothrow) BMenuItem(labels[i],
+			message));
+	}
+
+	BMenuField* selector = new (std::nothrow) BMenuField("navigatorSelector",
+		NULL, fSelectorMenu);
+	// A menu field's maximum is its preferred size; letting the selector
+	// stretch keeps it from capping the width of the pane.
+	selector->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+	// Nor may the labels widen it; a narrow field truncates them.
+	selector->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
+
 	fCardView = new (std::nothrow) BCardView("navigatorCards");
 	fProjectNavigator = new (std::nothrow) ProjectNavigatorView();
+	fSourceControlNavigator = new (std::nothrow) SourceControlNavigatorView();
+	fSymbolsNavigator = new (std::nothrow) SymbolsNavigatorView();
+	fFindNavigator = new (std::nothrow) FindNavigatorView();
 	fIssuesNavigator = new (std::nothrow) IssuesNavigatorView();
-	fBreakpointsNavigator = new (std::nothrow) BreakpointsNavigatorView();
 	fDebugNavigator = new (std::nothrow) DebugNavigatorView();
+	fBreakpointsNavigator = new (std::nothrow) BreakpointsNavigatorView();
 
 	BLayoutBuilder::Group<>(this)
 		.AddGroup(B_HORIZONTAL, 0)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
-			.Add(SelectorButton("projectSelector", B_TRANSLATE("Project"),
-				kProjectNavigator))
-			.Add(SelectorButton("findSelector", B_TRANSLATE("Find"),
-				kFindNavigator))
-			.Add(SelectorButton("issuesSelector", B_TRANSLATE("Issues"),
-				kIssuesNavigator))
-			.Add(SelectorButton("breakpointsSelector",
-				B_TRANSLATE("Breakpoints"), kBreakpointsNavigator))
-			.Add(SelectorButton("debugSelector", B_TRANSLATE("Debug"),
-				kDebugNavigator))
+			.Add(selector)
 		.End()
 		.Add(fCardView);
 
 	BLayoutBuilder::Cards<>(fCardView)
 		.Add(fProjectNavigator)
-		.Add(new (std::nothrow) FindNavigatorView())
+		.Add(fSourceControlNavigator)
+		.Add(fSymbolsNavigator)
+		.Add(fFindNavigator)
 		.Add(fIssuesNavigator)
-		.Add(fBreakpointsNavigator)
 		.Add(fDebugNavigator)
-		.SetVisibleItem(kProjectNavigator);
+		.Add(fBreakpointsNavigator);
+
+	ShowNavigator(kProjectNavigator);
 }
 
 
+void
+NavigatorView::AttachedToWindow()
+{
+	BGroupView::AttachedToWindow();
+	// Menu items can only target a handler that has a looper.
+	fSelectorMenu->SetTargetForItems(Window());
+}
+
+
+// Also marks the selector item, so that the field's label follows
+// keyboard shortcuts and switches made by the window.
 void
 NavigatorView::ShowNavigator(int32 index)
 {
@@ -90,6 +112,9 @@ NavigatorView::ShowNavigator(int32 index)
 		return;
 
 	fCardView->CardLayout()->SetVisibleItem(index);
+	BMenuItem* item = fSelectorMenu->ItemAt(index);
+	if (item != NULL)
+		item->SetMarked(true);
 }
 
 
@@ -104,6 +129,27 @@ ProjectNavigatorView*
 NavigatorView::ProjectNavigator() const
 {
 	return fProjectNavigator;
+}
+
+
+SourceControlNavigatorView*
+NavigatorView::SourceControlNavigator() const
+{
+	return fSourceControlNavigator;
+}
+
+
+SymbolsNavigatorView*
+NavigatorView::SymbolsNavigator() const
+{
+	return fSymbolsNavigator;
+}
+
+
+FindNavigatorView*
+NavigatorView::FindNavigator() const
+{
+	return fFindNavigator;
 }
 
 

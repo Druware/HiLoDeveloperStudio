@@ -53,6 +53,17 @@ public:
 									// Of the current document; NULL when
 									// none is open.
 			void				GoToLine(int32 line);
+			void				SelectRange(int32 line, int32 column,
+									int32 length);
+									// In the current document; see
+									// DocumentView::SelectRange().
+			DocumentView*		DocumentForPath(const char* path) const;
+									// The open document of the absolute
+									// path, or NULL.
+			bool				SingleLineSelection(BString& text) const;
+									// The selection of the current
+									// document, when it is not empty and
+									// has no newline.
 			void				ClearAnnotations();
 
 			void				ShowFindBar(const char* initialText);
@@ -67,7 +78,6 @@ private:
 			int32				_IndexOf(const char* path) const;
 									// The tab index of the document.
 			void				_UpdateCard();
-			bool				_SingleLineSelection(BString& text) const;
 			void				_Find(bool forward);
 
 			BCardView*			fCardView;

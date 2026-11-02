@@ -114,6 +114,15 @@ RemoveFromGroup(Group& group, const std::string& relativePath)
 }
 
 
+static void
+CollectFiles(const Group& group, std::vector<std::string>& files)
+{
+	files.insert(files.end(), group.files.begin(), group.files.end());
+	for (const Group& child : group.groups)
+		CollectFiles(child, files);
+}
+
+
 FileRole
 FileRoleForPath(const std::string& relativePath)
 {
@@ -295,6 +304,15 @@ TargetsContaining(const Project& project, const std::string& relativePath)
 			names.push_back(target.name);
 	}
 	return names;
+}
+
+
+std::vector<std::string>
+AllFiles(const Project& project)
+{
+	std::vector<std::string> files;
+	CollectFiles(project.rootGroup, files);
+	return files;
 }
 
 

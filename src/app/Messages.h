@@ -92,7 +92,17 @@ enum {
 	kMsgDebugStop				= 'dStp',
 	kMsgDebugFrameSelected		= 'dFrm',
 		// int32 "index"
-	kMsgDebugStopTimeout		= 'dTmo'
+	kMsgDebugStopTimeout		= 'dTmo',
+	kMsgOpenFileAtLine			= 'oFaL',
+		// string "path" (absolute), int32 "line" (1-based), optional int32
+		// "column" (0-based byte offset in the line) and int32 "length"
+		// (bytes to select)
+	kMsgLogLine					= 'logL',
+		// string "line", appended to the console
+	kMsgFindInProject			= 'fPrj',
+	kMsgReplaceAll				= 'rAll'
+		// strings "query" and "replacement", bool "matchCase", string
+		// "path" (repeated, absolute)
 };
 
 

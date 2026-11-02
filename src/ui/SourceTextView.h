@@ -86,6 +86,10 @@ public:
 									int32* matchIndex, int32* matchCount);
 									// Selects the match; the index is
 									// 1-based.
+			int32				ReplaceAll(const char* needle,
+									const char* replacement, bool matchCase);
+									// Returns the number of replacements;
+									// the caret goes after the last one.
 
 protected:
 	virtual	void				InsertText(const char* text, int32 length,

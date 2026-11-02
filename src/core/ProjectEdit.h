@@ -66,6 +66,10 @@ bool			SetTargetMembership(Project& project,
 std::vector<std::string> TargetsContaining(const Project& project,
 					const std::string& relativePath);
 
+// Every file of the root group tree, project-relative, depth first in group
+// order: a group's own files before those of its subgroups.
+std::vector<std::string> AllFiles(const Project& project);
+
 
 struct BuildSettingInfo {
 	const char*		name;

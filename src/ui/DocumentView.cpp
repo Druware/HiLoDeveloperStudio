@@ -359,9 +359,38 @@ DocumentView::GoToLine(int32 line)
 	int32 end = line < lineCount
 		? fTextView->OffsetAt(line) - 1 : fTextView->TextLength();
 	fTextView->Select(start, end);
+	_ScrollToLine(line);
+	fTextView->MakeFocus(true);
+}
 
-	// The line goes about a third down the view, without scrolling past
-	// the end of the text; the line start stays visible.
+
+void
+DocumentView::SelectRange(int32 line, int32 column, int32 length)
+{
+	const int32 lineCount = fTextView->NumberedLineCount();
+	if (CurrentPath() == NULL || line < 1 || line > lineCount)
+		return;
+
+	const int32 lineStart = fTextView->OffsetAt(line - 1);
+	const int32 lineEnd = line < lineCount
+		? fTextView->OffsetAt(line) - 1 : fTextView->TextLength();
+	const int32 start = lineStart
+		+ std::min(std::max(column, (int32)0), lineEnd - lineStart);
+	const int32 end = start
+		+ std::min(std::max(length, (int32)0), fTextView->TextLength() - start);
+	fTextView->Select(start, end);
+	_ScrollToLine(line);
+	fTextView->MakeFocus(true);
+}
+
+
+// The line goes about a third down the view, without scrolling past the
+// end of the text; the line start stays visible.
+void
+DocumentView::_ScrollToLine(int32 line)
+{
+	const int32 lineCount = fTextView->NumberedLineCount();
+	const int32 start = fTextView->OffsetAt(line - 1);
 	const BRect bounds = fTextView->Bounds();
 	const float textBottom
 		= fTextView->LineFrame(lineCount - 1).bottom;
@@ -371,7 +400,6 @@ DocumentView::GoToLine(int32 line)
 	const float left = fTextView->PointAt(start).x < bounds.left
 		? 0.0f : bounds.left;
 	fTextView->ScrollTo(BPoint(left, top));
-	fTextView->MakeFocus(true);
 }
 
 

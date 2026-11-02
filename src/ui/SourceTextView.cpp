@@ -407,6 +407,50 @@ SourceTextView::Find(const char* needle, bool forward, bool matchCase,
 }
 
 
+// Matches like Find() and continues after each inserted replacement, so
+// that a replacement is never matched again. The edits go through Delete()
+// and Insert(), whose hooks keep the highlighting, the annotations and the
+// modified flag up to date.
+int32
+SourceTextView::ReplaceAll(const char* needle, const char* replacement,
+	bool matchCase)
+{
+	const int32 needleLength = needle != NULL ? strlen(needle) : 0;
+	if (needleLength == 0)
+		return 0;
+	const int32 replacementLength
+		= replacement != NULL ? strlen(replacement) : 0;
+
+	// The matches of the unchanged text; the edits before a match shift it
+	// by the difference in length of each replacement.
+	const BString text(Text(), TextLength());
+	std::vector<int32> matches;
+	int32 position = matchCase
+		? text.FindFirst(needle, 0) : text.IFindFirst(needle, 0);
+	while (position >= 0) {
+		matches.push_back(position);
+		position = matchCase
+			? text.FindFirst(needle, position + needleLength)
+			: text.IFindFirst(needle, position + needleLength);
+	}
+	if (matches.empty())
+		return 0;
+
+	int32 shift = 0;
+	int32 caret = 0;
+	for (int32 match : matches) {
+		const int32 start = match + shift;
+		Delete(start, start + needleLength);
+		if (replacementLength > 0)
+			Insert(start, replacement, replacementLength);
+		shift += replacementLength - needleLength;
+		caret = start + replacementLength;
+	}
+	Select(caret, caret);
+	return matches.size();
+}
+
+
 void
 SourceTextView::InsertText(const char* text, int32 length, int32 offset,
 	const text_run_array* runs)

@@ -43,6 +43,11 @@ public:
 			void				GoToLine(int32 line);
 									// Lines are numbered from 1; selects
 									// the line without its newline.
+			void				SelectRange(int32 line, int32 column,
+									int32 length);
+									// The column is a byte offset from 0
+									// within the 1-based line; a length
+									// of 0 places the caret.
 			void				SetAnnotations(const std::vector<
 									SourceTextView::Annotation>&
 										annotations);
@@ -62,6 +67,7 @@ private:
 			status_t			_WriteTemporaryFile(
 									const BDirectory& directory,
 									const char* name);
+			void				_ScrollToLine(int32 line);
 			void				_RescanSymbols();
 			void				_MarkSymbol();
 

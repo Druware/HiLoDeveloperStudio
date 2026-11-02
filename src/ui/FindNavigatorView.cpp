@@ -34,3 +34,52 @@ FindNavigatorView::FindNavigatorView()
 		.Add(placeholder)
 		.AddGlue();
 }
+
+
+FindNavigatorView::~FindNavigatorView()
+{
+}
+
+
+void
+FindNavigatorView::AttachedToWindow()
+{
+	BGroupView::AttachedToWindow();
+}
+
+
+void
+FindNavigatorView::MessageReceived(BMessage* message)
+{
+	BGroupView::MessageReceived(message);
+}
+
+
+void
+FindNavigatorView::SetProject(const HaikuCode::Project& /*project*/)
+{
+}
+
+
+void
+FindNavigatorView::Clear()
+{
+}
+
+
+void
+FindNavigatorView::SetTextProvider(const TextProvider& /*provider*/)
+{
+}
+
+
+void
+FindNavigatorView::FocusField(const char* /*initialText*/)
+{
+}
+
+
+void
+FindNavigatorView::Search()
+{
+}

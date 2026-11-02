@@ -24,6 +24,7 @@ target HaikuCode
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
 	source src/core/GdbMi.cpp
+	source src/core/GitStatus.cpp
 	source src/core/HaikuCodeIcon.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/MakefileGenerator.cpp
@@ -31,7 +32,9 @@ target HaikuCode
 	source src/core/Project.cpp
 	source src/core/ProjectEdit.cpp
 	source src/core/ProjectFile.cpp
+	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
+	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
 	source src/core/SyntaxHighlighter.cpp
 	source src/ui/BreakpointItem.cpp
@@ -53,7 +56,9 @@ target HaikuCode
 	source src/ui/ProjectEditorView.cpp
 	source src/ui/ProjectItem.cpp
 	source src/ui/ProjectNavigatorView.cpp
+	source src/ui/SourceControlNavigatorView.cpp
 	source src/ui/SourceTextView.cpp
+	source src/ui/SymbolsNavigatorView.cpp
 	source src/ui/SyntaxTheme.cpp
 	source src/ui/ToolBarView.cpp
 	header src/app/App.h
@@ -65,6 +70,7 @@ target HaikuCode
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
 	header src/core/GdbMi.h
+	header src/core/GitStatus.h
 	header src/core/HaikuCodeIcon.h
 	header src/core/HvifWriter.h
 	header src/core/MakefileGenerator.h
@@ -72,7 +78,9 @@ target HaikuCode
 	header src/core/Project.h
 	header src/core/ProjectEdit.h
 	header src/core/ProjectFile.h
+	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
+	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
 	header src/core/SyntaxHighlighter.h
 	header src/ui/BreakpointItem.h
@@ -94,7 +102,9 @@ target HaikuCode
 	header src/ui/ProjectEditorView.h
 	header src/ui/ProjectItem.h
 	header src/ui/ProjectNavigatorView.h
+	header src/ui/SourceControlNavigatorView.h
 	header src/ui/SourceTextView.h
+	header src/ui/SymbolsNavigatorView.h
 	header src/ui/SyntaxTheme.h
 	header src/ui/ToolBarView.h
 	resource resources/HaikuCode.rdef
@@ -135,6 +145,8 @@ group Core
 	file src/core/Diagnostic.h
 	file src/core/GdbMi.cpp
 	file src/core/GdbMi.h
+	file src/core/GitStatus.cpp
+	file src/core/GitStatus.h
 	file src/core/HaikuCodeIcon.cpp
 	file src/core/HaikuCodeIcon.h
 	file src/core/HvifWriter.cpp
@@ -149,8 +161,12 @@ group Core
 	file src/core/ProjectEdit.h
 	file src/core/ProjectFile.cpp
 	file src/core/ProjectFile.h
+	file src/core/ProjectSearch.cpp
+	file src/core/ProjectSearch.h
 	file src/core/ProjectTemplates.cpp
 	file src/core/ProjectTemplates.h
+	file src/core/SymbolIndex.cpp
+	file src/core/SymbolIndex.h
 	file src/core/SymbolScanner.cpp
 	file src/core/SymbolScanner.h
 	file src/core/SyntaxHighlighter.cpp
@@ -196,8 +212,12 @@ group UI
 	file src/ui/ProjectItem.h
 	file src/ui/ProjectNavigatorView.cpp
 	file src/ui/ProjectNavigatorView.h
+	file src/ui/SourceControlNavigatorView.cpp
+	file src/ui/SourceControlNavigatorView.h
 	file src/ui/SourceTextView.cpp
 	file src/ui/SourceTextView.h
+	file src/ui/SymbolsNavigatorView.cpp
+	file src/ui/SymbolsNavigatorView.h
 	file src/ui/SyntaxTheme.cpp
 	file src/ui/SyntaxTheme.h
 	file src/ui/ToolBarView.cpp
@@ -218,12 +238,15 @@ group Tests
 	file tests/test_DiagnosticParser.cpp
 	file tests/test_DogfoodProject.cpp
 	file tests/test_GdbMi.cpp
+	file tests/test_GitStatus.cpp
 	file tests/test_HvifWriter.cpp
 	file tests/test_MakefileGenerator.cpp
 	file tests/test_ProcessRunner.cpp
 	file tests/test_ProjectEdit.cpp
 	file tests/test_ProjectFile.cpp
+	file tests/test_ProjectSearch.cpp
 	file tests/test_ProjectTemplates.cpp
+	file tests/test_SymbolIndex.cpp
 	file tests/test_SymbolScanner.cpp
 	file tests/test_SyntaxHighlighter.cpp
 end

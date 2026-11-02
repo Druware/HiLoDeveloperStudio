@@ -117,6 +117,8 @@ private:
 			void				_SelectScheme(const char* name);
 			void				_InvokeNavigatorItem(int32 index);
 			void				_SelectIssue(int32 index);
+			void				_OpenFileAtLine(BMessage* message);
+			void				_ReplaceAll(BMessage* message);
 			void				_UpdateAnnotations();
 
 			void				_StartBuild(HaikuCode::BuildAction action,
@@ -145,6 +147,7 @@ private:
 			BMenuItem*			fNextTabItem;
 			BMenuItem*			fPreviousTabItem;
 			BMenu*				fFindMenu;
+			BMenuItem*			fFindInProjectItem;
 			BMenu*				fNavigatorsMenu;
 			BMenuItem*			fToggleNavigatorItem;
 			BMenuItem*			fToggleInspectorItem;

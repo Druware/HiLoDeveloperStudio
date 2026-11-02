@@ -21,6 +21,7 @@ SRCS = \
 	src/core/DebugSession.cpp \
 	src/core/Diagnostic.cpp \
 	src/core/GdbMi.cpp \
+	src/core/GitStatus.cpp \
 	src/core/HaikuCodeIcon.cpp \
 	src/core/HvifWriter.cpp \
 	src/core/MakefileGenerator.cpp \
@@ -28,7 +29,9 @@ SRCS = \
 	src/core/Project.cpp \
 	src/core/ProjectEdit.cpp \
 	src/core/ProjectFile.cpp \
+	src/core/ProjectSearch.cpp \
 	src/core/ProjectTemplates.cpp \
+	src/core/SymbolIndex.cpp \
 	src/core/SymbolScanner.cpp \
 	src/core/SyntaxHighlighter.cpp \
 	src/ui/BreakpointItem.cpp \
@@ -50,7 +53,9 @@ SRCS = \
 	src/ui/ProjectEditorView.cpp \
 	src/ui/ProjectItem.cpp \
 	src/ui/ProjectNavigatorView.cpp \
+	src/ui/SourceControlNavigatorView.cpp \
 	src/ui/SourceTextView.cpp \
+	src/ui/SymbolsNavigatorView.cpp \
 	src/ui/SyntaxTheme.cpp \
 	src/ui/ToolBarView.cpp
 

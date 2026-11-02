@@ -313,6 +313,24 @@ EditorAreaView::GoToLine(int32 line)
 
 
 void
+EditorAreaView::SelectRange(int32 line, int32 column, int32 length)
+{
+	DocumentView* document = CurrentDocument();
+	if (document != NULL)
+		document->SelectRange(line, column, length);
+}
+
+
+DocumentView*
+EditorAreaView::DocumentForPath(const char* path) const
+{
+	int32 index = _IndexOf(path);
+	return index >= 0
+		? dynamic_cast<DocumentView*>(fTabView->TabAt(index)->View()) : NULL;
+}
+
+
+void
 EditorAreaView::ClearAnnotations()
 {
 	for (int32 i = 0; i < CountDocuments(); i++)
@@ -329,7 +347,7 @@ EditorAreaView::ShowFindBar(const char* initialText)
 	BString selection;
 	if (initialText != NULL)
 		fFindBar->SetText(initialText);
-	else if (_SingleLineSelection(selection))
+	else if (SingleLineSelection(selection))
 		fFindBar->SetText(selection.String());
 
 	if (!fFindBarVisible) {
@@ -395,7 +413,7 @@ void
 EditorAreaView::UseSelectionForFind()
 {
 	BString selection;
-	if (_SingleLineSelection(selection))
+	if (SingleLineSelection(selection))
 		fFindBar->SetText(selection.String());
 }
 
@@ -424,7 +442,7 @@ EditorAreaView::_UpdateCard()
 
 
 bool
-EditorAreaView::_SingleLineSelection(BString& text) const
+EditorAreaView::SingleLineSelection(BString& text) const
 {
 	DocumentView* document = CurrentDocument();
 	if (document == NULL)

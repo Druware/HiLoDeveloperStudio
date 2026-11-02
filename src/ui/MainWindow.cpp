@@ -31,6 +31,7 @@
 #include "Diagnostic.h"
 #include "DocumentView.h"
 #include "EditorAreaView.h"
+#include "FindNavigatorView.h"
 #include "InspectorView.h"
 #include "IssueItem.h"
 #include "IssuesNavigatorView.h"
@@ -44,6 +45,8 @@
 #include "ProjectItem.h"
 #include "ProjectNavigatorView.h"
 #include "Settings.h"
+#include "SourceControlNavigatorView.h"
+#include "SymbolsNavigatorView.h"
 #include "ToolBarView.h"
 
 
@@ -177,6 +180,18 @@ MainWindow::MainWindow(Settings* settings)
 		!fSettings->InspectorVisible());
 	fCenterSplit->SetItemCollapsed(kDebugAreaPane,
 		!fSettings->DebugAreaVisible());
+
+	// Project-wide find searches the editor's text of open documents, so
+	// that unsaved edits are found.
+	fNavigator->FindNavigator()->SetTextProvider(
+		[this](const std::string& path, std::string& text) {
+			DocumentView* document = fEditor->DocumentForPath(path.c_str());
+			if (document == NULL)
+				return false;
+			SourceTextView* textView = document->TextView();
+			text.assign(textView->Text(), textView->TextLength());
+			return true;
+		});
 
 	fBuildRunner = new (std::nothrow) BuildRunner(BMessenger(this));
 	fDebugRunner = new (std::nothrow) BuildRunner(BMessenger(this));
@@ -520,6 +535,18 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
+		case kMsgOpenFileAtLine:
+			_OpenFileAtLine(message);
+			break;
+
+		case kMsgLogLine:
+		{
+			const char* line;
+			if (message->FindString("line", &line) == B_OK)
+				_Log(line);
+			break;
+		}
+
 		case kMsgShowFindBar:
 			fEditor->ShowFindBar(NULL);
 			break;
@@ -544,6 +571,21 @@ MainWindow::MessageReceived(BMessage* message)
 			fEditor->UseSelectionForFind();
 			break;
 
+		case kMsgFindInProject:
+		{
+			fMainSplit->SetItemCollapsed(kNavigatorPane, false);
+			fNavigator->ShowNavigator(kFindNavigator);
+			BString selection;
+			fNavigator->FindNavigator()->FocusField(
+				fEditor->SingleLineSelection(selection)
+					? selection.String() : NULL);
+			break;
+		}
+
+		case kMsgReplaceAll:
+			_ReplaceAll(message);
+			break;
+
 		case kMsgToggleNavigator:
 			_TogglePane(fMainSplit, kNavigatorPane);
 			break;
@@ -563,6 +605,8 @@ MainWindow::MessageReceived(BMessage* message)
 				break;
 			fMainSplit->SetItemCollapsed(kNavigatorPane, false);
 			fNavigator->ShowNavigator(index);
+			if (index == kSourceControlNavigator)
+				fNavigator->SourceControlNavigator()->Refresh();
 			break;
 		}
 
@@ -598,8 +642,12 @@ MainWindow::MenusBeginning()
 	fNextTabItem->SetEnabled(fEditor->HasTabs());
 	fPreviousTabItem->SetEnabled(fEditor->HasTabs());
 	fProjectSettingsItem->SetEnabled(fHasProject);
-	for (int32 i = 0; i < fFindMenu->CountItems(); i++)
-		fFindMenu->ItemAt(i)->SetEnabled(hasFile);
+	for (int32 i = 0; i < fFindMenu->CountItems(); i++) {
+		BMenuItem* item = fFindMenu->ItemAt(i);
+		if (item != fFindInProjectItem)
+			item->SetEnabled(hasFile);
+	}
+	fFindInProjectItem->SetEnabled(fHasProject);
 
 	const bool idle = fAction == kNoAction && !fDebugging;
 	fRunItem->SetEnabled(fHasProject && idle);
@@ -727,10 +775,12 @@ MainWindow::_BuildMenuBar()
 	fNavigatorsMenu = new (std::nothrow) BMenu(B_TRANSLATE("Navigators"));
 	const char* navigatorLabels[kNavigatorCount] = {
 		B_TRANSLATE("Project"),
+		B_TRANSLATE("Source Control"),
+		B_TRANSLATE("Symbols"),
 		B_TRANSLATE("Find"),
 		B_TRANSLATE("Issues"),
-		B_TRANSLATE("Breakpoints"),
-		B_TRANSLATE("Debug")
+		B_TRANSLATE("Debug"),
+		B_TRANSLATE("Breakpoints")
 	};
 	for (int32 i = 0; i < kNavigatorCount; i++) {
 		BMessage* message = new (std::nothrow) BMessage(kMsgShowNavigator);
@@ -754,6 +804,9 @@ MainWindow::_BuildMenuBar()
 	fFindMenu = new (std::nothrow) BMenu(B_TRANSLATE("Find"));
 	AddMenuItem(fFindMenu, B_TRANSLATE("Find" B_UTF8_ELLIPSIS),
 		kMsgShowFindBar, 'F');
+	fFindInProjectItem = AddMenuItem(fFindMenu,
+		B_TRANSLATE("Find in Project" B_UTF8_ELLIPSIS), kMsgFindInProject,
+		'F', B_SHIFT_KEY);
 	AddMenuItem(fFindMenu, B_TRANSLATE("Find Next"), kMsgFindNext, 'G');
 	AddMenuItem(fFindMenu, B_TRANSLATE("Find Previous"), kMsgFindPrevious,
 		'G', B_SHIFT_KEY);
@@ -876,8 +929,11 @@ MainWindow::_SaveDocument(DocumentView* document)
 
 	status_t status = document->Save();
 	fEditor->UpdateTabLabels();
-	if (status == B_OK)
+	if (status == B_OK) {
+		fNavigator->SymbolsNavigator()->Refresh();
+		fNavigator->SourceControlNavigator()->Refresh();
 		return B_OK;
+	}
 
 	BString line(B_TRANSLATE("Could not save \"%path%\": %error%"));
 	const char* path = document->CurrentPath();
@@ -989,6 +1045,9 @@ MainWindow::_OpenProject(const char* path)
 	SetTitle(title.String());
 
 	fNavigator->ProjectNavigator()->SetProject(fProject);
+	fNavigator->FindNavigator()->SetProject(fProject);
+	fNavigator->SymbolsNavigator()->SetProject(fProject);
+	fNavigator->SourceControlNavigator()->SetProject(fProject);
 	_SetSchemes();
 	fSettings->SetLastProject(path);
 	fToolBar->SetActivity(B_TRANSLATE("Ready"));
@@ -1013,6 +1072,9 @@ MainWindow::_CloseProject()
 
 	fNavigator->ProjectNavigator()->Clear();
 	fNavigator->IssuesNavigator()->Clear();
+	fNavigator->FindNavigator()->Clear();
+	fNavigator->SymbolsNavigator()->Clear();
+	fNavigator->SourceControlNavigator()->Clear();
 	fEditor->ClearAnnotations();
 	fEditor->CloseProjectEditor();
 	// Documents whose edits cannot be saved stay open.
@@ -1063,6 +1125,10 @@ MainWindow::_SaveProject()
 	std::string error;
 	if (HaikuCode::ProjectFile::Save(fProject, fProjectFilePath.String(),
 			error)) {
+		// The file list or the working tree changed.
+		fNavigator->FindNavigator()->SetProject(fProject);
+		fNavigator->SymbolsNavigator()->SetProject(fProject);
+		fNavigator->SourceControlNavigator()->Refresh();
 		return true;
 	}
 
@@ -2064,6 +2130,87 @@ MainWindow::_SelectIssue(int32 index)
 	}
 
 	fEditor->GoToLine(item->Line());
+}
+
+
+// Opens the absolute "path" and selects "length" bytes from "column" on
+// the 1-based "line", or the whole line when there is no column.
+void
+MainWindow::_OpenFileAtLine(BMessage* message)
+{
+	const char* path;
+	int32 line;
+	if (message->FindString("path", &path) != B_OK
+		|| message->FindInt32("line", &line) != B_OK) {
+		return;
+	}
+
+	entry_ref ref;
+	status_t status = get_ref_for_path(path, &ref);
+	if (status != B_OK) {
+		BString text(B_TRANSLATE("Could not open \"%path%\": %error%"));
+		text.ReplaceFirst("%path%", path);
+		text.ReplaceFirst("%error%", strerror(status));
+		_Log(text.String());
+		return;
+	}
+	if (_OpenRef(ref) != B_OK)
+		return;
+
+	int32 column;
+	if (message->FindInt32("column", &column) == B_OK)
+		fEditor->SelectRange(line, column, message->GetInt32("length", 0));
+	else
+		fEditor->GoToLine(line);
+}
+
+
+// Replaces in the editor, file by file, so that the edits stay unsaved
+// until the user saves them; then the Find navigator searches again.
+void
+MainWindow::_ReplaceAll(BMessage* message)
+{
+	const char* query;
+	const char* replacement;
+	if (message->FindString("query", &query) != B_OK
+		|| message->FindString("replacement", &replacement) != B_OK) {
+		return;
+	}
+	const bool matchCase = message->GetBool("matchCase", false);
+
+	int32 count = 0;
+	int32 files = 0;
+	const char* path;
+	for (int32 i = 0; message->FindString("path", i, &path) == B_OK; i++) {
+		entry_ref ref;
+		status_t status = get_ref_for_path(path, &ref);
+		if (status != B_OK) {
+			BString line(B_TRANSLATE("Could not open \"%path%\": %error%"));
+			line.ReplaceFirst("%path%", path);
+			line.ReplaceFirst("%error%", strerror(status));
+			_Log(line.String());
+			continue;
+		}
+		// _OpenRef() logs its failures.
+		if (_OpenRef(ref) != B_OK)
+			continue;
+
+		DocumentView* document = fEditor->CurrentDocument();
+		if (document == NULL)
+			continue;
+		const int32 replaced = document->TextView()->ReplaceAll(query,
+			replacement, matchCase);
+		count += replaced;
+		if (replaced > 0)
+			files++;
+	}
+
+	BString line(B_TRANSLATE("Replaced %count% occurrences in %files% "
+		"files."));
+	line.ReplaceFirst("%count%", NumberText(count).String());
+	line.ReplaceFirst("%files%", NumberText(files).String());
+	_Log(line.String());
+	fNavigator->FindNavigator()->Search();
 }
 
 
