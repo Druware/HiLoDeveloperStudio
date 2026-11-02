@@ -48,7 +48,8 @@ enum {
 	kMsgDocumentModified		= 'dMod',
 	kMsgJumpToSymbol			= 'jSym',
 		// int32 "line" (0-based)
-	kMsgRescanSymbols			= 'rSym'
+	kMsgRescanSymbols			= 'rSym',
+	kMsgStopTimeout				= 'sTmo'
 };
 
 

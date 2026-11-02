@@ -14,6 +14,7 @@
 #include <Menu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
+#include <MessageRunner.h>
 #include <Path.h>
 #include <Screen.h>
 #include <SplitView.h>
@@ -22,8 +23,8 @@
 
 #include "BuildRunner.h"
 #include "DebugAreaView.h"
-#include "DocumentView.h"
 #include "Diagnostic.h"
+#include "DocumentView.h"
 #include "EditorAreaView.h"
 #include "InspectorView.h"
 #include "IssueItem.h"
@@ -123,6 +124,7 @@ MainWindow::MainWindow(Settings* settings)
 	fAction(kNoAction),
 	fRunAfterBuild(false),
 	fStopRequested(false),
+	fStopTimer(NULL),
 	fErrorCount(0),
 	fWarningCount(0)
 {
@@ -166,6 +168,7 @@ MainWindow::MainWindow(Settings* settings)
 
 MainWindow::~MainWindow()
 {
+	delete fStopTimer;
 	delete fBuildRunner;
 	delete fOpenPanel;
 }
@@ -243,6 +246,27 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgStop:
 			_Stop();
 			break;
+
+		case kMsgStopTimeout:
+			delete fStopTimer;
+			fStopTimer = NULL;
+			if (fAction != kNoAction && fStopRequested) {
+				fBuildRunner->KillHard();
+				_Log(B_TRANSLATE("Process ignored SIGTERM; killed."));
+			}
+			break;
+
+		case B_SIMPLE_DATA:
+		{
+			if (!message->HasRef("refs")) {
+				BWindow::MessageReceived(message);
+				break;
+			}
+			entry_ref ref;
+			for (int32 i = 0; message->FindRef("refs", i, &ref) == B_OK; i++)
+				_HandleRef(ref);
+			break;
+		}
 
 		case kMsgBuildOutput:
 		{
@@ -612,6 +636,8 @@ MainWindow::_CloseCurrentFile()
 		return;
 
 	fEditor->CloseDocument(document);
+	if (fEditor->CurrentDocument() == NULL)
+		fInspector->Clear();
 }
 
 
@@ -622,6 +648,8 @@ MainWindow::_DocumentSelected()
 	DocumentView* document = fEditor->CurrentDocument();
 	if (document != NULL)
 		fInspector->SetFile(document->Ref());
+	else
+		fInspector->Clear();
 }
 
 
@@ -703,6 +731,8 @@ MainWindow::_CloseProject()
 		if (!document->IsModified() || _SaveDocument(document) == B_OK)
 			fEditor->CloseDocument(document);
 	}
+	if (fEditor->CurrentDocument() == NULL)
+		fInspector->Clear();
 	fErrorCount = 0;
 	fWarningCount = 0;
 	_SetSchemes();
@@ -979,6 +1009,13 @@ MainWindow::_Stop()
 	fStopRequested = true;
 	fRunAfterBuild = false;
 	fBuildRunner->Stop();
+
+	// Escalates to SIGKILL if the process is still there after a grace
+	// period.
+	delete fStopTimer;
+	BMessage timeout(kMsgStopTimeout);
+	fStopTimer = new (std::nothrow) BMessageRunner(BMessenger(this),
+		&timeout, 3000000, 1);
 }
 
 
@@ -1016,6 +1053,8 @@ MainWindow::_BuildOutput(const char* line)
 void
 MainWindow::_BuildFinished(int32 exitCode)
 {
+	delete fStopTimer;
+	fStopTimer = NULL;
 	const Action action = fAction;
 	fAction = kNoAction;
 	if (action == kBuildAction)
@@ -1066,6 +1105,8 @@ MainWindow::_BuildFinished(int32 exitCode)
 void
 MainWindow::_RunFinished(int32 exitCode)
 {
+	delete fStopTimer;
+	fStopTimer = NULL;
 	fAction = kNoAction;
 
 	if (fStopRequested) {

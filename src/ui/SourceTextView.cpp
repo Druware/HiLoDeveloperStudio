@@ -10,6 +10,7 @@
 #include <Font.h>
 #include <Input.h>
 #include <Message.h>
+#include <Window.h>
 #include <algorithm>
 #include <string.h>
 #include <string>
@@ -38,6 +39,13 @@ SourceTextView::SourceTextView(const char* name)
 void
 SourceTextView::MessageReceived(BMessage* message)
 {
+	// Dropped files are opened by the window, not inserted as text.
+	if (message->what == B_SIMPLE_DATA && message->HasRef("refs")
+		&& Window() != NULL) {
+		Window()->PostMessage(message);
+		return;
+	}
+
 	if (message->what != B_INPUT_METHOD_EVENT) {
 		BTextView::MessageReceived(message);
 		return;

@@ -16,6 +16,7 @@
 #include "SymbolScanner.h"
 
 
+class BDirectory;
 class BMenuField;
 class BMessageRunner;
 class BPopUpMenu;
@@ -52,6 +53,9 @@ public:
 									// Both called by the text view.
 
 private:
+			status_t			_WriteTemporaryFile(
+									const BDirectory& directory,
+									const char* name);
 			void				_RescanSymbols();
 			void				_MarkSymbol();
 

@@ -1,11 +1,11 @@
 # HaikuCode roadmap
 
-Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's 61 unit tests pass there and on macOS. The M2 editor features were verified on Haiku by screenshot except where marked. Several UI paths are still unverified on Haiku; they are listed unchecked below.
+Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's 63 unit tests pass there and on macOS. The M2 editor features were verified on Haiku by screenshot except where marked. Several UI paths are still unverified on Haiku; they are listed unchecked below.
 
 | Milestone | Theme | State |
 |---|---|---|
 | M0 | Skeleton | Done (verified on Haiku) |
-| M1 | Build and Run loop | In progress |
+| M1 | Build and Run loop | Done (verified on Haiku) |
 | M2 | Source editor | Done (verified on Haiku, except the dark palette) |
 | M3 | Project management | Planned |
 | M4 | Debugging | Planned |
@@ -15,12 +15,12 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 ## M0 Skeleton (done, verified on Haiku)
 
 - [x] Repository layout (`src/core`, `src/app`, `src/ui`, `tests`, `examples`, `docs`, `resources`)
-- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 61 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 61 tests also pass on Haiku with g++ 13.3.0
+- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 63 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 63 tests also pass on Haiku with g++ 13.3.0
 - [x] Haiku app skeleton with the four-pane layout, menus and toolbar
 - [x] Settings persistence (`B_USER_SETTINGS_DIRECTORY`/`HaikuCode/settings`)
 - [x] Open a text file in the editor
 - [x] Haiku-API sources syntax-checked against Haiku headers on macOS (`make -f Makefile.host syntax-check HAIKU_HEADERS=...`): all `.cpp` files pass (22 at the time, 24 now)
-- Verified on Haiku (2026-11-02): `make` builds the app with zero warnings, the app launches and shows the full window. Other M0 items such as opening a file in the editor are checked because the code exists and syntax-checks; opening a source file in the editor was exercised on Haiku, but saving is **not yet verified**.
+- Verified on Haiku (2026-11-02): `make` builds the app with zero warnings, the app launches and shows the full window. Other M0 items such as opening a file in the editor are checked because the code exists and syntax-checks; opening and atomically saving a source file in the editor were later exercised on Haiku (see M1).
 
 ## M1 Build and Run loop
 
@@ -35,11 +35,11 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 - [x] Issues navigator filled from `DiagnosticParser`
 - [x] Click an issue to open the file at the line (verified on Haiku: the file opens and that line becomes the current line)
 - [x] Activity text ("Ready", "Building ...", "Build Succeeded", "Build Failed (N errors)")
-- [ ] `HaikuCode.hcproj` dogfooding: HaikuCode builds itself from its own project file (implemented; the round-trip, validation and drift tests pass, but building HaikuCode with itself was not tried on Haiku)
+- [x] `HaikuCode.hcproj` dogfooding: HaikuCode builds itself from its own project file (verified on Haiku: all 28 sources built with g++ in about 25 seconds, resources attached, and the self-built binary launched and ran as the IDE; the round-trip, validation and drift tests also pass)
 - [x] Build and run `examples/HelloHaiku` end to end
-- [ ] Verify on Haiku: saving a file from the editor, pane toggles, Find placeholder, window-size persistence across sizes, drag and drop
-- [ ] SIGKILL escalation when a stopped process ignores SIGTERM
-- [ ] Atomic save in the editor (write to a temporary file, then rename)
+- [x] Verify on Haiku: saving a file from the editor, pane toggles, Find placeholder, window-size persistence, drag and drop (all verified by screenshot; the drop was a `B_SIMPLE_DATA` message with an `entry_ref`, not a real Tracker drag)
+- [x] SIGKILL escalation when a stopped process ignores SIGTERM (verified on Haiku: after 3 seconds the IDE logs "Process ignored SIGTERM; killed."; `ProcessRunner::KillHard()` has two unit tests; quitting also escalates, not separately exercised)
+- [x] Atomic save in the editor: temporary file in the same directory, permissions and all BFS attributes copied, then rename (verified on Haiku: `BEOS:TYPE` survived, no temporary file left)
 
 ## M2 Source editor (done, verified on Haiku except the dark palette)
 
@@ -61,6 +61,7 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 - [ ] Build Settings editor, Xcode-style, per configuration
 - [ ] `.rdef` editing
 - [ ] Vector icon for HaikuCode itself (`resources/HaikuCode.rdef`)
+- [ ] Run generated builds with `make -j<cores>` (currently serial)
 
 ## M4 Debugging
 

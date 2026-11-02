@@ -18,6 +18,7 @@ class BFilePanel;
 class BMenu;
 class BMenuBar;
 class BMenuItem;
+class BMessageRunner;
 class BSplitView;
 class BuildRunner;
 class DebugAreaView;
@@ -114,6 +115,7 @@ private:
 			BString				fActionScheme;
 			bool				fRunAfterBuild;
 			bool				fStopRequested;
+			BMessageRunner*		fStopTimer;
 			BString				fBuildDirectory;
 			int32				fErrorCount;
 			int32				fWarningCount;

@@ -7,6 +7,7 @@
 #include "DocumentView.h"
 
 #include <Catalog.h>
+#include <Directory.h>
 #include <File.h>
 #include <Font.h>
 #include <LayoutBuilder.h>
@@ -19,9 +20,11 @@
 #include <StringView.h>
 #include <Window.h>
 #include <algorithm>
+#include <fs_attr.h>
 #include <new>
 #include <stdint.h>
 #include <string>
+#include <vector>
 
 #include "GutterView.h"
 #include "Messages.h"
@@ -216,13 +219,55 @@ DocumentView::OpenFile(const entry_ref& ref)
 }
 
 
+// Writes a temporary file next to the original, gives it the original's
+// permissions and attributes (the MIME type among them), and renames it over
+// the original, so a failure never leaves a half-written file.
 status_t
 DocumentView::Save()
 {
 	if (CurrentPath() == NULL)
 		return B_NO_INIT;
 
-	BFile file(&fRef, B_WRITE_ONLY | B_ERASE_FILE);
+	BDirectory directory;
+	status_t status = BEntry(&fRef).GetParent(&directory);
+	if (status != B_OK)
+		return status;
+
+	BString tempName;
+	tempName << "." << fRef.name << ".hctmp";
+	BEntry tempEntry(&directory, tempName.String());
+	status = tempEntry.InitCheck();
+	if (status != B_OK)
+		return status;
+	if (tempEntry.Exists()) {
+		status = tempEntry.Remove();
+		if (status != B_OK)
+			return status;
+	}
+
+	status = _WriteTemporaryFile(directory, tempName.String());
+	if (status == B_OK) {
+		status = tempEntry.SetTo(&directory, tempName.String());
+		if (status == B_OK)
+			status = tempEntry.Rename(fRef.name, true);
+	}
+	if (status != B_OK) {
+		BEntry(&directory, tempName.String()).Remove();
+		return status;
+	}
+
+	fTextView->SetModified(false);
+	fReportedModified = false;
+	return B_OK;
+}
+
+
+status_t
+DocumentView::_WriteTemporaryFile(const BDirectory& directory,
+	const char* name)
+{
+	BFile file(&directory, name,
+		B_WRITE_ONLY | B_CREATE_FILE | B_FAIL_IF_EXISTS);
 	status_t status = file.InitCheck();
 	if (status != B_OK)
 		return status;
@@ -234,9 +279,47 @@ DocumentView::Save()
 	if (written != length)
 		return B_IO_ERROR;
 
-	fTextView->SetModified(false);
-	fReportedModified = false;
-	return B_OK;
+	// The original may have been deleted meanwhile; then there is nothing
+	// to copy and the save recreates it.
+	BNode original(&fRef);
+	status = original.InitCheck();
+	if (status == B_ENTRY_NOT_FOUND)
+		return file.Sync();
+	if (status != B_OK)
+		return status;
+
+	mode_t permissions;
+	status = original.GetPermissions(&permissions);
+	if (status == B_OK)
+		status = file.SetPermissions(permissions);
+	if (status != B_OK)
+		return status;
+
+	status = original.RewindAttrs();
+	char attributeName[B_ATTR_NAME_LENGTH];
+	while (status == B_OK
+		&& original.GetNextAttrName(attributeName) == B_OK) {
+		attr_info info;
+		status = original.GetAttrInfo(attributeName, &info);
+		if (status != B_OK)
+			break;
+
+		std::vector<char> data(info.size > 0 ? info.size : 1);
+		ssize_t bytes = original.ReadAttr(attributeName, info.type, 0,
+			data.data(), info.size);
+		if (bytes == info.size) {
+			bytes = file.WriteAttr(attributeName, info.type, 0, data.data(),
+				info.size);
+		}
+		if (bytes < 0)
+			status = bytes;
+		else if (bytes != info.size)
+			status = B_IO_ERROR;
+	}
+	if (status != B_OK)
+		return status;
+
+	return file.Sync();
 }
 
 

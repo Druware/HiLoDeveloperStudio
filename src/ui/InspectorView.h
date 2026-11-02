@@ -18,6 +18,7 @@ public:
 								InspectorView();
 
 			void				SetFile(const entry_ref& ref);
+			void				Clear();
 
 private:
 			BStringView*		fNameView;

@@ -186,12 +186,14 @@ ProcessRunner::Wait(
 void
 ProcessRunner::Kill()
 {
-	pid_t pid = fPid;
-	if (pid <= 0)
-		return;
+	_Signal(SIGTERM);
+}
 
-	if (kill(-pid, SIGTERM) != 0)
-		kill(pid, SIGTERM);
+
+void
+ProcessRunner::KillHard()
+{
+	_Signal(SIGKILL);
 }
 
 
@@ -206,6 +208,18 @@ pid_t
 ProcessRunner::Pid() const
 {
 	return fPid;
+}
+
+
+void
+ProcessRunner::_Signal(int signal)
+{
+	pid_t pid = fPid;
+	if (pid <= 0)
+		return;
+
+	if (kill(-pid, signal) != 0)
+		kill(pid, signal);
 }
 
 

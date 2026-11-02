@@ -106,3 +106,12 @@ InspectorView::SetFile(const entry_ref& ref)
 	else
 		fTypeView->SetText(B_TRANSLATE("Unknown"));
 }
+
+
+void
+InspectorView::Clear()
+{
+	fNameView->SetText("");
+	fTypeView->SetText("");
+	fPathView->SetText("");
+}

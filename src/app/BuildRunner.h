@@ -28,6 +28,9 @@ public:
 			status_t			Start(const HaikuCode::Command& command,
 									uint32 finishedWhat, std::string& error);
 			void				Stop();
+									// SIGTERM to the process group.
+			void				KillHard();
+									// SIGKILL to the process group.
 			bool				IsRunning() const;
 
 private:

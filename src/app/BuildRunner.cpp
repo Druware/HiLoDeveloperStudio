@@ -15,6 +15,8 @@
 // Sends time out regularly so that a full target port cannot block the
 // thread forever while the destructor waits for it.
 static const bigtime_t kSendTimeout = 100000;
+static const bigtime_t kStopGracePeriod = 3000000;
+static const bigtime_t kStopPollInterval = 50000;
 
 
 BuildRunner::BuildRunner(BMessenger target)
@@ -32,10 +34,20 @@ BuildRunner::~BuildRunner()
 {
 	fQuitting = true;
 	Stop();
-	if (fThread >= 0) {
-		status_t result;
-		wait_for_thread(fThread, &result);
+	if (fThread < 0)
+		return;
+
+	// A child that ignores SIGTERM must not keep the application from
+	// quitting.
+	for (bigtime_t waited = 0; !fFinished && waited < kStopGracePeriod;
+			waited += kStopPollInterval) {
+		snooze(kStopPollInterval);
 	}
+	if (!fFinished)
+		KillHard();
+
+	status_t result;
+	wait_for_thread(fThread, &result);
 }
 
 
@@ -82,6 +94,13 @@ void
 BuildRunner::Stop()
 {
 	fProcess.Kill();
+}
+
+
+void
+BuildRunner::KillHard()
+{
+	fProcess.KillHard();
 }
 
 

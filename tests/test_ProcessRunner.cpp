@@ -6,6 +6,9 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "ProcessRunner.h"
 #include "TestHarness.h"
@@ -130,4 +133,48 @@ TEST(ProcessRunnerRejectsInvalidUse)
 	EXPECT_FALSE(error.empty());
 	runner.Kill();
 	EXPECT_EQ(RunAndCollect(runner, lines), 128 + 15);
+}
+
+
+TEST(ProcessRunnerKillHardStopsChildIgnoringTerm)
+{
+	ProcessRunner runner;
+	std::string error;
+	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c",
+		"trap '' TERM; sleep 30" }), error));
+
+	// Give the shell time to install the trap; the ignored disposition is
+	// inherited by sleep.
+	usleep(200 * 1000);
+	std::vector<std::string> lines;
+	runner.Kill();
+	usleep(300 * 1000);
+	EXPECT_TRUE(runner.IsRunning());
+	EXPECT_EQ(waitpid(runner.Pid(), nullptr, WNOHANG), 0);
+
+	std::chrono::steady_clock::time_point start
+		= std::chrono::steady_clock::now();
+	runner.KillHard();
+	EXPECT_EQ(RunAndCollect(runner, lines), 128 + SIGKILL);
+	std::chrono::steady_clock::duration elapsed
+		= std::chrono::steady_clock::now() - start;
+	EXPECT_TRUE(elapsed < std::chrono::seconds(2));
+	EXPECT_FALSE(runner.IsRunning());
+}
+
+
+TEST(ProcessRunnerKillHardWhenIdleDoesNothing)
+{
+	ProcessRunner runner;
+	runner.KillHard();
+	runner.Kill();
+	EXPECT_FALSE(runner.IsRunning());
+	EXPECT_EQ(runner.Pid(), -1);
+
+	std::string error;
+	std::vector<std::string> lines;
+	EXPECT_TRUE(runner.Start(MakeCommand({ "true" }), error));
+	EXPECT_EQ(RunAndCollect(runner, lines), 0);
+	runner.KillHard();
+	EXPECT_FALSE(runner.IsRunning());
 }
