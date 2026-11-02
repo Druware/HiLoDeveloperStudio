@@ -2873,8 +2873,12 @@ MainWindow::_TestsFinished(BMessage* message)
 		line.ReplaceFirst("%errors%", NumberText(errors).String());
 		_Log(line.String());
 
-		if (failed + errors == 0)
+		// A name that matched no test exits with 2 after a clean summary.
+		if (failed + errors == 0
+			&& message->GetInt32("exit_code", -1) == 0) {
 			fToolBar->SetActivity(B_TRANSLATE("Tests Passed"));
+		} else if (failed + errors == 0)
+			fToolBar->SetActivity(B_TRANSLATE("Tests Failed"));
 		else {
 			BString activity(B_TRANSLATE("Tests Failed (%count%)"));
 			activity.ReplaceFirst("%count%",
