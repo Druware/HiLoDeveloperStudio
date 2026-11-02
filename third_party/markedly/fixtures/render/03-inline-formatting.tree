@@ -1,0 +1,45 @@
+document
+  paragraph
+    emphasis
+      text "emphasis"
+    text " and "
+    emphasis
+      text "emphasis"
+    text " and "
+    strong
+      text "strong"
+    text " and "
+    strong
+      text "strong"
+    text "."
+  paragraph
+    emphasis
+      strong
+        text "strong emphasis"
+    text " and "
+    strong
+      text "strong with "
+      emphasis
+        text "nested emphasis"
+      text " inside"
+    text "."
+  paragraph
+    text "Underscores inside a word, like snake_case_name, stay literal."
+  paragraph
+    strikethrough
+      text "strikethrough"
+    text " and "
+    strikethrough
+      text "strike with "
+      strong
+        text "strong"
+      text " inside"
+    text "."
+  paragraph
+    text "Inline "
+    code "code"
+    text " and "
+    code "a span with a ` backtick inside"
+    text " and "
+    code "padded"
+    text "."

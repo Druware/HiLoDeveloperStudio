@@ -1,0 +1,29 @@
+document
+  blockquote
+    paragraph
+      text "A simple quote"
+      softbreak
+      text "spanning two lines."
+  blockquote
+    paragraph
+      text "Outer quote"
+    blockquote
+      paragraph
+        text "Nested quote"
+    paragraph
+      text "Back in the outer quote."
+  blockquote
+    heading level=2
+      text "Heading in a quote"
+    list ordered=false tight=true
+      item
+        paragraph
+          text "First item"
+      item
+        paragraph
+          text "Second item"
+    paragraph
+      text "A closing paragraph with "
+      strong
+        text "strong"
+      text " text."

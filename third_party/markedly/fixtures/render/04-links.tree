@@ -1,0 +1,30 @@
+document
+  paragraph
+    text "An "
+    link href="https://example.com/page" safe=true
+      text "inline link"
+    text " in a sentence."
+  paragraph
+    text "A "
+    link href="https://example.com/page" safe=true title="Page title"
+      text "link with a title"
+    text " here."
+  paragraph
+    text "A "
+    link href="https://example.com/text" safe=true
+      text "link with "
+      emphasis
+        text "emphasis"
+      text " in its text"
+    text " too."
+  paragraph
+    text "A "
+    link href="https://example.com/reference" safe=true title="Reference title"
+      text "full reference"
+    text ", a "
+    link href="https://example.com/collapsed" safe=true
+      text "collapsed reference"
+    text ", and a "
+    link href="https://example.com/shortcut" safe=true
+      text "shortcut reference"
+    text "."

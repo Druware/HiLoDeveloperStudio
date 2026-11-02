@@ -10,7 +10,8 @@
 #		Checks that every #include <X.h> in src/app and src/ui names an
 #		existing Haiku header with the exact case, then runs
 #		"$(CXX) -std=c++17 -fsyntax-only -Wall -Wextra" on every .cpp in
-#		src/app, src/ui and src/core against the Haiku headers in
+#		src/app, src/ui and src/core and in the vendored Markedly kit
+#		(third_party/markedly/kit/src) against the Haiku headers in
 #		$(HAIKU_HEADERS). Nothing is compiled into objects or linked.
 #
 #	make -f Makefile.host icon
@@ -76,12 +77,13 @@ SYNTAX_CXXFLAGS := -std=c++17 -fsyntax-only -Wall -Wextra \
 
 SYNTAX_CPPFLAGS := -I$(SHIM_DIR) -include $(PRELUDE) \
 	$(addprefix -idirafter ,$(HAIKU_INCLUDE_DIRS)) \
-	-Isrc -Isrc/core -Isrc/app -Isrc/ui
+	-Isrc -Isrc/core -Isrc/app -Isrc/ui \
+	-Ithird_party/markedly/kit/include
 
 UI_FILES := $(sort $(wildcard src/app/*.h src/app/*.cpp src/ui/*.h \
 	src/ui/*.cpp))
 SYNTAX_SOURCES := $(sort $(wildcard src/app/*.cpp src/ui/*.cpp \
-	src/core/*.cpp))
+	src/core/*.cpp third_party/markedly/kit/src/*.cpp))
 
 ICON_TOOL := build/host/make-icon
 ICON_RDEF := build/host/HaikuCode-icon.rdef

@@ -1,0 +1,97 @@
+document
+  list ordered=false tight=true
+    item
+      paragraph
+        text "Bullet one"
+    item
+      paragraph
+        text "Bullet two"
+    item
+      paragraph
+        text "Bullet three"
+  paragraph
+    text "An ordered list that starts at three:"
+  list ordered=true start=3 tight=true
+    item
+      paragraph
+        text "Third"
+    item
+      paragraph
+        text "Fourth"
+    item
+      paragraph
+        text "Fifth"
+  paragraph
+    text "A nested list:"
+  list ordered=false tight=true
+    item
+      paragraph
+        text "Parent"
+      list ordered=false tight=true
+        item
+          paragraph
+            text "Child one"
+        item
+          paragraph
+            text "Child two"
+          list ordered=false tight=true
+            item
+              paragraph
+                text "Grandchild"
+    item
+      paragraph
+        text "Another parent"
+  paragraph
+    text "An ordered list with a nested bullet list:"
+  list ordered=true start=1 tight=true
+    item
+      paragraph
+        text "First"
+    item
+      paragraph
+        text "Second"
+      list ordered=false tight=true
+        item
+          paragraph
+            text "Nested bullet"
+    item
+      paragraph
+        text "Third"
+  paragraph
+    text "A loose list:"
+  list ordered=false tight=false
+    item
+      paragraph
+        text "Loose one"
+    item
+      paragraph
+        text "Loose two"
+    item
+      paragraph
+        text "Loose three"
+  paragraph
+    text "A loose list whose item has two paragraphs:"
+  list ordered=false tight=false
+    item
+      paragraph
+        text "Item with two paragraphs"
+      paragraph
+        text "The second paragraph of the item."
+    item
+      paragraph
+        text "Next item"
+  paragraph
+    text "Formatting inside items:"
+  list ordered=false tight=true
+    item
+      paragraph
+        text "Item with "
+        strong
+          text "strong"
+        text " and "
+        code "code"
+    item
+      paragraph
+        text "Item with a "
+        link href="https://example.com" safe=true
+          text "link"

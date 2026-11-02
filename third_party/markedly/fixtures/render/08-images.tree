@@ -1,0 +1,27 @@
+document
+  paragraph
+    text "Inline: "
+    image src="https://example.com/image.png" alt="Alt text"
+    text " in a sentence."
+  paragraph
+    text "With a title: "
+    image src="https://example.com/logo.png" alt="Logo" title="The logo"
+    text "."
+  paragraph
+    text "Local: "
+    image src="images/diagram.png" alt="Diagram"
+    text " is never fetched."
+  paragraph
+    text "Empty alt text: "
+    image src="https://example.com/blank.png" alt=""
+  paragraph
+    text "Formatted alt text: "
+    image src="https://example.com/fancy.png" alt="A fancy picture"
+  paragraph
+    text "Reference style: "
+    image src="https://example.com/pic.png" alt="Reference image" title="Pic title"
+    text "."
+  paragraph
+    text "A linked image: "
+    link href="https://example.com/project" safe=true
+      image src="https://example.com/badge.svg" alt="Badge"

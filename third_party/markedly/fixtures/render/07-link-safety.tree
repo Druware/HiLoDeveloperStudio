@@ -1,0 +1,42 @@
+document
+  paragraph
+    link href="http://example.com/a" safe=true
+      text "Web"
+    text ", "
+    link href="https://example.com/b" safe=true
+      text "secure"
+    text " and "
+    link href="mailto:support@example.com" safe=true
+      text "mail"
+    text " are safe."
+  paragraph
+    link href="HTTPS://EXAMPLE.COM/c" safe=true
+      text "Uppercase scheme"
+    text " is safe too."
+  paragraph
+    link href="javascript:alert(1)" safe=false
+      text "Script"
+    text " is not safe."
+  paragraph
+    link href="file:///etc/passwd" safe=false
+      text "Local file"
+    text " is not safe."
+  paragraph
+    link href="ftp://example.com/d" safe=false
+      text "Other scheme"
+    text " is not safe."
+  paragraph
+    link href="docs/readme.md" safe=false
+      text "Relative path"
+    text " and "
+    link href="../up.md" safe=false
+      text "parent path"
+    text " are not safe."
+  paragraph
+    link href="#section-1" safe=false
+      text "Fragment"
+    text " is not safe."
+  paragraph
+    link href="//example.com/e" safe=false
+      text "Protocol-relative"
+    text " is not safe."

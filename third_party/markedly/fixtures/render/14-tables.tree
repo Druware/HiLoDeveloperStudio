@@ -1,0 +1,59 @@
+document
+  table columns=left,center,right,none
+    row header=true
+      cell
+        text "Left"
+      cell
+        text "Center"
+      cell
+        text "Right"
+      cell
+        text "Plain"
+    row
+      cell
+        text "a"
+      cell
+        text "b"
+      cell
+        text "c"
+      cell
+        text "d"
+    row
+      cell
+        strong
+          text "bold"
+      cell
+        code "code"
+      cell
+        link href="https://example.com" safe=true
+          text "link"
+      cell
+        strikethrough
+          text "gone"
+    row
+      cell
+        text "escaped | pipe"
+      cell
+        text "x"
+      cell
+        text "y"
+      cell
+        text "z"
+    row
+      cell
+        text "ragged"
+      cell
+        text "only two"
+      cell
+      cell
+    row
+      cell
+        text "too"
+      cell
+        text "many"
+      cell
+        text "cells"
+      cell
+        text "here"
+  paragraph
+    text "A paragraph after the table."

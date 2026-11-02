@@ -24,7 +24,13 @@ using namespace HaikuCodeTest;
 
 static const char* kProjectFile = "HaikuCode.hcproj";
 static const char* kTargetName = "HaikuCode";
-static const char* kSourceDirectories[] = { "src/app", "src/core", "src/ui" };
+static const char* kSourceDirectories[] = {
+	"src/app",
+	"src/core",
+	"src/ui",
+	"third_party/markedly/kit/src",
+	"third_party/markedly/kit/third_party/md4c"
+};
 
 
 static bool
@@ -55,7 +61,7 @@ HasSuffix(const std::string& text, const std::string& suffix)
 }
 
 
-// Returns the project-relative paths of the .cpp files in the source
+// Returns the project-relative paths of the .cpp and .c files in the source
 // directories.
 static std::set<std::string>
 SourcesOnDisk()
@@ -70,7 +76,8 @@ SourcesOnDisk()
 		while (dirent* entry = readdir(dir)) {
 			std::string name = entry->d_name;
 			std::string path = std::string(directory) + "/" + name;
-			if (HasSuffix(name, ".cpp") && IsRegularFile(SourcePath(path)))
+			if ((HasSuffix(name, ".cpp") || HasSuffix(name, ".c"))
+				&& IsRegularFile(SourcePath(path)))
 				sources.insert(path);
 		}
 		closedir(dir);

@@ -1,0 +1,13 @@
+document
+  html "<div class=\"note\">\nRaw *block* HTML is shown **verbatim**.\n</div>\n"
+  paragraph
+    text "A paragraph with "
+    inlinehtml "<span class=\"x\">"
+    text "inline HTML"
+    inlinehtml "</span>"
+    text ", a line"
+    inlinehtml "<br>"
+    text "break tag, and "
+    inlinehtml "<!-- an inline comment -->"
+    text " inside."
+  html "<!-- A block comment -->\n"

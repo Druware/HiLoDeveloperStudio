@@ -1,0 +1,11 @@
+document
+  paragraph
+    text "Entities: AT&T, © 2026, hash #, and smiley ☺ are decoded."
+  paragraph
+    text "A lone ampersand in AT&T stays as written."
+  paragraph
+    text "Escapes: *not emphasis*, # not a heading, [not a link], `not code`, and a literal backslash \\."
+  paragraph
+    text "A backslash before a letter, \\a, is kept. Inside code "
+    code "\\*"
+    text " nothing is unescaped."

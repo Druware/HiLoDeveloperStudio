@@ -62,7 +62,14 @@ SRCS = \
 	src/ui/SourceTextView.cpp \
 	src/ui/SymbolsNavigatorView.cpp \
 	src/ui/SyntaxTheme.cpp \
-	src/ui/ToolBarView.cpp
+	src/ui/ToolBarView.cpp \
+	third_party/markedly/kit/src/CanonicalText.cpp \
+	third_party/markedly/kit/src/LinkSafety.cpp \
+	third_party/markedly/kit/src/MarkdownParser.cpp \
+	third_party/markedly/kit/src/PreviewText.cpp \
+	third_party/markedly/kit/src/RenderTree.cpp \
+	third_party/markedly/kit/third_party/md4c/entity.c \
+	third_party/markedly/kit/third_party/md4c/md4c.c
 
 RDEFS = resources/HaikuCode.rdef
 
@@ -71,7 +78,14 @@ RDEFS = resources/HaikuCode.rdef
 # BFilePanel.
 LIBS = be localestub tracker $(STDCPPLIBS)
 
-LOCAL_INCLUDE_PATHS = src src/core src/app src/ui
+# The vendored Markedly kit (third_party/markedly, GPLv3 or commercial; see
+# its PROVENANCE.md) is included as <markedlykit/X.h>. The engine compiles
+# with LOCAL_INCLUDE_PATHS as -iquote, which <...> does not search, and
+# SYSTEM_INCLUDE_PATHS as -isystem, which it does; its mkdepend step sees
+# only LOCAL_INCLUDE_PATHS (as -I), so the directory is in both.
+LOCAL_INCLUDE_PATHS = src src/core src/app src/ui \
+	third_party/markedly/kit/include
+SYSTEM_INCLUDE_PATHS = third_party/markedly/kit/include
 
 LOCALES = en
 

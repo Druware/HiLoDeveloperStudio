@@ -1,0 +1,14 @@
+document
+  paragraph
+    text "Angle email autolink: "
+    link href="mailto:dru@example.com" safe=true
+      text "dru@example.com"
+    text "."
+  paragraph
+    text "Extended email autolink: "
+    link href="mailto:dru@example.com" safe=true
+      text "dru@example.com"
+    text " is linked, and so is "
+    link href="mailto:first.last@mail.example.org" safe=true
+      text "first.last@mail.example.org"
+    text "."

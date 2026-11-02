@@ -66,6 +66,13 @@ target HaikuCode
 	source src/ui/SymbolsNavigatorView.cpp
 	source src/ui/SyntaxTheme.cpp
 	source src/ui/ToolBarView.cpp
+	source third_party/markedly/kit/src/CanonicalText.cpp
+	source third_party/markedly/kit/src/LinkSafety.cpp
+	source third_party/markedly/kit/src/MarkdownParser.cpp
+	source third_party/markedly/kit/src/PreviewText.cpp
+	source third_party/markedly/kit/src/RenderTree.cpp
+	source third_party/markedly/kit/third_party/md4c/entity.c
+	source third_party/markedly/kit/third_party/md4c/md4c.c
 	header src/app/App.h
 	header src/app/BreakpointStore.h
 	header src/app/BuildRunner.h
@@ -117,6 +124,13 @@ target HaikuCode
 	header src/ui/SymbolsNavigatorView.h
 	header src/ui/SyntaxTheme.h
 	header src/ui/ToolBarView.h
+	header third_party/markedly/kit/include/markedlykit/CanonicalText.h
+	header third_party/markedly/kit/include/markedlykit/LinkSafety.h
+	header third_party/markedly/kit/include/markedlykit/MarkdownParser.h
+	header third_party/markedly/kit/include/markedlykit/PreviewText.h
+	header third_party/markedly/kit/include/markedlykit/RenderTree.h
+	header third_party/markedly/kit/third_party/md4c/entity.h
+	header third_party/markedly/kit/third_party/md4c/md4c.h
 	resource resources/HaikuCode.rdef
 	library be
 	library localestub
@@ -125,6 +139,7 @@ target HaikuCode
 	include src/core
 	include src/app
 	include src/ui
+	include third_party/markedly/kit/include
 	setting CXXFLAGS -Wall -Wno-multichar
 end
 
@@ -251,6 +266,7 @@ end
 
 group Tests
 	file tests/HvifDecoder.h
+	file tests/MarkedlyTestSupport.h
 	file tests/TestHarness.h
 	file tests/TestUtilities.h
 	file tests/main.cpp
@@ -264,6 +280,11 @@ group Tests
 	file tests/test_HvifSvg.cpp
 	file tests/test_HvifWriter.cpp
 	file tests/test_MakefileGenerator.cpp
+	file tests/test_MarkedlyAdapter.cpp
+	file tests/test_MarkedlyCanonicalText.cpp
+	file tests/test_MarkedlyFixtures.cpp
+	file tests/test_MarkedlyLinkSafety.cpp
+	file tests/test_MarkedlyPreviewText.cpp
 	file tests/test_NavigatorIcons.cpp
 	file tests/test_ProcessRunner.cpp
 	file tests/test_ProjectEdit.cpp
@@ -282,4 +303,76 @@ group Documentation
 	file docs/project-file-format.md
 	file docs/roadmap.md
 	file LICENSE
+end
+
+group Third Party
+	group markedly
+		file third_party/markedly/COPYING
+		file third_party/markedly/LICENSE
+		file third_party/markedly/PROVENANCE.md
+		group fixtures
+			group render
+				file third_party/markedly/fixtures/render/01-headings-and-rules.md
+				file third_party/markedly/fixtures/render/01-headings-and-rules.tree
+				file third_party/markedly/fixtures/render/02-paragraphs-and-breaks.md
+				file third_party/markedly/fixtures/render/02-paragraphs-and-breaks.tree
+				file third_party/markedly/fixtures/render/03-inline-formatting.md
+				file third_party/markedly/fixtures/render/03-inline-formatting.tree
+				file third_party/markedly/fixtures/render/04-links.md
+				file third_party/markedly/fixtures/render/04-links.tree
+				file third_party/markedly/fixtures/render/05-autolinks.md
+				file third_party/markedly/fixtures/render/05-autolinks.tree
+				file third_party/markedly/fixtures/render/06-autolinks-email.md
+				file third_party/markedly/fixtures/render/06-autolinks-email.tree
+				file third_party/markedly/fixtures/render/07-link-safety.md
+				file third_party/markedly/fixtures/render/07-link-safety.tree
+				file third_party/markedly/fixtures/render/08-images.md
+				file third_party/markedly/fixtures/render/08-images.tree
+				file third_party/markedly/fixtures/render/09-lists.md
+				file third_party/markedly/fixtures/render/09-lists.tree
+				file third_party/markedly/fixtures/render/10-task-lists.md
+				file third_party/markedly/fixtures/render/10-task-lists.tree
+				file third_party/markedly/fixtures/render/11-blockquotes.md
+				file third_party/markedly/fixtures/render/11-blockquotes.tree
+				file third_party/markedly/fixtures/render/12-code-blocks.md
+				file third_party/markedly/fixtures/render/12-code-blocks.tree
+				file third_party/markedly/fixtures/render/13-html.md
+				file third_party/markedly/fixtures/render/13-html.tree
+				file third_party/markedly/fixtures/render/14-tables.md
+				file third_party/markedly/fixtures/render/14-tables.tree
+				file third_party/markedly/fixtures/render/15-entities-and-escapes.md
+				file third_party/markedly/fixtures/render/15-entities-and-escapes.tree
+				file third_party/markedly/fixtures/render/16-unicode.md
+				file third_party/markedly/fixtures/render/16-unicode.tree
+			end
+		end
+		group kit
+			group include
+				group markedlykit
+					file third_party/markedly/kit/include/markedlykit/CanonicalText.h
+					file third_party/markedly/kit/include/markedlykit/LinkSafety.h
+					file third_party/markedly/kit/include/markedlykit/MarkdownParser.h
+					file third_party/markedly/kit/include/markedlykit/PreviewText.h
+					file third_party/markedly/kit/include/markedlykit/RenderTree.h
+				end
+			end
+			group src
+				file third_party/markedly/kit/src/CanonicalText.cpp
+				file third_party/markedly/kit/src/LinkSafety.cpp
+				file third_party/markedly/kit/src/MarkdownParser.cpp
+				file third_party/markedly/kit/src/PreviewText.cpp
+				file third_party/markedly/kit/src/RenderTree.cpp
+			end
+			group third_party
+				group md4c
+					file third_party/markedly/kit/third_party/md4c/LICENSE.md
+					file third_party/markedly/kit/third_party/md4c/VERSION
+					file third_party/markedly/kit/third_party/md4c/entity.c
+					file third_party/markedly/kit/third_party/md4c/entity.h
+					file third_party/markedly/kit/third_party/md4c/md4c.c
+					file third_party/markedly/kit/third_party/md4c/md4c.h
+				end
+			end
+		end
+	end
 end

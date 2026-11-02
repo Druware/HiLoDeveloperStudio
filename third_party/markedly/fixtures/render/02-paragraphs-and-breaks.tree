@@ -1,0 +1,21 @@
+document
+  paragraph
+    text "First paragraph on a single line."
+  paragraph
+    text "Second paragraph"
+    softbreak
+    text "continues on a second line with a soft break."
+  paragraph
+    text "A soft break followed by"
+    softbreak
+    text "leading spaces on the next line."
+  paragraph
+    text "Hard break with two spaces"
+    linebreak
+    text "after the spaces."
+  paragraph
+    text "Hard break with a backslash"
+    linebreak
+    text "after the backslash."
+  paragraph
+    text "Last paragraph."

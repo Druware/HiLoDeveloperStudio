@@ -1,0 +1,35 @@
+document
+  paragraph
+    text "Angle autolink: "
+    link href="https://example.com/docs" safe=true
+      text "https://example.com/docs"
+    text "."
+  paragraph
+    text "Angle autolink with a query: "
+    link href="https://example.com/search?q=markdown&page=2" safe=true
+      text "https://example.com/search?q=markdown&page=2"
+    text "."
+  paragraph
+    text "Extended autolinks: "
+    link href="http://www.example.com" safe=true
+      text "www.example.com"
+    text " and "
+    link href="https://example.com/path/page" safe=true
+      text "https://example.com/path/page"
+    text " are linked."
+  paragraph
+    text "An FTP address is recognised too, though it is never clickable: "
+    link href="ftp://example.com/files" safe=false
+      text "ftp://example.com/files"
+  paragraph
+    text "A sentence that ends with a URL: "
+    link href="https://example.com/end" safe=true
+      text "https://example.com/end"
+    text "."
+  paragraph
+    text "A URL in parentheses ("
+    link href="https://example.com/paren" safe=true
+      text "https://example.com/paren"
+    text ") leaves the closing parenthesis outside."
+  paragraph
+    text "A bare domain such as example.com is not linked."

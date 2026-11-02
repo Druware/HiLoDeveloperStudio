@@ -1,0 +1,18 @@
+document
+  heading level=1
+    text "Café Zürich 東京"
+  paragraph
+    text "Accented: naïve façade, déjà vu, Ångström."
+  paragraph
+    text "Other scripts: Привет, мир! 你好，世界 — こんにちは."
+  paragraph
+    text "Emoji: 😀 and a flag 🇳🇿 and a family 👨‍👩‍👧 and a keycap 1️⃣."
+  paragraph
+    strong
+      text "Strong 日本語"
+    text " with "
+    code "código"
+    text " and a "
+    link href="https://example.com/unicode" safe=true
+      text "émoji 😀 link"
+    text "."

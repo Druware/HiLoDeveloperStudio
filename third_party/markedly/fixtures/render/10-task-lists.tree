@@ -1,0 +1,41 @@
+document
+  list ordered=false tight=true
+    item task=unchecked
+      paragraph
+        text "Unchecked task"
+    item task=checked
+      paragraph
+        text "Checked task"
+    item task=checked
+      paragraph
+        text "Checked task with a capital X"
+    item
+      paragraph
+        text "A plain item among tasks"
+    item task=unchecked
+      paragraph
+        text "Task with "
+        emphasis
+          text "emphasis"
+        text " and a "
+        link href="https://example.com" safe=true
+          text "link"
+  paragraph
+    text "An ordered task list:"
+  list ordered=true start=1 tight=true
+    item task=checked
+      paragraph
+        text "Done"
+    item task=unchecked
+      paragraph
+        text "Not done"
+  paragraph
+    text "A nested task list:"
+  list ordered=false tight=true
+    item task=unchecked
+      paragraph
+        text "Parent task"
+      list ordered=false tight=true
+        item task=checked
+          paragraph
+            text "Child task"

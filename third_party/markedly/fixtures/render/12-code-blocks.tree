@@ -1,0 +1,8 @@
+document
+  codeblock info="swift" "let greeting = \"Hello\"\nprint(greeting + \"\\n\")\n"
+  codeblock "No info string.\n\tA tab-indented line, then a blank line.\n\nLast line.\n"
+  codeblock info="python" "print(\"tilde fence\")\n"
+  codeblock info="text" ""
+  codeblock "Indented code block\n  with a deeper line\nand a third line\n"
+  paragraph
+    text "A paragraph after the code."
