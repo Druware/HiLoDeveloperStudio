@@ -39,6 +39,7 @@ target HaikuCode
 	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
 	source src/core/SyntaxHighlighter.cpp
+	source src/core/TestOutput.cpp
 	source src/core/ToolBarIcons.cpp
 	source src/ui/BreakpointItem.cpp
 	source src/ui/BreakpointsNavigatorView.cpp
@@ -89,6 +90,7 @@ target HaikuCode
 	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
 	header src/core/SyntaxHighlighter.h
+	header src/core/TestOutput.h
 	header src/core/ToolBarIcons.h
 	header src/ui/BreakpointItem.h
 	header src/ui/BreakpointsNavigatorView.h
@@ -183,6 +185,8 @@ group Core
 	file src/core/SymbolScanner.h
 	file src/core/SyntaxHighlighter.cpp
 	file src/core/SyntaxHighlighter.h
+	file src/core/TestOutput.cpp
+	file src/core/TestOutput.h
 	file src/core/ToolBarIcons.cpp
 	file src/core/ToolBarIcons.h
 end
@@ -269,6 +273,7 @@ group Tests
 	file tests/test_SymbolIndex.cpp
 	file tests/test_SymbolScanner.cpp
 	file tests/test_SyntaxHighlighter.cpp
+	file tests/test_TestOutput.cpp
 	file tests/test_ToolBarIcons.cpp
 end
 
