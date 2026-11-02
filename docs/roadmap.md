@@ -60,7 +60,7 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 - [x] Target membership in the Inspector (verified on Haiku: a checkbox per target; toggling off removed the `source` line and toggling on restored it, exercised through the checkbox's message)
 - [x] Build Settings editor, Xcode-style, per configuration (verified on Haiku: `setting Debug OPTIMIZE 1` and `setting DEFINES DEMO=1` written into the target block, editor refreshed)
 - [x] `.rdef` editing: opens in a tab with syntax highlighting (`SourceLanguage::Rdef`); verified on Haiku
-- [x] Vector icon for HaikuCode itself (`resources/HaikuCode.rdef`): HVIF produced by `HvifWriter`/`HaikuCodeIcon` (83 bytes, solid colours and straight lines only), regenerated with `make -f Makefile.host icon`; `rc` accepted it and the icon shows in Tracker and the Deskbar
+- [x] Vector icon for HaikuCode itself (`resources/HaikuCode.rdef`): HVIF produced by `HvifWriter`/`HaikuCodeIcon` (Haiku-style toolbox icon with gradients, curves, strokes and LOD; 652 bytes), regenerated with `make -f Makefile.host icon`; `rc` accepted it and the icon shows in Tracker and Icon-O-Matic
 - [x] Run generated builds with `make -j<cores>` (implemented with `sysconf(_SC_NPROCESSORS_ONLN)`; the speed-up was not measured)
 
 ## M4 Debugging

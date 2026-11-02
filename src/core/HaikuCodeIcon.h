@@ -12,8 +12,9 @@
 namespace HaikuCode {
 
 
-// HaikuCode's application icon: a blue square with a darker border and the
-// white chevrons "< >".
+// HaikuCode's application icon in the Haiku icon style: an open red toolbox
+// tray holding an upright code editor window, with a steel wrench leaning
+// out of it.
 HvifIcon		HaikuCodeIcon();
 
 

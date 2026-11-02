@@ -17,7 +17,8 @@
 #		Builds tools/make-icon.cpp into build/host/make-icon and writes
 #		HaikuCode's vector icon as an rdef block to
 #		build/host/HaikuCode-icon.rdef (also printed), to be pasted into
-#		resources/HaikuCode.rdef.
+#		resources/HaikuCode.rdef, as raw HVIF to build/host/HaikuCode.hvif
+#		and as an SVG preview to build/host/HaikuCode-icon.svg.
 #
 #	make -f Makefile.host clean
 #		Removes the host build directory (build/host).
@@ -80,6 +81,8 @@ SYNTAX_SOURCES := $(sort $(wildcard src/app/*.cpp src/ui/*.cpp \
 
 ICON_TOOL := build/host/make-icon
 ICON_RDEF := build/host/HaikuCode-icon.rdef
+ICON_HVIF := build/host/HaikuCode.hvif
+ICON_SVG := build/host/HaikuCode-icon.svg
 ICON_SOURCES := tools/make-icon.cpp src/core/HaikuCodeIcon.cpp \
 	src/core/HvifWriter.cpp
 
@@ -127,6 +130,8 @@ icon:
 	$(CXX) -std=c++17 -Wall -Wextra -Werror -Isrc/core -o $(ICON_TOOL) \
 		$(ICON_SOURCES)
 	$(ICON_TOOL) > $(ICON_RDEF)
+	$(ICON_TOOL) hvif > $(ICON_HVIF)
+	$(ICON_TOOL) svg > $(ICON_SVG)
 	cat $(ICON_RDEF)
 
 clean:
