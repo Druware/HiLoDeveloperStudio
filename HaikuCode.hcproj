@@ -26,6 +26,7 @@ target HaikuCode
 	source src/core/GdbMi.cpp
 	source src/core/GitStatus.cpp
 	source src/core/HaikuCodeIcon.cpp
+	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/ProcessRunner.cpp
@@ -72,6 +73,7 @@ target HaikuCode
 	header src/core/GdbMi.h
 	header src/core/GitStatus.h
 	header src/core/HaikuCodeIcon.h
+	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
 	header src/core/MakefileGenerator.h
 	header src/core/ProcessRunner.h
@@ -149,6 +151,8 @@ group Core
 	file src/core/GitStatus.h
 	file src/core/HaikuCodeIcon.cpp
 	file src/core/HaikuCodeIcon.h
+	file src/core/HvifSvg.cpp
+	file src/core/HvifSvg.h
 	file src/core/HvifWriter.cpp
 	file src/core/HvifWriter.h
 	file src/core/MakefileGenerator.cpp
@@ -226,6 +230,7 @@ end
 
 group Resources
 	file resources/HaikuCode.rdef
+	file resources/HaikuCode.svg
 end
 
 group Tests
@@ -239,6 +244,7 @@ group Tests
 	file tests/test_DogfoodProject.cpp
 	file tests/test_GdbMi.cpp
 	file tests/test_GitStatus.cpp
+	file tests/test_HvifSvg.cpp
 	file tests/test_HvifWriter.cpp
 	file tests/test_MakefileGenerator.cpp
 	file tests/test_ProcessRunner.cpp

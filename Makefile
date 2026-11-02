@@ -23,6 +23,7 @@ SRCS = \
 	src/core/GdbMi.cpp \
 	src/core/GitStatus.cpp \
 	src/core/HaikuCodeIcon.cpp \
+	src/core/HvifSvg.cpp \
 	src/core/HvifWriter.cpp \
 	src/core/MakefileGenerator.cpp \
 	src/core/ProcessRunner.cpp \
