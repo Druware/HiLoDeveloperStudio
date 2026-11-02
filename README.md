@@ -100,6 +100,8 @@ make -f Makefile.host clean
 | `docs/architecture.md` | Window layout, Xcode-to-HaikuCode mapping, components, threading model, generated Makefile, coding conventions, prior art |
 | `docs/project-file-format.md` | Precise specification of the `.hcproj` text format, version 1 |
 | `docs/roadmap.md` | Milestones M0 to M6 with checklists and open decisions |
+| `docs/hvif-format.md` | Byte-level specification of the Haiku Vector Icon Format (coordinate and float24 encodings, styles and gradient matrices, path commands, shapes, strokes, LOD), derived from Haiku's `FlatIconImporter` and checked against shipping icons; the reference for `HvifWriter` |
+| `docs/haiku-icon-style.md` | Haiku icon style rules (perspective, lighting, outlines, shadow, LOD) measured on shipping icons, the rdef embedding syntax and the recipe for checking an icon on a Haiku machine; the reference for `HaikuCodeIcon` |
 
 ## Conventions
 
