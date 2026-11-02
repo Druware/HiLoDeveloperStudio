@@ -161,6 +161,38 @@ IsScopeKey(const std::string& key)
 }
 
 
+// Universal Ctags names anonymous enums, structs and unions and lambdas
+// "__anon" followed by a hash.
+static bool
+IsAnonymousName(const std::string& name)
+{
+	return name.compare(0, 6, "__anon") == 0;
+}
+
+
+// The scope without its anonymous parts: "Outer::__anon1a2b::Inner" becomes
+// "Outer::Inner".
+static std::string
+NamedScope(const std::string& scope)
+{
+	std::string named;
+	size_t start = 0;
+	while (start <= scope.size()) {
+		size_t end = scope.find("::", start);
+		if (end == std::string::npos)
+			end = scope.size();
+		std::string part = scope.substr(start, end - start);
+		if (!part.empty() && !IsAnonymousName(part)) {
+			if (!named.empty())
+				named += "::";
+			named += part;
+		}
+		start = end + 2;
+	}
+	return named;
+}
+
+
 static const char*
 CtagsKindName(SymbolKind kind)
 {
@@ -275,12 +307,9 @@ ParseCtagsLine(const std::string& line, IndexedSymbol& symbol)
 	if (!hasLine && !ParseLineNumber(exCommand, lineNumber))
 		return false;
 
-	if (scope.compare(0, 6, "__anon") == 0)
-		scope.clear();
-
 	symbol.name = fields[0];
 	symbol.kind = LongKindName(kind);
-	symbol.scope = scope;
+	symbol.scope = NamedScope(scope);
 	symbol.path = fields[1];
 	symbol.line = lineNumber;
 	return true;
@@ -297,8 +326,10 @@ ParseCtagsOutput(const std::string& output)
 		IndexedSymbol symbol;
 		if (!ParseCtagsLine(line, symbol))
 			continue;
-		if (symbol.kind == "header" || symbol.kind == "local")
+		if (symbol.kind == "header" || symbol.kind == "local"
+			|| IsAnonymousName(symbol.name)) {
 			continue;
+		}
 		symbols.push_back(symbol);
 	}
 	return symbols;

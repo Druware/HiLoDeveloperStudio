@@ -46,11 +46,13 @@ Command			CtagsCommand(const std::string& projectDirectory,
 					const std::vector<std::string>& relativePaths);
 
 // One line of ctags output; false for pseudo-tags, blank or malformed lines
-// and for a line without a usable line number.
+// and for a line without a usable line number. The anonymous parts
+// ("__anon...") are removed from the scope.
 bool			ParseCtagsLine(const std::string& line,
 					IndexedSymbol& symbol);
 
-// Every parsable line, dropping the kinds "header" and "local".
+// Every parsable line, dropping the kinds "header" and "local" and the
+// anonymous enums, structs, unions and lambdas ("__anon...").
 std::vector<IndexedSymbol> ParseCtagsOutput(const std::string& output);
 
 // The fallback when ctags is absent: SymbolScanner over each file read from

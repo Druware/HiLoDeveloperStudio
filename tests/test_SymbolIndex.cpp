@@ -181,6 +181,36 @@ TEST(SymbolIndexScopeField)
 		"\tunion:__anon99"), "Value member src/a.h:5");
 	EXPECT_EQ(ParsedLine("Step\tsrc/a.cpp\t8;\"\tlocal\tline:8"
 		"\tfunction:Run"), "Run::Step local src/a.cpp:8");
+
+	// Anonymous parts inside a scope are removed too.
+	EXPECT_EQ(ParsedLine("kRed\tsrc/a.h\t28;\"\tenumerator\tline:28"
+		"\tenum:HaikuCode::__anon6870ab340103"),
+		"HaikuCode::kRed enumerator src/a.h:28");
+	EXPECT_EQ(ParsedLine("x\tsrc/a.h\t9;\"\tmember\tline:9"
+		"\tunion:Outer::__anon1a2b::__anon3c4d::Inner"),
+		"Outer::Inner::x member src/a.h:9");
+}
+
+
+TEST(SymbolIndexDropsAnonymousSymbols)
+{
+	// Universal Ctags 6.1 lines for an anonymous enum, its enumerator and a
+	// lambda in a constructor.
+	EXPECT_EQ(Describe(ParseCtagsOutput(
+		"__anonf4de8f970103\tsrc/ui/MainWindow.cpp\t57;\"\tenum\tline:57"
+			"\tfile:\n"
+		"kNavigatorPane\tsrc/ui/MainWindow.cpp\t58;\"\tenumerator\tline:58"
+			"\tenum:__anonf4de8f970103\tfile:\n"
+		"MainWindow\tsrc/ui/MainWindow.cpp\t128;\"\tfunction\tline:128"
+			"\tclass:MainWindow\n"
+		"__anonf4de8f970302\tsrc/ui/MainWindow.cpp\t187;\"\tfunction"
+			"\tline:187\tfunction:MainWindow::MainWindow\tfile:\n")),
+		"kNavigatorPane enumerator src/ui/MainWindow.cpp:58; "
+		"MainWindow::MainWindow function src/ui/MainWindow.cpp:128");
+
+	// ParseCtagsLine() itself still parses them.
+	EXPECT_EQ(ParsedLine("__anon99\tsrc/a.h\t3;\"\tstruct\tline:3"),
+		"__anon99 struct src/a.h:3");
 }
 
 
