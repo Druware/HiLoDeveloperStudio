@@ -1,0 +1,444 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "SyntaxHighlighter.h"
+#include "TestHarness.h"
+#include "TestUtilities.h"
+
+
+using namespace HaikuCode;
+using namespace HaikuCodeTest;
+
+
+static const char*
+KindName(TokenKind kind)
+{
+	switch (kind) {
+		case TokenKind::Plain:
+			return "Plain";
+		case TokenKind::Keyword:
+			return "Keyword";
+		case TokenKind::Type:
+			return "Type";
+		case TokenKind::Preprocessor:
+			return "Preprocessor";
+		case TokenKind::Comment:
+			return "Comment";
+		case TokenKind::String:
+			return "String";
+		case TokenKind::Number:
+			return "Number";
+	}
+	return "?";
+}
+
+
+// Checks that the tokens are contiguous, non-empty, merged and cover
+// exactly [offset, offset + length).
+static bool
+CoversRange(const std::vector<Token>& tokens, int32_t offset, int32_t length)
+{
+	int32_t position = offset;
+	for (size_t i = 0; i < tokens.size(); i++) {
+		if (tokens[i].offset != position || tokens[i].length <= 0)
+			return false;
+		if (i > 0 && tokens[i].kind == tokens[i - 1].kind)
+			return false;
+		position += tokens[i].length;
+	}
+	return position == offset + length;
+}
+
+
+static bool
+CoversText(const std::vector<Token>& tokens, const std::string& text)
+{
+	return CoversRange(tokens, 0, (int32_t)text.size());
+}
+
+
+// Returns the kind name of the bytes of the first occurrence of part at or
+// after from, or "mixed" when those bytes have different kinds.
+static std::string
+KindOf(const std::vector<Token>& tokens, const std::string& text,
+	const std::string& part, size_t from = 0)
+{
+	size_t start = text.find(part, from);
+	if (start == std::string::npos)
+		return "not found";
+
+	std::string result;
+	for (size_t offset = start; offset < start + part.size(); offset++) {
+		std::string kind = "uncovered";
+		for (const Token& token : tokens) {
+			if ((int32_t)offset >= token.offset
+				&& (int32_t)offset < token.offset + token.length)
+				kind = KindName(token.kind);
+		}
+		if (result.empty())
+			result = kind;
+		else if (result != kind)
+			return "mixed";
+	}
+	return result;
+}
+
+
+// The kind of every byte in [offset, offset + length).
+static std::vector<TokenKind>
+KindsPerByte(const std::vector<Token>& tokens, int32_t offset,
+	int32_t length)
+{
+	std::vector<TokenKind> kinds;
+	for (const Token& token : tokens) {
+		for (int32_t i = 0; i < token.length; i++) {
+			int32_t position = token.offset + i;
+			if (position >= offset && position < offset + length)
+				kinds.push_back(token.kind);
+		}
+	}
+	return kinds;
+}
+
+
+static std::vector<Token>
+HighlightCPlusPlus(const std::string& text)
+{
+	return SyntaxHighlighter(SourceLanguage::CPlusPlus).Highlight(text);
+}
+
+
+// Update() must produce what a full Highlight() of the new text produces
+// for the rescanned range.
+static bool
+MatchesFullHighlight(const std::vector<Token>& tokens, const std::string& text,
+	int32_t offset, int32_t length)
+{
+	return KindsPerByte(tokens, offset, length)
+		== KindsPerByte(HighlightCPlusPlus(text), offset, length);
+}
+
+
+TEST(SourceLanguageForPathCases)
+{
+	EXPECT_TRUE(SourceLanguageForPath("main.c") == SourceLanguage::C);
+	EXPECT_TRUE(SourceLanguageForPath("src/a.cpp")
+		== SourceLanguage::CPlusPlus);
+	EXPECT_TRUE(SourceLanguageForPath("a.cc") == SourceLanguage::CPlusPlus);
+	EXPECT_TRUE(SourceLanguageForPath("a.cxx") == SourceLanguage::CPlusPlus);
+	EXPECT_TRUE(SourceLanguageForPath("/x/y.h") == SourceLanguage::CPlusPlus);
+	EXPECT_TRUE(SourceLanguageForPath("y.hpp") == SourceLanguage::CPlusPlus);
+	EXPECT_TRUE(SourceLanguageForPath("y.hh") == SourceLanguage::CPlusPlus);
+	EXPECT_TRUE(SourceLanguageForPath("App.rdef") == SourceLanguage::None);
+	EXPECT_TRUE(SourceLanguageForPath("Makefile") == SourceLanguage::None);
+	EXPECT_TRUE(SourceLanguageForPath("dir.c/README")
+		== SourceLanguage::None);
+	EXPECT_TRUE(SourceLanguageForPath("") == SourceLanguage::None);
+}
+
+
+TEST(SyntaxHighlighterTokensCoverText)
+{
+	const char* inputs[] = {
+		"",
+		"x",
+		"\n\n\n",
+		"int main() { return 0; }",
+		"#include <stdio.h>\n/* a\n b */ int x = 0x1F; // c\n",
+		"\t  \"unterminated\n'c' 1.5e3f\n#define A \\\n\tB\n",
+		"const char* s = \"Gr\xc3\xbc\xc3\x9f!\"; // caf\xc3\xa9\n\xe2\x98\x95"
+	};
+	for (const char* input : inputs) {
+		std::string text = input;
+		SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+		std::vector<Token> tokens = highlighter.Highlight(text);
+		EXPECT_TRUE(CoversText(tokens, text));
+		if (!CoversText(tokens, text))
+			std::cout << "      input: " << text << std::endl;
+
+		highlighter.SetLanguage(SourceLanguage::C);
+		EXPECT_TRUE(CoversText(highlighter.Highlight(text), text));
+	}
+
+	SyntaxHighlighter plain;
+	EXPECT_TRUE(plain.Language() == SourceLanguage::None);
+	EXPECT_TRUE(plain.Highlight("").empty());
+	EXPECT_EQ(plain.LineCount(), 1);
+	std::vector<Token> tokens = plain.Highlight("int x; // y\nz");
+	EXPECT_EQ(tokens.size(), 1u);
+	EXPECT_TRUE(CoversText(tokens, "int x; // y\nz"));
+	EXPECT_EQ(plain.LineCount(), 2);
+}
+
+
+TEST(SyntaxHighlighterTokenKinds)
+{
+	std::string text =
+		"if (count) return nullptr;\n"
+		"unsigned long value = 42 + 0x1Fu + 3.14f + 1'000 + .5 + 7ULL;\n"
+		"const char* s = \"say \\\"hi\\\"\"; char c = '\\'';\n"
+		"x = y; // note\n"
+		"int /* inline */ z;\n";
+	std::vector<Token> tokens = HighlightCPlusPlus(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+
+	EXPECT_EQ(KindOf(tokens, text, "if"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "count"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "return"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "nullptr"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "unsigned long"), "mixed");
+	EXPECT_EQ(KindOf(tokens, text, "unsigned"), "Type");
+	EXPECT_EQ(KindOf(tokens, text, "long"), "Type");
+	EXPECT_EQ(KindOf(tokens, text, "value"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "42"), "Number");
+	EXPECT_EQ(KindOf(tokens, text, "0x1Fu"), "Number");
+	EXPECT_EQ(KindOf(tokens, text, "3.14f"), "Number");
+	EXPECT_EQ(KindOf(tokens, text, "1'000"), "Number");
+	EXPECT_EQ(KindOf(tokens, text, ".5"), "Number");
+	EXPECT_EQ(KindOf(tokens, text, "7ULL"), "Number");
+	EXPECT_EQ(KindOf(tokens, text, " + "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "const"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "\"say \\\"hi\\\"\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "; char"), "mixed");
+	EXPECT_EQ(KindOf(tokens, text, "'\\''"), "String");
+	EXPECT_EQ(KindOf(tokens, text, "x = y; "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "// note"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, "/* inline */"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, " z;\n"), "Plain");
+}
+
+
+TEST(SyntaxHighlighterPreprocessor)
+{
+	// The "#include <" literals are split so that a grep for Haiku header
+	// includes only finds real ones.
+	std::string text =
+		"#define MAX 10 // limit\n"
+		"#include " "<Window.h>\n"
+		"  #include \"Project.h\" /* local */\n"
+		"#define TWICE(x) \\\n"
+		"\t((x) * 2)\n"
+		"int y;\n";
+	std::vector<Token> tokens = HighlightCPlusPlus(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+
+	EXPECT_EQ(KindOf(tokens, text, "#define MAX 10 "), "Preprocessor");
+	EXPECT_EQ(KindOf(tokens, text, "// limit"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, "#include "), "Preprocessor");
+	EXPECT_EQ(KindOf(tokens, text, "<Window.h>"), "String");
+	EXPECT_EQ(KindOf(tokens, text, "\"Project.h\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "/* local */"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, "#define TWICE(x) \\\n\t((x) * 2)"),
+		"Preprocessor");
+	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
+
+	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+	std::vector<Token> include = highlighter.Highlight(
+		"#include " "<Window.h>\n");
+	EXPECT_EQ(include.size(), 3u);
+	if (include.size() == 3) {
+		EXPECT_STREQ(KindName(include[0].kind), "Preprocessor");
+		EXPECT_EQ(include[0].length, 9);
+		EXPECT_STREQ(KindName(include[1].kind), "String");
+		EXPECT_EQ(include[1].length, 10);
+		EXPECT_STREQ(KindName(include[2].kind), "Plain");
+		EXPECT_EQ(include[2].length, 1);
+	}
+}
+
+
+TEST(SyntaxHighlighterUnterminatedLiteralsAndUtf8)
+{
+	std::string text =
+		"const char* s = \"open;\n"
+		"int a = 'x;\n"
+		"const char* t = \"Gr\xc3\xbc\xc3\x9f!\"; // caf\xc3\xa9 \xe2\x98\x95\n"
+		"/* \xc3\xa9 */ int b = 2;\n";
+	std::vector<Token> tokens = HighlightCPlusPlus(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+
+	EXPECT_EQ(KindOf(tokens, text, "\"open;"), "String");
+	EXPECT_EQ(KindOf(tokens, text, "\n", text.find("\"open;")), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "int a"), "mixed");
+	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
+	EXPECT_EQ(KindOf(tokens, text, "'x;"), "String");
+	EXPECT_EQ(KindOf(tokens, text, "\"Gr\xc3\xbc\xc3\x9f!\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "// caf\xc3\xa9 \xe2\x98\x95"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, "/* \xc3\xa9 */"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, "int", text.find("*/")), "Type");
+	EXPECT_EQ(KindOf(tokens, text, "2"), "Number");
+	EXPECT_EQ(KindOf(tokens, text, " b = "), "Plain");
+}
+
+
+TEST(SyntaxHighlighterBlockCommentAcrossLines)
+{
+	std::string text = "int a; /* one\ntwo\nthree */ int b;";
+	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+	std::vector<Token> tokens = highlighter.Highlight(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+	EXPECT_EQ(highlighter.LineCount(), 3);
+
+	EXPECT_EQ(KindOf(tokens, text, "/* one\ntwo\nthree */"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, "int b"), "mixed");
+	EXPECT_EQ(KindOf(tokens, text, "int", text.find("*/")), "Type");
+	EXPECT_EQ(KindOf(tokens, text, "b;"), "Plain");
+
+	highlighter.Highlight(text + "\n");
+	EXPECT_EQ(highlighter.LineCount(), 4);
+}
+
+
+TEST(SyntaxHighlighterLanguageKeywords)
+{
+	std::string text = "class restrict _Bool bool";
+	std::vector<Token> cTokens
+		= SyntaxHighlighter(SourceLanguage::C).Highlight(text);
+	EXPECT_EQ(KindOf(cTokens, text, "class"), "Plain");
+	EXPECT_EQ(KindOf(cTokens, text, "restrict"), "Keyword");
+	EXPECT_EQ(KindOf(cTokens, text, "_Bool"), "Keyword");
+	EXPECT_EQ(KindOf(cTokens, text, "bool"), "Type");
+
+	std::vector<Token> cppTokens = HighlightCPlusPlus(text);
+	EXPECT_EQ(KindOf(cppTokens, text, "class"), "Keyword");
+	EXPECT_EQ(KindOf(cppTokens, text, "restrict"), "Plain");
+	EXPECT_EQ(KindOf(cppTokens, text, "_Bool"), "Plain");
+}
+
+
+TEST(SyntaxHighlighterUpdateRescansUntilStateMatches)
+{
+	std::string text =
+		"int a = 1;\nint b = 2;\nint c = 3;\nint d = 4;\nint e = 5;\n";
+	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+	highlighter.Highlight(text);
+	EXPECT_EQ(highlighter.LineCount(), 6);
+
+	// "/*" opens a comment that runs to the end of the text.
+	std::string commented = text;
+	commented.insert(11, "/*");
+	int32_t offset = -1;
+	int32_t length = -1;
+	std::vector<Token> tokens = highlighter.Update(commented, 1, 0, offset,
+		length);
+	EXPECT_EQ(offset, 11);
+	EXPECT_EQ(offset + length, (int32_t)commented.size());
+	EXPECT_TRUE(CoversRange(tokens, offset, length));
+	EXPECT_EQ(KindOf(tokens, commented, "int e = 5;"), "Comment");
+	EXPECT_TRUE(MatchesFullHighlight(tokens, commented, offset, length));
+	EXPECT_EQ(highlighter.LineCount(), 6);
+
+	// A plain identifier only changes its own line.
+	highlighter.Highlight(text);
+	std::string renamed = text;
+	renamed.insert(26, "x");
+	tokens = highlighter.Update(renamed, 2, 0, offset, length);
+	EXPECT_EQ(offset, 22);
+	EXPECT_EQ(length, (int32_t)std::string("int cx = 3;\n").size());
+	EXPECT_TRUE(CoversRange(tokens, offset, length));
+	EXPECT_TRUE(MatchesFullHighlight(tokens, renamed, offset, length));
+
+	// Inserting a line rescans the edited line and the new one.
+	highlighter.Highlight(text);
+	std::string inserted = text;
+	inserted.insert(10, "\nint q = 0;");
+	tokens = highlighter.Update(inserted, 0, 1, offset, length);
+	EXPECT_EQ(offset, 0);
+	EXPECT_EQ(length, (int32_t)std::string("int a = 1;\nint q = 0;\n").size());
+	EXPECT_TRUE(CoversRange(tokens, offset, length));
+	EXPECT_EQ(highlighter.LineCount(), 7);
+}
+
+
+TEST(SyntaxHighlighterUpdateAfterRemovingLines)
+{
+	std::string text =
+		"int a;\n/* start\nstill */\nint b;\nint c;\n";
+	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+	highlighter.Highlight(text);
+	EXPECT_EQ(highlighter.LineCount(), 6);
+
+	// Removing both comment lines leaves line 1 unchanged in state.
+	std::string removed = "int a;\nint b;\nint c;\n";
+	int32_t offset = -1;
+	int32_t length = -1;
+	std::vector<Token> tokens = highlighter.Update(removed, 1, -2, offset,
+		length);
+	EXPECT_EQ(highlighter.LineCount(), 4);
+	EXPECT_EQ(offset, 7);
+	EXPECT_EQ(length, 7);
+	EXPECT_TRUE(CoversRange(tokens, offset, length));
+	EXPECT_EQ(KindOf(tokens, removed, "int", 7), "Type");
+
+	// Removing only the closing line leaves the comment open to the end.
+	highlighter.Highlight(text);
+	std::string unclosed = "int a;\n/* start\nint b;\nint c;\n";
+	tokens = highlighter.Update(unclosed, 2, -1, offset, length);
+	EXPECT_EQ(highlighter.LineCount(), 5);
+	EXPECT_EQ(offset, 16);
+	EXPECT_EQ(offset + length, (int32_t)unclosed.size());
+	EXPECT_TRUE(CoversRange(tokens, offset, length));
+	EXPECT_EQ(KindOf(tokens, unclosed, "int c;"), "Comment");
+	EXPECT_TRUE(MatchesFullHighlight(tokens, unclosed, offset, length));
+}
+
+
+TEST(SyntaxHighlighterUpdateWithoutHighlight)
+{
+	std::string text = "int a;\nint b;";
+	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+	int32_t offset = -1;
+	int32_t length = -1;
+	std::vector<Token> tokens = highlighter.Update(text, 1, 0, offset,
+		length);
+	EXPECT_EQ(offset, 0);
+	EXPECT_EQ(length, (int32_t)text.size());
+	EXPECT_TRUE(CoversText(tokens, text));
+	EXPECT_EQ(highlighter.LineCount(), 2);
+
+	highlighter.SetLanguage(SourceLanguage::C);
+	EXPECT_EQ(highlighter.LineCount(), 0);
+	EXPECT_TRUE(highlighter.Language() == SourceLanguage::C);
+}
+
+
+TEST(SyntaxHighlighterHelloHaikuSource)
+{
+	std::string path = SourcePath("examples/HelloHaiku/src/main.cpp");
+	std::string text = ReadTextFile(path);
+	EXPECT_FALSE(text.empty());
+
+	SyntaxHighlighter highlighter(SourceLanguageForPath(path));
+	EXPECT_TRUE(highlighter.Language() == SourceLanguage::CPlusPlus);
+	std::vector<Token> tokens = highlighter.Highlight(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+	EXPECT_FALSE(tokens.empty());
+	if (!tokens.empty()) {
+		EXPECT_EQ(tokens[0].offset, 0);
+		EXPECT_STREQ(KindName(tokens[0].kind), "Comment");
+	}
+
+	EXPECT_EQ(KindOf(tokens, text, "Copyright 2026"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, "MIT License.\n */"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, "#include "), "Preprocessor");
+	EXPECT_EQ(KindOf(tokens, text, "<Application.h>"), "String");
+	EXPECT_EQ(KindOf(tokens, text, "<Window.h>"), "String");
+	EXPECT_EQ(KindOf(tokens, text, "static"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "const", text.find("static")),
+		"Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "char", text.find("static")), "Type");
+	EXPECT_EQ(KindOf(tokens, text, "kSignature"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text,
+		"\"application/x-vnd.HaikuCode-HelloHaiku\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "int\nmain"), "mixed");
+	EXPECT_EQ(KindOf(tokens, text, "int\n"), "mixed");
+	EXPECT_EQ(KindOf(tokens, text, "int", text.find("\nint\n")), "Type");
+	EXPECT_EQ(KindOf(tokens, text, "main()"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "new"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "\"Hello, Haiku!\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "return"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "100"), "Number");
+}

@@ -1,0 +1,195 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "BuildPlanner.h"
+
+#include <cerrno>
+#include <cstdio>
+#include <cstring>
+#include <sys/stat.h>
+
+#include "MakefileGenerator.h"
+
+
+namespace HaikuCode {
+
+
+static std::string
+BuildDirectoryFor(const Project& project, const std::string& targetName,
+	const std::string& configurationName)
+{
+	return project.directory + "/build/" + targetName + "-"
+		+ configurationName;
+}
+
+
+// Creates path and any missing parent directories, like "mkdir -p".
+static bool
+MakeDirectories(const std::string& path, std::string& error)
+{
+	size_t slash = path.find('/', 1);
+	while (true) {
+		std::string prefix = path.substr(0, slash);
+		if (mkdir(prefix.c_str(), 0755) != 0 && errno != EEXIST) {
+			error = "cannot create directory '" + prefix + "': "
+				+ strerror(errno);
+			return false;
+		}
+		if (slash == std::string::npos)
+			break;
+		slash = path.find('/', slash + 1);
+	}
+
+	struct stat status;
+	if (stat(path.c_str(), &status) != 0 || !S_ISDIR(status.st_mode)) {
+		error = "'" + path + "' is not a directory";
+		return false;
+	}
+	return true;
+}
+
+
+static bool
+ReadExistingFile(const std::string& path, std::string& text)
+{
+	FILE* file = fopen(path.c_str(), "rb");
+	if (file == nullptr)
+		return false;
+
+	char buffer[4096];
+	size_t bytesRead;
+	while ((bytesRead = fread(buffer, 1, sizeof(buffer), file)) > 0)
+		text.append(buffer, bytesRead);
+
+	bool failed = ferror(file) != 0;
+	fclose(file);
+	return !failed;
+}
+
+
+static bool
+WriteFile(const std::string& path, const std::string& text,
+	std::string& error)
+{
+	FILE* file = fopen(path.c_str(), "wb");
+	if (file == nullptr) {
+		error = "cannot create '" + path + "': " + strerror(errno);
+		return false;
+	}
+
+	bool written = fwrite(text.data(), 1, text.size(), file) == text.size();
+	int writeError = errno;
+	if (fclose(file) != 0 && written) {
+		written = false;
+		writeError = errno;
+	}
+	if (!written) {
+		error = "cannot write '" + path + "': " + strerror(writeError);
+		return false;
+	}
+	return true;
+}
+
+
+std::string
+BuildPlanner::BuildDirectory(const Project& project, const Target& target,
+	const Configuration& configuration)
+{
+	return BuildDirectoryFor(project, target.name, configuration.name);
+}
+
+
+std::string
+BuildPlanner::ProductPath(const Project& project, const Target& target,
+	const Configuration& configuration)
+{
+	return BuildDirectory(project, target, configuration) + "/"
+		+ target.ProductName();
+}
+
+
+bool
+BuildPlanner::Prepare(const Project& project, const Scheme& scheme,
+	std::string& error) const
+{
+	if (project.directory.empty()) {
+		error = "the project has not been saved yet";
+		return false;
+	}
+
+	const Target* target = project.FindTarget(scheme.targetName);
+	if (target == nullptr) {
+		error = "scheme '" + scheme.name + "' references unknown target '"
+			+ scheme.targetName + "'";
+		return false;
+	}
+
+	const Configuration* configuration
+		= project.FindConfiguration(scheme.configurationName);
+	if (configuration == nullptr) {
+		error = "scheme '" + scheme.name
+			+ "' references unknown configuration '"
+			+ scheme.configurationName + "'";
+		return false;
+	}
+
+	std::string validationError;
+	if (!MakefileGenerator::Validate(*target, validationError)) {
+		error = "target '" + target->name + "': " + validationError;
+		return false;
+	}
+
+	std::string directory = BuildDirectory(project, *target, *configuration);
+	if (!MakeDirectories(directory, error))
+		return false;
+
+	std::string makefile = MakefileGenerator().Generate(project, *target,
+		*configuration);
+	std::string path = directory + "/Makefile";
+	std::string existing;
+	if (ReadExistingFile(path, existing) && existing == makefile)
+		return true;
+
+	return WriteFile(path, makefile, error);
+}
+
+
+Command
+BuildPlanner::MakeCommand(const Project& project, const Scheme& scheme,
+	BuildAction action) const
+{
+	Command command;
+	command.workingDirectory = BuildDirectoryFor(project, scheme.targetName,
+		scheme.configurationName);
+	command.arguments = { "make", "-f", "Makefile",
+		action == BuildAction::Build ? "all" : "clean" };
+	return command;
+}
+
+
+// Returns a command without arguments when the scheme cannot be resolved;
+// Prepare() reports the reason.
+Command
+BuildPlanner::RunCommand(const Project& project, const Scheme& scheme) const
+{
+	Command command;
+	command.workingDirectory = project.directory;
+
+	const Target* target = project.FindTarget(scheme.targetName);
+	const Configuration* configuration
+		= project.FindConfiguration(scheme.configurationName);
+	if (target == nullptr || configuration == nullptr)
+		return command;
+
+	command.arguments.push_back(ProductPath(project, *target,
+		*configuration));
+	command.arguments.insert(command.arguments.end(),
+		scheme.arguments.begin(), scheme.arguments.end());
+	return command;
+}
+
+
+} // namespace HaikuCode

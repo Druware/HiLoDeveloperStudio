@@ -1,0 +1,68 @@
+## HaikuCode: Haiku Generic Makefile v2.6 ##
+#
+# Copyright 2026, HaikuCode contributors.
+# All rights reserved. Distributed under the terms of the MIT License.
+#
+# Builds the HaikuCode application on Haiku with the standard
+# makefile-engine. "make test" runs the portable core unit tests
+# (see Makefile.host).
+
+NAME = HaikuCode
+TYPE = APP
+APP_MIME_SIG = application/x-vnd.HaikuCode
+
+SRCS = \
+	src/app/App.cpp \
+	src/app/BuildRunner.cpp \
+	src/app/Settings.cpp \
+	src/app/main.cpp \
+	src/core/BuildPlanner.cpp \
+	src/core/Diagnostic.cpp \
+	src/core/MakefileGenerator.cpp \
+	src/core/ProcessRunner.cpp \
+	src/core/Project.cpp \
+	src/core/ProjectFile.cpp \
+	src/core/SyntaxHighlighter.cpp \
+	src/ui/DebugAreaView.cpp \
+	src/ui/EditorAreaView.cpp \
+	src/ui/FindNavigatorView.cpp \
+	src/ui/InspectorView.cpp \
+	src/ui/IssueItem.cpp \
+	src/ui/IssuesNavigatorView.cpp \
+	src/ui/MainWindow.cpp \
+	src/ui/NavigatorView.cpp \
+	src/ui/ProjectItem.cpp \
+	src/ui/ProjectNavigatorView.cpp \
+	src/ui/SourceTextView.cpp \
+	src/ui/SyntaxTheme.cpp \
+	src/ui/ToolBarView.cpp
+
+RDEFS = resources/HaikuCode.rdef
+
+# The Locale Kit is part of libbe; liblocalestub provides the
+# per-application catalog used by B_TRANSLATE(); libtracker provides
+# BFilePanel.
+LIBS = be localestub tracker $(STDCPPLIBS)
+
+LOCAL_INCLUDE_PATHS = src src/core src/app src/ui
+
+LOCALES = en
+
+WARNINGS = ALL
+
+DEBUGGER = TRUE
+
+# Not COMPILER_FLAGS: the engine adds those to CFLAGS as well, and CFLAGS is
+# used to preprocess the rdef as C, where -std=c++17 is rejected (clang) or
+# warned about (gcc).
+CXXFLAGS += -std=c++17
+
+## Include the Makefile-Engine
+DEVEL_DIRECTORY := $(shell finddir B_SYSTEM_DEVELOP_DIRECTORY)
+include $(DEVEL_DIRECTORY)/etc/makefile-engine
+
+# Defined after the engine so that its "default" target stays the default
+# goal.
+.PHONY: test
+test:
+	$(MAKE) -f Makefile.host test

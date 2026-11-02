@@ -1,0 +1,34 @@
+# HaikuCode project file
+project HelloHaiku
+format 1
+
+configuration Debug
+	setting OPTIMIZE 0
+	setting DEBUG 1
+end
+
+configuration Release
+	setting OPTIMIZE 2
+	setting DEBUG 0
+end
+
+target HelloHaiku
+	type application
+	signature application/x-vnd.HaikuCode-HelloHaiku
+	source src/main.cpp
+	resource HelloHaiku.rdef
+	library be
+	library localestub
+	include src
+	setting CXXFLAGS -Wall
+	setting Debug CXXFLAGS -Wextra
+end
+
+scheme HelloHaiku
+	target HelloHaiku
+	configuration Debug
+end
+
+group Sources
+	file src/main.cpp
+end

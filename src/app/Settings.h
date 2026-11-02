@@ -1,0 +1,55 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef SETTINGS_H
+#define SETTINGS_H
+
+
+#include <Rect.h>
+#include <String.h>
+#include <SupportDefs.h>
+
+
+class BPath;
+
+
+// Persistent application settings, stored as a flattened BMessage in
+// B_USER_SETTINGS_DIRECTORY/HaikuCode/settings.
+class Settings {
+public:
+								Settings();
+
+			status_t			Load();
+			status_t			Save() const;
+
+			BRect				WindowFrame() const;
+			void				SetWindowFrame(BRect frame);
+
+			bool				NavigatorVisible() const;
+			void				SetNavigatorVisible(bool visible);
+			bool				InspectorVisible() const;
+			void				SetInspectorVisible(bool visible);
+			bool				DebugAreaVisible() const;
+			void				SetDebugAreaVisible(bool visible);
+
+			const char*			LastProject() const;
+			void				SetLastProject(const char* path);
+			const char*			LastScheme() const;
+			void				SetLastScheme(const char* name);
+
+	static	BRect				DefaultWindowFrame();
+
+private:
+	static	status_t			_SettingsPath(BPath& path, bool createParent);
+
+			BRect				fWindowFrame;
+			bool				fNavigatorVisible;
+			bool				fInspectorVisible;
+			bool				fDebugAreaVisible;
+			BString				fLastProject;
+			BString				fLastScheme;
+};
+
+
+#endif	// SETTINGS_H

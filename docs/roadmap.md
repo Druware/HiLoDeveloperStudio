@@ -1,0 +1,93 @@
+# HaikuCode roadmap
+
+Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's 49 unit tests pass there and on macOS. Several UI paths are still unverified on Haiku; they are listed unchecked below.
+
+| Milestone | Theme | State |
+|---|---|---|
+| M0 | Skeleton | Done (verified on Haiku) |
+| M1 | Build and Run loop | In progress |
+| M2 | Source editor | In progress |
+| M3 | Project management | Planned |
+| M4 | Debugging | Planned |
+| M5 | Find, Symbols, Source Control | Planned |
+| M6 | Polish and distribution | Planned |
+
+## M0 Skeleton (done, verified on Haiku)
+
+- [x] Repository layout (`src/core`, `src/app`, `src/ui`, `tests`, `examples`, `docs`, `resources`)
+- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 49 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 49 tests (the count has grown since the first run) also pass on Haiku with g++ 13.3.0
+- [x] Haiku app skeleton with the four-pane layout, menus and toolbar
+- [x] Settings persistence (`B_USER_SETTINGS_DIRECTORY`/`HaikuCode/settings`)
+- [x] Open a text file in the editor
+- [x] Haiku-API sources syntax-checked against Haiku headers on macOS (`make -f Makefile.host syntax-check HAIKU_HEADERS=...`): all `.cpp` files pass (22 at the time, 24 now)
+- Verified on Haiku (2026-11-02): `make` builds the app with zero warnings, the app launches and shows the full window. Other M0 items such as opening a file in the editor are checked because the code exists and syntax-checks; opening a source file in the editor was exercised on Haiku, but saving is **not yet verified**.
+
+## M1 Build and Run loop
+
+- [x] Set up a way to build on real Haiku: not a VM; the user has a Haiku machine reachable over SSH (R1/beta6 hrev60299)
+- [x] First compile of the app on a real Haiku install: all sources compile with zero warnings (24 object files in the current tree) and the app links, runs and exercises the build loop
+- [x] Real-build finding: `-llocale` does not exist (the Locale Kit is in libbe), and `BFilePanel` needs `-ltracker`; link is `-lbe -llocalestub -ltracker -lstdc++ -lsupc++`
+- [x] Real-run finding: the window was sized by its content; fixed with explicit minimum and maximum sizes on the panes, text views, lists, selector buttons and the scheme field
+- [x] Open a `.hcproj` and show the project navigator tree
+- [x] Scheme pop-up in the toolbar
+- [x] Product > Build, Clean, Run, Stop through the generated Makefile and `make`
+- [x] Console streaming of build and run output (`BuildRunner`, `kMsgBuildOutput`, `kMsgBuildFinished`)
+- [x] Issues navigator filled from `DiagnosticParser`
+- [ ] Click an issue to open the file at the line (implemented, not yet verified on Haiku)
+- [x] Activity text ("Ready", "Building ...", "Build Succeeded", "Build Failed (N errors)")
+- [ ] `HaikuCode.hcproj` dogfooding: HaikuCode builds itself from its own project file (implemented; the round-trip, validation and drift tests pass, but building HaikuCode with itself was not tried on Haiku)
+- [x] Build and run `examples/HelloHaiku` end to end
+- [ ] Verify on Haiku: saving a file from the editor, pane toggles, Find placeholder, window-size persistence across sizes, drag and drop
+- [ ] SIGKILL escalation when a stopped process ignores SIGTERM
+- [ ] Atomic save in the editor (write to a temporary file, then rename)
+
+## M2 Source editor
+
+- [ ] Custom editor view with gutter and line numbers
+- [ ] Current-line highlight
+- [x] C/C++ syntax highlighting (verified on Haiku): portable scanner `SyntaxHighlighter` in `src/core`, colours in `SyntaxTheme`, applied as `BTextView` style runs and updated incrementally on edits
+- [ ] Dark-theme palette / follow the document colours
+- [ ] Raw string literals in the highlighter (currently scanned like ordinary strings)
+- [ ] Inline issue annotations, as in Xcode
+- [ ] Multiple editor tabs
+- [ ] Jump bar with symbols
+- [ ] Find in file
+
+## M3 Project management
+
+- [ ] New Project assistant with templates: Haiku Application, Command-Line Tool, Shared Library, Static Library
+- [ ] Add and remove files and groups
+- [ ] Target membership in the Inspector
+- [ ] Build Settings editor, Xcode-style, per configuration
+- [ ] `.rdef` editing
+- [ ] Vector icon for HaikuCode itself (`resources/HaikuCode.rdef`)
+
+## M4 Debugging
+
+- [ ] Run under Haiku's Debugger
+- [ ] Breakpoints navigator
+- [ ] Variables view in the debug area
+- [ ] Console input
+
+## M5 Find, Symbols, Source Control
+
+- [ ] Find navigator: project-wide find and replace
+- [ ] Symbols navigator via ctags or libclang (availability on HaikuPorts **unverified**)
+- [ ] Source Control navigator (git via the command line)
+
+## M6 Polish and distribution
+
+- [ ] Localisation catalogs (`x-vnd.HaikuCode`)
+- [ ] HaikuPorts recipe
+- [ ] User documentation
+- [ ] Help menu content
+
+## Open decisions
+
+| Decision | Current choice | Status |
+|---|---|---|
+| License | MIT (`LICENSE`) | Provisional |
+| Application signature vendor prefix | `application/x-vnd.HaikuCode` | Provisional |
+| Adopt `BToolBar` / `BColumnListView` from private headers | Avoided in v0.1 (public API only) | Open |
+| Editor engine | Own `BView` versus a Scintilla port | Open (M2) |
+| Jam versus make for generated builds | make | Chosen; revisit only if Jam support is requested |

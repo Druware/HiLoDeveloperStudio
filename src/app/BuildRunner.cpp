@@ -1,0 +1,128 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "BuildRunner.h"
+
+#include <Message.h>
+#include <string.h>
+
+#include "Messages.h"
+
+
+// Sends time out regularly so that a full target port cannot block the
+// thread forever while the destructor waits for it.
+static const bigtime_t kSendTimeout = 100000;
+
+
+BuildRunner::BuildRunner(BMessenger target)
+	:
+	fTarget(target),
+	fThread(-1),
+	fFinishedWhat(0),
+	fFinished(true),
+	fQuitting(false)
+{
+}
+
+
+BuildRunner::~BuildRunner()
+{
+	fQuitting = true;
+	Stop();
+	if (fThread >= 0) {
+		status_t result;
+		wait_for_thread(fThread, &result);
+	}
+}
+
+
+status_t
+BuildRunner::Start(const HaikuCode::Command& command, uint32 finishedWhat,
+	std::string& error)
+{
+	if (IsRunning()) {
+		error = "a process is already running";
+		return B_BUSY;
+	}
+
+	// The previous thread has sent its finished message and is exiting.
+	if (fThread >= 0) {
+		status_t result;
+		wait_for_thread(fThread, &result);
+		fThread = -1;
+	}
+
+	if (!fProcess.Start(command, error))
+		return B_ERROR;
+
+	fFinishedWhat = finishedWhat;
+	fFinished = false;
+	fThread = spawn_thread(&_ThreadEntry, "build runner", B_NORMAL_PRIORITY,
+		this);
+	status_t status = fThread >= 0 ? resume_thread(fThread) : fThread;
+	if (status != B_OK) {
+		if (fThread >= 0)
+			kill_thread(fThread);
+		fThread = -1;
+		fProcess.Kill();
+		fProcess.Wait([](const std::string&) {});
+		fFinished = true;
+		error = std::string("cannot start the build thread: ")
+			+ strerror(status);
+		return status;
+	}
+	return B_OK;
+}
+
+
+void
+BuildRunner::Stop()
+{
+	fProcess.Kill();
+}
+
+
+bool
+BuildRunner::IsRunning() const
+{
+	return !fFinished;
+}
+
+
+/*static*/ status_t
+BuildRunner::_ThreadEntry(void* data)
+{
+	static_cast<BuildRunner*>(data)->_Run();
+	return B_OK;
+}
+
+
+void
+BuildRunner::_Run()
+{
+	int exitCode = fProcess.Wait([this](const std::string& line) {
+		BMessage message(kMsgBuildOutput);
+		if (message.AddString("line", line.c_str()) == B_OK)
+			_Send(&message);
+	});
+
+	BMessage finished(fFinishedWhat);
+	finished.AddInt32("exit_code", exitCode);
+	fFinished = true;
+	_Send(&finished);
+}
+
+
+void
+BuildRunner::_Send(BMessage* message)
+{
+	while (!fQuitting) {
+		status_t status = fTarget.SendMessage(message, (BHandler*)NULL,
+			kSendTimeout);
+		if (status != B_TIMED_OUT && status != B_WOULD_BLOCK)
+			return;
+	}
+}

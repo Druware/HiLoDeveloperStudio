@@ -1,0 +1,22 @@
+# Build output
+build/
+objects.*/
+*.o
+*.d
+*.rsrc
+*.swp
+.DS_Store
+
+# AI agent files — local only, never commit
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+AGENTS.local.md
+GEMINI.md
+.claude/
+.codex/
+.cursor/
+.cursorrules
+.windsurf/
+.aider*
+.mcp.json

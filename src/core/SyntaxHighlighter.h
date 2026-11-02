@@ -1,0 +1,87 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef SYNTAX_HIGHLIGHTER_H
+#define SYNTAX_HIGHLIGHTER_H
+
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+
+namespace HaikuCode {
+
+
+enum class SourceLanguage {
+	None,
+	C,
+	CPlusPlus
+};
+
+
+SourceLanguage	SourceLanguageForPath(const std::string& path);
+
+
+enum class TokenKind {
+	Plain,
+	Keyword,
+	Type,
+	Preprocessor,
+	Comment,
+	String,
+	Number
+};
+
+
+struct Token {
+	int32_t			offset;
+	int32_t			length;
+	TokenKind		kind;
+};
+
+
+// A line-based C/C++ scanner. Lines are separated by '\n', so a text ending
+// in '\n' has an empty last line. Limitations: raw string literals are
+// scanned like ordinary strings, and a block comment that starts inside a
+// preprocessor directive ends the directive.
+class SyntaxHighlighter {
+public:
+	explicit					SyntaxHighlighter(
+									SourceLanguage language
+										= SourceLanguage::None);
+
+			void				SetLanguage(SourceLanguage language);
+			SourceLanguage		Language() const;
+
+			std::vector<Token>	Highlight(const std::string& text);
+			std::vector<Token>	Update(const std::string& text,
+									int32_t firstLine, int32_t lineDelta,
+									int32_t& outOffset,
+									int32_t& outLength);
+
+			int32_t				LineCount() const;
+
+private:
+	enum class LineState : uint8_t {
+		Normal,
+		InBlockComment,
+		InPreprocessorContinuation
+	};
+
+			LineState			ScanLine(const std::string& text,
+									size_t start, size_t end,
+									LineState state,
+									std::vector<Token>& tokens) const;
+			bool				IsKeyword(const std::string& word) const;
+
+			SourceLanguage		fLanguage;
+			std::vector<LineState> fLineStates;
+};
+
+
+} // namespace HaikuCode
+
+
+#endif // SYNTAX_HIGHLIGHTER_H

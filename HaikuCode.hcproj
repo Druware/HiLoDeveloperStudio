@@ -1,0 +1,160 @@
+# HaikuCode project file
+project HaikuCode
+format 1
+
+configuration Debug
+	setting OPTIMIZE 0
+	setting DEBUG 1
+end
+
+configuration Release
+	setting OPTIMIZE 2
+	setting DEBUG 0
+end
+
+target HaikuCode
+	type application
+	signature application/x-vnd.HaikuCode
+	source src/app/App.cpp
+	source src/app/BuildRunner.cpp
+	source src/app/Settings.cpp
+	source src/app/main.cpp
+	source src/core/BuildPlanner.cpp
+	source src/core/Diagnostic.cpp
+	source src/core/MakefileGenerator.cpp
+	source src/core/ProcessRunner.cpp
+	source src/core/Project.cpp
+	source src/core/ProjectFile.cpp
+	source src/core/SyntaxHighlighter.cpp
+	source src/ui/DebugAreaView.cpp
+	source src/ui/EditorAreaView.cpp
+	source src/ui/FindNavigatorView.cpp
+	source src/ui/InspectorView.cpp
+	source src/ui/IssueItem.cpp
+	source src/ui/IssuesNavigatorView.cpp
+	source src/ui/MainWindow.cpp
+	source src/ui/NavigatorView.cpp
+	source src/ui/ProjectItem.cpp
+	source src/ui/ProjectNavigatorView.cpp
+	source src/ui/SourceTextView.cpp
+	source src/ui/SyntaxTheme.cpp
+	source src/ui/ToolBarView.cpp
+	header src/app/App.h
+	header src/app/BuildRunner.h
+	header src/app/Messages.h
+	header src/app/Settings.h
+	header src/core/BuildPlanner.h
+	header src/core/Diagnostic.h
+	header src/core/MakefileGenerator.h
+	header src/core/ProcessRunner.h
+	header src/core/Project.h
+	header src/core/ProjectFile.h
+	header src/core/SyntaxHighlighter.h
+	header src/ui/DebugAreaView.h
+	header src/ui/EditorAreaView.h
+	header src/ui/FindNavigatorView.h
+	header src/ui/InspectorView.h
+	header src/ui/IssueItem.h
+	header src/ui/IssuesNavigatorView.h
+	header src/ui/MainWindow.h
+	header src/ui/NavigatorView.h
+	header src/ui/ProjectItem.h
+	header src/ui/ProjectNavigatorView.h
+	header src/ui/SourceTextView.h
+	header src/ui/SyntaxTheme.h
+	header src/ui/ToolBarView.h
+	resource resources/HaikuCode.rdef
+	library be
+	library localestub
+	library tracker
+	include src
+	include src/core
+	include src/app
+	include src/ui
+	setting CXXFLAGS -Wall -Wno-multichar
+end
+
+scheme HaikuCode
+	target HaikuCode
+	configuration Debug
+end
+
+group App
+	file src/app/App.cpp
+	file src/app/App.h
+	file src/app/BuildRunner.cpp
+	file src/app/BuildRunner.h
+	file src/app/Messages.h
+	file src/app/Settings.cpp
+	file src/app/Settings.h
+	file src/app/main.cpp
+end
+
+group Core
+	file src/core/BuildPlanner.cpp
+	file src/core/BuildPlanner.h
+	file src/core/Diagnostic.cpp
+	file src/core/Diagnostic.h
+	file src/core/MakefileGenerator.cpp
+	file src/core/MakefileGenerator.h
+	file src/core/ProcessRunner.cpp
+	file src/core/ProcessRunner.h
+	file src/core/Project.cpp
+	file src/core/Project.h
+	file src/core/ProjectFile.cpp
+	file src/core/ProjectFile.h
+	file src/core/SyntaxHighlighter.cpp
+	file src/core/SyntaxHighlighter.h
+end
+
+group UI
+	file src/ui/DebugAreaView.cpp
+	file src/ui/DebugAreaView.h
+	file src/ui/EditorAreaView.cpp
+	file src/ui/EditorAreaView.h
+	file src/ui/FindNavigatorView.cpp
+	file src/ui/FindNavigatorView.h
+	file src/ui/InspectorView.cpp
+	file src/ui/InspectorView.h
+	file src/ui/IssueItem.cpp
+	file src/ui/IssueItem.h
+	file src/ui/IssuesNavigatorView.cpp
+	file src/ui/IssuesNavigatorView.h
+	file src/ui/MainWindow.cpp
+	file src/ui/MainWindow.h
+	file src/ui/NavigatorView.cpp
+	file src/ui/NavigatorView.h
+	file src/ui/ProjectItem.cpp
+	file src/ui/ProjectItem.h
+	file src/ui/ProjectNavigatorView.cpp
+	file src/ui/ProjectNavigatorView.h
+	file src/ui/SourceTextView.cpp
+	file src/ui/SourceTextView.h
+	file src/ui/SyntaxTheme.cpp
+	file src/ui/SyntaxTheme.h
+	file src/ui/ToolBarView.cpp
+	file src/ui/ToolBarView.h
+end
+
+group Resources
+	file resources/HaikuCode.rdef
+end
+
+group Tests
+	file tests/TestHarness.h
+	file tests/TestUtilities.h
+	file tests/main.cpp
+	file tests/test_BuildPlanner.cpp
+	file tests/test_DiagnosticParser.cpp
+	file tests/test_DogfoodProject.cpp
+	file tests/test_MakefileGenerator.cpp
+	file tests/test_ProcessRunner.cpp
+	file tests/test_ProjectFile.cpp
+end
+
+group Documentation
+	file docs/architecture.md
+	file docs/project-file-format.md
+	file docs/roadmap.md
+	file LICENSE
+end
