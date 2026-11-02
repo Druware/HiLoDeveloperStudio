@@ -102,9 +102,18 @@ enum {
 	kMsgLogLine					= 'logL',
 		// string "line", appended to the console
 	kMsgFindInProject			= 'fPrj',
-	kMsgReplaceAll				= 'rAll'
+	kMsgReplaceAll				= 'rAll',
 		// strings "query" and "replacement", bool "matchCase", string
 		// "path" (repeated, absolute)
+	kMsgTest					= 'test',
+		// optional strings "target" and "name" (a test's full name or a
+		// suite path, with "target" only); none for every unit-test target
+	kMsgTestsFinished			= 'tsFn',
+		// string "target", int32 "exit_code", int32 "passed", "failed" and
+		// "errors" (-1 when no summary was seen)
+	kMsgNewUnitTestTarget		= 'nUTT',
+	kMsgNewUnitTestTargetNamed	= 'nUTN'
+		// string "name"
 };
 
 

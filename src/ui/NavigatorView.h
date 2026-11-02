@@ -17,6 +17,7 @@ class NavigatorTabView;
 class ProjectNavigatorView;
 class SourceControlNavigatorView;
 class SymbolsNavigatorView;
+class TestsNavigatorView;
 
 
 enum {
@@ -25,6 +26,7 @@ enum {
 	kSymbolsNavigator,
 	kFindNavigator,
 	kIssuesNavigator,
+	kTestsNavigator,
 	kDebugNavigator,
 	kBreakpointsNavigator,
 	kNavigatorCount
@@ -43,6 +45,7 @@ public:
 			SymbolsNavigatorView* SymbolsNavigator() const;
 			FindNavigatorView*	FindNavigator() const;
 			IssuesNavigatorView* IssuesNavigator() const;
+			TestsNavigatorView*	TestsNavigator() const;
 			BreakpointsNavigatorView* BreakpointsNavigator() const;
 			DebugNavigatorView*	DebugNavigator() const;
 
@@ -53,6 +56,7 @@ private:
 			SymbolsNavigatorView* fSymbolsNavigator;
 			FindNavigatorView*	fFindNavigator;
 			IssuesNavigatorView* fIssuesNavigator;
+			TestsNavigatorView*	fTestsNavigator;
 			BreakpointsNavigatorView* fBreakpointsNavigator;
 			DebugNavigatorView*	fDebugNavigator;
 };

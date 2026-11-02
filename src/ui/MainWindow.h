@@ -50,7 +50,16 @@ private:
 				kNoAction,
 				kBuildAction,
 				kCleanAction,
-				kRunAction
+				kRunAction,
+				kTestAction
+					// Builds a unit-test target, then the Tests navigator
+					// runs it.
+			};
+
+			struct TestRequest {
+				std::string		target;
+				std::string		name;
+					// Empty for all of the target's tests.
 			};
 
 	static	BRect				_InitialFrame(const Settings* settings);
@@ -82,6 +91,7 @@ private:
 									const std::vector<std::string>& group);
 			void				_CreateGroup(const char* name,
 									const std::vector<std::string>& parent);
+			void				_CreateUnitTestTarget(const char* name);
 			void				_ShowAddFilesPanel();
 			void				_AddFiles(BMessage* message);
 			void				_RemoveSelectedFile();
@@ -123,14 +133,26 @@ private:
 			void				_ReplaceAll(BMessage* message);
 			void				_UpdateAnnotations();
 
+			bool				_CheckIdle();
 			void				_StartBuild(HaikuCode::BuildAction action,
 									bool runAfterBuild,
 									bool debugAfterBuild = false);
+			bool				_StartSchemeBuild(
+									const HaikuCode::Scheme& scheme,
+									HaikuCode::BuildAction buildAction,
+									Action action);
 			void				_StartRun();
 			void				_Stop();
 			void				_BuildOutput(const char* line);
 			void				_BuildFinished(int32 exitCode);
 			void				_RunFinished(int32 exitCode);
+
+			std::string			_TestConfigurationName() const;
+			void				_SetTestsProject();
+			void				_StartTests(BMessage* message);
+			void				_StartNextTest();
+			void				_StartTestRun();
+			void				_TestsFinished(BMessage* message);
 
 			Settings*			fSettings;
 
@@ -159,6 +181,7 @@ private:
 			BMenuItem*			fBuildItem;
 			BMenuItem*			fCleanItem;
 			BMenuItem*			fDebugItem;
+			BMenuItem*			fTestItem;
 			BMenuItem*			fDeleteAllBreakpointsItem;
 			BMenuItem*			fDebugContinueItem;
 			BMenuItem*			fDebugPauseItem;
@@ -171,6 +194,7 @@ private:
 			BMenuItem*			fNewFileItem;
 			BMenuItem*			fAddFilesItem;
 			BMenuItem*			fNewGroupItem;
+			BMenuItem*			fNewUnitTestTargetItem;
 			BMenuItem*			fRemoveFromProjectItem;
 			BMenuItem*			fDeleteGroupItem;
 			BMenuItem*			fProjectSettingsItem;
@@ -194,6 +218,13 @@ private:
 			bool				fDebugAfterBuild;
 			bool				fStopRequested;
 			BMessageRunner*		fStopTimer;
+			std::vector<TestRequest> fTestQueue;
+				// The targets still to test after the current one.
+			HaikuCode::Scheme	fTestScheme;
+				// The transient scheme of the target being tested.
+			std::string			fTestName;
+			bool				fTestsRunning;
+				// The Tests navigator runs fTestScheme's product.
 
 			BreakpointStore		fBreakpoints;
 

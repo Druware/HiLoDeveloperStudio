@@ -66,6 +66,7 @@ target HaikuCode
 	source src/ui/SourceTextView.cpp
 	source src/ui/SymbolsNavigatorView.cpp
 	source src/ui/SyntaxTheme.cpp
+	source src/ui/TestsNavigatorView.cpp
 	source src/ui/ToolBarView.cpp
 	source third_party/markedly/haiku/src/LinkOpener.cpp
 	source third_party/markedly/haiku/src/PreviewRenderer.cpp
@@ -130,6 +131,7 @@ target HaikuCode
 	header src/ui/SourceTextView.h
 	header src/ui/SymbolsNavigatorView.h
 	header src/ui/SyntaxTheme.h
+	header src/ui/TestsNavigatorView.h
 	header src/ui/ToolBarView.h
 	header third_party/markedly/haiku/src/LinkOpener.h
 	header third_party/markedly/haiku/src/PreviewRenderer.h
@@ -270,6 +272,8 @@ group UI
 	file src/ui/SymbolsNavigatorView.h
 	file src/ui/SyntaxTheme.cpp
 	file src/ui/SyntaxTheme.h
+	file src/ui/TestsNavigatorView.cpp
+	file src/ui/TestsNavigatorView.h
 	file src/ui/ToolBarView.cpp
 	file src/ui/ToolBarView.h
 end

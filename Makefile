@@ -63,6 +63,7 @@ SRCS = \
 	src/ui/SourceTextView.cpp \
 	src/ui/SymbolsNavigatorView.cpp \
 	src/ui/SyntaxTheme.cpp \
+	src/ui/TestsNavigatorView.cpp \
 	src/ui/ToolBarView.cpp \
 	third_party/markedly/haiku/src/LinkOpener.cpp \
 	third_party/markedly/haiku/src/PreviewRenderer.cpp \

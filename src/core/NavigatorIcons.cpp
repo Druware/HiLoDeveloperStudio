@@ -337,6 +337,34 @@ IssuesIcon()
 }
 
 
+// Tests: Xcode's test diamond, a square standing on a corner, in teal
+// green with a white check mark.
+static HvifIcon
+TestsIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t diamondPath = AddPath(icon,
+		{ { 32, 4 }, { 60, 32 }, { 32, 60 }, { 4, 32 } }, true);
+	AddOutline(icon, black, diamondPath, kHvifLineJoinRound);
+	uint8_t diamondStyle = AddGradient(icon, 0, 4, 0x4fd6a8, 0, 60,
+		0x0f8a68);
+	AddFill(icon, diamondStyle, diamondPath);
+
+	// Bolder in the 16 pixel rendering, where 7 units are 1.75 pixels.
+	uint8_t white = AddSolid(icon, 0xffffff);
+	uint8_t checkPath = AddPath(icon, { { 19, 33 }, { 28, 42 }, { 45, 24 } },
+		false);
+	SmallOnly(AddStroke(icon, white, checkPath, 9, kHvifLineJoinRound,
+		kHvifLineCapRound));
+	LargeOnly(AddStroke(icon, white, checkPath, 7, kHvifLineJoinRound,
+		kHvifLineCapRound));
+
+	return icon;
+}
+
+
 // Debug: a ladybug seen from above, a black head and legs, a red body
 // split down the middle and four black spots.
 static HvifIcon
@@ -409,6 +437,8 @@ NavigatorIconShapes(NavigatorIcon icon)
 			return FindIcon();
 		case NavigatorIcon::Issues:
 			return IssuesIcon();
+		case NavigatorIcon::Tests:
+			return TestsIcon();
 		case NavigatorIcon::Debug:
 			return DebugIcon();
 		case NavigatorIcon::Breakpoints:
@@ -442,6 +472,8 @@ NavigatorIconName(NavigatorIcon icon)
 			return "find";
 		case NavigatorIcon::Issues:
 			return "issues";
+		case NavigatorIcon::Tests:
+			return "tests";
 		case NavigatorIcon::Debug:
 			return "debug";
 		case NavigatorIcon::Breakpoints:

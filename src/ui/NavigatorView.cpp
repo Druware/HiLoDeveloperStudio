@@ -29,6 +29,7 @@
 #include "ProjectNavigatorView.h"
 #include "SourceControlNavigatorView.h"
 #include "SymbolsNavigatorView.h"
+#include "TestsNavigatorView.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -278,6 +279,7 @@ NavigatorView::NavigatorView()
 	fSymbolsNavigator = new (std::nothrow) SymbolsNavigatorView();
 	fFindNavigator = new (std::nothrow) FindNavigatorView();
 	fIssuesNavigator = new (std::nothrow) IssuesNavigatorView();
+	fTestsNavigator = new (std::nothrow) TestsNavigatorView();
 	fDebugNavigator = new (std::nothrow) DebugNavigatorView();
 	fBreakpointsNavigator = new (std::nothrow) BreakpointsNavigatorView();
 
@@ -288,6 +290,7 @@ NavigatorView::NavigatorView()
 		fSymbolsNavigator,
 		fFindNavigator,
 		fIssuesNavigator,
+		fTestsNavigator,
 		fDebugNavigator,
 		fBreakpointsNavigator
 	};
@@ -297,6 +300,7 @@ NavigatorView::NavigatorView()
 		B_TRANSLATE("Symbols"),
 		B_TRANSLATE("Find"),
 		B_TRANSLATE("Issues"),
+		B_TRANSLATE("Tests"),
 		B_TRANSLATE("Debug"),
 		B_TRANSLATE("Breakpoints")
 	};
@@ -306,6 +310,7 @@ NavigatorView::NavigatorView()
 		HaikuCode::NavigatorIcon::Symbols,
 		HaikuCode::NavigatorIcon::Find,
 		HaikuCode::NavigatorIcon::Issues,
+		HaikuCode::NavigatorIcon::Tests,
 		HaikuCode::NavigatorIcon::Debug,
 		HaikuCode::NavigatorIcon::Breakpoints
 	};
@@ -380,6 +385,13 @@ IssuesNavigatorView*
 NavigatorView::IssuesNavigator() const
 {
 	return fIssuesNavigator;
+}
+
+
+TestsNavigatorView*
+NavigatorView::TestsNavigator() const
+{
+	return fTestsNavigator;
 }
 
 

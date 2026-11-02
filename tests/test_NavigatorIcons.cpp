@@ -28,7 +28,7 @@ TEST(NavigatorIconsEncode)
 		NavigatorIcon icon = (NavigatorIcon)i;
 		Bytes bytes = NavigatorIconData(icon);
 		EXPECT_FALSE(bytes.empty());
-		EXPECT_TRUE(bytes.size() < 600);
+		EXPECT_TRUE(bytes.size() < 350);
 		EXPECT_TRUE(bytes == EncodeHvif(NavigatorIconShapes(icon)));
 		EXPECT_TRUE(bytes.size() >= 4 && bytes[0] == 'n' && bytes[1] == 'c'
 			&& bytes[2] == 'i' && bytes[3] == 'f');
@@ -66,10 +66,26 @@ TEST(NavigatorIconsEncode)
 TEST(NavigatorIconsNames)
 {
 	const char* kNames[] = { "project", "source-control", "symbols", "find",
-		"issues", "debug", "breakpoints" };
+		"issues", "tests", "debug", "breakpoints" };
 	EXPECT_EQ((int)(sizeof(kNames) / sizeof(kNames[0])), kNavigatorIconCount);
 	for (int i = 0; i < kNavigatorIconCount; i++) {
 		EXPECT_EQ(std::string(NavigatorIconName((NavigatorIcon)i)),
 			std::string(kNames[i]));
 	}
+}
+
+
+// Xcode's test diamond: a closed four-point outline and an open check mark.
+TEST(NavigatorIconsTestsDiamond)
+{
+	HvifIcon icon = NavigatorIconShapes(NavigatorIcon::Tests);
+	EXPECT_EQ(icon.paths.size(), (size_t)2);
+	if (icon.paths.size() != 2)
+		return;
+	EXPECT_TRUE(icon.paths[0].closed);
+	EXPECT_EQ(icon.paths[0].points.size(), (size_t)4);
+	EXPECT_FALSE(icon.paths[1].closed);
+	EXPECT_EQ(icon.paths[1].points.size(), (size_t)3);
+	EXPECT_EQ(std::string(NavigatorIconName(NavigatorIcon::Tests)),
+		std::string("tests"));
 }

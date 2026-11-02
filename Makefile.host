@@ -96,8 +96,8 @@ ICON_SVG := resources/HaikuCode.svg
 ICON_SOURCES := tools/make-icon.cpp src/core/HaikuCodeIcon.cpp \
 	src/core/HvifSvg.cpp src/core/HvifWriter.cpp \
 	src/core/NavigatorIcons.cpp src/core/ToolBarIcons.cpp
-NAVIGATOR_ICONS := project source-control symbols find issues debug \
-	breakpoints
+NAVIGATOR_ICONS := project source-control symbols find issues tests \
+	debug breakpoints
 TOOLBAR_ICONS := run stop debug navigator debug-area inspector
 
 .PHONY: test syntax-check icon clean

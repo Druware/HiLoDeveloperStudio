@@ -44,9 +44,11 @@
 #include "ProjectFile.h"
 #include "ProjectItem.h"
 #include "ProjectNavigatorView.h"
+#include "ProjectTemplates.h"
 #include "Settings.h"
 #include "SourceControlNavigatorView.h"
 #include "SymbolsNavigatorView.h"
+#include "TestsNavigatorView.h"
 #include "ToolBarView.h"
 
 
@@ -139,6 +141,7 @@ MainWindow::MainWindow(Settings* settings)
 	fDebugAfterBuild(false),
 	fStopRequested(false),
 	fStopTimer(NULL),
+	fTestsRunning(false),
 	fDebugRunner(NULL),
 	fDebugging(false),
 	fDebugStoppedOnce(false),
@@ -237,6 +240,19 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgNewGroup:
 			_PromptName(kMsgNewGroupNamed, B_TRANSLATE("New Group"));
 			break;
+
+		case kMsgNewUnitTestTarget:
+			_PromptName(kMsgNewUnitTestTargetNamed,
+				B_TRANSLATE("New Unit Test Target"));
+			break;
+
+		case kMsgNewUnitTestTargetNamed:
+		{
+			const char* name;
+			if (message->FindString("name", &name) == B_OK)
+				_CreateUnitTestTarget(name);
+			break;
+		}
 
 		case kMsgNewFileNamed:
 		case kMsgNewGroupNamed:
@@ -366,6 +382,14 @@ MainWindow::MessageReceived(BMessage* message)
 			_StartBuild(HaikuCode::BuildAction::Build, false, true);
 			break;
 
+		case kMsgTest:
+			_StartTests(message);
+			break;
+
+		case kMsgTestsFinished:
+			_TestsFinished(message);
+			break;
+
 		case kMsgDebugOutput:
 		{
 			const char* line;
@@ -485,7 +509,10 @@ MainWindow::MessageReceived(BMessage* message)
 			delete fStopTimer;
 			fStopTimer = NULL;
 			if (fAction != kNoAction && fStopRequested) {
-				fBuildRunner->KillHard();
+				if (fAction == kTestAction && fTestsRunning)
+					fNavigator->TestsNavigator()->KillHard();
+				else
+					fBuildRunner->KillHard();
 				_Log(B_TRANSLATE("Process ignored SIGTERM; killed."));
 			}
 			break;
@@ -638,6 +665,7 @@ MainWindow::MenusBeginning()
 	fNewFileItem->SetEnabled(fHasProject);
 	fAddFilesItem->SetEnabled(fHasProject);
 	fNewGroupItem->SetEnabled(fHasProject);
+	fNewUnitTestTargetItem->SetEnabled(fHasProject);
 	fRemoveFromProjectItem->SetEnabled(fHasProject && selected != NULL
 		&& !selected->IsGroup());
 	fDeleteGroupItem->SetEnabled(fHasProject && selected != NULL
@@ -663,6 +691,12 @@ MainWindow::MenusBeginning()
 	const bool idle = fAction == kNoAction && !fDebugging;
 	fRunItem->SetEnabled(fHasProject && idle);
 	fDebugItem->SetEnabled(fHasProject && idle);
+	bool hasUnitTestTarget = false;
+	for (const HaikuCode::Target& target : fProject.targets) {
+		hasUnitTestTarget = hasUnitTestTarget
+			|| target.type == HaikuCode::TargetType::UnitTest;
+	}
+	fTestItem->SetEnabled(fHasProject && idle && hasUnitTestTarget);
 	fBuildItem->SetEnabled(fHasProject && idle);
 	fCleanItem->SetEnabled(fHasProject && idle);
 	fStopItem->SetEnabled(!idle);
@@ -754,6 +788,9 @@ MainWindow::_BuildMenuBar()
 		B_TRANSLATE("Add Files to Project" B_UTF8_ELLIPSIS), kMsgAddFiles);
 	fNewGroupItem = AddMenuItem(menu,
 		B_TRANSLATE("New Group" B_UTF8_ELLIPSIS), kMsgNewGroup);
+	fNewUnitTestTargetItem = AddMenuItem(menu,
+		B_TRANSLATE("New Unit Test Target" B_UTF8_ELLIPSIS),
+		kMsgNewUnitTestTarget);
 	fRemoveFromProjectItem = AddMenuItem(menu,
 		B_TRANSLATE("Remove from Project"), kMsgRemoveFromProject);
 	fDeleteGroupItem = AddMenuItem(menu, B_TRANSLATE("Delete Group"),
@@ -790,6 +827,7 @@ MainWindow::_BuildMenuBar()
 		B_TRANSLATE("Symbols"),
 		B_TRANSLATE("Find"),
 		B_TRANSLATE("Issues"),
+		B_TRANSLATE("Tests"),
 		B_TRANSLATE("Debug"),
 		B_TRANSLATE("Breakpoints")
 	};
@@ -835,6 +873,7 @@ MainWindow::_BuildMenuBar()
 	fRunItem = AddMenuItem(menu, B_TRANSLATE("Run"), kMsgRun, 'R');
 	fDebugItem = AddMenuItem(menu, B_TRANSLATE("Debug"), kMsgDebug, 'R',
 		B_OPTION_KEY);
+	fTestItem = AddMenuItem(menu, B_TRANSLATE("Test"), kMsgTest, 'U');
 	fStopItem = AddMenuItem(menu, B_TRANSLATE("Stop"), kMsgStop, '.');
 	menu->AddSeparatorItem();
 	fBuildItem = AddMenuItem(menu, B_TRANSLATE("Build"), kMsgBuild, 'B');
@@ -943,6 +982,8 @@ MainWindow::_SaveDocument(DocumentView* document)
 	if (status == B_OK) {
 		fNavigator->SymbolsNavigator()->Refresh();
 		fNavigator->SourceControlNavigator()->Refresh();
+		// Picks up a runner built outside HaikuCode.
+		_SetTestsProject();
 		return B_OK;
 	}
 
@@ -1085,6 +1126,8 @@ MainWindow::_OpenProject(const char* path)
 	fNavigator->SymbolsNavigator()->SetProject(fProject);
 	fNavigator->SourceControlNavigator()->SetProject(fProject);
 	_SetSchemes();
+	// After the schemes: the product paths follow the active one.
+	_SetTestsProject();
 	fSettings->SetLastProject(path);
 	fToolBar->SetActivity(B_TRANSLATE("Ready"));
 }
@@ -1100,6 +1143,7 @@ MainWindow::_CloseProject()
 		_Stop();
 	if (fDebugging)
 		_StopDebugging();
+	fTestQueue.clear();
 
 	fProject = HaikuCode::Project();
 	fHasProject = false;
@@ -1111,6 +1155,7 @@ MainWindow::_CloseProject()
 	fNavigator->FindNavigator()->Clear();
 	fNavigator->SymbolsNavigator()->Clear();
 	fNavigator->SourceControlNavigator()->Clear();
+	fNavigator->TestsNavigator()->Clear();
 	fEditor->ClearAnnotations();
 	fEditor->CloseProjectEditor();
 	// Documents whose edits cannot be saved stay open.
@@ -1165,6 +1210,7 @@ MainWindow::_SaveProject()
 		fNavigator->FindNavigator()->SetProject(fProject);
 		fNavigator->SymbolsNavigator()->SetProject(fProject);
 		fNavigator->SourceControlNavigator()->Refresh();
+		_SetTestsProject();
 		return true;
 	}
 
@@ -1328,6 +1374,38 @@ MainWindow::_CreateGroup(const char* name,
 	std::vector<std::string> path = parent;
 	path.push_back(name);
 	fNavigator->ProjectNavigator()->SelectGroup(path);
+}
+
+
+// Writes the target's sources under tests/<name>/ and lists them in the
+// group Tests; _SaveProject() refreshes the Tests navigator.
+void
+MainWindow::_CreateUnitTestTarget(const char* name)
+{
+	if (!fHasProject)
+		return;
+
+	std::string error;
+	if (!HaikuCode::CreateUnitTestTarget(fProject, name, error)) {
+		BString line(B_TRANSLATE("Could not add unit-test target "
+			"\"%name%\": %error%"));
+		line.ReplaceFirst("%name%", name);
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+		return;
+	}
+	if (!_SaveProject())
+		return;
+
+	_RefreshProjectTree();
+	const std::vector<std::string> group = { "Tests" };
+	fNavigator->ProjectNavigator()->SelectGroup(group);
+
+	BString line(B_TRANSLATE("Added unit-test target %name%; install cppunit "
+		"from HaikuPorts (pkgman install cppunit_devel) before building "
+		"it."));
+	line.ReplaceFirst("%name%", name);
+	_Log(line.String());
 }
 
 
@@ -2281,22 +2359,32 @@ MainWindow::_UpdateAnnotations()
 }
 
 
+// Logs why no build, run or test can start now.
+bool
+MainWindow::_CheckIdle()
+{
+	if (!fHasProject) {
+		_Log(B_TRANSLATE("No project is open."));
+		return false;
+	}
+	if (fDebugging) {
+		_Log(B_TRANSLATE("A debug session is running."));
+		return false;
+	}
+	if (fAction != kNoAction) {
+		_Log(B_TRANSLATE("Another action is still running."));
+		return false;
+	}
+	return true;
+}
+
+
 void
 MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 	bool debugAfterBuild)
 {
-	if (!fHasProject) {
-		_Log(B_TRANSLATE("No project is open."));
+	if (!_CheckIdle())
 		return;
-	}
-	if (fDebugging) {
-		_Log(B_TRANSLATE("A debug session is running."));
-		return;
-	}
-	if (fAction != kNoAction) {
-		_Log(B_TRANSLATE("Another action is still running."));
-		return;
-	}
 
 	const HaikuCode::Scheme* scheme
 		= fProject.FindScheme(fActiveScheme.String());
@@ -2305,7 +2393,23 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 		return;
 	}
 
-	const bool build = action == HaikuCode::BuildAction::Build;
+	const Action kind = action == HaikuCode::BuildAction::Build
+		? kBuildAction : kCleanAction;
+	if (!_StartSchemeBuild(*scheme, action, kind))
+		return;
+
+	fRunAfterBuild = runAfterBuild;
+	fDebugAfterBuild = debugAfterBuild;
+}
+
+
+// Builds or cleans the scheme's target as the given action; false when it
+// could not start, after logging why.
+bool
+MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
+	HaikuCode::BuildAction buildAction, Action action)
+{
+	const bool build = buildAction == HaikuCode::BuildAction::Build;
 	const char* failedActivity = build
 		? B_TRANSLATE("Build Failed") : B_TRANSLATE("Clean Failed");
 	const char* failedLine = build
@@ -2314,7 +2418,7 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 
 	if (build && !_SaveAllModified()) {
 		fToolBar->SetActivity(failedActivity);
-		return;
+		return false;
 	}
 
 	HaikuCode::BuildPlanner planner;
@@ -2322,14 +2426,14 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 	status_t status = B_NO_MEMORY;
 	if (fBuildRunner == NULL)
 		error = strerror(status);
-	else if (planner.Prepare(fProject, *scheme, error))
+	else if (planner.Prepare(fProject, scheme, error))
 		status = B_OK;
 	else
 		status = B_ERROR;
 
-	const HaikuCode::Target* target = fProject.FindTarget(scheme->targetName);
+	const HaikuCode::Target* target = fProject.FindTarget(scheme.targetName);
 	const HaikuCode::Configuration* configuration
-		= fProject.FindConfiguration(scheme->configurationName);
+		= fProject.FindConfiguration(scheme.configurationName);
 	if (status == B_OK) {
 		// Prepare() has checked that both exist.
 		fBuildDirectory = HaikuCode::BuildPlanner::BuildDirectory(fProject,
@@ -2342,8 +2446,8 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 			fWarningCount = 0;
 		}
 
-		status = fBuildRunner->Start(planner.MakeCommand(fProject, *scheme,
-			action), kMsgBuildFinished, error);
+		status = fBuildRunner->Start(planner.MakeCommand(fProject, scheme,
+			buildAction), kMsgBuildFinished, error);
 	}
 
 	if (status != B_OK) {
@@ -2351,13 +2455,13 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 		line.ReplaceFirst("%error%", error.c_str());
 		_Log(line.String());
 		fToolBar->SetActivity(failedActivity);
-		return;
+		return false;
 	}
 
-	fAction = build ? kBuildAction : kCleanAction;
-	fActionScheme = scheme->name.c_str();
-	fRunAfterBuild = runAfterBuild;
-	fDebugAfterBuild = debugAfterBuild;
+	fAction = action;
+	fActionScheme = scheme.name.c_str();
+	fRunAfterBuild = false;
+	fDebugAfterBuild = false;
 	fStopRequested = false;
 
 	BString activity;
@@ -2374,6 +2478,7 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 		activity = B_TRANSLATE("Cleaning %target%");
 	activity.ReplaceFirst("%target%", target->name.c_str());
 	fToolBar->SetActivity(activity.String());
+	return true;
 }
 
 
@@ -2425,7 +2530,11 @@ MainWindow::_Stop()
 	fStopRequested = true;
 	fRunAfterBuild = false;
 	fDebugAfterBuild = false;
-	fBuildRunner->Stop();
+	fTestQueue.clear();
+	if (fAction == kTestAction && fTestsRunning)
+		fNavigator->TestsNavigator()->Stop();
+	else
+		fBuildRunner->Stop();
 
 	// Escalates to SIGKILL if the process is still there after a grace
 	// period.
@@ -2474,10 +2583,11 @@ MainWindow::_BuildFinished(int32 exitCode)
 	fStopTimer = NULL;
 	const Action action = fAction;
 	fAction = kNoAction;
-	if (action == kBuildAction)
+	if (action == kBuildAction || action == kTestAction)
 		_UpdateAnnotations();
 
 	if (fStopRequested) {
+		fTestQueue.clear();
 		_Log(B_TRANSLATE("Stopped."));
 		fToolBar->SetActivity(B_TRANSLATE("Stopped"));
 		return;
@@ -2499,12 +2609,17 @@ MainWindow::_BuildFinished(int32 exitCode)
 	if (exitCode == 0) {
 		_Log(B_TRANSLATE("Build succeeded."));
 		fToolBar->SetActivity(B_TRANSLATE("Build Succeeded"));
-		if (fRunAfterBuild)
+		if (action == kTestAction)
+			_StartTestRun();
+		else if (fRunAfterBuild)
 			_StartRun();
 		else if (fDebugAfterBuild)
 			_StartDebugging();
 		return;
 	}
+
+	// The remaining targets are not tested after a failed build.
+	fTestQueue.clear();
 
 	BString line(B_TRANSLATE("Build failed (%errors% errors, %warnings% "
 		"warnings)."));
@@ -2546,4 +2661,188 @@ MainWindow::_RunFinished(int32 exitCode)
 	line.ReplaceFirst("%code%", NumberText(exitCode).String());
 	_Log(line.String());
 	fToolBar->SetActivity(B_TRANSLATE("Ready"));
+}
+
+
+// The configuration unit-test targets are built with: the active scheme's,
+// else the project's first.
+std::string
+MainWindow::_TestConfigurationName() const
+{
+	const HaikuCode::Scheme* scheme
+		= fProject.FindScheme(fActiveScheme.String());
+	if (scheme != NULL
+		&& fProject.FindConfiguration(scheme->configurationName) != NULL) {
+		return scheme->configurationName;
+	}
+	if (!fProject.configurations.empty())
+		return fProject.configurations.front().name;
+	return std::string();
+}
+
+
+// Tells the Tests navigator where each unit-test target's product is, then
+// gives it the project, so that it lists the tests of those built.
+void
+MainWindow::_SetTestsProject()
+{
+	if (!fHasProject)
+		return;
+
+	TestsNavigatorView* tests = fNavigator->TestsNavigator();
+	const HaikuCode::Configuration* configuration
+		= fProject.FindConfiguration(_TestConfigurationName());
+	if (configuration != NULL) {
+		for (const HaikuCode::Target& target : fProject.targets) {
+			if (target.type != HaikuCode::TargetType::UnitTest)
+				continue;
+			tests->SetProductPath(target.name.c_str(),
+				HaikuCode::BuildPlanner::ProductPath(fProject, target,
+					*configuration).c_str());
+		}
+	}
+	tests->SetProject(fProject);
+}
+
+
+// Product > Test and the Tests navigator's Run: every unit-test target, or
+// the one named in "target" (with an optional test or suite "name"), one
+// after the other, each built and then run.
+void
+MainWindow::_StartTests(BMessage* message)
+{
+	if (!_CheckIdle())
+		return;
+
+	const char* targetName = message->GetString("target", NULL);
+	const char* name = message->GetString("name", "");
+	std::vector<TestRequest> requests;
+	for (const HaikuCode::Target& target : fProject.targets) {
+		if (target.type != HaikuCode::TargetType::UnitTest
+			|| (targetName != NULL && target.name != targetName)) {
+			continue;
+		}
+		TestRequest request;
+		request.target = target.name;
+		if (targetName != NULL)
+			request.name = name;
+		requests.push_back(request);
+	}
+	if (requests.empty()) {
+		_Log(B_TRANSLATE("The project has no unit-test target."));
+		return;
+	}
+
+	fTestQueue = requests;
+	_StartNextTest();
+}
+
+
+// Builds the next queued target with a scheme of its own; a build that
+// cannot start drops the queue.
+void
+MainWindow::_StartNextTest()
+{
+	if (fTestQueue.empty())
+		return;
+
+	const TestRequest request = fTestQueue.front();
+	fTestQueue.erase(fTestQueue.begin());
+
+	fTestScheme = HaikuCode::Scheme();
+	fTestScheme.name = request.target;
+	fTestScheme.targetName = request.target;
+	fTestScheme.configurationName = _TestConfigurationName();
+	fTestName = request.name;
+	fTestsRunning = false;
+	if (!_StartSchemeBuild(fTestScheme, HaikuCode::BuildAction::Build,
+			kTestAction)) {
+		fTestQueue.clear();
+	}
+}
+
+
+// After the build: the Tests navigator lists and runs the product, and
+// ends with kMsgTestsFinished. The action stays kTestAction until then.
+void
+MainWindow::_StartTestRun()
+{
+	const HaikuCode::Target* target
+		= fProject.FindTarget(fTestScheme.targetName);
+	const HaikuCode::Configuration* configuration
+		= fProject.FindConfiguration(fTestScheme.configurationName);
+	if (target == NULL || configuration == NULL) {
+		fTestQueue.clear();
+		fToolBar->SetActivity(B_TRANSLATE("Ready"));
+		return;
+	}
+
+	TestsNavigatorView* tests = fNavigator->TestsNavigator();
+	tests->SetProductPath(target->name.c_str(),
+		HaikuCode::BuildPlanner::ProductPath(fProject, *target,
+			*configuration).c_str());
+
+	fAction = kTestAction;
+	fTestsRunning = true;
+	fStopRequested = false;
+
+	BString activity(B_TRANSLATE("Testing %target%"));
+	activity.ReplaceFirst("%target%", target->name.c_str());
+	fToolBar->SetActivity(activity.String());
+
+	fMainSplit->SetItemCollapsed(kNavigatorPane, false);
+	_UpdatePaneButtons();
+	fNavigator->ShowNavigator(kTestsNavigator);
+
+	tests->RunTests(target->name.c_str(), fTestName.c_str());
+}
+
+
+void
+MainWindow::_TestsFinished(BMessage* message)
+{
+	// Only the run this window started ends the action.
+	if (fAction != kTestAction || !fTestsRunning)
+		return;
+
+	delete fStopTimer;
+	fStopTimer = NULL;
+	fAction = kNoAction;
+	fTestsRunning = false;
+
+	if (fStopRequested) {
+		fTestQueue.clear();
+		_Log(B_TRANSLATE("Stopped."));
+		fToolBar->SetActivity(B_TRANSLATE("Stopped"));
+		return;
+	}
+
+	const int32 passed = message->GetInt32("passed", -1);
+	const int32 failed = message->GetInt32("failed", -1);
+	const int32 errors = message->GetInt32("errors", -1);
+	if (passed < 0 || failed < 0 || errors < 0) {
+		BString line(B_TRANSLATE("Tests finished with exit code %code%."));
+		line.ReplaceFirst("%code%",
+			NumberText(message->GetInt32("exit_code", -1)).String());
+		_Log(line.String());
+		fToolBar->SetActivity(B_TRANSLATE("Tests Failed"));
+	} else {
+		BString line(B_TRANSLATE("Tests: %passed% passed, %failed% failed, "
+			"%errors% errors"));
+		line.ReplaceFirst("%passed%", NumberText(passed).String());
+		line.ReplaceFirst("%failed%", NumberText(failed).String());
+		line.ReplaceFirst("%errors%", NumberText(errors).String());
+		_Log(line.String());
+
+		if (failed + errors == 0)
+			fToolBar->SetActivity(B_TRANSLATE("Tests Passed"));
+		else {
+			BString activity(B_TRANSLATE("Tests Failed (%count%)"));
+			activity.ReplaceFirst("%count%",
+				NumberText(failed + errors).String());
+			fToolBar->SetActivity(activity.String());
+		}
+	}
+
+	_StartNextTest();
 }
