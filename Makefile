@@ -48,6 +48,7 @@ SRCS = \
 	src/ui/FindBar.cpp \
 	src/ui/FindNavigatorView.cpp \
 	src/ui/GutterView.cpp \
+	src/ui/IconButtons.cpp \
 	src/ui/InspectorView.cpp \
 	src/ui/IssueItem.cpp \
 	src/ui/IssuesNavigatorView.cpp \

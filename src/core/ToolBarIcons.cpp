@@ -49,6 +49,20 @@ enum class Pane {
 };
 
 
+enum class Step {
+	Over,
+	Into,
+	Out
+};
+
+
+struct CurvePoint {
+	HvifPoint		point;
+	HvifPoint		in;
+	HvifPoint		out;
+};
+
+
 static HvifGradientStop
 Stop(uint8_t offset, uint32_t rgb)
 {
@@ -87,6 +101,37 @@ AddPath(HvifIcon& icon, const std::vector<HvifPoint>& points, bool closed)
 {
 	icon.paths.push_back(HvifPath(points, closed));
 	return (uint8_t)(icon.paths.size() - 1);
+}
+
+
+static uint8_t
+AddCurvedPath(HvifIcon& icon, const std::vector<CurvePoint>& points,
+	bool closed)
+{
+	HvifPath path;
+	path.closed = closed;
+	for (const CurvePoint& point : points) {
+		path.points.push_back(point.point);
+		path.inHandles.push_back(point.in);
+		path.outHandles.push_back(point.out);
+	}
+	icon.paths.push_back(path);
+	return (uint8_t)(icon.paths.size() - 1);
+}
+
+
+// A circle of four cubic arcs, clockwise from the top, with the handle
+// length rounded to whole units so that every coordinate stays one byte.
+static uint8_t
+AddCircle(HvifIcon& icon, float x, float y, float radius)
+{
+	float k = std::round(radius * 0.5523f);
+	return AddCurvedPath(icon, {
+		{ { x, y - radius }, { x - k, y - radius }, { x + k, y - radius } },
+		{ { x + radius, y }, { x + radius, y - k }, { x + radius, y + k } },
+		{ { x, y + radius }, { x + k, y + radius }, { x - k, y + radius } },
+		{ { x - radius, y }, { x - radius, y + k }, { x - radius, y - k } }
+	}, true);
 }
 
 
@@ -155,11 +200,11 @@ AddFill(HvifIcon& icon, uint8_t style, uint8_t path)
 
 static HvifShape&
 AddStroke(HvifIcon& icon, uint8_t style, uint8_t path, int width,
-	uint8_t lineJoin)
+	uint8_t lineJoin, uint8_t lineCap = kHvifLineCapButt)
 {
 	HvifShape& shape = AddFill(icon, style, path);
 	shape.hasStroke = true;
-	shape.stroke = HvifStroke{ width, lineJoin, kHvifLineCapButt, 4 };
+	shape.stroke = HvifStroke{ width, lineJoin, lineCap, 4 };
 	return shape;
 }
 
@@ -182,6 +227,19 @@ AddOutline(HvifIcon& icon, uint8_t style, uint8_t path, uint8_t lineJoin)
 		kLodSplit);
 	SetLod(AddStroke(icon, style, path, kOutlineWidth, lineJoin), kLodSplit,
 		255);
+}
+
+
+// The outline of a line drawn as a stroke of the given width: the same
+// path stroked wider underneath, round so that it follows round caps.
+static void
+AddLineOutline(HvifIcon& icon, uint8_t style, uint8_t path, int width,
+	uint8_t lineCap)
+{
+	SetLod(AddStroke(icon, style, path, width + kSmallOutlineWidth,
+		kHvifLineJoinRound, lineCap), 0, kLodSplit);
+	SetLod(AddStroke(icon, style, path, width + kOutlineWidth,
+		kHvifLineJoinRound, lineCap), kLodSplit, 255);
 }
 
 
@@ -263,6 +321,139 @@ PaneIcon(Pane pane)
 }
 
 
+// Continue: Run's green triangle behind a bar, the media controls' "skip
+// on" in Xcode's form, for resuming a paused program.
+static HvifIcon
+ContinueIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t barPath = AddPath(icon,
+		{ { 7, 7 }, { 17, 7 }, { 17, 57 }, { 7, 57 } }, true);
+	uint8_t trianglePath = AddPath(icon,
+		{ { 23, 7 }, { 59, 32 }, { 23, 57 } }, true);
+	AddOutline(icon, black, barPath, kHvifLineJoinMiter);
+	AddOutline(icon, black, trianglePath, kHvifLineJoinRound);
+
+	uint8_t greenStyle = AddGradient(icon, 0, 7, 0x8ee67a, 0, 57,
+		0x2c9a24);
+	AddFill(icon, greenStyle, barPath);
+	AddFill(icon, greenStyle, trianglePath);
+
+	return icon;
+}
+
+
+// Pause: two upright bars in neutral grey, the media controls' pause.
+static HvifIcon
+PauseIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t leftPath = AddPath(icon,
+		{ { 11, 11 }, { 25, 11 }, { 25, 53 }, { 11, 53 } }, true);
+	uint8_t rightPath = AddPath(icon,
+		{ { 39, 11 }, { 53, 11 }, { 53, 53 }, { 39, 53 } }, true);
+	AddOutline(icon, black, leftPath, kHvifLineJoinMiter);
+	AddOutline(icon, black, rightPath, kHvifLineJoinMiter);
+
+	uint8_t barStyle = AddGradient(icon, 0, 11, 0xe4e4e4, 0, 53,
+		0x8a8a8a);
+	AddFill(icon, barStyle, leftPath);
+	AddFill(icon, barStyle, rightPath);
+
+	return icon;
+}
+
+
+// The steps, as in Xcode: a blue-grey arrow and a dark grey dot for the
+// current line; Step Over arcs over the dot, Step Into points down into
+// it and Step Out points up away from it. The straight arrows are one
+// outlined polygon; Step Over's arc is a stroke with a round tail, ending
+// under its arrow head.
+static HvifIcon
+StepIcon(Step step)
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+	const int kShaftWidth = 8;
+
+	uint8_t dotPath = AddCircle(icon, 32, 54, 6);
+	AddOutline(icon, black, dotPath, kHvifLineJoinRound);
+
+	uint8_t arcPath = 0;
+	uint8_t arrowPath;
+	switch (step) {
+		case Step::Over:
+			arcPath = AddCurvedPath(icon, {
+				{ { 10, 44 }, { 10, 44 }, { 10, 8 } },
+				{ { 50, 30 }, { 50, 10 }, { 50, 30 } }
+			}, false);
+			arrowPath = AddPath(icon,
+				{ { 37, 27 }, { 63, 27 }, { 50, 42 } }, true);
+			AddLineOutline(icon, black, arcPath, kShaftWidth,
+				kHvifLineCapRound);
+			break;
+		case Step::Into:
+			arrowPath = AddPath(icon,
+				{ { 27, 3 }, { 37, 3 }, { 37, 19 }, { 49, 19 }, { 32, 36 },
+					{ 15, 19 }, { 27, 19 } }, true);
+			break;
+		case Step::Out:
+		default:
+			arrowPath = AddPath(icon,
+				{ { 32, 3 }, { 49, 21 }, { 37, 21 }, { 37, 37 }, { 27, 37 },
+					{ 27, 21 }, { 15, 21 } }, true);
+			break;
+	}
+	AddOutline(icon, black, arrowPath, kHvifLineJoinMiter);
+
+	uint8_t dotStyle = AddGradient(icon, 0, 48, 0x8a8a8a, 0, 60, 0x3a3a3a);
+	AddFill(icon, dotStyle, dotPath);
+
+	uint8_t arrowStyle = AddGradient(icon, 0, 4, 0x9fb2d0, 0, 42,
+		0x52668a);
+	if (step == Step::Over) {
+		AddStroke(icon, arrowStyle, arcPath, kShaftWidth,
+			kHvifLineJoinRound, kHvifLineCapRound);
+	}
+	AddFill(icon, arrowStyle, arrowPath);
+
+	return icon;
+}
+
+
+// Clear: a grey disc with a white cross, the clear button of a search
+// field.
+static HvifIcon
+ClearIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t discPath = AddCircle(icon, 32, 32, 27);
+	AddOutline(icon, black, discPath, kHvifLineJoinRound);
+	uint8_t discStyle = AddGradient(icon, 0, 5, 0xc4c4c4, 0, 59, 0x6a6a6a);
+	AddFill(icon, discStyle, discPath);
+
+	// Bolder in the 16 pixel rendering, as the tests' check mark.
+	uint8_t white = AddSolid(icon, 0xffffff);
+	uint8_t crossPath = AddPath(icon, { { 21, 21 }, { 43, 43 } }, false);
+	uint8_t otherPath = AddPath(icon, { { 43, 21 }, { 21, 43 } }, false);
+	const uint8_t kStrokes[] = { crossPath, otherPath };
+	for (uint8_t path : kStrokes) {
+		SetLod(AddStroke(icon, white, path, 9, kHvifLineJoinRound,
+			kHvifLineCapRound), 0, kLodSplit);
+		SetLod(AddStroke(icon, white, path, 7, kHvifLineJoinRound,
+			kHvifLineCapRound), kLodSplit, 255);
+	}
+
+	return icon;
+}
+
+
 HvifIcon
 ToolBarIconShapes(ToolBarIcon icon)
 {
@@ -279,6 +470,18 @@ ToolBarIconShapes(ToolBarIcon icon)
 			return PaneIcon(Pane::Bottom);
 		case ToolBarIcon::Inspector:
 			return PaneIcon(Pane::Right);
+		case ToolBarIcon::Continue:
+			return ContinueIcon();
+		case ToolBarIcon::Pause:
+			return PauseIcon();
+		case ToolBarIcon::StepOver:
+			return StepIcon(Step::Over);
+		case ToolBarIcon::StepInto:
+			return StepIcon(Step::Into);
+		case ToolBarIcon::StepOut:
+			return StepIcon(Step::Out);
+		case ToolBarIcon::Clear:
+			return ClearIcon();
 	}
 	return HvifIcon();
 }
@@ -310,6 +513,18 @@ ToolBarIconName(ToolBarIcon icon)
 			return "debug-area";
 		case ToolBarIcon::Inspector:
 			return "inspector";
+		case ToolBarIcon::Continue:
+			return "continue";
+		case ToolBarIcon::Pause:
+			return "pause";
+		case ToolBarIcon::StepOver:
+			return "step-over";
+		case ToolBarIcon::StepInto:
+			return "step-into";
+		case ToolBarIcon::StepOut:
+			return "step-out";
+		case ToolBarIcon::Clear:
+			return "clear";
 	}
 	return "";
 }

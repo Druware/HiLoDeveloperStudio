@@ -74,10 +74,43 @@ TEST(ToolBarIconsDebugIsTheNavigatorLadybug)
 TEST(ToolBarIconsNames)
 {
 	const char* kNames[] = { "run", "stop", "debug", "navigator",
-		"debug-area", "inspector" };
+		"debug-area", "inspector", "continue", "pause", "step-over",
+		"step-into", "step-out", "clear" };
 	EXPECT_EQ((int)(sizeof(kNames) / sizeof(kNames[0])), kToolBarIconCount);
 	for (int i = 0; i < kToolBarIconCount; i++) {
 		EXPECT_EQ(std::string(ToolBarIconName((ToolBarIcon)i)),
 			std::string(kNames[i]));
+	}
+}
+
+
+// The debug area's glyphs carry Haiku's black outline twice, 6 units wide
+// for the 16 pixel rendering and 4 units from the level-of-detail split up.
+TEST(ToolBarIconsDebugGlyphsHaveBothOutlines)
+{
+	const ToolBarIcon kIcons[] = { ToolBarIcon::Continue, ToolBarIcon::Pause,
+		ToolBarIcon::StepOver, ToolBarIcon::StepInto, ToolBarIcon::StepOut,
+		ToolBarIcon::Clear };
+	for (ToolBarIcon icon : kIcons) {
+		HvifIcon shapes = ToolBarIconShapes(icon);
+		bool small = false;
+		bool large = false;
+		for (const HvifShape& shape : shapes.shapes) {
+			if (!shape.hasStroke || !shape.hasLod
+				|| shapes.styles[shape.style].gradient
+				|| shapes.styles[shape.style].r != 0
+				|| shapes.styles[shape.style].g != 0
+				|| shapes.styles[shape.style].b != 0) {
+				continue;
+			}
+			if (shape.stroke.width == 6 && shape.maxLod == 21)
+				small = true;
+			if (shape.stroke.width == 4 && shape.minLod == 21
+				&& shape.maxLod == 255) {
+				large = true;
+			}
+		}
+		EXPECT_TRUE(small);
+		EXPECT_TRUE(large);
 	}
 }

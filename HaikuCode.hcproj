@@ -51,6 +51,7 @@ target HaikuCode
 	source src/ui/FindBar.cpp
 	source src/ui/FindNavigatorView.cpp
 	source src/ui/GutterView.cpp
+	source src/ui/IconButtons.cpp
 	source src/ui/InspectorView.cpp
 	source src/ui/IssueItem.cpp
 	source src/ui/IssuesNavigatorView.cpp
@@ -116,6 +117,7 @@ target HaikuCode
 	header src/ui/FindBar.h
 	header src/ui/FindNavigatorView.h
 	header src/ui/GutterView.h
+	header src/ui/IconButtons.h
 	header src/ui/InspectorView.h
 	header src/ui/IssueItem.h
 	header src/ui/IssuesNavigatorView.h
@@ -242,6 +244,8 @@ group UI
 	file src/ui/FindNavigatorView.h
 	file src/ui/GutterView.cpp
 	file src/ui/GutterView.h
+	file src/ui/IconButtons.cpp
+	file src/ui/IconButtons.h
 	file src/ui/InspectorView.cpp
 	file src/ui/InspectorView.h
 	file src/ui/IssueItem.cpp

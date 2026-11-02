@@ -23,7 +23,9 @@
 #include <new>
 #include <string.h>
 
+#include "IconButtons.h"
 #include "Messages.h"
+#include "ToolBarIcons.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -52,11 +54,13 @@ InputKeyFilter(BMessage* message, BHandler** target, BMessageFilter*)
 }
 
 
+// An icon button of the row, disabled until the window enables it.
 static BButton*
-DebugButton(const char* name, const char* label, uint32 what)
+DebugButton(const char* name, HaikuCode::ToolBarIcon icon, const char* label,
+	uint32 what, float height)
 {
-	BButton* button = new (std::nothrow) BButton(name, label,
-		new (std::nothrow) BMessage(what));
+	BButton* button = NewIconButton(name, HaikuCode::ToolBarIconData(icon),
+		label, what, height);
 	if (button != NULL)
 		button->SetEnabled(false);
 	return button;
@@ -71,19 +75,25 @@ DebugAreaView::DebugAreaView()
 	// weights and the window frame, not from its content.
 	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 
-	fContinueButton = DebugButton("continue", B_TRANSLATE("Continue"),
-		kMsgDebugContinue);
-	fPauseButton = DebugButton("pause", B_TRANSLATE("Pause"),
-		kMsgDebugPause);
-	fStepOverButton = DebugButton("stepOver", B_TRANSLATE("Step Over"),
-		kMsgDebugStepOver);
-	fStepIntoButton = DebugButton("stepInto", B_TRANSLATE("Step Into"),
-		kMsgDebugStepInto);
-	fStepOutButton = DebugButton("stepOut", B_TRANSLATE("Step Out"),
-		kMsgDebugStepOut);
+	// The row is a tool bar of icon buttons as tall as the main one's.
+	const float height = IconButtonHeight();
+	fContinueButton = DebugButton("continue",
+		HaikuCode::ToolBarIcon::Continue, B_TRANSLATE("Continue"),
+		kMsgDebugContinue, height);
+	fPauseButton = DebugButton("pause", HaikuCode::ToolBarIcon::Pause,
+		B_TRANSLATE("Pause"), kMsgDebugPause, height);
+	fStepOverButton = DebugButton("stepOver",
+		HaikuCode::ToolBarIcon::StepOver, B_TRANSLATE("Step Over"),
+		kMsgDebugStepOver, height);
+	fStepIntoButton = DebugButton("stepInto",
+		HaikuCode::ToolBarIcon::StepInto, B_TRANSLATE("Step Into"),
+		kMsgDebugStepInto, height);
+	fStepOutButton = DebugButton("stepOut", HaikuCode::ToolBarIcon::StepOut,
+		B_TRANSLATE("Step Out"), kMsgDebugStepOut, height);
 
-	fClearButton = new (std::nothrow) BButton("clearConsole",
-		B_TRANSLATE("Clear"), new (std::nothrow) BMessage(kMsgClearConsole));
+	fClearButton = NewIconButton("clearConsole",
+		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Clear),
+		B_TRANSLATE("Clear"), kMsgClearConsole, height);
 
 	BStringView* variablesTitle = new (std::nothrow) BStringView(
 		"variablesTitle", B_TRANSLATE("Variables"));

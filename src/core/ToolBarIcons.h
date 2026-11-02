@@ -15,17 +15,24 @@
 namespace HaikuCode {
 
 
-// The glyphs of the tool bar's buttons, in the order of the tool bar.
+// The glyphs of the icon buttons: those of the tool bar, in its order,
+// then those of the debug area's button row, in its order.
 enum class ToolBarIcon {
 	Run,
 	Stop,
 	Debug,
 	Navigator,
 	DebugArea,
-	Inspector
+	Inspector,
+	Continue,
+	Pause,
+	StepOver,
+	StepInto,
+	StepOut,
+	Clear
 };
 
-static const int kToolBarIconCount = 6;
+static const int kToolBarIconCount = 12;
 
 
 // The icon as an HvifIcon description, for previews and tests.
