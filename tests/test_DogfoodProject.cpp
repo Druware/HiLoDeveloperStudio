@@ -28,6 +28,7 @@ static const char* kSourceDirectories[] = {
 	"src/app",
 	"src/core",
 	"src/ui",
+	"third_party/markedly/haiku/src",
 	"third_party/markedly/kit/src",
 	"third_party/markedly/kit/third_party/md4c"
 };

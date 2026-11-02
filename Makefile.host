@@ -7,12 +7,14 @@
 #		Builds and runs the portable core unit tests (make -C tests check).
 #
 #	make -f Makefile.host syntax-check
-#		Checks that every #include <X.h> in src/app and src/ui names an
-#		existing Haiku header with the exact case, then runs
+#		Checks that every #include <X.h> in src/app, src/ui and the
+#		vendored Markedly Haiku preview (third_party/markedly/haiku/src)
+#		names an existing Haiku header with the exact case, then runs
 #		"$(CXX) -std=c++17 -fsyntax-only -Wall -Wextra" on every .cpp in
-#		src/app, src/ui and src/core and in the vendored Markedly kit
-#		(third_party/markedly/kit/src) against the Haiku headers in
-#		$(HAIKU_HEADERS). Nothing is compiled into objects or linked.
+#		src/app, src/ui and src/core and in the vendored Markedly kit and
+#		preview (third_party/markedly/kit/src, third_party/markedly/haiku/src)
+#		against the Haiku headers in $(HAIKU_HEADERS). Nothing is compiled
+#		into objects or linked.
 #
 #	make -f Makefile.host icon
 #		Builds tools/make-icon.cpp into build/host/make-icon and writes
@@ -78,12 +80,14 @@ SYNTAX_CXXFLAGS := -std=c++17 -fsyntax-only -Wall -Wextra \
 SYNTAX_CPPFLAGS := -I$(SHIM_DIR) -include $(PRELUDE) \
 	$(addprefix -idirafter ,$(HAIKU_INCLUDE_DIRS)) \
 	-Isrc -Isrc/core -Isrc/app -Isrc/ui \
-	-Ithird_party/markedly/kit/include
+	-Ithird_party/markedly/haiku/src -Ithird_party/markedly/kit/include
 
 UI_FILES := $(sort $(wildcard src/app/*.h src/app/*.cpp src/ui/*.h \
-	src/ui/*.cpp))
+	src/ui/*.cpp third_party/markedly/haiku/src/*.h \
+	third_party/markedly/haiku/src/*.cpp))
 SYNTAX_SOURCES := $(sort $(wildcard src/app/*.cpp src/ui/*.cpp \
-	src/core/*.cpp third_party/markedly/kit/src/*.cpp))
+	src/core/*.cpp third_party/markedly/kit/src/*.cpp \
+	third_party/markedly/haiku/src/*.cpp))
 
 ICON_TOOL := build/host/make-icon
 ICON_RDEF := build/host/HaikuCode-icon.rdef

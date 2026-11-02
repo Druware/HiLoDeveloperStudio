@@ -55,6 +55,7 @@ target HaikuCode
 	source src/ui/IssueItem.cpp
 	source src/ui/IssuesNavigatorView.cpp
 	source src/ui/MainWindow.cpp
+	source src/ui/MarkdownPreviewView.cpp
 	source src/ui/NamePromptWindow.cpp
 	source src/ui/NavigatorView.cpp
 	source src/ui/NewProjectWindow.cpp
@@ -66,8 +67,13 @@ target HaikuCode
 	source src/ui/SymbolsNavigatorView.cpp
 	source src/ui/SyntaxTheme.cpp
 	source src/ui/ToolBarView.cpp
+	source third_party/markedly/haiku/src/LinkOpener.cpp
+	source third_party/markedly/haiku/src/PreviewRenderer.cpp
+	source third_party/markedly/haiku/src/PreviewView.cpp
+	source third_party/markedly/haiku/src/TextMargins.cpp
 	source third_party/markedly/kit/src/CanonicalText.cpp
 	source third_party/markedly/kit/src/LinkSafety.cpp
+	source third_party/markedly/kit/src/Margins.cpp
 	source third_party/markedly/kit/src/MarkdownParser.cpp
 	source third_party/markedly/kit/src/PreviewText.cpp
 	source third_party/markedly/kit/src/RenderTree.cpp
@@ -113,6 +119,7 @@ target HaikuCode
 	header src/ui/IssueItem.h
 	header src/ui/IssuesNavigatorView.h
 	header src/ui/MainWindow.h
+	header src/ui/MarkdownPreviewView.h
 	header src/ui/NamePromptWindow.h
 	header src/ui/NavigatorView.h
 	header src/ui/NewProjectWindow.h
@@ -124,8 +131,13 @@ target HaikuCode
 	header src/ui/SymbolsNavigatorView.h
 	header src/ui/SyntaxTheme.h
 	header src/ui/ToolBarView.h
+	header third_party/markedly/haiku/src/LinkOpener.h
+	header third_party/markedly/haiku/src/PreviewRenderer.h
+	header third_party/markedly/haiku/src/PreviewView.h
+	header third_party/markedly/haiku/src/TextMargins.h
 	header third_party/markedly/kit/include/markedlykit/CanonicalText.h
 	header third_party/markedly/kit/include/markedlykit/LinkSafety.h
+	header third_party/markedly/kit/include/markedlykit/Margins.h
 	header third_party/markedly/kit/include/markedlykit/MarkdownParser.h
 	header third_party/markedly/kit/include/markedlykit/PreviewText.h
 	header third_party/markedly/kit/include/markedlykit/RenderTree.h
@@ -139,6 +151,7 @@ target HaikuCode
 	include src/core
 	include src/app
 	include src/ui
+	include third_party/markedly/haiku/src
 	include third_party/markedly/kit/include
 	setting CXXFLAGS -Wall -Wno-multichar
 end
@@ -235,6 +248,8 @@ group UI
 	file src/ui/IssuesNavigatorView.h
 	file src/ui/MainWindow.cpp
 	file src/ui/MainWindow.h
+	file src/ui/MarkdownPreviewView.cpp
+	file src/ui/MarkdownPreviewView.h
 	file src/ui/NamePromptWindow.cpp
 	file src/ui/NamePromptWindow.h
 	file src/ui/NavigatorView.cpp
@@ -346,11 +361,24 @@ group Third Party
 				file third_party/markedly/fixtures/render/16-unicode.tree
 			end
 		end
+		group haiku
+			group src
+				file third_party/markedly/haiku/src/LinkOpener.cpp
+				file third_party/markedly/haiku/src/LinkOpener.h
+				file third_party/markedly/haiku/src/PreviewRenderer.cpp
+				file third_party/markedly/haiku/src/PreviewRenderer.h
+				file third_party/markedly/haiku/src/PreviewView.cpp
+				file third_party/markedly/haiku/src/PreviewView.h
+				file third_party/markedly/haiku/src/TextMargins.cpp
+				file third_party/markedly/haiku/src/TextMargins.h
+			end
+		end
 		group kit
 			group include
 				group markedlykit
 					file third_party/markedly/kit/include/markedlykit/CanonicalText.h
 					file third_party/markedly/kit/include/markedlykit/LinkSafety.h
+					file third_party/markedly/kit/include/markedlykit/Margins.h
 					file third_party/markedly/kit/include/markedlykit/MarkdownParser.h
 					file third_party/markedly/kit/include/markedlykit/PreviewText.h
 					file third_party/markedly/kit/include/markedlykit/RenderTree.h
@@ -359,6 +387,7 @@ group Third Party
 			group src
 				file third_party/markedly/kit/src/CanonicalText.cpp
 				file third_party/markedly/kit/src/LinkSafety.cpp
+				file third_party/markedly/kit/src/Margins.cpp
 				file third_party/markedly/kit/src/MarkdownParser.cpp
 				file third_party/markedly/kit/src/PreviewText.cpp
 				file third_party/markedly/kit/src/RenderTree.cpp

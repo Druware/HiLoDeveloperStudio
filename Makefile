@@ -52,6 +52,7 @@ SRCS = \
 	src/ui/IssueItem.cpp \
 	src/ui/IssuesNavigatorView.cpp \
 	src/ui/MainWindow.cpp \
+	src/ui/MarkdownPreviewView.cpp \
 	src/ui/NamePromptWindow.cpp \
 	src/ui/NavigatorView.cpp \
 	src/ui/NewProjectWindow.cpp \
@@ -63,8 +64,13 @@ SRCS = \
 	src/ui/SymbolsNavigatorView.cpp \
 	src/ui/SyntaxTheme.cpp \
 	src/ui/ToolBarView.cpp \
+	third_party/markedly/haiku/src/LinkOpener.cpp \
+	third_party/markedly/haiku/src/PreviewRenderer.cpp \
+	third_party/markedly/haiku/src/PreviewView.cpp \
+	third_party/markedly/haiku/src/TextMargins.cpp \
 	third_party/markedly/kit/src/CanonicalText.cpp \
 	third_party/markedly/kit/src/LinkSafety.cpp \
+	third_party/markedly/kit/src/Margins.cpp \
 	third_party/markedly/kit/src/MarkdownParser.cpp \
 	third_party/markedly/kit/src/PreviewText.cpp \
 	third_party/markedly/kit/src/RenderTree.cpp \
@@ -82,9 +88,11 @@ LIBS = be localestub tracker $(STDCPPLIBS)
 # its PROVENANCE.md) is included as <markedlykit/X.h>. The engine compiles
 # with LOCAL_INCLUDE_PATHS as -iquote, which <...> does not search, and
 # SYSTEM_INCLUDE_PATHS as -isystem, which it does; its mkdepend step sees
-# only LOCAL_INCLUDE_PATHS (as -I), so the directory is in both.
+# only LOCAL_INCLUDE_PATHS (as -I), so the directory is in both. Markedly's
+# Haiku preview sources (third_party/markedly/haiku/src) are included as
+# "PreviewView.h" and so need only LOCAL_INCLUDE_PATHS.
 LOCAL_INCLUDE_PATHS = src src/core src/app src/ui \
-	third_party/markedly/kit/include
+	third_party/markedly/haiku/src third_party/markedly/kit/include
 SYSTEM_INCLUDE_PATHS = third_party/markedly/kit/include
 
 LOCALES = en
