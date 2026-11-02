@@ -8,12 +8,24 @@
 
 #include <GroupView.h>
 
+#include <string>
+#include <vector>
+
+#include "GitStatus.h"
 #include "Project.h"
 
 
+class BButton;
+class BListView;
+class BStringView;
+class BTextControl;
+class BuildRunner;
+
+
 // The Source Control navigator: the git branch and the changed files of
-// the project's repository, with a commit field. Selecting a file posts
-// kMsgOpenFileAtLine to the window; git output goes out as kMsgLogLine.
+// the project's repository, with a commit field. Double-clicking a file
+// posts kMsgOpenFileAtLine to the window; git output goes out as
+// kMsgLogLine. The list's selection only chooses what Commit commits.
 class SourceControlNavigatorView : public BGroupView {
 public:
 								SourceControlNavigatorView();
@@ -29,6 +41,60 @@ public:
 			void				Refresh();
 									// Runs git status again; coalesced
 									// while git runs.
+
+private:
+			// One git process at a time: a refresh runs root then status,
+			// a commit runs add (when needed), commit, then a refresh.
+			enum Step {
+				kStepNone,
+				kStepRoot,
+				kStepStatus,
+				kStepAdd,
+				kStepCommit
+			};
+
+			void				_StartRefresh();
+			void				_StartCommit();
+			void				_StartStep(Step step);
+			void				_StepFinished(int32 exitCode);
+			void				_RootFinished(int32 exitCode);
+			void				_StatusFinished(int32 exitCode);
+			void				_CommitStepFinished(Step step,
+									int32 exitCode);
+			void				_SequenceEnded();
+			void				_ShowState(const char* label);
+									// Empties the list.
+			void				_ShowStatus(
+									const HaikuCode::RepositoryStatus&
+										status);
+			void				_RemoveItems();
+			void				_OpenItems(BMessage* message);
+			void				_UpdateCommitButton();
+			void				_LogOutput();
+			void				_LogExitCode(int32 exitCode);
+			void				_Log(const char* line);
+
+			BStringView*		fBranchView;
+			BListView*			fListView;
+			BTextControl*		fMessageControl;
+			BButton*			fRefreshButton;
+			BButton*			fCommitButton;
+			BuildRunner*		fRunner;
+
+			std::string			fDirectory;
+			std::string			fRoot;
+			std::vector<std::string> fOutput;
+				// The lines of the running step.
+			std::vector<std::string> fAddPaths;
+			std::vector<std::string> fCommitPaths;
+			std::string			fCommitMessage;
+			Step				fStep;
+			int32				fGeneration;
+				// Bumped by SetProject() and Clear().
+			int32				fRunGeneration;
+				// fGeneration when the running sequence started.
+			bool				fRefreshPending;
+			bool				fGitMissingLogged;
 };
 
 

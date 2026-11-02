@@ -10,13 +10,22 @@
 
 #include <functional>
 #include <string>
+#include <vector>
 
 #include "Project.h"
+
+
+class BButton;
+class BCheckBox;
+class BOutlineListView;
+class BStringView;
+class BTextControl;
 
 
 // The Find navigator: project-wide find and replace. Selecting a match
 // posts kMsgOpenFileAtLine to the window; Replace All posts
 // kMsgReplaceAll, the window replaces in the editor and calls Search().
+// Every method is called on the window thread.
 class FindNavigatorView : public BGroupView {
 public:
 	// Returns true and the text of a document the editor has open, so
@@ -33,16 +42,48 @@ public:
 
 			void				SetProject(const HaikuCode::Project& project);
 									// Remembers the directory and file
-									// list; clears the results.
+									// list, then searches again when the
+									// query is not empty (so that a saved
+									// project keeps the results fresh) and
+									// clears the results otherwise.
 			void				Clear();
-									// No project: clears everything.
+									// No project: clears the results and
+									// disables the controls; the field
+									// texts are kept.
 			void				SetTextProvider(
 									const TextProvider& provider);
 			void				FocusField(const char* initialText);
 									// NULL keeps the current text.
 			void				Search();
-									// Runs the current query; a no-op
-									// while it is empty.
+									// Runs the current query synchronously;
+									// an empty query clears the results.
+
+private:
+			void				_ClearResults();
+			void				_SetStatus(const char* status);
+			void				_UpdateControls();
+			void				_MatchSelected();
+			void				_ReplaceAll();
+
+			BTextControl*		fFindControl;
+			BTextControl*		fReplaceControl;
+			BCheckBox*			fMatchCaseBox;
+			BButton*			fFindButton;
+			BButton*			fReplaceAllButton;
+			BOutlineListView*	fListView;
+			BStringView*		fStatusView;
+
+			bool				fHasProject;
+			std::string			fDirectory;
+			std::vector<std::string> fFiles;
+									// Project-relative.
+			TextProvider		fTextProvider;
+
+			// The query of the current results and the absolute paths of
+			// the files with matches.
+			std::string			fResultQuery;
+			bool				fResultMatchCase;
+			std::vector<std::string> fResultPaths;
 };
 
 

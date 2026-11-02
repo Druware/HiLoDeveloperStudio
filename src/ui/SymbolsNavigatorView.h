@@ -8,7 +8,17 @@
 
 #include <GroupView.h>
 
+#include <string>
+#include <vector>
+
 #include "Project.h"
+#include "SymbolIndex.h"
+
+
+class BListView;
+class BStringView;
+class BTextControl;
+class BuildRunner;
 
 
 // The Symbols navigator: every definition in the project, from ctags
@@ -29,6 +39,39 @@ public:
 			void				Refresh();
 									// Rescans; coalesced while a scan
 									// runs.
+
+private:
+			void				_StartScan();
+			void				_ScanFinished(int32 exitCode);
+			void				_ShowSymbols(
+									std::vector<HaikuCode::IndexedSymbol>
+										symbols,
+									const char* note);
+			void				_ApplyFilter();
+			void				_EmptyList();
+			void				_UpdateStatus();
+			void				_OpenSelection();
+			void				_Log(const char* line);
+
+			BTextControl*		fFilterControl;
+			BListView*			fListView;
+			BStringView*		fStatusView;
+			BuildRunner*		fRunner;
+
+			bool				fHasProject;
+			std::string			fDirectory;
+			std::vector<std::string> fFiles;
+			std::vector<HaikuCode::IndexedSymbol> fSymbols;
+			std::string			fNote;
+									// Shown instead of the count when the
+									// built-in outline stands in for ctags.
+
+			std::string			fOutput;
+			bool				fRunning;
+			bool				fScanPending;
+			uint32				fGeneration;
+			uint32				fRunGeneration;
+			bool				fMissingCtagsLogged;
 };
 
 
