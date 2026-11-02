@@ -9,6 +9,7 @@
 #include <CardLayout.h>
 #include <CardView.h>
 #include <Catalog.h>
+#include <ControlLook.h>
 #include <Entry.h>
 #include <LayoutBuilder.h>
 #include <Path.h>
@@ -16,6 +17,7 @@
 #include <StringView.h>
 #include <TabView.h>
 #include <Window.h>
+#include <math.h>
 #include <new>
 #include <string.h>
 
@@ -36,13 +38,99 @@ enum {
 };
 
 
-// Tells the window whenever another document becomes the current one.
+// A tab with a close box at its right end.
+class DocumentTab : public BTab {
+public:
+								DocumentTab(BView* view);
+
+	virtual	void				DrawFocusMark(BView* owner, BRect frame);
+	virtual	void				DrawLabel(BView* owner, BRect frame);
+};
+
+
+// Tells the window whenever another document becomes the current one, and
+// when the close box of a tab is clicked.
 class DocumentTabView : public BTabView {
 public:
 								DocumentTabView();
 
 	virtual	void				Select(int32 index);
+	virtual	BRect				TabFrame(int32 index) const;
+	virtual	void				MouseDown(BPoint where);
 };
+
+
+// The side of the square close box: the ascent of the font.
+static float
+CloseBoxSide(const BView* view)
+{
+	font_height height;
+	view->GetFontHeight(&height);
+	return ceilf(height.ascent);
+}
+
+
+// What the close box adds to the width of a tab: the box and the margin on
+// its right.
+static float
+CloseBoxWidth(const BView* view)
+{
+	return CloseBoxSide(view) + be_control_look->DefaultLabelSpacing();
+}
+
+
+// The close box of the tab with the frame: at its right end, centred
+// vertically. Used both to draw the box and to find clicks on it.
+static BRect
+CloseBoxFrame(const BView* view, BRect tabFrame)
+{
+	const float side = CloseBoxSide(view);
+	const float right = floorf(tabFrame.right
+		- be_control_look->DefaultLabelSpacing());
+	const float top = floorf((tabFrame.top + tabFrame.bottom - side) / 2.0f);
+	return BRect(right - side + 1, top, right, top + side - 1);
+}
+
+
+DocumentTab::DocumentTab(BView* view)
+	:
+	BTab(view)
+{
+}
+
+
+// Under the label, which does not take the close box's part of the frame.
+void
+DocumentTab::DrawFocusMark(BView* owner, BRect frame)
+{
+	frame.right -= CloseBoxWidth(owner);
+	BTab::DrawFocusMark(owner, frame);
+}
+
+
+// The label keeps the width the base class gives it; the close box is an
+// "x" of about 60% of the font's ascent, dimmed on the tabs in the back.
+void
+DocumentTab::DrawLabel(BView* owner, BRect frame)
+{
+	BRect labelFrame(frame);
+	labelFrame.right -= CloseBoxWidth(owner);
+	BTab::DrawLabel(owner, labelFrame);
+
+	const BRect box = CloseBoxFrame(owner, frame);
+	const float inset = floorf((box.Width() + 1) * 0.2f);
+	rgb_color color = ui_color(B_PANEL_TEXT_COLOR);
+	if (!IsSelected())
+		color = mix_color(color, ui_color(B_PANEL_BACKGROUND_COLOR), 96);
+
+	const rgb_color highColor = owner->HighColor();
+	owner->SetHighColor(color);
+	owner->StrokeLine(BPoint(box.left + inset, box.top + inset),
+		BPoint(box.right - inset, box.bottom - inset));
+	owner->StrokeLine(BPoint(box.left + inset, box.bottom - inset),
+		BPoint(box.right - inset, box.top + inset));
+	owner->SetHighColor(highColor);
+}
 
 
 DocumentTabView::DocumentTabView()
@@ -58,6 +146,50 @@ DocumentTabView::Select(int32 index)
 	BTabView::Select(index);
 	if (Window() != NULL)
 		Window()->PostMessage(kMsgDocumentSelected);
+}
+
+
+// The base class's widths from the labels, each with room for its close
+// box. The tabs are only at the top.
+BRect
+DocumentTabView::TabFrame(int32 index) const
+{
+	if (index < 0 || index >= CountTabs())
+		return BRect();
+
+	const float padding = ceilf(be_control_look->DefaultLabelSpacing() * 3.3f)
+		+ CloseBoxWidth(this);
+	float x = BControlLook::ComposeSpacing(B_USE_WINDOW_SPACING);
+	for (int32 i = 0; i < index; i++)
+		x += StringWidth(TabAt(i)->Label()) + padding;
+	return BRect(x, 0.0f, x + StringWidth(TabAt(index)->Label()) + padding,
+		TabHeight());
+}
+
+
+// A click on a close box asks the window to close that tab, without
+// selecting it here; the back and forward buttons keep their meaning.
+void
+DocumentTabView::MouseDown(BPoint where)
+{
+	int32 buttons = 0;
+	BMessage* current = Window()->CurrentMessage();
+	if (current != NULL)
+		current->FindInt32("buttons", &buttons);
+
+	if ((buttons & (B_MOUSE_BUTTON(4) | B_MOUSE_BUTTON(5))) == 0) {
+		for (int32 i = 0; i < CountTabs(); i++) {
+			if (!CloseBoxFrame(this, TabFrame(i)).Contains(where))
+				continue;
+
+			BMessage message(kMsgCloseTab);
+			message.AddInt32("index", i);
+			Window()->PostMessage(&message);
+			return;
+		}
+	}
+
+	BTabView::MouseDown(where);
 }
 
 
@@ -117,7 +249,7 @@ EditorAreaView::OpenFile(const entry_ref& ref)
 	}
 
 	DocumentView* document = new (std::nothrow) DocumentView();
-	BTab* tab = new (std::nothrow) BTab(document);
+	BTab* tab = new (std::nothrow) DocumentTab(document);
 	if (document == NULL || tab == NULL) {
 		delete tab;
 		delete document;
@@ -209,6 +341,17 @@ EditorAreaView::SelectAdjacentDocument(int32 direction)
 }
 
 
+bool
+EditorAreaView::SelectTab(int32 index)
+{
+	if (index < 0 || index >= fTabView->CountTabs())
+		return false;
+
+	fTabView->Select(index);
+	return true;
+}
+
+
 void
 EditorAreaView::UpdateTabLabels()
 {
@@ -233,7 +376,7 @@ EditorAreaView::ShowProjectEditor(ProjectEditorView* editor,
 	const char* label)
 {
 	if (fProjectEditor == NULL) {
-		BTab* tab = new (std::nothrow) BTab(editor);
+		BTab* tab = new (std::nothrow) DocumentTab(editor);
 		if (tab == NULL) {
 			delete editor;
 			return;

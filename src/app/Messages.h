@@ -42,6 +42,8 @@ enum {
 	kMsgFindTextChanged			= 'fTxt',
 	kMsgUseSelectionForFind		= 'fSel',
 	kMsgCloseFile				= 'clFl',
+	kMsgCloseTab				= 'clTb',
+		// int32 "index"
 	kMsgNextTab					= 'nTab',
 	kMsgPreviousTab				= 'pTab',
 	kMsgDocumentSelected		= 'dSel',

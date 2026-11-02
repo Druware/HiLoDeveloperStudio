@@ -39,6 +39,9 @@ public:
 			void				SelectAdjacentDocument(int32 direction);
 									// +1 is the next tab, -1 the previous
 									// one; wraps around.
+			bool				SelectTab(int32 index);
+									// As a click on the tab does; false
+									// when there is no such tab.
 			void				UpdateTabLabels();
 
 			void				ShowProjectEditor(ProjectEditorView* editor,

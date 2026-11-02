@@ -62,6 +62,7 @@ private:
 			status_t			_SaveDocument(DocumentView* document);
 			bool				_SaveAllModified();
 			void				_CloseCurrentFile();
+			void				_CloseTab(int32 index);
 			void				_DocumentSelected();
 			void				_ShowOpenPanel();
 			void				_TogglePane(BSplitView* splitView,

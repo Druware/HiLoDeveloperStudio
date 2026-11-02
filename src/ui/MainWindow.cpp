@@ -309,6 +309,14 @@ MainWindow::MessageReceived(BMessage* message)
 			_CloseCurrentFile();
 			break;
 
+		case kMsgCloseTab:
+		{
+			int32 index;
+			if (message->FindInt32("index", &index) == B_OK)
+				_CloseTab(index);
+			break;
+		}
+
 		case kMsgNextTab:
 			fEditor->SelectAdjacentDocument(1);
 			break;
@@ -977,6 +985,18 @@ MainWindow::_CloseCurrentFile()
 		fInspectorPath = "";
 		fInspector->Clear();
 	}
+}
+
+
+// The close box of a tab: that tab becomes the current one and closes as
+// with File > Close File.
+void
+MainWindow::_CloseTab(int32 index)
+{
+	if (index < 0 || !fEditor->SelectTab(index))
+		return;
+
+	_CloseCurrentFile();
 }
 
 
