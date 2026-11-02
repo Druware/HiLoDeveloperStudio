@@ -45,7 +45,7 @@ Configurations MUST precede targets in the file (see per-configuration settings)
 
 | Key | Repeatable | Meaning |
 |---|---|---|
-| `type` | no | One of `application`, `command-line-tool`, `shared-library`, `static-library` |
+| `type` | no | One of `application`, `command-line-tool`, `shared-library`, `static-library`, `unit-test` (see below) |
 | `signature` | no | Application MIME signature, e.g. `application/x-vnd.HaikuCode-HelloHaiku`. Meaningful for applications |
 | `source` | yes | Source file path (`.c`, `.cpp`, ...) |
 | `header` | yes | Header file path |
@@ -54,6 +54,26 @@ Configurations MUST precede targets in the file (see per-configuration settings)
 | `include` | yes | Include directory, passed as `-I$(SRCDIR)/<include>` |
 | `setting NAME value...` | yes | Setting that applies to all configurations |
 | `setting <ConfigurationName> NAME value...` | yes | Setting for one configuration |
+
+Target types. `application` links an executable and, when the target lists resources, attaches them (`rc`, `xres`, `mimeset`); `command-line-tool` links an executable; `shared-library` and `static-library` produce `lib<Target>.so` and `lib<Target>.a`. `unit-test` is a CppUnit test program: for the Makefile generator it is a command-line tool (product `build/<Target>-<Configuration>/<Target>`), and the IDE gives it extra meaning. The Tests navigator and Product > Test (Cmd+U) pick out the targets of this type, build them with a transient scheme (so a unit-test target needs no `scheme` of its own, and the generated template adds none), run the product with `--list` to discover the tests and run it with test names to run them. The product must therefore speak the runner protocol in `docs/architecture.md` ("Unit tests"); File > New Unit Test Target... generates a `TestRunner.cpp` that does. The template also adds `library cppunit`, which becomes `-lcppunit` and needs cppunit from HaikuPorts (`pkgman install cppunit_devel`) on the machine that builds. The parser treats the type like any other; a build that predates it reports an unknown target type error for a file that uses it.
+
+Example, as `File > New Unit Test Target...` with the name `KitTests` adds it to a command-line tool project (the target and the Tests group; the sources are written under `tests/KitTests/`):
+
+```
+target KitTests
+	type unit-test
+	source tests/KitTests/KitTestsTest.cpp
+	source tests/KitTests/TestRunner.cpp
+	header tests/KitTests/KitTestsTest.h
+	library cppunit
+end
+
+group Tests
+	file tests/KitTests/KitTestsTest.h
+	file tests/KitTests/KitTestsTest.cpp
+	file tests/KitTests/TestRunner.cpp
+end
+```
 
 Disambiguating `setting`: the first word after `setting` is treated as a configuration selector if and only if it matches the name of a configuration declared earlier in the file. Otherwise it is the setting name. This is why configurations must precede targets. Consequence: a setting whose name equals a configuration name cannot be written as an all-configurations setting. Setting names are upper-case by convention, so this does not arise with `Debug` and `Release`.
 
@@ -97,7 +117,7 @@ Every diagnostic carries a line number.
 | Block keyword nested where it is not allowed (for example `target` inside `configuration`) | error |
 | Missing `end` at end of file | error (line of the unclosed block) |
 | Stray `end` | error |
-| Unknown target type | error |
+| Unknown target type (anything but the five types above) | error |
 | `format` not a positive integer, or greater than 1 | error |
 | Duplicate configuration, target or scheme name | error |
 | Empty value for `project`, `signature`, `source`, `header`, `resource`, `library`, `include`, `file`, `argument` or any block name | error |
