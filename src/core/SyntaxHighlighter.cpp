@@ -198,6 +198,277 @@ RawStringBody(const std::string& text, size_t start, size_t quote,
 }
 
 
+static bool
+IsAlphanumeric(char c)
+{
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || IsDigit(c);
+}
+
+
+static bool
+IsBlank(char c)
+{
+	return c == ' ' || c == '\t' || c == '\r';
+}
+
+
+static bool
+IsBlankRange(const std::string& text, size_t from, size_t end)
+{
+	for (size_t i = from; i < end; i++) {
+		if (!IsBlank(text[i]))
+			return false;
+	}
+	return true;
+}
+
+
+static bool
+StartsWith(const std::string& text, size_t from, size_t end,
+	const std::string& prefix)
+{
+	return from + prefix.size() <= end
+		&& text.compare(from, prefix.size(), prefix) == 0;
+}
+
+
+// Returns the length of the run of c starting at from.
+static size_t
+RunLength(const std::string& text, size_t from, size_t end, char c)
+{
+	size_t i = from;
+	while (i < end && text[i] == c)
+		i++;
+	return i - from;
+}
+
+
+// Skips the up to three spaces that may indent a Markdown block marker.
+static size_t
+SkipMarkdownIndent(const std::string& text, size_t start, size_t end)
+{
+	size_t i = start;
+	while (i < end && i - start < 3 && text[i] == ' ')
+		i++;
+	return i;
+}
+
+
+// Adds the line [start, end) as its indentation followed by a marker.
+static void
+AddMarkerLine(const std::string& text, size_t start, size_t end,
+	std::vector<Token>& tokens)
+{
+	size_t marker = std::min(text.find_first_not_of(" \t", start), end);
+	AddToken(tokens, start, marker - start, TokenKind::Plain);
+	AddToken(tokens, marker, end - marker, TokenKind::Marker);
+}
+
+
+// Returns whether [start, end) is an ATX heading: one to six '#' after up
+// to three spaces, followed by a blank or the end of the line.
+static bool
+IsAtxHeading(const std::string& text, size_t start, size_t end)
+{
+	size_t hash = SkipMarkdownIndent(text, start, end);
+	size_t count = RunLength(text, hash, end, '#');
+	return count >= 1 && count <= 6
+		&& (hash + count == end || IsBlank(text[hash + count]));
+}
+
+
+// Returns whether [start, end) is three or more '-', '*' or '_' of one
+// kind, possibly separated by blanks, after up to three spaces.
+static bool
+IsThematicBreak(const std::string& text, size_t start, size_t end)
+{
+	size_t i = SkipMarkdownIndent(text, start, end);
+	if (i >= end || (text[i] != '-' && text[i] != '*' && text[i] != '_'))
+		return false;
+
+	char c = text[i];
+	size_t count = 0;
+	for (; i < end; i++) {
+		if (text[i] == c)
+			count++;
+		else if (!IsBlank(text[i]))
+			return false;
+	}
+	return count >= 3;
+}
+
+
+// Returns the fence, three or more backticks or tildes after up to three
+// spaces, when [start, end) opens a fenced code block, or an empty string.
+// A backtick fence's info string must not contain a backtick.
+static std::string
+OpeningFence(const std::string& text, size_t start, size_t end)
+{
+	size_t i = SkipMarkdownIndent(text, start, end);
+	if (i >= end || (text[i] != '`' && text[i] != '~'))
+		return std::string();
+
+	size_t length = RunLength(text, i, end, text[i]);
+	if (length < 3)
+		return std::string();
+	if (text[i] == '`' && std::find(text.begin() + i + length,
+			text.begin() + end, '`') != text.begin() + end)
+		return std::string();
+	return text.substr(i, length);
+}
+
+
+// Returns whether [start, end) closes the fenced code block opened by
+// fence: at least as many of the same character, then only blanks.
+static bool
+IsClosingFence(const std::string& text, size_t start, size_t end,
+	const std::string& fence)
+{
+	size_t i = SkipMarkdownIndent(text, start, end);
+	size_t length = RunLength(text, i, end, fence[0]);
+	return length >= fence.size() && IsBlankRange(text, i + length, end);
+}
+
+
+// Returns the offset just past the code span whose opening backtick run
+// starts at from, or npos when no run of the same length closes it.
+static size_t
+CodeSpanEnd(const std::string& text, size_t from, size_t end)
+{
+	size_t length = RunLength(text, from, end, '`');
+	size_t i = from + length;
+	while (i < end) {
+		if (text[i] != '`') {
+			i++;
+			continue;
+		}
+		size_t run = RunLength(text, i, end, '`');
+		if (run == length)
+			return i + run;
+		i += run;
+	}
+	return std::string::npos;
+}
+
+
+// Returns the offset just past the emphasis whose opening run of '*' or '_'
+// starts at from, or npos. The opening run must be followed and the closing
+// run of the same length preceded by a non-blank; '_' does not open or
+// close inside a word.
+static size_t
+EmphasisEnd(const std::string& text, size_t start, size_t from, size_t end)
+{
+	char c = text[from];
+	size_t length = RunLength(text, from, end, c);
+	size_t open = from + length;
+	if (open >= end || IsBlank(text[open]))
+		return std::string::npos;
+	if (c == '_' && from > start && IsAlphanumeric(text[from - 1]))
+		return std::string::npos;
+
+	size_t i = open;
+	while (i < end) {
+		if (text[i] == '\\') {
+			i += 2;
+			continue;
+		}
+		if (text[i] != c) {
+			i++;
+			continue;
+		}
+		size_t run = RunLength(text, i, end, c);
+		size_t after = i + run;
+		if (run == length && !IsBlank(text[i - 1])
+			&& (c != '_' || after >= end || !IsAlphanumeric(text[after])))
+			return after;
+		i = after;
+	}
+	return std::string::npos;
+}
+
+
+// Returns the offset just past the inline link "[text](destination)"
+// starting at from, or npos. Brackets and parentheses may nest.
+static size_t
+InlineLinkEnd(const std::string& text, size_t from, size_t end)
+{
+	int depth = 0;
+	size_t i = from;
+	for (; i < end; i++) {
+		if (text[i] == '\\')
+			i++;
+		else if (text[i] == '[')
+			depth++;
+		else if (text[i] == ']' && --depth == 0)
+			break;
+	}
+	if (i + 1 >= end || text[i + 1] != '(')
+		return std::string::npos;
+
+	depth = 0;
+	for (i++; i < end; i++) {
+		if (text[i] == '\\')
+			i++;
+		else if (text[i] == '(')
+			depth++;
+		else if (text[i] == ')' && --depth == 0)
+			return i + 1;
+	}
+	return std::string::npos;
+}
+
+
+// Returns the offset just past the autolink "<http://...>", "<https://...>"
+// or "<mailto:...>" starting at from, or npos.
+static size_t
+AutolinkEnd(const std::string& text, size_t from, size_t end)
+{
+	size_t i = from + 1;
+	if (!StartsWith(text, i, end, "http://")
+		&& !StartsWith(text, i, end, "https://")
+		&& !StartsWith(text, i, end, "mailto:"))
+		return std::string::npos;
+
+	for (; i < end; i++) {
+		if (text[i] == '>')
+			return i + 1;
+		if (text[i] == '<' || IsBlank(text[i]))
+			break;
+	}
+	return std::string::npos;
+}
+
+
+// Returns the end of the bare "http://" or "https://" URL starting at from,
+// or npos. The URL ends at a blank, '<' or '>'; trailing punctuation is left
+// out, and so is a trailing ')' when the URL has no '('.
+static size_t
+BareUrlEnd(const std::string& text, size_t from, size_t end)
+{
+	size_t i = from;
+	if (StartsWith(text, i, end, "https://"))
+		i += 8;
+	else if (StartsWith(text, i, end, "http://"))
+		i += 7;
+	else
+		return std::string::npos;
+
+	size_t urlEnd = i;
+	while (urlEnd < end && !IsBlank(text[urlEnd]) && text[urlEnd] != '<'
+		&& text[urlEnd] != '>')
+		urlEnd++;
+
+	static const std::string kTrailing = ".,:;!?\"'*_";
+	bool parenthesis = std::find(text.begin() + i, text.begin() + urlEnd,
+		'(') != text.begin() + urlEnd;
+	while (urlEnd > i
+		&& (kTrailing.find(text[urlEnd - 1]) != std::string::npos
+			|| (text[urlEnd - 1] == ')' && !parenthesis)))
+		urlEnd--;
+	return urlEnd > i ? urlEnd : std::string::npos;
+}
+
+
 SourceLanguage
 SourceLanguageForPath(const std::string& path)
 {
@@ -216,6 +487,13 @@ SourceLanguageForPath(const std::string& path)
 		return SourceLanguage::CPlusPlus;
 	if (extension == ".rdef")
 		return SourceLanguage::Rdef;
+
+	for (char& c : extension) {
+		if (c >= 'A' && c <= 'Z')
+			c += 'a' - 'A';
+	}
+	if (extension == ".md" || extension == ".markdown")
+		return SourceLanguage::Markdown;
 	return SourceLanguage::None;
 }
 
@@ -223,7 +501,7 @@ SourceLanguageForPath(const std::string& path)
 bool
 SyntaxHighlighter::LineState::operator==(const LineState& other) const
 {
-	return mode == other.mode && rawDelimiter == other.rawDelimiter;
+	return mode == other.mode && delimiter == other.delimiter;
 }
 
 
@@ -340,6 +618,9 @@ SyntaxHighlighter::LineState
 SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 	size_t end, const LineState& state, std::vector<Token>& tokens) const
 {
+	if (fLanguage == SourceLanguage::Markdown)
+		return ScanMarkdownLine(text, start, end, state, tokens);
+
 	LineState result;
 	bool inDirective = false;
 	bool inInclude = false;
@@ -359,7 +640,7 @@ SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 			i = close;
 		}
 	} else if (state.mode == LineMode::InRawString) {
-		size_t close = RawStringEnd(text, start, end, state.rawDelimiter);
+		size_t close = RawStringEnd(text, start, end, state.delimiter);
 		if (close == std::string::npos) {
 			AddToken(tokens, start, end - start, TokenKind::String);
 			result = state;
@@ -447,7 +728,7 @@ SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 				if (close == std::string::npos) {
 					close = end;
 					result.mode = LineMode::InRawString;
-					result.rawDelimiter = delimiter;
+					result.delimiter = delimiter;
 				}
 				AddToken(tokens, i, close - i, TokenKind::String);
 				i = close;
@@ -486,6 +767,112 @@ SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 		else if (result.mode == LineMode::InRawString)
 			newlineKind = TokenKind::String;
 		AddToken(tokens, end, 1, newlineKind);
+	}
+	return result;
+}
+
+
+// The Markdown counterpart of ScanLine(): block markers first, then the
+// inline spans of the rest of the line.
+SyntaxHighlighter::LineState
+SyntaxHighlighter::ScanMarkdownLine(const std::string& text, size_t start,
+	size_t end, const LineState& state, std::vector<Token>& tokens) const
+{
+	LineState result;
+	std::string fence = state.mode == LineMode::InFence
+		? std::string() : OpeningFence(text, start, end);
+	size_t i = end;
+
+	if (state.mode == LineMode::InFence) {
+		if (IsClosingFence(text, start, end, state.delimiter))
+			AddMarkerLine(text, start, end, tokens);
+		else {
+			AddToken(tokens, start, end - start, TokenKind::Code);
+			result = state;
+		}
+	} else if (!fence.empty()) {
+		AddMarkerLine(text, start, end, tokens);
+		result.mode = LineMode::InFence;
+		result.delimiter = fence;
+	} else if (IsAtxHeading(text, start, end))
+		AddToken(tokens, start, end - start, TokenKind::Heading);
+	else if (IsThematicBreak(text, start, end))
+		AddMarkerLine(text, start, end, tokens);
+	else {
+		// Block quote markers, possibly nested, then a list bullet.
+		i = start;
+		while (true) {
+			size_t quote = SkipMarkdownIndent(text, i, end);
+			if (quote >= end || text[quote] != '>')
+				break;
+			AddToken(tokens, i, quote - i, TokenKind::Plain);
+			AddToken(tokens, quote, 1, TokenKind::Marker);
+			i = quote + 1;
+		}
+
+		size_t bullet = std::min(text.find_first_not_of(" \t", i), end);
+		size_t bulletEnd = bullet;
+		if (bullet < end && (text[bullet] == '-' || text[bullet] == '*'
+				|| text[bullet] == '+'))
+			bulletEnd = bullet + 1;
+		else {
+			while (bulletEnd < end && bulletEnd - bullet < 9
+				&& IsDigit(text[bulletEnd]))
+				bulletEnd++;
+			if (bulletEnd > bullet && bulletEnd < end
+				&& (text[bulletEnd] == '.' || text[bulletEnd] == ')'))
+				bulletEnd++;
+			else
+				bulletEnd = bullet;
+		}
+		if (bulletEnd > bullet
+			&& (bulletEnd == end || IsBlank(text[bulletEnd]))) {
+			AddToken(tokens, i, bullet - i, TokenKind::Plain);
+			AddToken(tokens, bullet, bulletEnd - bullet, TokenKind::Marker);
+			i = bulletEnd;
+		}
+	}
+
+	while (i < end) {
+		char c = text[i];
+		if (c == '\\' && i + 1 < end) {
+			AddToken(tokens, i, 2, TokenKind::Plain);
+			i += 2;
+			continue;
+		}
+
+		size_t spanEnd = std::string::npos;
+		TokenKind kind = TokenKind::Link;
+		if (c == '`') {
+			spanEnd = CodeSpanEnd(text, i, end);
+			kind = TokenKind::Code;
+		} else if (c == '*' || c == '_') {
+			spanEnd = EmphasisEnd(text, start, i, end);
+			kind = TokenKind::Emphasis;
+		} else if (c == '[')
+			spanEnd = InlineLinkEnd(text, i, end);
+		else if (c == '<')
+			spanEnd = AutolinkEnd(text, i, end);
+		else if (c == 'h' && (i == start || !IsAlphanumeric(text[i - 1])))
+			spanEnd = BareUrlEnd(text, i, end);
+
+		if (spanEnd != std::string::npos) {
+			AddToken(tokens, i, spanEnd - i, kind);
+			i = spanEnd;
+			continue;
+		}
+
+		// An unmatched run of delimiters is plain text as a whole.
+		size_t length = 1;
+		if (c == '`' || c == '*' || c == '_')
+			length = RunLength(text, i, end, c);
+		AddToken(tokens, i, length, TokenKind::Plain);
+		i += length;
+	}
+
+	if (end < text.size()) {
+		AddToken(tokens, end, 1, result.mode == LineMode::InFence
+			? TokenKind::Code : TokenKind::Plain);
 	}
 	return result;
 }

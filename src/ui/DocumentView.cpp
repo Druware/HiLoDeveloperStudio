@@ -52,6 +52,8 @@ KindPrefix(HaikuCode::SymbolKind kind)
 			return "namespace ";
 		case HaikuCode::SymbolKind::Macro:
 			return "#define ";
+		case HaikuCode::SymbolKind::Heading:
+			return "";
 		case HaikuCode::SymbolKind::Function:
 			break;
 	}
@@ -515,6 +517,9 @@ DocumentView::_RescanSymbols()
 		if (message != NULL)
 			message->AddInt32("line", symbol.line);
 		BString label(KindPrefix(symbol.kind));
+		if (symbol.kind == HaikuCode::SymbolKind::Heading
+			&& symbol.level > 1)
+			label.Append(' ', 2 * (symbol.level - 1));
 		label << symbol.name.c_str();
 		fSymbolMenu->AddItem(new (std::nothrow) BMenuItem(label.String(),
 			message));

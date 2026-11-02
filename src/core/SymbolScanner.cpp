@@ -382,12 +382,69 @@ TryFunction(const std::vector<Word>& words, size_t index,
 }
 
 
+static bool
+IsBlank(char c)
+{
+	return c == ' ' || c == '\t' || c == '\r';
+}
+
+
+// Adds the Markdown headings. The highlighter makes every ATX heading line
+// outside a fenced code block one Heading token, starting at the line start
+// and ending before the newline; the name is the text between the opening
+// '#'s and an optional closing run of '#'s preceded by a blank.
+static void
+ScanHeadings(const std::string& text, std::vector<Symbol>& symbols)
+{
+	std::vector<Token> tokens
+		= SyntaxHighlighter(SourceLanguage::Markdown).Highlight(text);
+	for (const Token& token : tokens) {
+		if (token.kind != TokenKind::Heading)
+			continue;
+
+		size_t start = token.offset;
+		size_t end = start + token.length;
+		size_t i = start;
+		while (i < end && text[i] == ' ')
+			i++;
+		size_t hashes = i;
+		while (i < end && text[i] == '#')
+			i++;
+		int32_t level = (int32_t)(i - hashes);
+		while (i < end && IsBlank(text[i]))
+			i++;
+
+		size_t nameEnd = end;
+		while (nameEnd > i && IsBlank(text[nameEnd - 1]))
+			nameEnd--;
+		size_t closing = nameEnd;
+		while (closing > i && text[closing - 1] == '#')
+			closing--;
+		if (closing == i || IsBlank(text[closing - 1])) {
+			nameEnd = closing;
+			while (nameEnd > i && IsBlank(text[nameEnd - 1]))
+				nameEnd--;
+		}
+		if (nameEnd == i)
+			continue;
+
+		symbols.push_back(Symbol{ text.substr(i, nameEnd - i),
+			LineOf(text, start), (int32_t)start, SymbolKind::Heading,
+			level });
+	}
+}
+
+
 std::vector<Symbol>
 ScanSymbols(const std::string& text, SourceLanguage language)
 {
 	std::vector<Symbol> symbols;
 	if (language == SourceLanguage::None)
 		return symbols;
+	if (language == SourceLanguage::Markdown) {
+		ScanHeadings(text, symbols);
+		return symbols;
+	}
 
 	std::vector<Token> tokens = SyntaxHighlighter(language).Highlight(text);
 	ScanMacros(text, tokens, symbols);

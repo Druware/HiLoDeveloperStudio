@@ -15,12 +15,13 @@ namespace HaikuCode {
 
 
 // Rdef resource definitions are scanned with the C++ rules and an rdef
-// keyword table.
+// keyword table. Markdown has a scanner of its own.
 enum class SourceLanguage {
 	None,
 	C,
 	CPlusPlus,
-	Rdef
+	Rdef,
+	Markdown
 };
 
 
@@ -34,7 +35,12 @@ enum class TokenKind {
 	Preprocessor,
 	Comment,
 	String,
-	Number
+	Number,
+	Heading,
+	Emphasis,
+	Code,
+	Link,
+	Marker
 };
 
 
@@ -50,6 +56,13 @@ struct Token {
 // Limitations: a block comment that starts inside a preprocessor directive
 // ends the directive, and raw string literals inside a directive are scanned
 // as directive text.
+//
+// Markdown is scanned line by line too: ATX headings, list bullets, block
+// quote markers, thematic breaks, fenced code blocks (which may span lines),
+// emphasis and code spans within one line, inline links, autolinks and bare
+// URLs. Setext headings, indented code, HTML blocks, tables, headings and
+// fences inside block quotes or list items, and block markers after a list
+// bullet are not recognized.
 class SyntaxHighlighter {
 public:
 	explicit					SyntaxHighlighter(
@@ -72,17 +85,25 @@ private:
 		Normal,
 		InBlockComment,
 		InPreprocessorContinuation,
-		InRawString
+		InRawString,
+		InFence
 	};
 
 	struct LineState {
 		LineMode		mode = LineMode::Normal;
-		std::string		rawDelimiter;
+		std::string		delimiter;
+							// The raw string delimiter, or the opening
+							// fence (its backticks or tildes) of a fenced
+							// code block.
 
 		bool			operator==(const LineState& other) const;
 	};
 
 			LineState			ScanLine(const std::string& text,
+									size_t start, size_t end,
+									const LineState& state,
+									std::vector<Token>& tokens) const;
+			LineState			ScanMarkdownLine(const std::string& text,
 									size_t start, size_t end,
 									const LineState& state,
 									std::vector<Token>& tokens) const;

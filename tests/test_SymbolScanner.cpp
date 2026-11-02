@@ -35,6 +35,8 @@ KindName(SymbolKind kind)
 			return "Namespace";
 		case SymbolKind::Macro:
 			return "Macro";
+		case SymbolKind::Heading:
+			return "Heading";
 	}
 	return "?";
 }
@@ -259,6 +261,55 @@ TEST(SymbolScannerLanguages)
 		"main:1:Function");
 	EXPECT_TRUE(ScanSymbols(text, SourceLanguage::None).empty());
 	EXPECT_TRUE(ScanSymbols("", SourceLanguage::CPlusPlus).empty());
+
+	// The C and C++ kinds have no level.
+	std::string code = "#define A 1\nclass B {\n};\n\nint\nmain()\n{\n}\n";
+	std::vector<Symbol> symbols = ScanSymbols(code,
+		SourceLanguage::CPlusPlus);
+	EXPECT_EQ(Describe(symbols), "A:0:Macro B:1:Class main:5:Function");
+	for (const Symbol& symbol : symbols)
+		EXPECT_EQ(symbol.level, 0);
+	EXPECT_TRUE(ScanSymbols(code, SourceLanguage::Markdown).empty());
+}
+
+
+TEST(SymbolScannerMarkdownHeadings)
+{
+	std::string text =
+		"# Title\n"
+		"\n"
+		"Intro with # hash and\n"
+		"- # not at the line start\n"
+		"## Section ##\n"
+		"### Sub # with hash ###   \n"
+		"```\n"
+		"# not a heading\n"
+		"```\n"
+		"#### Deep#\n"
+		"####### Seven\n"
+		"#hashtag\n"
+		"  ###### Six\n"
+		"#\n"
+		"## ##\n"
+		"##### Last";
+	std::vector<Symbol> symbols = ScanSymbols(text,
+		SourceLanguageForPath("README.md"));
+	EXPECT_EQ(Describe(symbols),
+		"Title:0:Heading Section:4:Heading Sub # with hash:5:Heading "
+		"Deep#:9:Heading Six:12:Heading Last:15:Heading");
+
+	const int32_t levels[] = { 1, 2, 3, 4, 6, 5 };
+	EXPECT_EQ(symbols.size(), sizeof(levels) / sizeof(levels[0]));
+	for (size_t i = 0; i < symbols.size() && i < 6; i++)
+		EXPECT_EQ(symbols[i].level, levels[i]);
+	if (symbols.size() == 6) {
+		EXPECT_EQ(symbols[0].offset, 0);
+		EXPECT_EQ(symbols[4].offset, (int32_t)text.find("  ###### Six"));
+		EXPECT_EQ(symbols[5].offset, (int32_t)text.find("##### Last"));
+	}
+
+	EXPECT_TRUE(ScanSymbols("Plain text\n- item\n", SourceLanguage::Markdown)
+		.empty());
 }
 
 

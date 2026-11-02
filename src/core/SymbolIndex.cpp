@@ -209,6 +209,8 @@ CtagsKindName(SymbolKind kind)
 			return "namespace";
 		case SymbolKind::Macro:
 			return "macro";
+		case SymbolKind::Heading:
+			return "heading";
 	}
 	return "function";
 }

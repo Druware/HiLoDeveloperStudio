@@ -35,6 +35,16 @@ KindName(TokenKind kind)
 			return "String";
 		case TokenKind::Number:
 			return "Number";
+		case TokenKind::Heading:
+			return "Heading";
+		case TokenKind::Emphasis:
+			return "Emphasis";
+		case TokenKind::Code:
+			return "Code";
+		case TokenKind::Link:
+			return "Link";
+		case TokenKind::Marker:
+			return "Marker";
 	}
 	return "?";
 }
@@ -115,14 +125,23 @@ HighlightCPlusPlus(const std::string& text)
 }
 
 
+static std::vector<Token>
+HighlightMarkdown(const std::string& text)
+{
+	return SyntaxHighlighter(SourceLanguage::Markdown).Highlight(text);
+}
+
+
 // Update() must produce what a full Highlight() of the new text produces
 // for the rescanned range.
 static bool
 MatchesFullHighlight(const std::vector<Token>& tokens, const std::string& text,
-	int32_t offset, int32_t length)
+	int32_t offset, int32_t length,
+	SourceLanguage language = SourceLanguage::CPlusPlus)
 {
 	return KindsPerByte(tokens, offset, length)
-		== KindsPerByte(HighlightCPlusPlus(text), offset, length);
+		== KindsPerByte(SyntaxHighlighter(language).Highlight(text), offset,
+			length);
 }
 
 
@@ -590,4 +609,291 @@ TEST(SyntaxHighlighterRdef)
 	EXPECT_EQ(KindOf(tokens, text, "class"), "Plain");
 	EXPECT_EQ(KindOf(tokens, text, "int32"), "Type");
 	EXPECT_EQ(KindOf(tokens, text, "true"), "Keyword");
+}
+
+
+TEST(SourceLanguageForPathMarkdown)
+{
+	EXPECT_TRUE(SourceLanguageForPath("README.md")
+		== SourceLanguage::Markdown);
+	EXPECT_TRUE(SourceLanguageForPath("docs/roadmap.markdown")
+		== SourceLanguage::Markdown);
+	EXPECT_TRUE(SourceLanguageForPath("NOTES.MD") == SourceLanguage::Markdown);
+	EXPECT_TRUE(SourceLanguageForPath("a.Markdown")
+		== SourceLanguage::Markdown);
+	EXPECT_TRUE(SourceLanguageForPath("a.mdx") == SourceLanguage::None);
+	EXPECT_TRUE(SourceLanguageForPath("md") == SourceLanguage::None);
+	EXPECT_TRUE(SourceLanguageForPath("dir.md/README")
+		== SourceLanguage::None);
+	EXPECT_TRUE(SourceLanguageForPath("A.CPP") == SourceLanguage::None);
+}
+
+
+TEST(SyntaxHighlighterMarkdownHeadings)
+{
+	std::string text =
+		"# Title\n"
+		"###### Six *em* ######\n"
+		"####### Seven\n"
+		"#hashtag\n"
+		"   ## Indented\n"
+		"    # Code\n"
+		"#\tTab\n"
+		"#\n"
+		"Text # not";
+	std::vector<Token> tokens = HighlightMarkdown(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+
+	EXPECT_EQ(KindOf(tokens, text, "# Title"), "Heading");
+	EXPECT_EQ(KindOf(tokens, text, "Title\n"), "mixed");
+	EXPECT_EQ(KindOf(tokens, text, "\n"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "###### Six *em* ######"), "Heading");
+	EXPECT_EQ(KindOf(tokens, text, "####### Seven"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "#hashtag"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "   ## Indented"), "Heading");
+	EXPECT_EQ(KindOf(tokens, text, "    # Code"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "#\tTab"), "Heading");
+	EXPECT_EQ(KindOf(tokens, text, "#", text.find("#\nText")), "Heading");
+	EXPECT_EQ(KindOf(tokens, text, "Text # not"), "Plain");
+}
+
+
+TEST(SyntaxHighlighterMarkdownBulletsAndQuotes)
+{
+	std::string text =
+		"- one\n"
+		"* two\n"
+		"+ three\n"
+		"  - nested\n"
+		"12. twelve\n"
+		"3) three\n"
+		"-not\n"
+		"2019 was\n"
+		"> quoted\n"
+		"> > nested quote\n"
+		"> - quoted item\n"
+		"---\n"
+		"* * *\n"
+		" ___ \n"
+		"--- text\n";
+	std::vector<Token> tokens = HighlightMarkdown(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+
+	EXPECT_EQ(KindOf(tokens, text, "-"), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, " one\n"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "*"), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, "+"), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, "  ", text.find("  - nested")), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "-", text.find("- nested")), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, "12."), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, " twelve"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "3)"), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, "-not"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "2019 was"), "Plain");
+
+	EXPECT_EQ(KindOf(tokens, text, ">"), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, " quoted\n"), "Plain");
+	size_t nested = text.find("> > ");
+	EXPECT_EQ(KindOf(tokens, text, ">", nested), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, " ", nested + 1), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, ">", nested + 2), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, " nested quote"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "-", text.find("- quoted")), "Marker");
+
+	EXPECT_EQ(KindOf(tokens, text, "---", text.find("---\n")), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, "* * *"), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, " ", text.find(" ___")), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "___ "), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, "--- text"), "Plain");
+}
+
+
+TEST(SyntaxHighlighterMarkdownEmphasis)
+{
+	std::string text =
+		"*italic* and _also_ and **bold** and __strong__\n"
+		"**bold** with *italic* on one line\n"
+		"***both*** and snake_case_name and 2 * 3 * 4\n"
+		"*unclosed and ** spaced **\n"
+		"\\*escaped\\*\n";
+	std::vector<Token> tokens = HighlightMarkdown(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+
+	EXPECT_EQ(KindOf(tokens, text, "*italic*"), "Emphasis");
+	EXPECT_EQ(KindOf(tokens, text, " and "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "_also_"), "Emphasis");
+	EXPECT_EQ(KindOf(tokens, text, "**bold**"), "Emphasis");
+	EXPECT_EQ(KindOf(tokens, text, "__strong__"), "Emphasis");
+
+	size_t both = text.find("**bold** with");
+	EXPECT_EQ(KindOf(tokens, text, "**bold**", both), "Emphasis");
+	EXPECT_EQ(KindOf(tokens, text, " with "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "*italic*", both), "Emphasis");
+	EXPECT_EQ(KindOf(tokens, text, " on one line"), "Plain");
+
+	EXPECT_EQ(KindOf(tokens, text, "***both***"), "Emphasis");
+	EXPECT_EQ(KindOf(tokens, text, "snake_case_name"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "2 * 3 * 4"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "*unclosed and ** spaced **"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "\\*escaped\\*"), "Plain");
+}
+
+
+TEST(SyntaxHighlighterMarkdownCodeSpans)
+{
+	std::string text =
+		"Use `make test` or ``a ` b`` and `*not em*`, not `unclosed\n";
+	std::vector<Token> tokens = HighlightMarkdown(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+
+	EXPECT_EQ(KindOf(tokens, text, "Use "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "`make test`"), "Code");
+	EXPECT_EQ(KindOf(tokens, text, " or "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "``a ` b``"), "Code");
+	EXPECT_EQ(KindOf(tokens, text, "`*not em*`"), "Code");
+	EXPECT_EQ(KindOf(tokens, text, ", not `unclosed\n"), "Plain");
+}
+
+
+TEST(SyntaxHighlighterMarkdownFencedBlocks)
+{
+	std::string text =
+		"Text\n"
+		"~~~~ info\n"
+		"inside ~~~ not closed\n"
+		"~~~\n"
+		"# not a heading\n"
+		"```\n"
+		"~~~~~\n"
+		"after *em*\n"
+		"```cpp\n"
+		"int x; // `x`\n"
+		"```\n"
+		"tail\n"
+		"``` not `a fence`\n"
+		"~~~\n"
+		"open to the end";
+	SyntaxHighlighter highlighter(SourceLanguage::Markdown);
+	std::vector<Token> tokens = highlighter.Highlight(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+	EXPECT_EQ(highlighter.LineCount(), 15);
+
+	EXPECT_EQ(KindOf(tokens, text, "Text\n"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "~~~~ info"), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, "\ninside ~~~ not closed\n"), "Code");
+	EXPECT_EQ(KindOf(tokens, text, "~~~\n# not a heading\n```\n"), "Code");
+	EXPECT_EQ(KindOf(tokens, text, "~~~~~"), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, "\nafter "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "*em*"), "Emphasis");
+	EXPECT_EQ(KindOf(tokens, text, "```cpp"), "Marker");
+	EXPECT_EQ(KindOf(tokens, text, "\nint x; // `x`\n"), "Code");
+	EXPECT_EQ(KindOf(tokens, text, "```", text.find("```\ntail")),
+		"Marker");
+	EXPECT_EQ(KindOf(tokens, text, "\ntail\n"), "Plain");
+
+	// A backtick fence's info string may not contain a backtick.
+	EXPECT_EQ(KindOf(tokens, text, "``` not "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "`a fence`"), "Code");
+
+	// An unclosed fence runs to the end of the text.
+	EXPECT_EQ(KindOf(tokens, text, "~~~", text.find("~~~\nopen")),
+		"Marker");
+	EXPECT_EQ(KindOf(tokens, text, "\nopen to the end"), "Code");
+}
+
+
+TEST(SyntaxHighlighterMarkdownLinks)
+{
+	std::string text =
+		"See [the docs](https://example.com/a_(b)) and [x](y).\n"
+		"Mail <mailto:dev@example.com> or <https://haiku-os.org>, not <b>.\n"
+		"Bare https://example.com/path, and (http://x.org/a_b_c).\n"
+		"[not a link] (spaced) and nohttps://x and <https://a b>\n"
+		"![image](icon.png)\n";
+	std::vector<Token> tokens = HighlightMarkdown(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+
+	EXPECT_EQ(KindOf(tokens, text, "See "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "[the docs](https://example.com/a_(b))"),
+		"Link");
+	EXPECT_EQ(KindOf(tokens, text, " and "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "[x](y)"), "Link");
+	EXPECT_EQ(KindOf(tokens, text, ".\n"), "Plain");
+
+	EXPECT_EQ(KindOf(tokens, text, "<mailto:dev@example.com>"), "Link");
+	EXPECT_EQ(KindOf(tokens, text, "<https://haiku-os.org>"), "Link");
+	EXPECT_EQ(KindOf(tokens, text, ", not <b>."), "Plain");
+
+	EXPECT_EQ(KindOf(tokens, text, "https://example.com/path"), "Link");
+	EXPECT_EQ(KindOf(tokens, text, ", and ("), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "http://x.org/a_b_c"), "Link");
+	EXPECT_EQ(KindOf(tokens, text, ").", text.find("a_b_c")), "Plain");
+
+	EXPECT_EQ(KindOf(tokens, text, "[not a link] (spaced)"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "nohttps://x"), "Plain");
+	size_t open = text.find("<https://a b>");
+	EXPECT_EQ(KindOf(tokens, text, "<", open), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "https://a", open), "Link");
+
+	EXPECT_EQ(KindOf(tokens, text, "!"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "[image](icon.png)"), "Link");
+}
+
+
+TEST(SyntaxHighlighterMarkdownUpdate)
+{
+	std::string text = "# Title\n```\ncode\n```\n*after*\n";
+	SyntaxHighlighter highlighter(SourceLanguage::Markdown);
+	highlighter.Highlight(text);
+	EXPECT_EQ(highlighter.LineCount(), 6);
+
+	// An edit inside the fence only rescans its own line.
+	std::string edited = text;
+	edited.insert(14, "`*");
+	int32_t offset = -1;
+	int32_t length = -1;
+	std::vector<Token> tokens = highlighter.Update(edited, 2, 0, offset,
+		length);
+	EXPECT_EQ(offset, 12);
+	EXPECT_EQ(length, (int32_t)std::string("co`*de\n").size());
+	EXPECT_TRUE(CoversRange(tokens, offset, length));
+	EXPECT_EQ(KindOf(tokens, edited, "co`*de"), "Code");
+	EXPECT_TRUE(MatchesFullHighlight(tokens, edited, offset, length,
+		SourceLanguage::Markdown));
+
+	// Removing the closing fence leaves the block open to the end.
+	highlighter.Highlight(text);
+	std::string unclosed = "# Title\n```\ncode\n*after*\n";
+	tokens = highlighter.Update(unclosed, 3, -1, offset, length);
+	EXPECT_EQ(highlighter.LineCount(), 5);
+	EXPECT_EQ(offset, 17);
+	EXPECT_EQ(offset + length, (int32_t)unclosed.size());
+	EXPECT_TRUE(CoversRange(tokens, offset, length));
+	EXPECT_EQ(KindOf(tokens, unclosed, "*after*"), "Code");
+	EXPECT_TRUE(MatchesFullHighlight(tokens, unclosed, offset, length,
+		SourceLanguage::Markdown));
+
+	// Putting it back closes the block again.
+	tokens = highlighter.Update(text, 3, 1, offset, length);
+	EXPECT_EQ(highlighter.LineCount(), 6);
+	EXPECT_EQ(offset, 17);
+	EXPECT_EQ(offset + length, (int32_t)text.size());
+	EXPECT_EQ(KindOf(tokens, text, "*after*"), "Emphasis");
+	EXPECT_TRUE(MatchesFullHighlight(tokens, text, offset, length,
+		SourceLanguage::Markdown));
+
+	// Inserting a fence line before the code closes the block early, so
+	// the old closing fence opens a new one.
+	highlighter.Highlight(text);
+	std::string inserted = text;
+	inserted.insert(12, "```\n");
+	tokens = highlighter.Update(inserted, 2, 1, offset, length);
+	EXPECT_EQ(highlighter.LineCount(), 7);
+	EXPECT_EQ(offset, 12);
+	EXPECT_EQ(offset + length, (int32_t)inserted.size());
+	EXPECT_TRUE(CoversRange(tokens, offset, length));
+	EXPECT_EQ(KindOf(tokens, inserted, "code\n"), "Plain");
+	EXPECT_EQ(KindOf(tokens, inserted, "*after*"), "Code");
+	EXPECT_TRUE(MatchesFullHighlight(tokens, inserted, offset, length,
+		SourceLanguage::Markdown));
 }

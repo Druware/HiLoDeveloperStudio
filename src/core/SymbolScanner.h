@@ -22,7 +22,8 @@ enum class SymbolKind {
 	Struct,
 	Enum,
 	Namespace,
-	Macro
+	Macro,
+	Heading
 };
 
 
@@ -31,12 +32,15 @@ struct Symbol {
 	int32_t			line;
 	int32_t			offset;
 	SymbolKind		kind;
+	int32_t			level = 0;
+							// 1 to 6 for a Markdown heading, else 0.
 };
 
 
 // Finds the definitions shown in the editor's jump bar, sorted by line.
 // This is a best-effort heuristic outline, not a parser: it prefers missing
-// a definition to reporting something that is not one.
+// a definition to reporting something that is not one. For Markdown it
+// returns the ATX headings outside fenced code blocks.
 std::vector<Symbol>	ScanSymbols(const std::string& text,
 						SourceLanguage language);
 
