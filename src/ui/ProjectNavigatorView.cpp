@@ -231,18 +231,22 @@ void
 ProjectNavigatorView::_AddGroup(const HaikuCode::Group& group,
 	const std::vector<std::string>& path, ProjectItem* parent)
 {
-	for (const std::string& file : group.files) {
-		_AddItem(new (std::nothrow) ProjectItem(BaseName(file), file.c_str(),
-			false, path), parent);
-	}
-
-	for (const HaikuCode::Group& child : group.groups) {
+	// AddUnder() inserts right after the superitem, before its other
+	// children, so the subgroups and then the files are added last to first.
+	for (size_t i = group.groups.size(); i > 0; i--) {
+		const HaikuCode::Group& child = group.groups[i - 1];
 		std::vector<std::string> childPath = path;
 		childPath.push_back(child.name);
 		ProjectItem* item = new (std::nothrow) ProjectItem(child.name.c_str(),
 			"", true, childPath);
 		if (_AddItem(item, parent))
 			_AddGroup(child, childPath, item);
+	}
+
+	for (size_t i = group.files.size(); i > 0; i--) {
+		const std::string& file = group.files[i - 1];
+		_AddItem(new (std::nothrow) ProjectItem(BaseName(file), file.c_str(),
+			false, path), parent);
 	}
 }
 

@@ -89,7 +89,7 @@ Verified on Haiku on 2026-11-02 (R1/beta6 hrev60299, by screenshot and command o
 - [ ] Find: replace a subset of the matches (Replace All replaces every match)
 - [ ] Symbols: update the index without rescanning the whole project on every save, and list prototypes and declarations (ctags' default kinds omit them)
 - [ ] Source Control: a diff view, and pull, push, branch and discard
-- [ ] Project navigator: files and subgroups of each group are listed in reverse order (`BOutlineListView::AddUnder` inserts right after the superitem); a pre-existing issue noticed during M5, fix pending
+- [x] Project navigator order: files and subgroups of each group used to be listed in reverse order (`BOutlineListView::AddUnder` inserts right after the superitem; a pre-existing issue noticed during M5). `ProjectNavigatorView::_AddGroup` now adds the subgroups and then the files, last to first, so every group shows its files in project order followed by its subgroups in project order. Verified on Haiku (2026-11-02, by screenshot) with `HaikuCode.hcproj`: the groups read App, Core, UI, Resources, Tests, Documentation, the files inside App and Core follow the `.hcproj` order, Documentation lists architecture.md, project-file-format.md, roadmap.md, LICENSE, and invoking the `Messages.h` item still opened that file
 
 ## M6 Polish and distribution
 
