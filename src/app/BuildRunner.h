@@ -13,24 +13,34 @@
 #include <string>
 
 #include "BuildPlanner.h"
+#include "Messages.h"
 #include "ProcessRunner.h"
 
 
 // Runs one HaikuCode::Command at a time on a thread of its own. The thread
-// only talks to the target through the messenger: kMsgBuildOutput (string
-// "line") for every output line, then the finished message given to Start()
-// with int32 "exit_code".
+// only talks to the target through the messenger: the output message given
+// to Start() (string "line") for every output line, then the finished
+// message with int32 "exit_code".
 class BuildRunner {
 public:
 								BuildRunner(BMessenger target);
 								~BuildRunner();
 
 			status_t			Start(const HaikuCode::Command& command,
-									uint32 finishedWhat, std::string& error);
+									uint32 finishedWhat, std::string& error,
+									bool openStdin = false,
+									uint32 outputWhat = kMsgBuildOutput);
+			bool				WriteLine(const char* line);
+									// To the process's stdin, if Start()
+									// opened it.
 			void				Stop();
 									// SIGTERM to the process group.
 			void				KillHard();
 									// SIGKILL to the process group.
+			void				Interrupt();
+									// SIGINT to the process group.
+			void				InterruptChild(pid_t pid);
+									// SIGINT to one pid only.
 			bool				IsRunning() const;
 
 private:
@@ -45,6 +55,7 @@ private:
 			HaikuCode::ProcessRunner fProcess;
 			thread_id			fThread;
 			uint32				fFinishedWhat;
+			uint32				fOutputWhat;
 			std::atomic<bool>	fFinished;
 			std::atomic<bool>	fQuitting;
 };

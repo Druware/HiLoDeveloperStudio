@@ -10,6 +10,7 @@
 
 
 static const uint8 kCurrentLineAlpha = 14;
+static const uint8 kExecutionLineAlpha = 60;
 
 // Indexed by HaikuCode::TokenKind; the Plain entry is unused because plain
 // text takes the document text colour.
@@ -93,6 +94,27 @@ SyntaxTheme::AnnotationColor(HaikuCode::Severity severity)
 			break;
 	}
 	return make_color(222, 48, 48);
+}
+
+
+/*static*/ rgb_color
+SyntaxTheme::BreakpointColor()
+{
+	return make_color(28, 110, 220);
+}
+
+
+/*static*/ rgb_color
+SyntaxTheme::ExecutionMarkerColor()
+{
+	return make_color(46, 160, 67);
+}
+
+
+/*static*/ rgb_color
+SyntaxTheme::ExecutionLineColor()
+{
+	return make_color(46, 160, 67, kExecutionLineAlpha);
 }
 
 

@@ -8,6 +8,7 @@
 
 #include <atomic>
 #include <functional>
+#include <mutex>
 #include <string>
 #include <sys/types.h>
 
@@ -18,8 +19,10 @@ namespace HaikuCode {
 
 
 // Runs one child process with stdout and stderr merged into a single pipe.
-// Wait() blocks, so it is usually called from a worker thread while Kill()
-// or KillHard() may be called from another thread.
+// Its stdin is /dev/null unless Start() is asked to open a pipe for it.
+// Wait() blocks, so it is usually called from a worker thread while
+// WriteLine(), CloseStdin(), Kill() or KillHard() may be called from
+// another thread.
 class ProcessRunner {
 public:
 								ProcessRunner();
@@ -29,17 +32,35 @@ public:
 			ProcessRunner&		operator=(const ProcessRunner&) = delete;
 
 			bool				Start(const Command& command,
-									std::string& error);
+									std::string& error,
+									bool openStdin = false);
 			int					Wait(const std::function<void(
 									const std::string& line)>& onLine);
 
 			// Kill() asks the child's process group to terminate (SIGTERM);
 			// KillHard() forces it (SIGKILL) for a child that ignores
-			// SIGTERM. Both fall back to signalling the child alone when the
-			// group cannot be signalled, are safe to call while Wait() blocks
-			// in another thread, and do nothing when no process is running.
+			// SIGTERM; Interrupt() sends SIGINT to the group, which pauses a
+			// program run directly. All three fall back to signalling the
+			// child alone when the group cannot be signalled, are safe to
+			// call while Wait() blocks in another thread, and do nothing when
+			// no process is running.
 			void				Kill();
 			void				KillHard();
+			void				Interrupt();
+
+			// Sends SIGINT to the single process pid, not the group. Under
+			// gdb this pauses the inferior without signalling gdb, which is
+			// in the same group; a group SIGINT would crash gdb. A no-op when
+			// pid <= 0 or no process is running.
+			void				InterruptChild(pid_t pid);
+
+			// Writes line and a '\n' to the child's stdin, blocking until
+			// all of it is written. Fails when Start() did not open stdin,
+			// after CloseStdin(), or when the child no longer reads it (this
+			// never raises SIGPIPE). Wait() closes stdin when the child
+			// exits.
+			bool				WriteLine(const std::string& line);
+			void				CloseStdin();
 
 			bool				IsRunning() const;
 			pid_t				Pid() const;
@@ -49,6 +70,8 @@ private:
 
 			std::atomic<pid_t>	fPid;
 			int					fReadFd;
+			std::mutex			fStdinLock;
+			int					fStdinFd;
 };
 
 

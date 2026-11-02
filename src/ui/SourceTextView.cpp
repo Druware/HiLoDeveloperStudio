@@ -28,7 +28,8 @@ SourceTextView::SourceTextView(const char* name)
 	fModified(false),
 	fLoading(false),
 	fInInputMethodEvent(false),
-	fHighlightPending(false)
+	fHighlightPending(false),
+	fExecutionLine(0)
 {
 }
 
@@ -84,6 +85,18 @@ SourceTextView::Draw(BRect updateRect)
 		SetHighColor(SyntaxTheme::CurrentLineColor());
 		FillRect(lineFrame);
 		PopState();
+	}
+
+	if (fExecutionLine > 0) {
+		BRect executionFrame = LineFrame(fExecutionLine - 1) & updateRect;
+		if (executionFrame.IsValid()) {
+			PushState();
+			SetDrawingMode(B_OP_ALPHA);
+			SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+			SetHighColor(SyntaxTheme::ExecutionLineColor());
+			FillRect(executionFrame);
+			PopState();
+		}
 	}
 
 	const int32 firstLine = LineAt(BPoint(0, updateRect.top));
@@ -276,6 +289,53 @@ SourceTextView::ClearAnnotations()
 }
 
 
+void
+SourceTextView::SetBreakpointLines(const std::set<int32>& lines)
+{
+	if (lines == fBreakpointLines)
+		return;
+
+	fBreakpointLines = lines;
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+const std::set<int32>&
+SourceTextView::BreakpointLines() const
+{
+	return fBreakpointLines;
+}
+
+
+void
+SourceTextView::SetExecutionLine(int32 line)
+{
+	if (line == fExecutionLine)
+		return;
+
+	_InvalidateLine(fExecutionLine);
+	fExecutionLine = line;
+	_InvalidateLine(fExecutionLine);
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+int32
+SourceTextView::ExecutionLine() const
+{
+	return fExecutionLine;
+}
+
+
+DocumentView*
+SourceTextView::Document() const
+{
+	return fDocument;
+}
+
+
 const SourceTextView::Annotation*
 SourceTextView::AnnotationAt(int32 line) const
 {
@@ -354,7 +414,8 @@ SourceTextView::InsertText(const char* text, int32 length, int32 offset,
 	fModified = true;
 
 	const bool track = !fLoading && length > 0
-		&& (_IsHighlighting() || !fAnnotations.empty());
+		&& (_IsHighlighting() || !fAnnotations.empty()
+			|| !fBreakpointLines.empty());
 	int32 firstLine = 0;
 	int32 addedLines = 0;
 	if (track) {
@@ -367,6 +428,7 @@ SourceTextView::InsertText(const char* text, int32 length, int32 offset,
 
 	if (track) {
 		_ShiftAnnotations(firstLine, addedLines);
+		_ShiftBreakpoints(firstLine, addedLines);
 		if (_IsHighlighting())
 			_Update(firstLine, addedLines);
 	}
@@ -385,7 +447,8 @@ SourceTextView::DeleteText(int32 fromOffset, int32 toOffset)
 	fromOffset = std::min(std::max(fromOffset, (int32)0), TextLength());
 	toOffset = std::min(std::max(toOffset, (int32)0), TextLength());
 	const bool track = !fLoading && fromOffset < toOffset
-		&& (_IsHighlighting() || !fAnnotations.empty());
+		&& (_IsHighlighting() || !fAnnotations.empty()
+			|| !fBreakpointLines.empty());
 	int32 firstLine = 0;
 	int32 removedLines = 0;
 	if (track) {
@@ -398,6 +461,7 @@ SourceTextView::DeleteText(int32 fromOffset, int32 toOffset)
 
 	if (track) {
 		_ShiftAnnotations(firstLine, -removedLines);
+		_ShiftBreakpoints(firstLine, -removedLines);
 		if (_IsHighlighting())
 			_Update(firstLine, -removedLines);
 	}
@@ -466,6 +530,43 @@ SourceTextView::_ShiftAnnotations(int32 firstLine, int32 lineDelta)
 	fAnnotations.swap(shifted);
 	if (fGutter != NULL)
 		fGutter->Invalidate();
+}
+
+
+// Same rule as for annotations; lines are 1-based here, firstLine is
+// 0-based. The document tells the window when anything moved.
+void
+SourceTextView::_ShiftBreakpoints(int32 firstLine, int32 lineDelta)
+{
+	if (lineDelta == 0 || fBreakpointLines.empty())
+		return;
+
+	std::set<int32> shifted;
+	for (int32 line : fBreakpointLines) {
+		const int32 index = line - 1;
+		if (index > firstLine) {
+			if (lineDelta < 0 && index <= firstLine - lineDelta)
+				continue;
+			line += lineDelta;
+		}
+		shifted.insert(line);
+	}
+	if (shifted == fBreakpointLines)
+		return;
+
+	fBreakpointLines.swap(shifted);
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+	if (fDocument != NULL)
+		fDocument->BreakpointsMoved();
+}
+
+
+void
+SourceTextView::_InvalidateLine(int32 line)
+{
+	if (line > 0 && Window() != NULL)
+		Invalidate(LineFrame(line - 1));
 }
 
 

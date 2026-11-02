@@ -13,6 +13,8 @@
 #include <LayoutBuilder.h>
 #include <new>
 
+#include "BreakpointsNavigatorView.h"
+#include "DebugNavigatorView.h"
 #include "FindNavigatorView.h"
 #include "IssuesNavigatorView.h"
 #include "Messages.h"
@@ -34,6 +36,8 @@ SelectorButton(const char* name, const char* label, int32 index)
 		// A button's maximum is its preferred size; letting the selectors
 		// stretch keeps them from capping the width of the pane.
 		button->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+		// Nor may their labels widen it; narrow buttons truncate them.
+		button->SetExplicitMinSize(BSize(24, B_SIZE_UNSET));
 	}
 	return button;
 }
@@ -50,6 +54,8 @@ NavigatorView::NavigatorView()
 	fCardView = new (std::nothrow) BCardView("navigatorCards");
 	fProjectNavigator = new (std::nothrow) ProjectNavigatorView();
 	fIssuesNavigator = new (std::nothrow) IssuesNavigatorView();
+	fBreakpointsNavigator = new (std::nothrow) BreakpointsNavigatorView();
+	fDebugNavigator = new (std::nothrow) DebugNavigatorView();
 
 	BLayoutBuilder::Group<>(this)
 		.AddGroup(B_HORIZONTAL, 0)
@@ -60,6 +66,10 @@ NavigatorView::NavigatorView()
 				kFindNavigator))
 			.Add(SelectorButton("issuesSelector", B_TRANSLATE("Issues"),
 				kIssuesNavigator))
+			.Add(SelectorButton("breakpointsSelector",
+				B_TRANSLATE("Breakpoints"), kBreakpointsNavigator))
+			.Add(SelectorButton("debugSelector", B_TRANSLATE("Debug"),
+				kDebugNavigator))
 		.End()
 		.Add(fCardView);
 
@@ -67,6 +77,8 @@ NavigatorView::NavigatorView()
 		.Add(fProjectNavigator)
 		.Add(new (std::nothrow) FindNavigatorView())
 		.Add(fIssuesNavigator)
+		.Add(fBreakpointsNavigator)
+		.Add(fDebugNavigator)
 		.SetVisibleItem(kProjectNavigator);
 }
 
@@ -99,4 +111,18 @@ IssuesNavigatorView*
 NavigatorView::IssuesNavigator() const
 {
 	return fIssuesNavigator;
+}
+
+
+BreakpointsNavigatorView*
+NavigatorView::BreakpointsNavigator() const
+{
+	return fBreakpointsNavigator;
+}
+
+
+DebugNavigatorView*
+NavigatorView::DebugNavigator() const
+{
+	return fDebugNavigator;
 }

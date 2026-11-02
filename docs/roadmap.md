@@ -1,6 +1,6 @@
 # HaikuCode roadmap
 
-Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's unit tests pass on macOS and on Haiku (83 tests on both). The M2 editor features were verified on Haiku by screenshot except where marked. Several UI paths are still unverified on Haiku; they are listed unchecked below.
+Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's unit tests pass on macOS and on Haiku (105 tests on both). The M2 editor features were verified on Haiku by screenshot except where marked. Several UI paths are still unverified on Haiku; they are listed unchecked below.
 
 | Milestone | Theme | State |
 |---|---|---|
@@ -8,14 +8,14 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 | M1 | Build and Run loop | Done (verified on Haiku) |
 | M2 | Source editor | Done (verified on Haiku, except the dark palette) |
 | M3 | Project management | Done (verified on Haiku, except Add Files / Remove / Delete Group) |
-| M4 | Debugging | Planned |
+| M4 | Debugging | Done (verified on Haiku) |
 | M5 | Find, Symbols, Source Control | Planned |
 | M6 | Polish and distribution | Planned |
 
 ## M0 Skeleton (done, verified on Haiku)
 
 - [x] Repository layout (`src/core`, `src/app`, `src/ui`, `tests`, `examples`, `docs`, `resources`)
-- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 83 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 83 tests also pass on Haiku with g++ 13.3.0
+- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 105 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 105 tests also pass on Haiku with g++ 13.3.0
 - [x] Haiku app skeleton with the four-pane layout, menus and toolbar
 - [x] Settings persistence (`B_USER_SETTINGS_DIRECTORY`/`HaikuCode/settings`)
 - [x] Open a text file in the editor
@@ -63,12 +63,18 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 - [x] Vector icon for HaikuCode itself (`resources/HaikuCode.rdef`): HVIF produced by `HvifWriter`/`HaikuCodeIcon` (Haiku-style toolbox icon with gradients, curves, strokes and LOD; 652 bytes), regenerated with `make -f Makefile.host icon`; `rc` accepted it and the icon shows in Tracker and Icon-O-Matic
 - [x] Run generated builds with `make -j<cores>` (implemented with `sysconf(_SC_NPROCESSORS_ONLN)`; the speed-up was not measured)
 
-## M4 Debugging
+## M4 Debugging (done, verified on Haiku)
 
-- [ ] Run under Haiku's Debugger
-- [ ] Breakpoints navigator
-- [ ] Variables view in the debug area
-- [ ] Console input
+The backend is gdb 17.2 (HaikuPorts, `pkgman install gdb`) driven through its machine interface (`gdb --interpreter=mi2 -q --args <product> <args>`, synchronous mode), not Haiku's own Debugger application as first planned. Portable pieces: `GdbMi` (parser), `DebugSession` (backend-agnostic session model), and `ProcessRunner` stdin pipe plus `Interrupt()`/`InterruptChild(pid)`.
+
+- [x] Run under the debugger (Product > Debug, Opt+Cmd+R; builds, launches gdb, sets stored breakpoints, runs; verified on Haiku). Backend is gdb rather than Haiku's Debugger
+- [x] Breakpoints navigator (Cmd+4) plus gutter breakpoint tags, persisted in settings across relaunch (verified on Haiku)
+- [x] Variables view in the debug area, with Debug navigator stack frames (Cmd+5); frame selection reloads variables and opens the line (verified on Haiku). The Variables pane is a flat list
+- [x] Console input: a ">" field sends a line to the program's stdin, for Run and during debugging (verified on Haiku)
+- [x] Stepping (Over, Into, Out), Continue and Pause (SIGINT to the inferior pid only; a process-group SIGINT crashed gdb on Haiku), Stop Debugging (verified on Haiku)
+- [ ] Expandable variables (structs, pointers)
+- [ ] Watchpoints, conditional breakpoints, register and memory views
+- [ ] Update a breakpoint moved by editing while a session is running (currently applies from the next session)
 
 ## M5 Find, Symbols, Source Control
 

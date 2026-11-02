@@ -25,6 +25,10 @@ public:
 	static	rgb_color			GutterCurrentLineTextColor();
 	static	rgb_color			AnnotationColor(
 									HaikuCode::Severity severity);
+	static	rgb_color			BreakpointColor();
+	static	rgb_color			ExecutionMarkerColor();
+	static	rgb_color			ExecutionLineColor();
+									// Translucent, for B_OP_ALPHA.
 
 private:
 	static	bool				_IsDarkDocument();

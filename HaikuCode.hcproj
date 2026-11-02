@@ -16,11 +16,14 @@ target HaikuCode
 	type application
 	signature application/x-vnd.HaikuCode
 	source src/app/App.cpp
+	source src/app/BreakpointStore.cpp
 	source src/app/BuildRunner.cpp
 	source src/app/Settings.cpp
 	source src/app/main.cpp
 	source src/core/BuildPlanner.cpp
+	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
+	source src/core/GdbMi.cpp
 	source src/core/HaikuCodeIcon.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/MakefileGenerator.cpp
@@ -31,7 +34,10 @@ target HaikuCode
 	source src/core/ProjectTemplates.cpp
 	source src/core/SymbolScanner.cpp
 	source src/core/SyntaxHighlighter.cpp
+	source src/ui/BreakpointItem.cpp
+	source src/ui/BreakpointsNavigatorView.cpp
 	source src/ui/DebugAreaView.cpp
+	source src/ui/DebugNavigatorView.cpp
 	source src/ui/DocumentView.cpp
 	source src/ui/EditorAreaView.cpp
 	source src/ui/FindBar.cpp
@@ -51,11 +57,14 @@ target HaikuCode
 	source src/ui/SyntaxTheme.cpp
 	source src/ui/ToolBarView.cpp
 	header src/app/App.h
+	header src/app/BreakpointStore.h
 	header src/app/BuildRunner.h
 	header src/app/Messages.h
 	header src/app/Settings.h
 	header src/core/BuildPlanner.h
+	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
+	header src/core/GdbMi.h
 	header src/core/HaikuCodeIcon.h
 	header src/core/HvifWriter.h
 	header src/core/MakefileGenerator.h
@@ -66,7 +75,10 @@ target HaikuCode
 	header src/core/ProjectTemplates.h
 	header src/core/SymbolScanner.h
 	header src/core/SyntaxHighlighter.h
+	header src/ui/BreakpointItem.h
+	header src/ui/BreakpointsNavigatorView.h
 	header src/ui/DebugAreaView.h
+	header src/ui/DebugNavigatorView.h
 	header src/ui/DocumentView.h
 	header src/ui/EditorAreaView.h
 	header src/ui/FindBar.h
@@ -104,6 +116,8 @@ end
 group App
 	file src/app/App.cpp
 	file src/app/App.h
+	file src/app/BreakpointStore.cpp
+	file src/app/BreakpointStore.h
 	file src/app/BuildRunner.cpp
 	file src/app/BuildRunner.h
 	file src/app/Messages.h
@@ -115,8 +129,12 @@ end
 group Core
 	file src/core/BuildPlanner.cpp
 	file src/core/BuildPlanner.h
+	file src/core/DebugSession.cpp
+	file src/core/DebugSession.h
 	file src/core/Diagnostic.cpp
 	file src/core/Diagnostic.h
+	file src/core/GdbMi.cpp
+	file src/core/GdbMi.h
 	file src/core/HaikuCodeIcon.cpp
 	file src/core/HaikuCodeIcon.h
 	file src/core/HvifWriter.cpp
@@ -140,8 +158,14 @@ group Core
 end
 
 group UI
+	file src/ui/BreakpointItem.cpp
+	file src/ui/BreakpointItem.h
+	file src/ui/BreakpointsNavigatorView.cpp
+	file src/ui/BreakpointsNavigatorView.h
 	file src/ui/DebugAreaView.cpp
 	file src/ui/DebugAreaView.h
+	file src/ui/DebugNavigatorView.cpp
+	file src/ui/DebugNavigatorView.h
 	file src/ui/DocumentView.cpp
 	file src/ui/DocumentView.h
 	file src/ui/EditorAreaView.cpp
@@ -189,8 +213,11 @@ group Tests
 	file tests/TestUtilities.h
 	file tests/main.cpp
 	file tests/test_BuildPlanner.cpp
+	file tests/test_DebugSession.cpp
+	file tests/test_DebuggerIntegration.cpp
 	file tests/test_DiagnosticParser.cpp
 	file tests/test_DogfoodProject.cpp
+	file tests/test_GdbMi.cpp
 	file tests/test_HvifWriter.cpp
 	file tests/test_MakefileGenerator.cpp
 	file tests/test_ProcessRunner.cpp

@@ -8,11 +8,20 @@
 
 #include <GroupView.h>
 
+#include <vector>
+
+#include "DebugSession.h"
+
 
 class BButton;
+class BListView;
+class BTextControl;
 class BTextView;
 
 
+// The debug area: a row of debugger buttons, the Variables pane and the
+// console with its input field. Enter in the input field posts
+// kMsgConsoleInput with string "text" to the window.
 class DebugAreaView : public BGroupView {
 public:
 								DebugAreaView();
@@ -23,9 +32,24 @@ public:
 			void				AppendLine(const char* line);
 			void				Clear();
 
+			void				SetVariables(const std::vector<
+									HaikuCode::Variable>& variables);
+			void				ClearVariables();
+			void				SetDebugControlsEnabled(bool stopped,
+									bool running);
+									// Continue and the steps while
+									// stopped, Pause while running.
+
 private:
 			BButton*			fClearButton;
+			BButton*			fContinueButton;
+			BButton*			fPauseButton;
+			BButton*			fStepOverButton;
+			BButton*			fStepIntoButton;
+			BButton*			fStepOutButton;
+			BListView*			fVariablesView;
 			BTextView*			fConsoleView;
+			BTextControl*		fInputControl;
 };
 
 

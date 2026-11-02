@@ -23,8 +23,11 @@
 #include <new>
 #include <string.h>
 
+#include "BreakpointItem.h"
+#include "BreakpointsNavigatorView.h"
 #include "BuildRunner.h"
 #include "DebugAreaView.h"
+#include "DebugNavigatorView.h"
 #include "Diagnostic.h"
 #include "DocumentView.h"
 #include "EditorAreaView.h"
@@ -130,8 +133,14 @@ MainWindow::MainWindow(Settings* settings)
 	fHasProject(false),
 	fAction(kNoAction),
 	fRunAfterBuild(false),
+	fDebugAfterBuild(false),
 	fStopRequested(false),
 	fStopTimer(NULL),
+	fDebugRunner(NULL),
+	fDebugging(false),
+	fDebugStoppedOnce(false),
+	fDebugExecFailed(false),
+	fDebugStopTimer(NULL),
 	fErrorCount(0),
 	fWarningCount(0)
 {
@@ -170,13 +179,20 @@ MainWindow::MainWindow(Settings* settings)
 		!fSettings->DebugAreaVisible());
 
 	fBuildRunner = new (std::nothrow) BuildRunner(BMessenger(this));
+	fDebugRunner = new (std::nothrow) BuildRunner(BMessenger(this));
+
+	if (fBreakpoints.Load(fSettings->Breakpoints()) != B_OK)
+		_Log(B_TRANSLATE("Could not read the saved breakpoints."));
+	fNavigator->BreakpointsNavigator()->SetBreakpoints(fBreakpoints.All());
 }
 
 
 MainWindow::~MainWindow()
 {
 	delete fStopTimer;
+	delete fDebugStopTimer;
 	delete fBuildRunner;
+	delete fDebugRunner;
 	delete fOpenPanel;
 	delete fAddFilesPanel;
 }
@@ -316,8 +332,130 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgStop:
-			_Stop();
+			if (fDebugging)
+				_StopDebugging();
+			else
+				_Stop();
 			break;
+
+		case kMsgDebug:
+			_StartBuild(HaikuCode::BuildAction::Build, false, true);
+			break;
+
+		case kMsgDebugOutput:
+		{
+			const char* line;
+			if (message->FindString("line", &line) == B_OK)
+				_DebugOutput(line);
+			break;
+		}
+
+		case kMsgDebugFinished:
+			_DebugFinished(message->GetInt32("exit_code", -1));
+			break;
+
+		case kMsgDebugContinue:
+			if (fDebugging
+				&& fDebugSession.State() == HaikuCode::DebugState::Stopped)
+				_SendDebugCommand(HaikuCode::DebugSession::ContinueCommand());
+			break;
+
+		case kMsgDebugPause:
+		{
+			// gdb does not read commands while the target runs; SIGINT to
+			// the inferior alone (not gdb's group) stops it.
+			if (!fDebugging
+				|| fDebugSession.State() != HaikuCode::DebugState::Running)
+				break;
+			const pid_t inferior = fDebugSession.InferiorPid();
+			if (inferior == 0)
+				_Log(B_TRANSLATE("Cannot pause: the program has not started "
+					"yet."));
+			else
+				fDebugRunner->InterruptChild(inferior);
+			break;
+		}
+
+		case kMsgDebugStepOver:
+		case kMsgDebugStepInto:
+		case kMsgDebugStepOut:
+		{
+			if (!fDebugging
+				|| fDebugSession.State() != HaikuCode::DebugState::Stopped)
+				break;
+			if (message->what == kMsgDebugStepOver)
+				_SendDebugCommand(HaikuCode::DebugSession::StepOverCommand());
+			else if (message->what == kMsgDebugStepInto)
+				_SendDebugCommand(HaikuCode::DebugSession::StepIntoCommand());
+			else
+				_SendDebugCommand(HaikuCode::DebugSession::StepOutCommand());
+			break;
+		}
+
+		case kMsgDebugStop:
+			_StopDebugging();
+			break;
+
+		case kMsgDebugStopTimeout:
+			delete fDebugStopTimer;
+			fDebugStopTimer = NULL;
+			if (fDebugging) {
+				fDebugRunner->KillHard();
+				_Log(B_TRANSLATE("gdb did not exit; killed."));
+			}
+			break;
+
+		case kMsgDebugFrameSelected:
+			_SelectDebugFrame(message->GetInt32("index", -1));
+			break;
+
+		case kMsgToggleBreakpoint:
+		case kMsgDeleteBreakpoint:
+		{
+			const char* path;
+			int32 line;
+			if (message->FindString("path", &path) != B_OK
+				|| message->FindInt32("line", &line) != B_OK) {
+				break;
+			}
+			if (message->what == kMsgToggleBreakpoint)
+				_ToggleBreakpoint(path, line);
+			else
+				_DeleteBreakpoint(path, line);
+			break;
+		}
+
+		case kMsgDeleteAllBreakpoints:
+			_DeleteAllBreakpoints();
+			break;
+
+		case kMsgBreakpointsMoved:
+		{
+			const char* path;
+			if (message->FindString("path", &path) != B_OK)
+				break;
+			std::set<int32> lines;
+			int32 line;
+			for (int32 i = 0; message->FindInt32("line", i, &line) == B_OK;
+					i++) {
+				lines.insert(line);
+			}
+			fBreakpoints.SetLines(path, lines);
+			_RefreshBreakpoints();
+			break;
+		}
+
+		case kMsgBreakpointSelected:
+			_SelectBreakpoint(message->GetInt32("index", -1));
+			break;
+
+		case kMsgConsoleInput:
+		{
+			const char* text;
+			if (message->FindString("text", &text) == B_OK)
+				_ConsoleInput(text);
+			break;
+		}
 
 		case kMsgStopTimeout:
 			delete fStopTimer;
@@ -463,11 +601,24 @@ MainWindow::MenusBeginning()
 	for (int32 i = 0; i < fFindMenu->CountItems(); i++)
 		fFindMenu->ItemAt(i)->SetEnabled(hasFile);
 
-	const bool idle = fAction == kNoAction;
+	const bool idle = fAction == kNoAction && !fDebugging;
 	fRunItem->SetEnabled(fHasProject && idle);
+	fDebugItem->SetEnabled(fHasProject && idle);
 	fBuildItem->SetEnabled(fHasProject && idle);
 	fCleanItem->SetEnabled(fHasProject && idle);
 	fStopItem->SetEnabled(!idle);
+	fDeleteAllBreakpointsItem->SetEnabled(!fBreakpoints.All().empty());
+
+	const bool stopped = fDebugging
+		&& fDebugSession.State() == HaikuCode::DebugState::Stopped;
+	const bool running = fDebugging
+		&& fDebugSession.State() == HaikuCode::DebugState::Running;
+	fDebugContinueItem->SetEnabled(stopped);
+	fDebugPauseItem->SetEnabled(running);
+	fDebugStepOverItem->SetEnabled(stopped);
+	fDebugStepIntoItem->SetEnabled(stopped);
+	fDebugStepOutItem->SetEnabled(stopped);
+	fDebugStopItem->SetEnabled(fDebugging);
 
 	const int32 visibleNavigator = fNavigator->VisibleNavigator();
 	for (int32 i = 0; i < fNavigatorsMenu->CountItems(); i++)
@@ -494,9 +645,11 @@ MainWindow::QuitRequested()
 	if (!_SaveAllModified())
 		return false;
 
-	// The runner's destructor waits for the stopped process.
+	// The runners' destructors wait for the stopped processes.
 	if (fAction != kNoAction)
 		_Stop();
+	if (fDebugging)
+		_SendDebugCommand(HaikuCode::DebugSession::ExitCommand());
 
 	// The application saves the settings once all windows have quit.
 	fSettings->SetWindowFrame(Frame());
@@ -575,7 +728,9 @@ MainWindow::_BuildMenuBar()
 	const char* navigatorLabels[kNavigatorCount] = {
 		B_TRANSLATE("Project"),
 		B_TRANSLATE("Find"),
-		B_TRANSLATE("Issues")
+		B_TRANSLATE("Issues"),
+		B_TRANSLATE("Breakpoints"),
+		B_TRANSLATE("Debug")
 	};
 	for (int32 i = 0; i < kNavigatorCount; i++) {
 		BMessage* message = new (std::nothrow) BMessage(kMsgShowNavigator);
@@ -614,15 +769,36 @@ MainWindow::_BuildMenuBar()
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Product"));
 	fRunItem = AddMenuItem(menu, B_TRANSLATE("Run"), kMsgRun, 'R');
+	fDebugItem = AddMenuItem(menu, B_TRANSLATE("Debug"), kMsgDebug, 'R',
+		B_OPTION_KEY);
 	fStopItem = AddMenuItem(menu, B_TRANSLATE("Stop"), kMsgStop, '.');
 	menu->AddSeparatorItem();
 	fBuildItem = AddMenuItem(menu, B_TRANSLATE("Build"), kMsgBuild, 'B');
 	fCleanItem = AddMenuItem(menu, B_TRANSLATE("Clean"), kMsgClean, 'K',
 		B_SHIFT_KEY);
 	menu->AddSeparatorItem();
+	fDeleteAllBreakpointsItem = AddMenuItem(menu,
+		B_TRANSLATE("Delete All Breakpoints"), kMsgDeleteAllBreakpoints);
+	menu->AddSeparatorItem();
 	fSchemeMenu = new (std::nothrow) BMenu(B_TRANSLATE("Scheme"));
 	fSchemeMenu->SetRadioMode(true);
 	AddDisabledSubmenu(menu, fSchemeMenu);
+	menuBar->AddItem(menu);
+
+	menu = new (std::nothrow) BMenu(B_TRANSLATE("Debug"));
+	fDebugContinueItem = AddMenuItem(menu, B_TRANSLATE("Continue"),
+		kMsgDebugContinue, 'Y', B_CONTROL_KEY);
+	fDebugPauseItem = AddMenuItem(menu, B_TRANSLATE("Pause"), kMsgDebugPause,
+		'.', B_CONTROL_KEY);
+	fDebugStepOverItem = AddMenuItem(menu, B_TRANSLATE("Step Over"),
+		kMsgDebugStepOver, 'O', B_SHIFT_KEY);
+	fDebugStepIntoItem = AddMenuItem(menu, B_TRANSLATE("Step Into"),
+		kMsgDebugStepInto, 'I', B_SHIFT_KEY);
+	fDebugStepOutItem = AddMenuItem(menu, B_TRANSLATE("Step Out"),
+		kMsgDebugStepOut, 'T', B_SHIFT_KEY);
+	menu->AddSeparatorItem();
+	fDebugStopItem = AddMenuItem(menu, B_TRANSLATE("Stop Debugging"),
+		kMsgDebugStop);
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Window"));
@@ -671,8 +847,13 @@ MainWindow::_OpenRef(const entry_ref& ref)
 	status_t status = fEditor->OpenFile(ref);
 	if (status == B_OK) {
 		BPath path(&ref);
-		if (path.InitCheck() == B_OK)
+		DocumentView* document = fEditor->CurrentDocument();
+		if (path.InitCheck() == B_OK) {
 			_ShowInspectorFile(path.Path());
+			if (document != NULL)
+				document->SetBreakpointLines(
+					fBreakpoints.LinesFor(path.Path()));
+		}
 		_UpdateAnnotations();
 		return B_OK;
 	}
@@ -822,6 +1003,8 @@ MainWindow::_CloseProject()
 
 	if (fAction != kNoAction)
 		_Stop();
+	if (fDebugging)
+		_StopDebugging();
 
 	fProject = HaikuCode::Project();
 	fHasProject = false;
@@ -1371,6 +1554,413 @@ MainWindow::_ApplyBuildSetting(BMessage* message)
 }
 
 
+// Breakpoint toggles reach a running debugger at once.
+void
+MainWindow::_ToggleBreakpoint(const char* path, int32 line)
+{
+	if (line < 1)
+		return;
+
+	const bool on = fBreakpoints.Toggle(path, line);
+	_RefreshBreakpoints();
+	if (!fDebugging)
+		return;
+
+	if (on) {
+		_SendDebugCommand(
+			HaikuCode::DebugSession::BreakInsertCommand(path, line));
+		return;
+	}
+	_DeleteBreakpoint(path, line);
+}
+
+
+// gdb may report the file as given or by its leaf name.
+static bool
+SameFile(const std::string& reported, const char* path)
+{
+	if (reported == path)
+		return true;
+	const char* leaf = strrchr(path, '/');
+	return leaf != NULL && reported == leaf + 1;
+}
+
+
+void
+MainWindow::_DeleteBreakpoint(const char* path, int32 line)
+{
+	fBreakpoints.Remove(path, line);
+	_RefreshBreakpoints();
+	if (!fDebugging)
+		return;
+
+	for (const HaikuCode::Breakpoint& breakpoint
+			: fDebugSession.Breakpoints()) {
+		if (breakpoint.line == line && SameFile(breakpoint.file, path)) {
+			_SendDebugCommand(HaikuCode::DebugSession::BreakDeleteCommand(
+				breakpoint.number));
+		}
+	}
+}
+
+
+void
+MainWindow::_DeleteAllBreakpoints()
+{
+	if (fDebugging) {
+		for (const HaikuCode::Breakpoint& breakpoint
+				: fDebugSession.Breakpoints()) {
+			_SendDebugCommand(HaikuCode::DebugSession::BreakDeleteCommand(
+				breakpoint.number));
+		}
+	}
+	fBreakpoints.Clear();
+	_RefreshBreakpoints();
+}
+
+
+// Shows the store in the navigator and the open documents, and saves it.
+void
+MainWindow::_RefreshBreakpoints()
+{
+	fNavigator->BreakpointsNavigator()->SetBreakpoints(fBreakpoints.All());
+	for (int32 i = 0; i < fEditor->CountDocuments(); i++) {
+		DocumentView* document = fEditor->DocumentAt(i);
+		if (document->CurrentPath() != NULL) {
+			document->SetBreakpointLines(
+				fBreakpoints.LinesFor(document->CurrentPath()));
+		}
+	}
+
+	BMessage archive;
+	status_t status = fBreakpoints.Save(archive);
+	if (status == B_OK) {
+		fSettings->SetBreakpoints(archive);
+		status = fSettings->Save();
+	}
+	if (status != B_OK) {
+		BString line(B_TRANSLATE("Could not save the breakpoints: %error%"));
+		line.ReplaceFirst("%error%", strerror(status));
+		_Log(line.String());
+	}
+}
+
+
+void
+MainWindow::_SelectBreakpoint(int32 index)
+{
+	BreakpointItem* item
+		= fNavigator->BreakpointsNavigator()->BreakpointAt(index);
+	if (item != NULL)
+		_ShowSourceLine(item->Path(), item->Line());
+}
+
+
+// Typed lines go to the process that is running: the debugger (which
+// shares its stdin with the program) or the product started by Run.
+void
+MainWindow::_ConsoleInput(const char* text)
+{
+	BuildRunner* runner = NULL;
+	if (fDebugging)
+		runner = fDebugRunner;
+	else if (fAction != kNoAction)
+		runner = fBuildRunner;
+	if (runner == NULL) {
+		_Log(B_TRANSLATE("No process is running."));
+		return;
+	}
+
+	BString echo("> ");
+	echo << text;
+	_Log(echo.String());
+	if (!runner->WriteLine(text))
+		_Log(B_TRANSLATE("The process does not accept input."));
+}
+
+
+// Starts gdb on the product that was just built, sets the breakpoints and
+// runs the program.
+void
+MainWindow::_StartDebugging()
+{
+	const HaikuCode::Scheme* scheme
+		= fProject.FindScheme(fActionScheme.String());
+	const HaikuCode::Target* target = scheme != NULL
+		? fProject.FindTarget(scheme->targetName) : NULL;
+	const HaikuCode::Configuration* configuration = scheme != NULL
+		? fProject.FindConfiguration(scheme->configurationName) : NULL;
+	if (target == NULL || configuration == NULL || fDebugRunner == NULL)
+		return;
+
+	const std::string product = HaikuCode::BuildPlanner::ProductPath(
+		fProject, *target, *configuration);
+	HaikuCode::Command command = HaikuCode::DebugSession::LaunchCommand("gdb",
+		product, scheme->arguments, fProject.directory);
+
+	fDebugSession = HaikuCode::DebugSession();
+	fDebugExecFailed = false;
+	fDebugStoppedOnce = false;
+
+	std::string error;
+	if (fDebugRunner->Start(command, kMsgDebugFinished, error, true,
+			kMsgDebugOutput) != B_OK) {
+		BString line(B_TRANSLATE("Could not start the debugger: %error%"));
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+		fToolBar->SetActivity(B_TRANSLATE("Ready"));
+		return;
+	}
+
+	fDebugging = true;
+	fDebugTargetName = target->name.c_str();
+	for (const std::string& setup : HaikuCode::DebugSession::SetupCommands())
+		_SendDebugCommand(setup);
+	for (const BreakpointStore::Breakpoint& breakpoint : fBreakpoints.All()) {
+		_SendDebugCommand(HaikuCode::DebugSession::BreakInsertCommand(
+			breakpoint.path.String(), breakpoint.line));
+	}
+	_SendDebugCommand(HaikuCode::DebugSession::RunCommand());
+
+	BString activity(B_TRANSLATE("Debugging %target%"));
+	activity.ReplaceFirst("%target%", fDebugTargetName.String());
+	fToolBar->SetActivity(activity.String());
+	_UpdateDebugControls();
+}
+
+
+void
+MainWindow::_SendDebugCommand(const std::string& command)
+{
+	if (fDebugging && !fDebugRunner->WriteLine(command.c_str()))
+		_Log(B_TRANSLATE("Could not send a command to gdb."));
+}
+
+
+void
+MainWindow::_DebugOutput(const char* line)
+{
+	// The process runner reports a failed exec through the output.
+	if (strstr(line, "cannot execute 'gdb'") != NULL)
+		fDebugExecFailed = true;
+
+	for (const HaikuCode::DebugEvent& event : fDebugSession.HandleLine(line))
+		_HandleDebugEvent(event);
+}
+
+
+void
+MainWindow::_HandleDebugEvent(const HaikuCode::DebugEvent& event)
+{
+	typedef HaikuCode::DebugEvent::Kind Kind;
+
+	switch (event.kind) {
+		case Kind::StateChanged:
+			// Like Xcode, variables and frames are blank while running; the
+			// execution marker stays until the next stop replaces it.
+			if (event.state == HaikuCode::DebugState::Running) {
+				fToolBar->SetActivity(B_TRANSLATE("Running"));
+				fDebugArea->ClearVariables();
+				fNavigator->DebugNavigator()->Clear();
+			}
+			_UpdateDebugControls();
+			break;
+
+		case Kind::StoppedAt:
+		{
+			const HaikuCode::StackFrame& frame = event.frame;
+			BString activity;
+			if (!frame.file.empty()) {
+				DocumentView* document
+					= _ShowSourceLine(frame.file, frame.line) == B_OK
+						? fEditor->CurrentDocument() : NULL;
+				_SetExecutionMarker(document != NULL
+					? document->CurrentPath() : NULL, frame.line);
+
+				const size_t slash = frame.file.rfind('/');
+				activity = B_TRANSLATE("Paused at %file%:%line%");
+				activity.ReplaceFirst("%file%", frame.file.c_str()
+					+ (slash == std::string::npos ? 0 : slash + 1));
+				activity.ReplaceFirst("%line%",
+					NumberText(frame.line).String());
+			} else {
+				_SetExecutionMarker(NULL, 0);
+				activity = B_TRANSLATE("Paused");
+			}
+			fToolBar->SetActivity(activity.String());
+
+			_SendDebugCommand(HaikuCode::DebugSession::FramesCommand());
+			_SendDebugCommand(HaikuCode::DebugSession::VariablesCommand());
+			if (!fDebugStoppedOnce) {
+				fDebugStoppedOnce = true;
+				fMainSplit->SetItemCollapsed(kNavigatorPane, false);
+				fNavigator->ShowNavigator(kDebugNavigator);
+			}
+			_UpdateDebugControls();
+			break;
+		}
+
+		case Kind::Frames:
+			fNavigator->DebugNavigator()->SetFrames(event.frames);
+			break;
+
+		case Kind::Variables:
+			fDebugArea->SetVariables(event.variables);
+			break;
+
+		case Kind::Console:
+		{
+			BString text(event.text.c_str());
+			while (text.EndsWith("\n"))
+				text.Truncate(text.Length() - 1);
+			_Log(text.String());
+			break;
+		}
+
+		case Kind::TargetOutput:
+			// A harmless message gdb prints when it starts the target.
+			if (event.text != "setpgrp failed in child: No such process")
+				_Log(event.text.c_str());
+			break;
+
+		case Kind::Error:
+		{
+			BString line(B_TRANSLATE("gdb: %message%"));
+			line.ReplaceFirst("%message%", event.text.c_str());
+			_Log(line.String());
+			break;
+		}
+
+		case Kind::Exited:
+		{
+			BString line(B_TRANSLATE("Program exited with code %code%."));
+			line.ReplaceFirst("%code%", NumberText(event.exitCode).String());
+			_Log(line.String());
+			_SetExecutionMarker(NULL, 0);
+			fDebugArea->ClearVariables();
+			fNavigator->DebugNavigator()->Clear();
+			_UpdateDebugControls();
+			break;
+		}
+
+		case Kind::BreakpointSet:
+		case Kind::BreakpointDeleted:
+			break;
+	}
+}
+
+
+void
+MainWindow::_DebugFinished(int32 exitCode)
+{
+	if (fDebugExecFailed || exitCode == 127)
+		_Log(B_TRANSLATE("gdb not found. Install it with: pkgman install gdb"));
+
+	delete fDebugStopTimer;
+	fDebugStopTimer = NULL;
+	fDebugging = false;
+	fDebugSession = HaikuCode::DebugSession();
+	_SetExecutionMarker(NULL, 0);
+	fDebugArea->ClearVariables();
+	fNavigator->DebugNavigator()->Clear();
+	_UpdateDebugControls();
+	fToolBar->SetActivity(B_TRANSLATE("Ready"));
+}
+
+
+// Asks gdb to exit and kills it if it has not after a grace period.
+void
+MainWindow::_StopDebugging()
+{
+	if (!fDebugging)
+		return;
+
+	// A running target first has to stop: gdb only reads the exit command
+	// then. SIGINT goes to the inferior alone, since gdb shares its group.
+	if (fDebugSession.State() == HaikuCode::DebugState::Running) {
+		const pid_t inferior = fDebugSession.InferiorPid();
+		if (inferior != 0)
+			fDebugRunner->InterruptChild(inferior);
+	}
+	_SendDebugCommand(HaikuCode::DebugSession::ExitCommand());
+	delete fDebugStopTimer;
+	BMessage timeout(kMsgDebugStopTimeout);
+	fDebugStopTimer = new (std::nothrow) BMessageRunner(BMessenger(this),
+		&timeout, 2000000, 1);
+}
+
+
+// Shows the frame's source without moving the execution marker.
+void
+MainWindow::_SelectDebugFrame(int32 index)
+{
+	const HaikuCode::StackFrame* frame
+		= fNavigator->DebugNavigator()->FrameAt(index);
+	if (frame == NULL || !fDebugging)
+		return;
+
+	_SendDebugCommand(
+		HaikuCode::DebugSession::SelectFrameCommand(frame->level));
+	_SendDebugCommand(HaikuCode::DebugSession::VariablesCommand());
+	if (!frame->file.empty())
+		_ShowSourceLine(frame->file, frame->line);
+}
+
+
+// Opens the file (relative paths are taken from the project directory)
+// and selects the 1-based line.
+status_t
+MainWindow::_ShowSourceLine(const std::string& file, int32 line)
+{
+	BPath path;
+	if (!file.empty() && file[0] == '/')
+		path.SetTo(file.c_str());
+	else
+		path.SetTo(fProject.directory.c_str(), file.c_str());
+
+	entry_ref ref;
+	status_t status = path.InitCheck();
+	if (status == B_OK)
+		status = get_ref_for_path(path.Path(), &ref);
+	if (status != B_OK) {
+		BString text(B_TRANSLATE("Could not open \"%path%\": %error%"));
+		text.ReplaceFirst("%path%", file.c_str());
+		text.ReplaceFirst("%error%", strerror(status));
+		_Log(text.String());
+		return status;
+	}
+
+	status = _OpenRef(ref);
+	if (status == B_OK)
+		fEditor->GoToLine(line);
+	return status;
+}
+
+
+// Marks the line in the document of that path and clears every other one.
+void
+MainWindow::_SetExecutionMarker(const char* path, int32 line)
+{
+	for (int32 i = 0; i < fEditor->CountDocuments(); i++) {
+		DocumentView* document = fEditor->DocumentAt(i);
+		const char* documentPath = document->CurrentPath();
+		const bool here = path != NULL && documentPath != NULL
+			&& strcmp(path, documentPath) == 0;
+		document->SetExecutionLine(here ? line : 0);
+	}
+}
+
+
+void
+MainWindow::_UpdateDebugControls()
+{
+	const HaikuCode::DebugState state = fDebugSession.State();
+	fDebugArea->SetDebugControlsEnabled(
+		fDebugging && state == HaikuCode::DebugState::Stopped,
+		fDebugging && state == HaikuCode::DebugState::Running);
+}
+
+
 // Fills the toolbar pop-up and the Product > Scheme menu from the project
 // and selects the remembered scheme, or the first one.
 void
@@ -1508,10 +2098,15 @@ MainWindow::_UpdateAnnotations()
 
 
 void
-MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild)
+MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
+	bool debugAfterBuild)
 {
 	if (!fHasProject) {
 		_Log(B_TRANSLATE("No project is open."));
+		return;
+	}
+	if (fDebugging) {
+		_Log(B_TRANSLATE("A debug session is running."));
 		return;
 	}
 	if (fAction != kNoAction) {
@@ -1578,6 +2173,7 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild)
 	fAction = build ? kBuildAction : kCleanAction;
 	fActionScheme = scheme->name.c_str();
 	fRunAfterBuild = runAfterBuild;
+	fDebugAfterBuild = debugAfterBuild;
 	fStopRequested = false;
 
 	BString activity;
@@ -1612,7 +2208,8 @@ MainWindow::_StartRun()
 		? "" : command.arguments.front().c_str();
 
 	std::string error;
-	status_t status = fBuildRunner->Start(command, kMsgRunFinished, error);
+	status_t status = fBuildRunner->Start(command, kMsgRunFinished, error,
+		true);
 	if (status != B_OK) {
 		BString line(B_TRANSLATE("Could not run \"%path%\": %error%"));
 		line.ReplaceFirst("%path%", productPath);
@@ -1643,6 +2240,7 @@ MainWindow::_Stop()
 
 	fStopRequested = true;
 	fRunAfterBuild = false;
+	fDebugAfterBuild = false;
 	fBuildRunner->Stop();
 
 	// Escalates to SIGKILL if the process is still there after a grace
@@ -1719,6 +2317,8 @@ MainWindow::_BuildFinished(int32 exitCode)
 		fToolBar->SetActivity(B_TRANSLATE("Build Succeeded"));
 		if (fRunAfterBuild)
 			_StartRun();
+		else if (fDebugAfterBuild)
+			_StartDebugging();
 		return;
 	}
 

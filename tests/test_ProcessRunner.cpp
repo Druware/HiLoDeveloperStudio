@@ -180,3 +180,98 @@ TEST(ProcessRunnerKillHardWhenIdleDoesNothing)
 	runner.KillHard();
 	EXPECT_FALSE(runner.IsRunning());
 }
+
+
+TEST(ProcessRunnerWritesToStdin)
+{
+	ProcessRunner runner;
+	std::string error;
+	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c",
+		"while read l; do echo \"got $l\"; done; echo done" }), error,
+		true));
+	EXPECT_TRUE(runner.WriteLine("one"));
+	EXPECT_TRUE(runner.WriteLine("two words"));
+	runner.CloseStdin();
+	EXPECT_FALSE(runner.WriteLine("three"));
+
+	std::vector<std::string> lines;
+	std::chrono::steady_clock::time_point start
+		= std::chrono::steady_clock::now();
+	EXPECT_EQ(RunAndCollect(runner, lines), 0);
+	EXPECT_TRUE(std::chrono::steady_clock::now() - start
+		< std::chrono::seconds(5));
+	EXPECT_TRUE(lines
+		== (std::vector<std::string>{ "got one", "got two words", "done" }));
+}
+
+
+TEST(ProcessRunnerStdinIsOptional)
+{
+	ProcessRunner runner;
+	EXPECT_FALSE(runner.WriteLine("before start"));
+
+	// Without openStdin the child reads /dev/null and sees end of file.
+	std::string error;
+	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c",
+		"read l || echo eof" }), error));
+	EXPECT_FALSE(runner.WriteLine("ignored"));
+	std::vector<std::string> lines;
+	EXPECT_EQ(RunAndCollect(runner, lines), 0);
+	EXPECT_TRUE(lines == std::vector<std::string>{ "eof" });
+
+	// Writing to a child that has exited fails instead of raising SIGPIPE.
+	EXPECT_TRUE(runner.Start(MakeCommand({ "true" }), error, true));
+	usleep(300 * 1000);
+	EXPECT_FALSE(runner.WriteLine("nobody reads this"));
+	lines.clear();
+	EXPECT_EQ(RunAndCollect(runner, lines), 0);
+	EXPECT_FALSE(runner.WriteLine("after wait"));
+}
+
+
+TEST(ProcessRunnerInterrupt)
+{
+	ProcessRunner idle;
+	idle.Interrupt();
+	EXPECT_FALSE(idle.IsRunning());
+
+	ProcessRunner runner;
+	std::string error;
+	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c", "sleep 30" }),
+		error));
+	usleep(200 * 1000);
+	std::chrono::steady_clock::time_point start
+		= std::chrono::steady_clock::now();
+	runner.Interrupt();
+	std::vector<std::string> lines;
+	EXPECT_EQ(RunAndCollect(runner, lines), 128 + SIGINT);
+	EXPECT_TRUE(std::chrono::steady_clock::now() - start
+		< std::chrono::seconds(2));
+	runner.Interrupt();
+	EXPECT_FALSE(runner.IsRunning());
+}
+
+
+TEST(ProcessRunnerInterruptChild)
+{
+	ProcessRunner idle;
+	idle.InterruptChild(1);
+	idle.InterruptChild(0);
+	EXPECT_FALSE(idle.IsRunning());
+
+	ProcessRunner runner;
+	std::string error;
+	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c", "sleep 30" }),
+		error));
+	usleep(200 * 1000);
+	runner.InterruptChild(0);
+	std::chrono::steady_clock::time_point start
+		= std::chrono::steady_clock::now();
+	runner.InterruptChild(runner.Pid());
+	std::vector<std::string> lines;
+	EXPECT_EQ(RunAndCollect(runner, lines), 128 + SIGINT);
+	EXPECT_TRUE(std::chrono::steady_clock::now() - start
+		< std::chrono::seconds(2));
+	runner.InterruptChild(1);
+	EXPECT_FALSE(runner.IsRunning());
+}

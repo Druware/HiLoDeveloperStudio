@@ -10,16 +10,22 @@
 #include <Font.h>
 #include <LayoutUtils.h>
 #include <String.h>
+#include <Window.h>
 #include <algorithm>
 #include <math.h>
 
+#include "DocumentView.h"
+#include "Messages.h"
 #include "SourceTextView.h"
 #include "SyntaxTheme.h"
 
 
 static const int32 kMinDigits = 3;
-static const float kMarkerInset = 3;
+// From the left: the breakpoint column, the issue marker, the numbers.
+static const float kBreakpointColumnWidth = 14;
+static const float kMarkerInset = kBreakpointColumnWidth + 3;
 static const float kMarkerDiameter = 6;
+static const float kTagPointWidth = 5;
 
 
 static int32
@@ -79,25 +85,51 @@ GutterView::Draw(BRect updateRect)
 	GetFontHeight(&fontHeight);
 	const float baseline = ceilf(fontHeight.ascent) + 1;
 
+	const std::set<int32>& breakpoints = fTextView->BreakpointLines();
+	const int32 executionLine = fTextView->ExecutionLine();
+
 	for (int32 line = firstLine; line <= lastLine; line++) {
 		BRect lineFrame = fTextView->LineFrame(line);
 		float top = lineFrame.top - scrollTop;
+		const float middle = top + lineFrame.Height() / 2;
+
+		const bool hasBreakpoint = breakpoints.count(line + 1) > 0;
+		if (hasBreakpoint) {
+			// An Xcode-like tag behind the number, pointed on the right.
+			const float tagRight = bounds.right - 2;
+			BRect body(1, top + 1, tagRight - kTagPointWidth,
+				top + lineFrame.Height() - 1);
+			SetHighColor(SyntaxTheme::BreakpointColor());
+			FillRoundRect(body, 2, 2);
+			FillTriangle(BPoint(body.right, body.top),
+				BPoint(tagRight, middle), BPoint(body.right, body.bottom));
+		}
+
+		if (line + 1 == executionLine) {
+			SetHighColor(SyntaxTheme::ExecutionMarkerColor());
+			const float half = std::min(5.0f, lineFrame.Height() / 2 - 1);
+			FillTriangle(BPoint(3, middle - half), BPoint(3 + 2 * half, middle),
+				BPoint(3, middle + half));
+		}
 
 		const SourceTextView::Annotation* annotation
 			= fTextView->AnnotationAt(line);
 		if (annotation != NULL) {
 			SetHighColor(SyntaxTheme::AnnotationColor(annotation->severity));
-			FillEllipse(BPoint(kMarkerInset + kMarkerDiameter / 2,
-					top + lineFrame.Height() / 2),
+			FillEllipse(BPoint(kMarkerInset + kMarkerDiameter / 2, middle),
 				kMarkerDiameter / 2, kMarkerDiameter / 2);
 		}
 
 		BString number;
 		number << line + 1;
 		float left = bounds.right - padding - StringWidth(number.String());
-		SetHighColor(line == currentLine
-			? SyntaxTheme::GutterCurrentLineTextColor()
-			: SyntaxTheme::GutterTextColor());
+		if (hasBreakpoint)
+			SetHighColor(255, 255, 255);
+		else {
+			SetHighColor(line == currentLine
+				? SyntaxTheme::GutterCurrentLineTextColor()
+				: SyntaxTheme::GutterTextColor());
+		}
 		DrawString(number.String(), BPoint(left, top + baseline));
 	}
 }
@@ -113,6 +145,19 @@ GutterView::MouseDown(BPoint where)
 	int32 line = fTextView->LineAt(point);
 	if (line >= fTextView->NumberedLineCount())
 		return;
+
+	// The breakpoint column toggles a breakpoint; the window owns them.
+	DocumentView* document = fTextView->Document();
+	if (where.x < kBreakpointColumnWidth) {
+		if (document != NULL && document->CurrentPath() != NULL
+			&& Window() != NULL) {
+			BMessage message(kMsgToggleBreakpoint);
+			message.AddString("path", document->CurrentPath());
+			message.AddInt32("line", line + 1);
+			Window()->PostMessage(&message);
+		}
+		return;
+	}
 
 	fTextView->MakeFocus(true);
 	fTextView->Select(fTextView->OffsetAt(line),

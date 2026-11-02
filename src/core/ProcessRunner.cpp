@@ -9,6 +9,7 @@
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
+#include <pthread.h>
 #include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -52,7 +53,8 @@ ExitChild(const char* action, const char* subject)
 ProcessRunner::ProcessRunner()
 	:
 	fPid(-1),
-	fReadFd(-1)
+	fReadFd(-1),
+	fStdinFd(-1)
 {
 }
 
@@ -67,7 +69,8 @@ ProcessRunner::~ProcessRunner()
 
 
 bool
-ProcessRunner::Start(const Command& command, std::string& error)
+ProcessRunner::Start(const Command& command, std::string& error,
+	bool openStdin)
 {
 	if (IsRunning()) {
 		error = "a process is already running";
@@ -93,11 +96,26 @@ ProcessRunner::Start(const Command& command, std::string& error)
 	}
 	fcntl(fds[0], F_SETFD, FD_CLOEXEC);
 
+	int stdinFds[2] = { -1, -1 };
+	if (openStdin) {
+		if (pipe(stdinFds) != 0) {
+			error = std::string("cannot create a pipe: ") + strerror(errno);
+			close(fds[0]);
+			close(fds[1]);
+			return false;
+		}
+		fcntl(stdinFds[1], F_SETFD, FD_CLOEXEC);
+	}
+
 	pid_t pid = fork();
 	if (pid < 0) {
 		error = std::string("cannot start a process: ") + strerror(errno);
 		close(fds[0]);
 		close(fds[1]);
+		if (openStdin) {
+			close(stdinFds[0]);
+			close(stdinFds[1]);
+		}
 		return false;
 	}
 
@@ -111,11 +129,13 @@ ProcessRunner::Start(const Command& command, std::string& error)
 		if (fds[1] > STDERR_FILENO)
 			close(fds[1]);
 
-		int devNull = open("/dev/null", O_RDONLY);
-		if (devNull >= 0) {
-			dup2(devNull, STDIN_FILENO);
-			if (devNull != STDIN_FILENO)
-				close(devNull);
+		int input = openStdin ? stdinFds[0] : open("/dev/null", O_RDONLY);
+		if (openStdin)
+			close(stdinFds[1]);
+		if (input >= 0) {
+			dup2(input, STDIN_FILENO);
+			if (input != STDIN_FILENO)
+				close(input);
 		}
 
 		if (workingDirectory != nullptr && chdir(workingDirectory) != 0)
@@ -130,6 +150,11 @@ ProcessRunner::Start(const Command& command, std::string& error)
 	setpgid(pid, pid);
 	close(fds[1]);
 	fReadFd = fds[0];
+	if (openStdin) {
+		close(stdinFds[0]);
+		std::lock_guard<std::mutex> lock(fStdinLock);
+		fStdinFd = stdinFds[1];
+	}
 	fPid = pid;
 	return true;
 }
@@ -165,6 +190,7 @@ ProcessRunner::Wait(
 
 	close(fReadFd);
 	fReadFd = -1;
+	CloseStdin();
 
 	int status;
 	pid_t result;
@@ -197,6 +223,21 @@ ProcessRunner::KillHard()
 }
 
 
+void
+ProcessRunner::Interrupt()
+{
+	_Signal(SIGINT);
+}
+
+
+void
+ProcessRunner::InterruptChild(pid_t pid)
+{
+	if (fPid > 0 && pid > 0)
+		kill(pid, SIGINT);
+}
+
+
 bool
 ProcessRunner::IsRunning() const
 {
@@ -208,6 +249,60 @@ pid_t
 ProcessRunner::Pid() const
 {
 	return fPid;
+}
+
+
+bool
+ProcessRunner::WriteLine(const std::string& line)
+{
+	std::lock_guard<std::mutex> lock(fStdinLock);
+	if (fStdinFd < 0)
+		return false;
+
+	// A child that closed its stdin would raise SIGPIPE, which terminates
+	// the IDE by default: block it in this thread and discard it.
+	sigset_t pipeSignal;
+	sigset_t previousMask;
+	sigemptyset(&pipeSignal);
+	sigaddset(&pipeSignal, SIGPIPE);
+	pthread_sigmask(SIG_BLOCK, &pipeSignal, &previousMask);
+
+	std::string data = line + "\n";
+	size_t written = 0;
+	bool failed = false;
+	while (written < data.size()) {
+		ssize_t result = write(fStdinFd, data.data() + written,
+			data.size() - written);
+		if (result < 0 && errno == EINTR)
+			continue;
+		if (result < 0) {
+			failed = true;
+			break;
+		}
+		written += result;
+	}
+
+	if (failed && errno == EPIPE) {
+		sigset_t pending;
+		sigpending(&pending);
+		if (sigismember(&pending, SIGPIPE)) {
+			int received;
+			sigwait(&pipeSignal, &received);
+		}
+	}
+	pthread_sigmask(SIG_SETMASK, &previousMask, nullptr);
+	return !failed;
+}
+
+
+void
+ProcessRunner::CloseStdin()
+{
+	std::lock_guard<std::mutex> lock(fStdinLock);
+	if (fStdinFd >= 0) {
+		close(fStdinFd);
+		fStdinFd = -1;
+	}
 }
 
 

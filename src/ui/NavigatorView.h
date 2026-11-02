@@ -10,6 +10,8 @@
 
 
 class BCardView;
+class BreakpointsNavigatorView;
+class DebugNavigatorView;
 class IssuesNavigatorView;
 class ProjectNavigatorView;
 
@@ -18,6 +20,8 @@ enum {
 	kProjectNavigator = 0,
 	kFindNavigator,
 	kIssuesNavigator,
+	kBreakpointsNavigator,
+	kDebugNavigator,
 	kNavigatorCount
 };
 
@@ -31,11 +35,15 @@ public:
 
 			ProjectNavigatorView* ProjectNavigator() const;
 			IssuesNavigatorView* IssuesNavigator() const;
+			BreakpointsNavigatorView* BreakpointsNavigator() const;
+			DebugNavigatorView*	DebugNavigator() const;
 
 private:
 			BCardView*			fCardView;
 			ProjectNavigatorView* fProjectNavigator;
 			IssuesNavigatorView* fIssuesNavigator;
+			BreakpointsNavigatorView* fBreakpointsNavigator;
+			DebugNavigatorView*	fDebugNavigator;
 };
 
 

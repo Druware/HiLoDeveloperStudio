@@ -9,6 +9,7 @@
 #include <String.h>
 #include <TextView.h>
 
+#include <set>
 #include <vector>
 
 #include "Diagnostic.h"
@@ -70,6 +71,16 @@ public:
 			const Annotation*	AnnotationAt(int32 line) const;
 									// The first one on that line, or NULL.
 
+			void				SetBreakpointLines(
+									const std::set<int32>& lines);
+			const std::set<int32>& BreakpointLines() const;
+									// 1-based; they follow edits like
+									// annotations do.
+			void				SetExecutionLine(int32 line);
+									// 1-based; 0 for none.
+			int32				ExecutionLine() const;
+			DocumentView*		Document() const;
+
 			bool				Find(const char* needle, bool forward,
 									bool matchCase, bool wrap,
 									int32* matchIndex, int32* matchCount);
@@ -87,6 +98,9 @@ private:
 			void				_Update(int32 firstLine, int32 lineDelta);
 			void				_ShiftAnnotations(int32 firstLine,
 									int32 lineDelta);
+			void				_ShiftBreakpoints(int32 firstLine,
+									int32 lineDelta);
+			void				_InvalidateLine(int32 line);
 			void				_DrawAnnotation(const Annotation& annotation,
 									BRect updateRect);
 			void				_ApplyTokens(
@@ -102,6 +116,8 @@ private:
 			bool				fInInputMethodEvent;
 			bool				fHighlightPending;
 			std::vector<Annotation> fAnnotations;
+			std::set<int32>		fBreakpointLines;
+			int32				fExecutionLine;
 };
 
 

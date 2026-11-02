@@ -390,6 +390,20 @@ DocumentView::ClearAnnotations()
 }
 
 
+void
+DocumentView::SetBreakpointLines(const std::set<int32>& lines)
+{
+	fTextView->SetBreakpointLines(lines);
+}
+
+
+void
+DocumentView::SetExecutionLine(int32 line)
+{
+	fTextView->SetExecutionLine(line);
+}
+
+
 SourceTextView*
 DocumentView::TextView() const
 {
@@ -426,6 +440,21 @@ void
 DocumentView::CaretMoved()
 {
 	_MarkSymbol();
+}
+
+
+// Edits moved or removed breakpoints; the window keeps the store in step.
+void
+DocumentView::BreakpointsMoved()
+{
+	if (Window() == NULL || CurrentPath() == NULL)
+		return;
+
+	BMessage message(kMsgBreakpointsMoved);
+	message.AddString("path", CurrentPath());
+	for (int32 line : fTextView->BreakpointLines())
+		message.AddInt32("line", line);
+	Window()->PostMessage(&message);
 }
 
 

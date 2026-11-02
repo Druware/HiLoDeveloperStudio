@@ -10,6 +10,7 @@
 #include <GroupView.h>
 #include <Path.h>
 
+#include <set>
 #include <vector>
 
 #include "SourceTextView.h"
@@ -46,11 +47,16 @@ public:
 									SourceTextView::Annotation>&
 										annotations);
 			void				ClearAnnotations();
+			void				SetBreakpointLines(
+									const std::set<int32>& lines);
+			void				SetExecutionLine(int32 line);
+									// 1-based; 0 for none.
 			SourceTextView*		TextView() const;
 
 			void				TextChanged();
 			void				CaretMoved();
-									// Both called by the text view.
+			void				BreakpointsMoved();
+									// All called by the text view.
 
 private:
 			status_t			_WriteTemporaryFile(

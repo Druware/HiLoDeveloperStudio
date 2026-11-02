@@ -6,6 +6,7 @@
 #define SETTINGS_H
 
 
+#include <Message.h>
 #include <Rect.h>
 #include <String.h>
 #include <SupportDefs.h>
@@ -37,6 +38,8 @@ public:
 			void				SetLastProject(const char* path);
 			const char*			LastScheme() const;
 			void				SetLastScheme(const char* name);
+			const BMessage&		Breakpoints() const;
+			void				SetBreakpoints(const BMessage& breakpoints);
 
 	static	BRect				DefaultWindowFrame();
 
@@ -49,6 +52,7 @@ private:
 			bool				fDebugAreaVisible;
 			BString				fLastProject;
 			BString				fLastScheme;
+			BMessage			fBreakpoints;
 };
 
 

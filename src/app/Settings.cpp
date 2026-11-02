@@ -22,6 +22,7 @@ static const char* const kFieldInspectorVisible = "inspector_visible";
 static const char* const kFieldDebugAreaVisible = "debug_area_visible";
 static const char* const kFieldLastProject = "last_project";
 static const char* const kFieldLastScheme = "last_scheme";
+static const char* const kFieldBreakpoints = "breakpoints";
 
 
 Settings::Settings()
@@ -61,6 +62,9 @@ Settings::Load()
 		fDebugAreaVisible);
 	fLastProject = archive.GetString(kFieldLastProject, fLastProject.String());
 	fLastScheme = archive.GetString(kFieldLastScheme, fLastScheme.String());
+	BMessage breakpoints;
+	if (archive.FindMessage(kFieldBreakpoints, &breakpoints) == B_OK)
+		fBreakpoints = breakpoints;
 	return B_OK;
 }
 
@@ -85,6 +89,8 @@ Settings::Save() const
 		status = archive.AddString(kFieldLastProject, fLastProject);
 	if (status == B_OK)
 		status = archive.AddString(kFieldLastScheme, fLastScheme);
+	if (status == B_OK)
+		status = archive.AddMessage(kFieldBreakpoints, &fBreakpoints);
 	if (status != B_OK)
 		return status;
 
@@ -178,6 +184,20 @@ void
 Settings::SetLastScheme(const char* name)
 {
 	fLastScheme = name;
+}
+
+
+const BMessage&
+Settings::Breakpoints() const
+{
+	return fBreakpoints;
+}
+
+
+void
+Settings::SetBreakpoints(const BMessage& breakpoints)
+{
+	fBreakpoints = breakpoints;
 }
 
 

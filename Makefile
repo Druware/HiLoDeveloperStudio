@@ -13,11 +13,14 @@ APP_MIME_SIG = application/x-vnd.HaikuCode
 
 SRCS = \
 	src/app/App.cpp \
+	src/app/BreakpointStore.cpp \
 	src/app/BuildRunner.cpp \
 	src/app/Settings.cpp \
 	src/app/main.cpp \
 	src/core/BuildPlanner.cpp \
+	src/core/DebugSession.cpp \
 	src/core/Diagnostic.cpp \
+	src/core/GdbMi.cpp \
 	src/core/HaikuCodeIcon.cpp \
 	src/core/HvifWriter.cpp \
 	src/core/MakefileGenerator.cpp \
@@ -28,7 +31,10 @@ SRCS = \
 	src/core/ProjectTemplates.cpp \
 	src/core/SymbolScanner.cpp \
 	src/core/SyntaxHighlighter.cpp \
+	src/ui/BreakpointItem.cpp \
+	src/ui/BreakpointsNavigatorView.cpp \
 	src/ui/DebugAreaView.cpp \
+	src/ui/DebugNavigatorView.cpp \
 	src/ui/DocumentView.cpp \
 	src/ui/EditorAreaView.cpp \
 	src/ui/FindBar.cpp \

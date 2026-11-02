@@ -24,6 +24,7 @@ BuildRunner::BuildRunner(BMessenger target)
 	fTarget(target),
 	fThread(-1),
 	fFinishedWhat(0),
+	fOutputWhat(kMsgBuildOutput),
 	fFinished(true),
 	fQuitting(false)
 {
@@ -53,7 +54,7 @@ BuildRunner::~BuildRunner()
 
 status_t
 BuildRunner::Start(const HaikuCode::Command& command, uint32 finishedWhat,
-	std::string& error)
+	std::string& error, bool openStdin, uint32 outputWhat)
 {
 	if (IsRunning()) {
 		error = "a process is already running";
@@ -67,10 +68,11 @@ BuildRunner::Start(const HaikuCode::Command& command, uint32 finishedWhat,
 		fThread = -1;
 	}
 
-	if (!fProcess.Start(command, error))
+	if (!fProcess.Start(command, error, openStdin))
 		return B_ERROR;
 
 	fFinishedWhat = finishedWhat;
+	fOutputWhat = outputWhat;
 	fFinished = false;
 	fThread = spawn_thread(&_ThreadEntry, "build runner", B_NORMAL_PRIORITY,
 		this);
@@ -94,6 +96,27 @@ void
 BuildRunner::Stop()
 {
 	fProcess.Kill();
+}
+
+
+bool
+BuildRunner::WriteLine(const char* line)
+{
+	return fProcess.WriteLine(line);
+}
+
+
+void
+BuildRunner::Interrupt()
+{
+	fProcess.Interrupt();
+}
+
+
+void
+BuildRunner::InterruptChild(pid_t pid)
+{
+	fProcess.InterruptChild(pid);
 }
 
 
@@ -123,7 +146,7 @@ void
 BuildRunner::_Run()
 {
 	int exitCode = fProcess.Wait([this](const std::string& line) {
-		BMessage message(kMsgBuildOutput);
+		BMessage message(fOutputWhat);
 		if (message.AddString("line", line.c_str()) == B_OK)
 			_Send(&message);
 	});

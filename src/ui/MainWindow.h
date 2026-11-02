@@ -13,7 +13,9 @@
 #include <string>
 #include <vector>
 
+#include "BreakpointStore.h"
 #include "BuildPlanner.h"
+#include "DebugSession.h"
 #include "Project.h"
 
 
@@ -86,6 +88,29 @@ private:
 			void				_NavigatorSelectionChanged();
 			void				_ShowInspectorFile(const char* path);
 			void				_ShowProjectEditor();
+
+			void				_ToggleBreakpoint(const char* path,
+									int32 line);
+			void				_DeleteBreakpoint(const char* path,
+									int32 line);
+			void				_DeleteAllBreakpoints();
+			void				_RefreshBreakpoints();
+			void				_SelectBreakpoint(int32 index);
+			void				_ConsoleInput(const char* text);
+
+			void				_StartDebugging();
+			void				_SendDebugCommand(const std::string& command);
+			void				_DebugOutput(const char* line);
+			void				_HandleDebugEvent(
+									const HaikuCode::DebugEvent& event);
+			void				_DebugFinished(int32 exitCode);
+			void				_StopDebugging();
+			void				_SelectDebugFrame(int32 index);
+			status_t			_ShowSourceLine(const std::string& file,
+									int32 line);
+			void				_SetExecutionMarker(const char* path,
+									int32 line);
+			void				_UpdateDebugControls();
 			void				_ApplyBuildSetting(BMessage* message);
 			void				_CloseProject();
 			void				_SetSchemes();
@@ -95,7 +120,8 @@ private:
 			void				_UpdateAnnotations();
 
 			void				_StartBuild(HaikuCode::BuildAction action,
-									bool runAfterBuild);
+									bool runAfterBuild,
+									bool debugAfterBuild = false);
 			void				_StartRun();
 			void				_Stop();
 			void				_BuildOutput(const char* line);
@@ -127,6 +153,14 @@ private:
 			BMenuItem*			fStopItem;
 			BMenuItem*			fBuildItem;
 			BMenuItem*			fCleanItem;
+			BMenuItem*			fDebugItem;
+			BMenuItem*			fDeleteAllBreakpointsItem;
+			BMenuItem*			fDebugContinueItem;
+			BMenuItem*			fDebugPauseItem;
+			BMenuItem*			fDebugStepOverItem;
+			BMenuItem*			fDebugStepIntoItem;
+			BMenuItem*			fDebugStepOutItem;
+			BMenuItem*			fDebugStopItem;
 			BMenu*				fSchemeMenu;
 
 			BMenuItem*			fNewFileItem;
@@ -152,8 +186,19 @@ private:
 			Action				fAction;
 			BString				fActionScheme;
 			bool				fRunAfterBuild;
+			bool				fDebugAfterBuild;
 			bool				fStopRequested;
 			BMessageRunner*		fStopTimer;
+
+			BreakpointStore		fBreakpoints;
+
+			BuildRunner*		fDebugRunner;
+			HaikuCode::DebugSession fDebugSession;
+			bool				fDebugging;
+			bool				fDebugStoppedOnce;
+			bool				fDebugExecFailed;
+			BString				fDebugTargetName;
+			BMessageRunner*		fDebugStopTimer;
 			BString				fBuildDirectory;
 			int32				fErrorCount;
 			int32				fWarningCount;

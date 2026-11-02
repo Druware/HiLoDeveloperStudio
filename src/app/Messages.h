@@ -65,9 +65,34 @@ enum {
 	kMsgToggleTargetMembership	= 'tMbr',
 		// strings "path" and "target", bool "member"
 	kMsgShowProjectEditor		= 'sPrE',
-	kMsgBuildSettingChanged		= 'bSet'
+	kMsgBuildSettingChanged		= 'bSet',
 		// strings "target", "scope" ("target", "configuration:<name>" or
 		// "base:<name>"), "setting" and "value"
+	kMsgToggleBreakpoint		= 'tBrk',
+		// string "path", int32 "line" (1-based)
+	kMsgDeleteBreakpoint		= 'dBrk',
+		// string "path", int32 "line" (1-based)
+	kMsgDeleteAllBreakpoints	= 'dABk',
+	kMsgBreakpointsMoved		= 'mBrk',
+		// string "path", int32 "line" (1-based, repeated)
+	kMsgBreakpointSelected		= 'sBrk',
+		// int32 "index"
+	kMsgConsoleInput			= 'cInp',
+		// string "text"
+	kMsgDebug					= 'dbg_',
+	kMsgDebugOutput				= 'dOut',
+		// string "line"
+	kMsgDebugFinished			= 'dFin',
+		// int32 "exit_code"
+	kMsgDebugContinue			= 'dCnt',
+	kMsgDebugPause				= 'dPau',
+	kMsgDebugStepOver			= 'dSOv',
+	kMsgDebugStepInto			= 'dSIn',
+	kMsgDebugStepOut			= 'dSOu',
+	kMsgDebugStop				= 'dStp',
+	kMsgDebugFrameSelected		= 'dFrm',
+		// int32 "index"
+	kMsgDebugStopTimeout		= 'dTmo'
 };
 
 
