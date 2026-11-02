@@ -9,12 +9,11 @@
 #include <GroupView.h>
 
 
-class BCardView;
-class BPopUpMenu;
 class BreakpointsNavigatorView;
 class DebugNavigatorView;
 class FindNavigatorView;
 class IssuesNavigatorView;
+class NavigatorTabView;
 class ProjectNavigatorView;
 class SourceControlNavigatorView;
 class SymbolsNavigatorView;
@@ -36,8 +35,6 @@ class NavigatorView : public BGroupView {
 public:
 								NavigatorView();
 
-	virtual	void				AttachedToWindow();
-
 			void				ShowNavigator(int32 index);
 			int32				VisibleNavigator() const;
 
@@ -50,8 +47,7 @@ public:
 			DebugNavigatorView*	DebugNavigator() const;
 
 private:
-			BPopUpMenu*			fSelectorMenu;
-			BCardView*			fCardView;
+			NavigatorTabView*	fTabView;
 			ProjectNavigatorView* fProjectNavigator;
 			SourceControlNavigatorView* fSourceControlNavigator;
 			SymbolsNavigatorView* fSymbolsNavigator;
