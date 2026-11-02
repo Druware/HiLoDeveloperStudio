@@ -1,0 +1,47 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef NAVIGATOR_ICONS_H
+#define NAVIGATOR_ICONS_H
+
+
+#include <cstdint>
+#include <vector>
+
+#include "HvifWriter.h"
+
+
+namespace HaikuCode {
+
+
+// The glyphs of the navigator pane's tabs, in the order of the navigators.
+enum class NavigatorIcon {
+	Project,
+	SourceControl,
+	Symbols,
+	Find,
+	Issues,
+	Debug,
+	Breakpoints
+};
+
+static const int kNavigatorIconCount = 7;
+
+
+// The icon as an HvifIcon description, for previews and tests.
+HvifIcon		NavigatorIconShapes(NavigatorIcon icon);
+
+// The icon encoded as HVIF, ready for BIconUtils::GetVectorIcon(); empty
+// when it cannot be encoded.
+std::vector<uint8_t> NavigatorIconData(NavigatorIcon icon);
+
+// A short lower-case name for previews and messages, such as "project" or
+// "source-control".
+const char*		NavigatorIconName(NavigatorIcon icon);
+
+
+} // namespace HaikuCode
+
+
+#endif // NAVIGATOR_ICONS_H

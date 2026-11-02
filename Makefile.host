@@ -19,7 +19,9 @@
 #		build/host/HaikuCode-icon.rdef (also printed), to be pasted into
 #		resources/HaikuCode.rdef, as raw HVIF to build/host/HaikuCode.hvif
 #		and as the publishable SVG resources/HaikuCode.svg (checked in;
-#		the core tests check that both resources match the icon).
+#		the core tests check that both resources match the icon). Also
+#		writes the navigator tab icons as previews to
+#		build/host/navigator-<name>.svg.
 #
 #	make -f Makefile.host clean
 #		Removes the host build directory (build/host).
@@ -85,7 +87,10 @@ ICON_RDEF := build/host/HaikuCode-icon.rdef
 ICON_HVIF := build/host/HaikuCode.hvif
 ICON_SVG := resources/HaikuCode.svg
 ICON_SOURCES := tools/make-icon.cpp src/core/HaikuCodeIcon.cpp \
-	src/core/HvifSvg.cpp src/core/HvifWriter.cpp
+	src/core/HvifSvg.cpp src/core/HvifWriter.cpp \
+	src/core/NavigatorIcons.cpp
+NAVIGATOR_ICONS := project source-control symbols find issues debug \
+	breakpoints
 
 .PHONY: test syntax-check icon clean
 
@@ -133,6 +138,10 @@ icon:
 	$(ICON_TOOL) > $(ICON_RDEF)
 	$(ICON_TOOL) hvif > $(ICON_HVIF)
 	$(ICON_TOOL) svg > $(ICON_SVG)
+	for name in $(NAVIGATOR_ICONS); do \
+		$(ICON_TOOL) navigator $$name svg 1.0 \
+			> build/host/navigator-$$name.svg || exit 1; \
+	done
 	cat $(ICON_RDEF)
 
 clean:

@@ -29,6 +29,7 @@ target HaikuCode
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/MakefileGenerator.cpp
+	source src/core/NavigatorIcons.cpp
 	source src/core/ProcessRunner.cpp
 	source src/core/Project.cpp
 	source src/core/ProjectEdit.cpp
@@ -76,6 +77,7 @@ target HaikuCode
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
 	header src/core/MakefileGenerator.h
+	header src/core/NavigatorIcons.h
 	header src/core/ProcessRunner.h
 	header src/core/Project.h
 	header src/core/ProjectEdit.h
@@ -157,6 +159,8 @@ group Core
 	file src/core/HvifWriter.h
 	file src/core/MakefileGenerator.cpp
 	file src/core/MakefileGenerator.h
+	file src/core/NavigatorIcons.cpp
+	file src/core/NavigatorIcons.h
 	file src/core/ProcessRunner.cpp
 	file src/core/ProcessRunner.h
 	file src/core/Project.cpp
@@ -234,6 +238,7 @@ group Resources
 end
 
 group Tests
+	file tests/HvifDecoder.h
 	file tests/TestHarness.h
 	file tests/TestUtilities.h
 	file tests/main.cpp
@@ -247,6 +252,7 @@ group Tests
 	file tests/test_HvifSvg.cpp
 	file tests/test_HvifWriter.cpp
 	file tests/test_MakefileGenerator.cpp
+	file tests/test_NavigatorIcons.cpp
 	file tests/test_ProcessRunner.cpp
 	file tests/test_ProjectEdit.cpp
 	file tests/test_ProjectFile.cpp

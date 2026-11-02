@@ -13,25 +13,59 @@
 //						visible at the given render scale (bitmap width /
 //						64, default 1.0), with Haiku's gradient easing and
 //						gamma handling; see HvifSvg.h
+//	make-icon navigator <name> svg [scale]
+//						the navigator tab icon of that name (see
+//						NavigatorIconName()) as an SVG file, for previews
 
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include <string>
 #include <vector>
 
 #include "HaikuCodeIcon.h"
 #include "HvifSvg.h"
 #include "HvifWriter.h"
+#include "NavigatorIcons.h"
 
 
 using namespace HaikuCode;
 
 
+static int
+PrintNavigatorIcon(const char* name, float scale)
+{
+	for (int i = 0; i < kNavigatorIconCount; i++) {
+		NavigatorIcon icon = (NavigatorIcon)i;
+		if (strcmp(name, NavigatorIconName(icon)) != 0)
+			continue;
+
+		std::string svg = HvifIconToSvg(NavigatorIconShapes(icon), scale);
+		if (svg.empty()) {
+			fprintf(stderr, "make-icon: the %s icon cannot be encoded\n",
+				name);
+			return 1;
+		}
+		fputs(svg.c_str(), stdout);
+		return 0;
+	}
+
+	fprintf(stderr, "make-icon: no navigator icon named \"%s\"\n", name);
+	return 1;
+}
+
+
 int
 main(int argc, char** argv)
 {
+	if ((argc == 4 || argc == 5) && strcmp(argv[1], "navigator") == 0
+		&& strcmp(argv[3], "svg") == 0) {
+		float scale = argc == 5 ? strtof(argv[4], NULL) : 1.0f;
+		return PrintNavigatorIcon(argv[2], scale);
+	}
+
 	HvifIcon icon = HaikuCodeIcon();
 	std::vector<uint8_t> bytes = EncodeHvif(icon);
 	if (bytes.empty()) {
@@ -54,6 +88,7 @@ main(int argc, char** argv)
 		return 0;
 	}
 
-	fprintf(stderr, "usage: make-icon [hvif | svg [scale]]\n");
+	fprintf(stderr, "usage: make-icon [hvif | svg [scale]\n"
+		"\t| navigator <name> svg [scale]]\n");
 	return 1;
 }
