@@ -176,6 +176,7 @@ private:
 			BMenuItem*			fToggleNavigatorItem;
 			BMenuItem*			fToggleInspectorItem;
 			BMenuItem*			fToggleDebugAreaItem;
+			BMenuItem*			fToggleMarkdownPreviewItem;
 			BMenuItem*			fRunItem;
 			BMenuItem*			fStopItem;
 			BMenuItem*			fBuildItem;

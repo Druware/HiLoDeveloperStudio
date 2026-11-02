@@ -11,12 +11,15 @@
 #include <Directory.h>
 #include <File.h>
 #include <Font.h>
+#include <Layout.h>
 #include <LayoutBuilder.h>
+#include <LayoutItem.h>
 #include <MenuField.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
 #include <PopUpMenu.h>
 #include <ScrollView.h>
+#include <SplitView.h>
 #include <String.h>
 #include <StringView.h>
 #include <Window.h>
@@ -29,6 +32,7 @@
 #include <vector>
 
 #include "GutterView.h"
+#include "MarkdownPreviewView.h"
 #include "Messages.h"
 
 
@@ -38,6 +42,12 @@
 
 static const int32 kTabColumns = 4;
 static const bigtime_t kRescanDelay = 400000;
+
+// The items of a Markdown document's split.
+enum {
+	kTextItem = 0,
+	kPreviewItem
+};
 
 
 static const char*
@@ -63,9 +73,11 @@ KindPrefix(HaikuCode::SymbolKind kind)
 }
 
 
-DocumentView::DocumentView()
+DocumentView::DocumentView(bool markdown)
 	:
 	BGroupView("document", B_VERTICAL, 0),
+	fPreviewSplit(NULL),
+	fPreview(NULL),
 	fLanguage(HaikuCode::SourceLanguage::None),
 	fRescanRunner(NULL),
 	fReportedModified(false)
@@ -96,7 +108,8 @@ DocumentView::DocumentView()
 	fTextView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 	fTextView->SetStylable(false);
 	fTextView->SetFontAndColor(be_fixed_font);
-	fTextView->SetWordWrap(false);
+	// Markdown is prose: its lines wrap at the view's width.
+	fTextView->SetWordWrap(markdown);
 	// SetWordWrap() scrolls the still unattached view by its left inset.
 	fTextView->ScrollTo(B_ORIGIN);
 	// Padding that sticks: SetText() on a view that is not laid out yet
@@ -111,25 +124,42 @@ DocumentView::DocumentView()
 	fTextView->MakeSelectable(false);
 	fTextView->SetDocument(this);
 
+	// Wrapped lines never need a horizontal scroll bar.
 	BScrollView* scrollView = new (std::nothrow) BScrollView("editorScroll",
-		fTextView, 0, true, true, B_NO_BORDER);
+		fTextView, 0, !markdown, true, B_NO_BORDER);
 
-	// The gutter has a fixed width and an unlimited height, so it leaves the
-	// size limits of the editor to the scroll view.
-	GutterView* gutter = new (std::nothrow) GutterView(fTextView);
-	fTextView->SetGutter(gutter);
-
-	BLayoutBuilder::Group<>(this)
+	BLayoutBuilder::Group<> builder(this);
+	builder
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
 			.Add(fPathView)
 			.Add(separator)
 			.Add(fSymbolField)
-		.End()
-		.AddGroup(B_HORIZONTAL, 0)
-			.Add(gutter)
-			.Add(scrollView)
 		.End();
+
+	if (markdown) {
+		// Line numbers of wrapped lines would not match the rows, so a
+		// Markdown document has no gutter.
+		fPreview = new (std::nothrow) MarkdownPreviewView();
+		builder
+			.AddSplit(B_HORIZONTAL, 0)
+				.GetSplitView(&fPreviewSplit)
+				.Add(scrollView, 1.0f)
+				.Add(fPreview, 1.0f)
+				.SetCollapsible(kTextItem, false)
+				.SetCollapsible(kPreviewItem, true)
+			.End();
+	} else {
+		// The gutter has a fixed width and an unlimited height, so it leaves
+		// the size limits of the editor to the scroll view.
+		GutterView* gutter = new (std::nothrow) GutterView(fTextView);
+		fTextView->SetGutter(gutter);
+		builder
+			.AddGroup(B_HORIZONTAL, 0)
+				.Add(gutter)
+				.Add(scrollView)
+			.End();
+	}
 
 	_RescanSymbols();
 }
@@ -368,9 +398,9 @@ DocumentView::GoToLine(int32 line)
 
 	// Without the newline, so that the selection end, and with it the
 	// current line, stays on the requested line.
-	int32 start = fTextView->OffsetAt(line - 1);
+	int32 start = fTextView->OffsetOfLine(line);
 	int32 end = line < lineCount
-		? fTextView->OffsetAt(line) - 1 : fTextView->TextLength();
+		? fTextView->OffsetOfLine(line + 1) - 1 : fTextView->TextLength();
 	fTextView->Select(start, end);
 	_ScrollToLine(line);
 	fTextView->MakeFocus(true);
@@ -384,9 +414,9 @@ DocumentView::SelectRange(int32 line, int32 column, int32 length)
 	if (CurrentPath() == NULL || line < 1 || line > lineCount)
 		return;
 
-	const int32 lineStart = fTextView->OffsetAt(line - 1);
+	const int32 lineStart = fTextView->OffsetOfLine(line);
 	const int32 lineEnd = line < lineCount
-		? fTextView->OffsetAt(line) - 1 : fTextView->TextLength();
+		? fTextView->OffsetOfLine(line + 1) - 1 : fTextView->TextLength();
 	const int32 start = lineStart
 		+ std::min(std::max(column, (int32)0), lineEnd - lineStart);
 	const int32 end = start
@@ -398,20 +428,23 @@ DocumentView::SelectRange(int32 line, int32 column, int32 length)
 
 
 // The line goes about a third down the view, without scrolling past the
-// end of the text; the line start stays visible.
+// end of the text; the line start stays visible. Positions come from
+// offsets, so a wrapped line is found by its first row.
 void
 DocumentView::_ScrollToLine(int32 line)
 {
-	const int32 lineCount = fTextView->NumberedLineCount();
-	const int32 start = fTextView->OffsetAt(line - 1);
+	const BPoint lineStart = fTextView->PointAt(
+		fTextView->OffsetOfLine(line));
+	// The bottom of the last row, the empty one after a final newline
+	// included.
+	float lastHeight;
+	const float textBottom = fTextView->PointAt(fTextView->TextLength(),
+		&lastHeight).y + lastHeight - 1;
 	const BRect bounds = fTextView->Bounds();
-	const float textBottom
-		= fTextView->LineFrame(lineCount - 1).bottom;
 	const float maxTop = std::max(0.0f, textBottom - bounds.Height());
 	const float top = std::min(maxTop, std::max(0.0f,
-		fTextView->LineFrame(line - 1).top - bounds.Height() / 3));
-	const float left = fTextView->PointAt(start).x < bounds.left
-		? 0.0f : bounds.left;
+		lineStart.y - bounds.Height() / 3));
+	const float left = lineStart.x < bounds.left ? 0.0f : bounds.left;
 	fTextView->ScrollTo(BPoint(left, top));
 }
 
@@ -449,6 +482,38 @@ SourceTextView*
 DocumentView::TextView() const
 {
 	return fTextView;
+}
+
+
+bool
+DocumentView::HasPreview() const
+{
+	return fPreview != NULL;
+}
+
+
+// A hidden preview is not kept up to date, so showing it renders it.
+void
+DocumentView::SetPreviewVisible(bool visible)
+{
+	if (fPreviewSplit == NULL || visible == IsPreviewVisible())
+		return;
+
+	fPreviewSplit->SetItemCollapsed(kPreviewItem, !visible);
+	_RenderPreview();
+}
+
+
+// BSplitView::IsItemCollapsed() answers from the last layout pass, so right
+// after SetItemCollapsed() it still reports the old state; the layout item
+// is shown or hidden at once.
+bool
+DocumentView::IsPreviewVisible() const
+{
+	if (fPreviewSplit == NULL)
+		return false;
+	BLayoutItem* item = fPreviewSplit->GetLayout()->ItemAt(kPreviewItem);
+	return item != NULL && item->IsVisible();
 }
 
 
@@ -520,6 +585,7 @@ DocumentView::_RescanSymbols()
 			item->SetMarked(true);
 			fSymbolMenu->AddItem(item);
 		}
+		_RenderPreview();
 		return;
 	}
 
@@ -538,17 +604,22 @@ DocumentView::_RescanSymbols()
 	if (Window() != NULL)
 		fSymbolMenu->SetTargetForItems(this);
 	_MarkSymbol();
+	_RenderPreview();
 }
 
 
-// Marks the last symbol that starts at or above the caret line.
+// Marks the last symbol that starts at or above the caret line. Symbol
+// lines count newlines, so the caret line does too.
 void
 DocumentView::_MarkSymbol()
 {
 	if (fSymbols.empty())
 		return;
 
-	const int32 caretLine = fTextView->CurrentLine();
+	int32 selectionStart;
+	int32 selectionEnd;
+	fTextView->GetSelection(&selectionStart, &selectionEnd);
+	const int32 caretLine = fTextView->LogicalLineAt(selectionEnd);
 	int32 index = -1;
 	for (size_t i = 0; i < fSymbols.size(); i++) {
 		if (fSymbols[i].line > caretLine)
@@ -567,4 +638,16 @@ DocumentView::_MarkSymbol()
 	if ((item = fSymbolMenu->FindMarked()) != NULL)
 		item->SetMarked(false);
 	fSymbolField->MenuItem()->SetLabel(B_TRANSLATE("No Selection"));
+}
+
+
+// Renders the text into the preview, unless there is none or it is hidden.
+// Called with the symbol rescan, so after typing pauses.
+void
+DocumentView::_RenderPreview()
+{
+	if (fPreview == NULL || !IsPreviewVisible())
+		return;
+
+	fPreview->SetMarkdown(fTextView->Text(), fTextView->TextLength());
 }

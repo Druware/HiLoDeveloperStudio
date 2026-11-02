@@ -43,6 +43,9 @@ public:
 									// As a click on the tab does; false
 									// when there is no such tab.
 			void				UpdateTabLabels();
+			void				SetMarkdownPreviewVisible(bool visible);
+									// Whether Markdown documents opened
+									// from now on show their preview.
 
 			void				ShowProjectEditor(ProjectEditorView* editor,
 									const char* label);
@@ -88,6 +91,7 @@ private:
 			ProjectEditorView*	fProjectEditor;
 			FindBar*			fFindBar;
 			bool				fFindBarVisible;
+			bool				fMarkdownPreviewVisible;
 };
 
 

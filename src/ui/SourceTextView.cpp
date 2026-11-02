@@ -192,7 +192,8 @@ SourceTextView::CurrentLine() const
 
 // Counted in the text rather than taken from CountLines(): inside
 // InsertText() and DeleteText() BTextView has not recalculated its line
-// breaks yet. Word wrapping is off, so lines end only at newlines.
+// breaks yet. Lines end only at newlines, which matches the visual lines
+// of the documents that have a gutter: they do not wrap.
 int32
 SourceTextView::NumberedLineCount() const
 {
@@ -207,6 +208,32 @@ SourceTextView::LineFrame(int32 line) const
 	BPoint top = PointAt(OffsetAt(line), &height);
 	BRect bounds = Bounds();
 	return BRect(bounds.left, top.y, bounds.right, top.y + height - 1);
+}
+
+
+// Counted in the text: with word wrap, OffsetAt() counts visual lines.
+int32
+SourceTextView::OffsetOfLine(int32 line) const
+{
+	const char* text = Text();
+	const int32 length = TextLength();
+	int32 offset = 0;
+	for (int32 i = 1; i < line; i++) {
+		const char* newline = static_cast<const char*>(
+			memchr(text + offset, '\n', length - offset));
+		if (newline == NULL)
+			return length;
+		offset = newline - text + 1;
+	}
+	return offset;
+}
+
+
+int32
+SourceTextView::LogicalLineAt(int32 offset) const
+{
+	offset = std::min(std::max(offset, (int32)0), TextLength());
+	return std::count(Text(), Text() + offset, '\n');
 }
 
 

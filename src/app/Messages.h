@@ -25,6 +25,7 @@ enum {
 	kMsgToggleNavigator			= 'tNav',
 	kMsgToggleInspector			= 'tIns',
 	kMsgToggleDebugArea			= 'tDbg',
+	kMsgToggleMarkdownPreview	= 'tMdP',
 	kMsgShowNavigator			= 'sNav',
 		// int32 "index"
 	kMsgNavigatorItemInvoked	= 'nInv',

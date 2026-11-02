@@ -168,6 +168,7 @@ MainWindow::MainWindow(Settings* settings)
 	fToolBar = new (std::nothrow) ToolBarView();
 	fNavigator = new (std::nothrow) NavigatorView();
 	fEditor = new (std::nothrow) EditorAreaView();
+	fEditor->SetMarkdownPreviewVisible(fSettings->MarkdownPreviewVisible());
 	fInspector = new (std::nothrow) InspectorView();
 	fDebugArea = new (std::nothrow) DebugAreaView();
 
@@ -648,6 +649,19 @@ MainWindow::MessageReceived(BMessage* message)
 			_TogglePane(fCenterSplit, kDebugAreaPane);
 			break;
 
+		case kMsgToggleMarkdownPreview:
+		{
+			// Remembered for the Markdown documents opened later.
+			DocumentView* document = fEditor->CurrentDocument();
+			if (document == NULL || !document->HasPreview())
+				break;
+			const bool visible = !document->IsPreviewVisible();
+			document->SetPreviewVisible(visible);
+			fSettings->SetMarkdownPreviewVisible(visible);
+			fEditor->SetMarkdownPreviewVisible(visible);
+			break;
+		}
+
 		case kMsgShowNavigator:
 		{
 			int32 index;
@@ -740,6 +754,15 @@ MainWindow::MenusBeginning()
 		fCenterSplit->IsItemCollapsed(kDebugAreaPane)
 			? B_TRANSLATE("Show Debug Area")
 			: B_TRANSLATE("Hide Debug Area"));
+
+	// Without a preview the label shows what new Markdown tabs get.
+	const bool hasPreview = document != NULL && document->HasPreview();
+	const bool previewVisible = hasPreview
+		? document->IsPreviewVisible() : fSettings->MarkdownPreviewVisible();
+	fToggleMarkdownPreviewItem->SetEnabled(hasPreview);
+	fToggleMarkdownPreviewItem->SetLabel(previewVisible
+		? B_TRANSLATE("Hide Markdown Preview")
+		: B_TRANSLATE("Show Markdown Preview"));
 }
 
 
@@ -858,6 +881,9 @@ MainWindow::_BuildMenuBar()
 		kMsgToggleInspector, '0', B_OPTION_KEY);
 	fToggleDebugAreaItem = AddMenuItem(menu, B_TRANSLATE("Hide Debug Area"),
 		kMsgToggleDebugArea, 'Y', B_SHIFT_KEY);
+	fToggleMarkdownPreviewItem = AddMenuItem(menu,
+		B_TRANSLATE("Hide Markdown Preview"), kMsgToggleMarkdownPreview, 'P',
+		B_SHIFT_KEY);
 	menu->AddSeparatorItem();
 	fProjectSettingsItem = AddMenuItem(menu, B_TRANSLATE("Project Settings"),
 		kMsgShowProjectEditor);

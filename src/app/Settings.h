@@ -33,6 +33,8 @@ public:
 			void				SetInspectorVisible(bool visible);
 			bool				DebugAreaVisible() const;
 			void				SetDebugAreaVisible(bool visible);
+			bool				MarkdownPreviewVisible() const;
+			void				SetMarkdownPreviewVisible(bool visible);
 
 			const char*			LastProject() const;
 			void				SetLastProject(const char* path);
@@ -50,6 +52,7 @@ private:
 			bool				fNavigatorVisible;
 			bool				fInspectorVisible;
 			bool				fDebugAreaVisible;
+			bool				fMarkdownPreviewVisible;
 			BString				fLastProject;
 			BString				fLastScheme;
 			BMessage			fBreakpoints;

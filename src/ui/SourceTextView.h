@@ -47,12 +47,24 @@ public:
 			void				SetDocument(DocumentView* document);
 									// Told about edits and caret moves.
 			int32				CurrentLine() const;
-									// The line of the selection end.
+									// The visual line of the selection end.
 			int32				NumberedLineCount() const;
 									// Includes the empty line after a
-									// final newline.
+									// final newline. Lines end at
+									// newlines; only without word wrap is
+									// this the number of visual lines,
+									// which the gutter relies on.
 			BRect				LineFrame(int32 line) const;
-									// Full width, in view coordinates.
+									// Of a visual line, like OffsetAt();
+									// full width, in view coordinates.
+			int32				OffsetOfLine(int32 line) const;
+									// The start of the 1-based line ended
+									// by newlines, wrapped or not; the
+									// text length beyond the end. Without
+									// word wrap it is OffsetAt(line - 1).
+			int32				LogicalLineAt(int32 offset) const;
+									// The 0-based line ended by newlines:
+									// the newlines before offset.
 
 			bool				IsModified() const;
 			void				SetModified(bool modified);

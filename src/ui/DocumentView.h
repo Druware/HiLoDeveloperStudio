@@ -21,14 +21,17 @@ class BDirectory;
 class BMenuField;
 class BMessageRunner;
 class BPopUpMenu;
+class BSplitView;
 class BStringView;
+class MarkdownPreviewView;
 
 
 // One open file in an editor tab: the jump bar (path and symbols), the
-// gutter and the source text view.
+// gutter and the source text view. A Markdown document has no gutter, wraps
+// its lines and shows its rendered preview beside the text in a split.
 class DocumentView : public BGroupView {
 public:
-								DocumentView();
+								DocumentView(bool markdown = false);
 	virtual						~DocumentView();
 
 	virtual	void				AttachedToWindow();
@@ -58,6 +61,12 @@ public:
 									// 1-based; 0 for none.
 			SourceTextView*		TextView() const;
 
+			bool				HasPreview() const;
+									// True for a Markdown document.
+			void				SetPreviewVisible(bool visible);
+			bool				IsPreviewVisible() const;
+									// False without a preview.
+
 			void				TextChanged();
 			void				CaretMoved();
 			void				BreakpointsMoved();
@@ -70,11 +79,15 @@ private:
 			void				_ScrollToLine(int32 line);
 			void				_RescanSymbols();
 			void				_MarkSymbol();
+			void				_RenderPreview();
 
 			BStringView*		fPathView;
 			BPopUpMenu*			fSymbolMenu;
 			BMenuField*			fSymbolField;
 			SourceTextView*		fTextView;
+			BSplitView*			fPreviewSplit;
+			MarkdownPreviewView* fPreview;
+									// Both NULL unless Markdown.
 			entry_ref			fRef;
 			BPath				fPath;
 			HaikuCode::SourceLanguage fLanguage;

@@ -20,6 +20,8 @@ static const char* const kFieldWindowFrame = "window_frame";
 static const char* const kFieldNavigatorVisible = "navigator_visible";
 static const char* const kFieldInspectorVisible = "inspector_visible";
 static const char* const kFieldDebugAreaVisible = "debug_area_visible";
+static const char* const kFieldMarkdownPreviewVisible
+	= "markdown_preview_visible";
 static const char* const kFieldLastProject = "last_project";
 static const char* const kFieldLastScheme = "last_scheme";
 static const char* const kFieldBreakpoints = "breakpoints";
@@ -30,7 +32,8 @@ Settings::Settings()
 	fWindowFrame(DefaultWindowFrame()),
 	fNavigatorVisible(true),
 	fInspectorVisible(true),
-	fDebugAreaVisible(true)
+	fDebugAreaVisible(true),
+	fMarkdownPreviewVisible(true)
 {
 }
 
@@ -60,6 +63,8 @@ Settings::Load()
 		fInspectorVisible);
 	fDebugAreaVisible = archive.GetBool(kFieldDebugAreaVisible,
 		fDebugAreaVisible);
+	fMarkdownPreviewVisible = archive.GetBool(kFieldMarkdownPreviewVisible,
+		fMarkdownPreviewVisible);
 	fLastProject = archive.GetString(kFieldLastProject, fLastProject.String());
 	fLastScheme = archive.GetString(kFieldLastScheme, fLastScheme.String());
 	BMessage breakpoints;
@@ -85,6 +90,10 @@ Settings::Save() const
 		status = archive.AddBool(kFieldInspectorVisible, fInspectorVisible);
 	if (status == B_OK)
 		status = archive.AddBool(kFieldDebugAreaVisible, fDebugAreaVisible);
+	if (status == B_OK) {
+		status = archive.AddBool(kFieldMarkdownPreviewVisible,
+			fMarkdownPreviewVisible);
+	}
 	if (status == B_OK)
 		status = archive.AddString(kFieldLastProject, fLastProject);
 	if (status == B_OK)
@@ -156,6 +165,20 @@ void
 Settings::SetDebugAreaVisible(bool visible)
 {
 	fDebugAreaVisible = visible;
+}
+
+
+bool
+Settings::MarkdownPreviewVisible() const
+{
+	return fMarkdownPreviewVisible;
+}
+
+
+void
+Settings::SetMarkdownPreviewVisible(bool visible)
+{
+	fMarkdownPreviewVisible = visible;
 }
 
 
