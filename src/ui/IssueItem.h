@@ -26,12 +26,14 @@ public:
 			int32				Line() const;
 			int32				Column() const;
 			HaikuCode::Severity	Severity() const;
+			const char*			Message() const;
 
 private:
 			BString				fPath;
 			int32				fLine;
 			int32				fColumn;
 			HaikuCode::Severity	fSeverity;
+			BString				fMessage;
 };
 
 

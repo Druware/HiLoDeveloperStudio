@@ -25,10 +25,14 @@ target HaikuCode
 	source src/core/ProcessRunner.cpp
 	source src/core/Project.cpp
 	source src/core/ProjectFile.cpp
+	source src/core/SymbolScanner.cpp
 	source src/core/SyntaxHighlighter.cpp
 	source src/ui/DebugAreaView.cpp
+	source src/ui/DocumentView.cpp
 	source src/ui/EditorAreaView.cpp
+	source src/ui/FindBar.cpp
 	source src/ui/FindNavigatorView.cpp
+	source src/ui/GutterView.cpp
 	source src/ui/InspectorView.cpp
 	source src/ui/IssueItem.cpp
 	source src/ui/IssuesNavigatorView.cpp
@@ -49,10 +53,14 @@ target HaikuCode
 	header src/core/ProcessRunner.h
 	header src/core/Project.h
 	header src/core/ProjectFile.h
+	header src/core/SymbolScanner.h
 	header src/core/SyntaxHighlighter.h
 	header src/ui/DebugAreaView.h
+	header src/ui/DocumentView.h
 	header src/ui/EditorAreaView.h
+	header src/ui/FindBar.h
 	header src/ui/FindNavigatorView.h
+	header src/ui/GutterView.h
 	header src/ui/InspectorView.h
 	header src/ui/IssueItem.h
 	header src/ui/IssuesNavigatorView.h
@@ -103,6 +111,8 @@ group Core
 	file src/core/Project.h
 	file src/core/ProjectFile.cpp
 	file src/core/ProjectFile.h
+	file src/core/SymbolScanner.cpp
+	file src/core/SymbolScanner.h
 	file src/core/SyntaxHighlighter.cpp
 	file src/core/SyntaxHighlighter.h
 end
@@ -110,10 +120,16 @@ end
 group UI
 	file src/ui/DebugAreaView.cpp
 	file src/ui/DebugAreaView.h
+	file src/ui/DocumentView.cpp
+	file src/ui/DocumentView.h
 	file src/ui/EditorAreaView.cpp
 	file src/ui/EditorAreaView.h
+	file src/ui/FindBar.cpp
+	file src/ui/FindBar.h
 	file src/ui/FindNavigatorView.cpp
 	file src/ui/FindNavigatorView.h
+	file src/ui/GutterView.cpp
+	file src/ui/GutterView.h
 	file src/ui/InspectorView.cpp
 	file src/ui/InspectorView.h
 	file src/ui/IssueItem.cpp

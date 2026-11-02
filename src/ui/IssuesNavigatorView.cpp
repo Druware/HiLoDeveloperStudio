@@ -70,3 +70,10 @@ IssuesNavigatorView::IssueAt(int32 index) const
 {
 	return dynamic_cast<IssueItem*>(fListView->ItemAt(index));
 }
+
+
+int32
+IssuesNavigatorView::CountIssues() const
+{
+	return fListView->CountItems();
+}

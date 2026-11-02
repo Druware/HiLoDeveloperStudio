@@ -22,10 +22,14 @@ SRCS = \
 	src/core/ProcessRunner.cpp \
 	src/core/Project.cpp \
 	src/core/ProjectFile.cpp \
+	src/core/SymbolScanner.cpp \
 	src/core/SyntaxHighlighter.cpp \
 	src/ui/DebugAreaView.cpp \
+	src/ui/DocumentView.cpp \
 	src/ui/EditorAreaView.cpp \
+	src/ui/FindBar.cpp \
 	src/ui/FindNavigatorView.cpp \
+	src/ui/GutterView.cpp \
 	src/ui/InspectorView.cpp \
 	src/ui/IssueItem.cpp \
 	src/ui/IssuesNavigatorView.cpp \

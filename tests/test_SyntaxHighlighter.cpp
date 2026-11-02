@@ -442,3 +442,108 @@ TEST(SyntaxHighlighterHelloHaikuSource)
 	EXPECT_EQ(KindOf(tokens, text, "return"), "Keyword");
 	EXPECT_EQ(KindOf(tokens, text, "100"), "Number");
 }
+
+
+TEST(SyntaxHighlighterRawStringSingleLine)
+{
+	std::string text = "auto s = R\"(a \"quoted\" \\n)\"; int x;";
+	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+	std::vector<Token> tokens = highlighter.Highlight(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+	EXPECT_EQ(highlighter.LineCount(), 1);
+	EXPECT_EQ(KindOf(tokens, text, "R\"(a \"quoted\" \\n)\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "auto"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "; "), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
+
+	// A delimiter longer than 16 characters makes it an ordinary string.
+	std::string invalid = "R\"12345678901234567(x)12345678901234567\" y";
+	tokens = highlighter.Highlight(invalid);
+	EXPECT_TRUE(CoversText(tokens, invalid));
+	EXPECT_EQ(KindOf(tokens, invalid, "R"), "Plain");
+	EXPECT_EQ(KindOf(tokens, invalid, invalid.substr(1, invalid.size() - 3)),
+		"String");
+}
+
+
+TEST(SyntaxHighlighterRawStringAcrossLines)
+{
+	std::string text =
+		"const char* s = u8R\"(one\n"
+		"two // not a comment\n"
+		"three)\"; int y;\n";
+	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+	std::vector<Token> tokens = highlighter.Highlight(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+	EXPECT_EQ(highlighter.LineCount(), 4);
+	EXPECT_EQ(KindOf(tokens, text,
+		"u8R\"(one\ntwo // not a comment\nthree)\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "\n", text.find("one")), "String");
+	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
+	EXPECT_EQ(KindOf(tokens, text, "\n", text.find("y;")), "Plain");
+}
+
+
+TEST(SyntaxHighlighterRawStringWithDelimiter)
+{
+	std::string text =
+		"auto s = LR\"xy(body )\" still\n"
+		"more )\" here)xy\"; int z;";
+	std::vector<Token> tokens = HighlightCPlusPlus(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+	EXPECT_EQ(KindOf(tokens, text,
+		"LR\"xy(body )\" still\nmore )\" here)xy\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
+	EXPECT_EQ(KindOf(tokens, text, " z;"), "Plain");
+}
+
+
+TEST(SyntaxHighlighterUpdateOpensRawString)
+{
+	std::string text = "int a;\nint b;\nint c;\nint d;\nint e;\n";
+	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+	highlighter.Highlight(text);
+
+	std::string opened = text;
+	opened.insert(7, "R\"(");
+	int32_t offset = -1;
+	int32_t length = -1;
+	std::vector<Token> tokens = highlighter.Update(opened, 1, 0, offset,
+		length);
+	EXPECT_EQ(offset, 7);
+	EXPECT_EQ(offset + length, (int32_t)opened.size());
+	EXPECT_TRUE(CoversRange(tokens, offset, length));
+	EXPECT_EQ(KindOf(tokens, opened, "int e;\n"), "String");
+	EXPECT_TRUE(MatchesFullHighlight(tokens, opened, offset, length));
+
+	// Closing it again rescans to the end and restores the code.
+	std::string closed = opened;
+	closed.insert(opened.find("int b;") + 6, ")\"");
+	tokens = highlighter.Update(closed, 1, 0, offset, length);
+	EXPECT_EQ(offset, 7);
+	EXPECT_EQ(offset + length, (int32_t)closed.size());
+	EXPECT_EQ(KindOf(tokens, closed, "int", closed.find("c;") - 4), "Type");
+	EXPECT_TRUE(MatchesFullHighlight(tokens, closed, offset, length));
+}
+
+
+TEST(SyntaxHighlighterUpdateComparesRawDelimiters)
+{
+	std::string text = "auto s = R\"a(\nx )b\" y\nint z;\n";
+	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
+	std::vector<Token> tokens = highlighter.Highlight(text);
+	EXPECT_EQ(KindOf(tokens, text, "int z;"), "String");
+
+	// Both versions of line 0 end inside a raw string, but with different
+	// delimiters, so the following lines must be rescanned.
+	std::string changed = text;
+	changed[11] = 'b';
+	int32_t offset = -1;
+	int32_t length = -1;
+	tokens = highlighter.Update(changed, 0, 0, offset, length);
+	EXPECT_EQ(offset, 0);
+	EXPECT_EQ(offset + length, (int32_t)changed.size());
+	EXPECT_EQ(KindOf(tokens, changed, " y"), "Plain");
+	EXPECT_EQ(KindOf(tokens, changed, "int"), "Type");
+	EXPECT_TRUE(MatchesFullHighlight(tokens, changed, offset, length));
+}

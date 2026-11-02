@@ -23,6 +23,7 @@ public:
 			status_t			AddIssue(IssueItem* item);
 									// Takes ownership of the item.
 			IssueItem*			IssueAt(int32 index) const;
+			int32				CountIssues() const;
 
 private:
 			BListView*			fListView;

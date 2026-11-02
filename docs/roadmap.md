@@ -1,12 +1,12 @@
 # HaikuCode roadmap
 
-Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's 49 unit tests pass there and on macOS. Several UI paths are still unverified on Haiku; they are listed unchecked below.
+Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's 61 unit tests pass there and on macOS. The M2 editor features were verified on Haiku by screenshot except where marked. Several UI paths are still unverified on Haiku; they are listed unchecked below.
 
 | Milestone | Theme | State |
 |---|---|---|
 | M0 | Skeleton | Done (verified on Haiku) |
 | M1 | Build and Run loop | In progress |
-| M2 | Source editor | In progress |
+| M2 | Source editor | Done (verified on Haiku, except the dark palette) |
 | M3 | Project management | Planned |
 | M4 | Debugging | Planned |
 | M5 | Find, Symbols, Source Control | Planned |
@@ -15,7 +15,7 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 ## M0 Skeleton (done, verified on Haiku)
 
 - [x] Repository layout (`src/core`, `src/app`, `src/ui`, `tests`, `examples`, `docs`, `resources`)
-- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 49 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 49 tests (the count has grown since the first run) also pass on Haiku with g++ 13.3.0
+- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 61 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 61 tests also pass on Haiku with g++ 13.3.0
 - [x] Haiku app skeleton with the four-pane layout, menus and toolbar
 - [x] Settings persistence (`B_USER_SETTINGS_DIRECTORY`/`HaikuCode/settings`)
 - [x] Open a text file in the editor
@@ -33,7 +33,7 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 - [x] Product > Build, Clean, Run, Stop through the generated Makefile and `make`
 - [x] Console streaming of build and run output (`BuildRunner`, `kMsgBuildOutput`, `kMsgBuildFinished`)
 - [x] Issues navigator filled from `DiagnosticParser`
-- [ ] Click an issue to open the file at the line (implemented, not yet verified on Haiku)
+- [x] Click an issue to open the file at the line (verified on Haiku: the file opens and that line becomes the current line)
 - [x] Activity text ("Ready", "Building ...", "Build Succeeded", "Build Failed (N errors)")
 - [ ] `HaikuCode.hcproj` dogfooding: HaikuCode builds itself from its own project file (implemented; the round-trip, validation and drift tests pass, but building HaikuCode with itself was not tried on Haiku)
 - [x] Build and run `examples/HelloHaiku` end to end
@@ -41,17 +41,17 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 - [ ] SIGKILL escalation when a stopped process ignores SIGTERM
 - [ ] Atomic save in the editor (write to a temporary file, then rename)
 
-## M2 Source editor
+## M2 Source editor (done, verified on Haiku except the dark palette)
 
-- [ ] Custom editor view with gutter and line numbers
-- [ ] Current-line highlight
+- [x] Gutter with right-aligned line numbers (verified on Haiku: stays aligned, widens from 3 to 4 digits at 1000 lines). Done as a `GutterView` beside the `BTextView`, not as a fully custom editor view
+- [x] Current-line highlight (verified on Haiku: translucent tint follows the caret)
 - [x] C/C++ syntax highlighting (verified on Haiku): portable scanner `SyntaxHighlighter` in `src/core`, colours in `SyntaxTheme`, applied as `BTextView` style runs and updated incrementally on edits
-- [ ] Dark-theme palette / follow the document colours
-- [ ] Raw string literals in the highlighter (currently scanned like ordinary strings)
-- [ ] Inline issue annotations, as in Xcode
-- [ ] Multiple editor tabs
-- [ ] Jump bar with symbols
-- [ ] Find in file
+- [x] Dark-theme palette, chosen when the document background is dark (implemented, **unverified on Haiku**: the machine uses the light theme)
+- [x] Raw string literals in the highlighter (unit-tested; not exercised on Haiku)
+- [x] Inline issue annotations, as in Xcode (verified on Haiku for errors; warning and note colours not seen)
+- [x] Multiple editor tabs (verified on Haiku; the modified marker in tab labels is implemented but not exercised)
+- [x] Jump bar with symbols via the portable `SymbolScanner` (verified on Haiku; best-effort heuristic, known gaps listed in `README.md`)
+- [x] Find in file: Find bar with Find Next/Previous, Use Selection for Find, Match case, wrap-around (verified on Haiku with a single match; multi-match Next/Previous not exercised)
 
 ## M3 Project management
 

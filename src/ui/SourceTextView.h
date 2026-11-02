@@ -6,20 +6,52 @@
 #define SOURCE_TEXT_VIEW_H
 
 
+#include <String.h>
 #include <TextView.h>
 
 #include <vector>
 
+#include "Diagnostic.h"
 #include "SyntaxHighlighter.h"
 
 
+class DocumentView;
+class GutterView;
+
+
 // The source editor's text view: it remembers whether its text changed
-// since the last SetModified(false), and highlights C and C++ syntax.
+// since the last SetModified(false), highlights C and C++ syntax and the
+// current line, shows issue annotations, finds text, and keeps its
+// line-number gutter up to date.
 class SourceTextView : public BTextView {
 public:
+	struct Annotation {
+		int32				line;
+								// 0-based, like LineAt().
+		HaikuCode::Severity	severity;
+		BString				message;
+	};
+
 								SourceTextView(const char* name);
 
 	virtual	void				MessageReceived(BMessage* message);
+	virtual	void				Draw(BRect updateRect);
+	virtual	void				FrameResized(float newWidth, float newHeight);
+	virtual	void				Select(int32 startOffset, int32 endOffset);
+
+			using				BTextView::ScrollTo;
+	virtual	void				ScrollTo(BPoint where);
+
+			void				SetGutter(GutterView* gutter);
+			void				SetDocument(DocumentView* document);
+									// Told about edits and caret moves.
+			int32				CurrentLine() const;
+									// The line of the selection end.
+			int32				NumberedLineCount() const;
+									// Includes the empty line after a
+									// final newline.
+			BRect				LineFrame(int32 line) const;
+									// Full width, in view coordinates.
 
 			bool				IsModified() const;
 			void				SetModified(bool modified);
@@ -31,6 +63,19 @@ public:
 									// once.
 			void				HighlightAll();
 
+			void				SetAnnotations(
+									const std::vector<Annotation>&
+										annotations);
+			void				ClearAnnotations();
+			const Annotation*	AnnotationAt(int32 line) const;
+									// The first one on that line, or NULL.
+
+			bool				Find(const char* needle, bool forward,
+									bool matchCase, bool wrap,
+									int32* matchIndex, int32* matchCount);
+									// Selects the match; the index is
+									// 1-based.
+
 protected:
 	virtual	void				InsertText(const char* text, int32 length,
 									int32 offset, const text_run_array* runs);
@@ -40,16 +85,23 @@ private:
 			bool				_IsHighlighting() const;
 			int32				_LineAt(int32 offset) const;
 			void				_Update(int32 firstLine, int32 lineDelta);
+			void				_ShiftAnnotations(int32 firstLine,
+									int32 lineDelta);
+			void				_DrawAnnotation(const Annotation& annotation,
+									BRect updateRect);
 			void				_ApplyTokens(
 									const std::vector<HaikuCode::Token>&
 										tokens,
 									int32 startOffset, int32 endOffset);
 
+			GutterView*			fGutter;
+			DocumentView*		fDocument;
 			bool				fModified;
 			HaikuCode::SyntaxHighlighter fHighlighter;
 			bool				fLoading;
 			bool				fInInputMethodEvent;
 			bool				fHighlightPending;
+			std::vector<Annotation> fAnnotations;
 };
 
 

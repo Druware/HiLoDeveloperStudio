@@ -55,7 +55,8 @@ IssueItem::IssueItem(const char* path, int32 line, int32 column,
 	fPath(path),
 	fLine(line),
 	fColumn(column),
-	fSeverity(severity)
+	fSeverity(severity),
+	fMessage(message)
 {
 }
 
@@ -85,4 +86,11 @@ HaikuCode::Severity
 IssueItem::Severity() const
 {
 	return fSeverity;
+}
+
+
+const char*
+IssueItem::Message() const
+{
+	return fMessage.String();
 }

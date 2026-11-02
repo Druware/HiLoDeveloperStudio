@@ -1,0 +1,414 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "DocumentView.h"
+
+#include <Catalog.h>
+#include <File.h>
+#include <Font.h>
+#include <LayoutBuilder.h>
+#include <MenuField.h>
+#include <MenuItem.h>
+#include <MessageRunner.h>
+#include <PopUpMenu.h>
+#include <ScrollView.h>
+#include <String.h>
+#include <StringView.h>
+#include <Window.h>
+#include <algorithm>
+#include <new>
+#include <stdint.h>
+#include <string>
+
+#include "GutterView.h"
+#include "Messages.h"
+
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "DocumentView"
+
+
+static const int32 kTabColumns = 4;
+static const bigtime_t kRescanDelay = 400000;
+
+
+static const char*
+KindPrefix(HaikuCode::SymbolKind kind)
+{
+	switch (kind) {
+		case HaikuCode::SymbolKind::Class:
+			return "class ";
+		case HaikuCode::SymbolKind::Struct:
+			return "struct ";
+		case HaikuCode::SymbolKind::Enum:
+			return "enum ";
+		case HaikuCode::SymbolKind::Namespace:
+			return "namespace ";
+		case HaikuCode::SymbolKind::Macro:
+			return "#define ";
+		case HaikuCode::SymbolKind::Function:
+			break;
+	}
+	return "fn ";
+}
+
+
+DocumentView::DocumentView()
+	:
+	BGroupView("document", B_VERTICAL, 0),
+	fLanguage(HaikuCode::SourceLanguage::None),
+	fRescanRunner(NULL),
+	fReportedModified(false)
+{
+	// A tab must not cap the editor: its size comes from the split weights
+	// and the window frame, not from its content.
+	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
+
+	fPathView = new (std::nothrow) BStringView("path", "");
+	fPathView->SetTruncation(B_TRUNCATE_MIDDLE);
+	fPathView->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
+	fPathView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+
+	BStringView* separator = new (std::nothrow) BStringView("separator",
+		"\xE2\x80\xBA");
+
+	fSymbolMenu = new (std::nothrow) BPopUpMenu(B_TRANSLATE("Symbols"));
+	fSymbolField = new (std::nothrow) BMenuField("symbols", NULL,
+		fSymbolMenu);
+	// Long symbol names must not widen the window.
+	fSymbolField->SetExplicitMinSize(BSize(80, B_SIZE_UNSET));
+	fSymbolField->SetExplicitMaxSize(BSize(320, B_SIZE_UNSET));
+
+	fTextView = new (std::nothrow) SourceTextView("editor");
+	// A non-wrapping text view reports its longest line as its minimum
+	// width; fixed limits keep the window from growing with the content.
+	fTextView->SetExplicitMinSize(BSize(200, 100));
+	fTextView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
+	fTextView->SetStylable(false);
+	fTextView->SetFontAndColor(be_fixed_font);
+	fTextView->SetWordWrap(false);
+	fTextView->SetTabWidth(be_fixed_font->StringWidth(" ") * kTabColumns);
+	fTextView->MakeEditable(false);
+	fTextView->MakeSelectable(false);
+	fTextView->SetDocument(this);
+
+	BScrollView* scrollView = new (std::nothrow) BScrollView("editorScroll",
+		fTextView, 0, true, true, B_NO_BORDER);
+
+	// The gutter has a fixed width and an unlimited height, so it leaves the
+	// size limits of the editor to the scroll view.
+	GutterView* gutter = new (std::nothrow) GutterView(fTextView);
+	fTextView->SetGutter(gutter);
+
+	BLayoutBuilder::Group<>(this)
+		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
+			.SetInsets(B_USE_HALF_ITEM_INSETS)
+			.Add(fPathView)
+			.Add(separator)
+			.Add(fSymbolField)
+		.End()
+		.AddGroup(B_HORIZONTAL, 0)
+			.Add(gutter)
+			.Add(scrollView)
+		.End();
+
+	_RescanSymbols();
+}
+
+
+DocumentView::~DocumentView()
+{
+	delete fRescanRunner;
+}
+
+
+void
+DocumentView::AttachedToWindow()
+{
+	BGroupView::AttachedToWindow();
+	// Menu items can only target a handler that has a looper.
+	fSymbolMenu->SetTargetForItems(this);
+}
+
+
+void
+DocumentView::MessageReceived(BMessage* message)
+{
+	switch (message->what) {
+		case kMsgJumpToSymbol:
+		{
+			int32 line;
+			if (message->FindInt32("line", &line) == B_OK)
+				GoToLine(line + 1);
+			break;
+		}
+
+		case kMsgRescanSymbols:
+			delete fRescanRunner;
+			fRescanRunner = NULL;
+			_RescanSymbols();
+			break;
+
+		default:
+			BGroupView::MessageReceived(message);
+			break;
+	}
+}
+
+
+status_t
+DocumentView::OpenFile(const entry_ref& ref)
+{
+	BFile file(&ref, B_READ_ONLY);
+	status_t status = file.InitCheck();
+	if (status != B_OK)
+		return status;
+
+	off_t size;
+	status = file.GetSize(&size);
+	if (status != B_OK)
+		return status;
+	// BString and BTextView address text with int32 offsets.
+	if (size >= INT32_MAX)
+		return B_FILE_TOO_LARGE;
+
+	BString text;
+	if (size > 0) {
+		char* buffer = text.LockBuffer(size);
+		if (buffer == NULL)
+			return B_NO_MEMORY;
+		ssize_t bytesRead = file.Read(buffer, size);
+		text.UnlockBuffer(bytesRead >= 0 ? bytesRead : 0);
+		if (bytesRead < 0)
+			return bytesRead;
+		if (bytesRead != size)
+			return B_IO_ERROR;
+	}
+
+	BPath path;
+	status = path.SetTo(&ref);
+	if (status != B_OK)
+		return status;
+
+	fRef = ref;
+	fPath = path;
+	fLanguage = HaikuCode::SourceLanguageForPath(fPath.Path());
+	fTextView->SetLanguage(fLanguage);
+	// Toggling undo drops the undo history of the previous file.
+	fTextView->SetDoesUndo(false);
+	fTextView->LoadText(text.String(), text.Length());
+	fTextView->SetDoesUndo(true);
+	fTextView->SetModified(false);
+	fReportedModified = false;
+	fTextView->MakeEditable(true);
+	fTextView->MakeSelectable(true);
+	fTextView->Select(0, 0);
+	fTextView->ScrollToOffset(0);
+	fPathView->SetText(fPath.Path());
+
+	delete fRescanRunner;
+	fRescanRunner = NULL;
+	_RescanSymbols();
+	return B_OK;
+}
+
+
+status_t
+DocumentView::Save()
+{
+	if (CurrentPath() == NULL)
+		return B_NO_INIT;
+
+	BFile file(&fRef, B_WRITE_ONLY | B_ERASE_FILE);
+	status_t status = file.InitCheck();
+	if (status != B_OK)
+		return status;
+
+	const int32 length = fTextView->TextLength();
+	ssize_t written = file.Write(fTextView->Text(), length);
+	if (written < 0)
+		return written;
+	if (written != length)
+		return B_IO_ERROR;
+
+	fTextView->SetModified(false);
+	fReportedModified = false;
+	return B_OK;
+}
+
+
+bool
+DocumentView::IsModified() const
+{
+	return fTextView->IsModified();
+}
+
+
+const char*
+DocumentView::CurrentPath() const
+{
+	if (fPath.InitCheck() != B_OK)
+		return NULL;
+	return fPath.Path();
+}
+
+
+const entry_ref&
+DocumentView::Ref() const
+{
+	return fRef;
+}
+
+
+void
+DocumentView::GoToLine(int32 line)
+{
+	const int32 lineCount = fTextView->NumberedLineCount();
+	if (CurrentPath() == NULL || line < 1 || line > lineCount)
+		return;
+
+	// Without the newline, so that the selection end, and with it the
+	// current line, stays on the requested line.
+	int32 start = fTextView->OffsetAt(line - 1);
+	int32 end = line < lineCount
+		? fTextView->OffsetAt(line) - 1 : fTextView->TextLength();
+	fTextView->Select(start, end);
+
+	// The line goes about a third down the view, without scrolling past
+	// the end of the text; the line start stays visible.
+	const BRect bounds = fTextView->Bounds();
+	const float textBottom
+		= fTextView->LineFrame(lineCount - 1).bottom;
+	const float maxTop = std::max(0.0f, textBottom - bounds.Height());
+	const float top = std::min(maxTop, std::max(0.0f,
+		fTextView->LineFrame(line - 1).top - bounds.Height() / 3));
+	const float left = fTextView->PointAt(start).x < bounds.left
+		? 0.0f : bounds.left;
+	fTextView->ScrollTo(BPoint(left, top));
+	fTextView->MakeFocus(true);
+}
+
+
+void
+DocumentView::SetAnnotations(
+	const std::vector<SourceTextView::Annotation>& annotations)
+{
+	fTextView->SetAnnotations(annotations);
+}
+
+
+void
+DocumentView::ClearAnnotations()
+{
+	fTextView->ClearAnnotations();
+}
+
+
+SourceTextView*
+DocumentView::TextView() const
+{
+	return fTextView;
+}
+
+
+// Rescans the symbols once typing pauses, and tells the window when the
+// document first becomes modified so that its tab label can follow.
+void
+DocumentView::TextChanged()
+{
+	if (fTextView->IsModified() && !fReportedModified && Window() != NULL) {
+		fReportedModified = true;
+		Window()->PostMessage(kMsgDocumentModified);
+	}
+
+	if (fLanguage == HaikuCode::SourceLanguage::None || Window() == NULL)
+		return;
+
+	delete fRescanRunner;
+	BMessage message(kMsgRescanSymbols);
+	fRescanRunner = new (std::nothrow) BMessageRunner(BMessenger(this),
+		&message, kRescanDelay, 1);
+	if (fRescanRunner != NULL && fRescanRunner->InitCheck() != B_OK) {
+		delete fRescanRunner;
+		fRescanRunner = NULL;
+		_RescanSymbols();
+	}
+}
+
+
+void
+DocumentView::CaretMoved()
+{
+	_MarkSymbol();
+}
+
+
+void
+DocumentView::_RescanSymbols()
+{
+	fSymbols.clear();
+	if (fLanguage != HaikuCode::SourceLanguage::None) {
+		fSymbols = HaikuCode::ScanSymbols(
+			std::string(fTextView->Text(), fTextView->TextLength()),
+			fLanguage);
+	}
+
+	for (int32 i = fSymbolMenu->CountItems() - 1; i >= 0; i--)
+		delete fSymbolMenu->RemoveItem(i);
+
+	if (fSymbols.empty()) {
+		BMenuItem* item = new (std::nothrow) BMenuItem(
+			B_TRANSLATE("No Symbols"), NULL);
+		if (item != NULL) {
+			item->SetEnabled(false);
+			item->SetMarked(true);
+			fSymbolMenu->AddItem(item);
+		}
+		return;
+	}
+
+	for (const HaikuCode::Symbol& symbol : fSymbols) {
+		BMessage* message = new (std::nothrow) BMessage(kMsgJumpToSymbol);
+		if (message != NULL)
+			message->AddInt32("line", symbol.line);
+		BString label(KindPrefix(symbol.kind));
+		label << symbol.name.c_str();
+		fSymbolMenu->AddItem(new (std::nothrow) BMenuItem(label.String(),
+			message));
+	}
+	if (Window() != NULL)
+		fSymbolMenu->SetTargetForItems(this);
+	_MarkSymbol();
+}
+
+
+// Marks the last symbol that starts at or above the caret line.
+void
+DocumentView::_MarkSymbol()
+{
+	if (fSymbols.empty())
+		return;
+
+	const int32 caretLine = fTextView->CurrentLine();
+	int32 index = -1;
+	for (size_t i = 0; i < fSymbols.size(); i++) {
+		if (fSymbols[i].line > caretLine)
+			break;
+		index = i;
+	}
+
+	BMenuItem* item = index >= 0 ? fSymbolMenu->ItemAt(index) : NULL;
+	if (item != NULL) {
+		item->SetMarked(true);
+		return;
+	}
+
+	// The field's label only follows newly marked items; unmarking or
+	// removing the marked one leaves the old label, so it is set here.
+	if ((item = fSymbolMenu->FindMarked()) != NULL)
+		item->SetMarked(false);
+	fSymbolField->MenuItem()->SetLabel(B_TRANSLATE("No Selection"));
+}

@@ -140,6 +140,52 @@ LiteralEnd(const std::string& text, size_t start, size_t end, char close,
 }
 
 
+static const size_t kMaxRawDelimiterLength = 16;
+
+
+// Returns the offset just past ")delimiter\"" found in [from, end), or npos.
+static size_t
+RawStringEnd(const std::string& text, size_t from, size_t end,
+	const std::string& delimiter)
+{
+	size_t closeLength = delimiter.size() + 2;
+	for (size_t i = from; i + closeLength <= end; i++) {
+		if (text[i] == ')'
+			&& text.compare(i + 1, delimiter.size(), delimiter) == 0
+			&& text[i + 1 + delimiter.size()] == '"')
+			return i + closeLength;
+	}
+	return std::string::npos;
+}
+
+
+// Checks whether the identifier [start, quote) is a raw string prefix
+// followed by '"', a delimiter of at most 16 characters and '('. On success
+// returns the offset just past the '(' and sets delimiter.
+static size_t
+RawStringBody(const std::string& text, size_t start, size_t quote,
+	size_t end, std::string& delimiter)
+{
+	std::string prefix = text.substr(start, quote - start);
+	if (quote >= end || text[quote] != '"'
+		|| (prefix != "R" && prefix != "u8R" && prefix != "uR"
+			&& prefix != "UR" && prefix != "LR"))
+		return std::string::npos;
+
+	for (size_t i = quote + 1;
+			i < end && i - quote - 1 <= kMaxRawDelimiterLength; i++) {
+		char c = text[i];
+		if (c == '(') {
+			delimiter = text.substr(quote + 1, i - quote - 1);
+			return i + 1;
+		}
+		if (c == ' ' || c == ')' || c == '\\' || c == '\t' || c == '"')
+			break;
+	}
+	return std::string::npos;
+}
+
+
 SourceLanguage
 SourceLanguageForPath(const std::string& path)
 {
@@ -157,6 +203,13 @@ SourceLanguageForPath(const std::string& path)
 		|| extension == ".h" || extension == ".hpp" || extension == ".hh")
 		return SourceLanguage::CPlusPlus;
 	return SourceLanguage::None;
+}
+
+
+bool
+SyntaxHighlighter::LineState::operator==(const LineState& other) const
+{
+	return mode == other.mode && rawDelimiter == other.rawDelimiter;
 }
 
 
@@ -188,7 +241,7 @@ SyntaxHighlighter::Highlight(const std::string& text)
 	std::vector<Token> tokens;
 	fLineStates.clear();
 
-	LineState state = LineState::Normal;
+	LineState state;
 	size_t start = 0;
 	while (true) {
 		size_t end = text.find('\n', start);
@@ -222,7 +275,7 @@ SyntaxHighlighter::Update(const std::string& text, int32_t firstLine,
 	size_t at = std::min(first, fLineStates.size());
 	if (lineDelta > 0) {
 		fLineStates.insert(fLineStates.begin() + at, (size_t)lineDelta,
-			LineState::Normal);
+			LineState());
 	} else if (lineDelta < 0) {
 		size_t count = std::min((size_t)-(int64_t)lineDelta,
 			fLineStates.size() - at);
@@ -231,7 +284,7 @@ SyntaxHighlighter::Update(const std::string& text, int32_t firstLine,
 	}
 
 	size_t lineCount = 1 + std::count(text.begin(), text.end(), '\n');
-	fLineStates.resize(lineCount, LineState::Normal);
+	fLineStates.resize(lineCount, LineState());
 	first = std::min(first, lineCount - 1);
 	size_t lastEditedLine = first + (lineDelta > 0 ? lineDelta : 0);
 
@@ -241,7 +294,7 @@ SyntaxHighlighter::Update(const std::string& text, int32_t firstLine,
 	outOffset = (int32_t)start;
 
 	std::vector<Token> tokens;
-	LineState state = first == 0 ? LineState::Normal : fLineStates[first - 1];
+	LineState state = first == 0 ? LineState() : fLineStates[first - 1];
 	for (size_t line = first; line < lineCount; line++) {
 		size_t end = text.find('\n', start);
 		if (end == std::string::npos)
@@ -271,9 +324,9 @@ SyntaxHighlighter::LineCount() const
 // returns the state at the end of the line.
 SyntaxHighlighter::LineState
 SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
-	size_t end, LineState state, std::vector<Token>& tokens) const
+	size_t end, const LineState& state, std::vector<Token>& tokens) const
 {
-	LineState result = LineState::Normal;
+	LineState result;
 	bool inDirective = false;
 	bool inInclude = false;
 	size_t i = start;
@@ -281,17 +334,27 @@ SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 	if (fLanguage == SourceLanguage::None) {
 		AddToken(tokens, start, end - start, TokenKind::Plain);
 		i = end;
-	} else if (state == LineState::InBlockComment) {
+	} else if (state.mode == LineMode::InBlockComment) {
 		size_t close = CommentEnd(text, start, end);
 		if (close == std::string::npos) {
 			AddToken(tokens, start, end - start, TokenKind::Comment);
-			result = LineState::InBlockComment;
+			result.mode = LineMode::InBlockComment;
 			i = end;
 		} else {
 			AddToken(tokens, start, close - start, TokenKind::Comment);
 			i = close;
 		}
-	} else if (state == LineState::InPreprocessorContinuation) {
+	} else if (state.mode == LineMode::InRawString) {
+		size_t close = RawStringEnd(text, start, end, state.rawDelimiter);
+		if (close == std::string::npos) {
+			AddToken(tokens, start, end - start, TokenKind::String);
+			result = state;
+			i = end;
+		} else {
+			AddToken(tokens, start, close - start, TokenKind::String);
+			i = close;
+		}
+	} else if (state.mode == LineMode::InPreprocessorContinuation) {
 		inDirective = true;
 	} else {
 		size_t hash = text.find_first_not_of(" \t", start);
@@ -325,7 +388,7 @@ SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 			size_t close = CommentEnd(text, i + 2, end);
 			if (close == std::string::npos) {
 				AddToken(tokens, i, end - i, TokenKind::Comment);
-				result = LineState::InBlockComment;
+				result.mode = LineMode::InBlockComment;
 				break;
 			}
 			AddToken(tokens, i, close - i, TokenKind::Comment);
@@ -362,6 +425,21 @@ SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 			size_t wordEnd = i + 1;
 			while (wordEnd < end && IsIdentifierCharacter(text[wordEnd]))
 				wordEnd++;
+
+			std::string delimiter;
+			size_t body = RawStringBody(text, i, wordEnd, end, delimiter);
+			if (body != std::string::npos) {
+				size_t close = RawStringEnd(text, body, end, delimiter);
+				if (close == std::string::npos) {
+					close = end;
+					result.mode = LineMode::InRawString;
+					result.rawDelimiter = delimiter;
+				}
+				AddToken(tokens, i, close - i, TokenKind::String);
+				i = close;
+				continue;
+			}
+
 			std::string word = text.substr(i, wordEnd - i);
 			TokenKind kind = TokenKind::Plain;
 			if (IsKeyword(word))
@@ -377,20 +455,22 @@ SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 		i++;
 	}
 
-	if (inDirective && result == LineState::Normal) {
+	if (inDirective && result.mode == LineMode::Normal) {
 		size_t last = end;
 		while (last > start && text[last - 1] == '\r')
 			last--;
 		if (last > start && text[last - 1] == '\\')
-			result = LineState::InPreprocessorContinuation;
+			result.mode = LineMode::InPreprocessorContinuation;
 	}
 
 	if (end < text.size()) {
 		TokenKind newlineKind = TokenKind::Plain;
-		if (result == LineState::InBlockComment)
+		if (result.mode == LineMode::InBlockComment)
 			newlineKind = TokenKind::Comment;
-		else if (result == LineState::InPreprocessorContinuation)
+		else if (result.mode == LineMode::InPreprocessorContinuation)
 			newlineKind = TokenKind::Preprocessor;
+		else if (result.mode == LineMode::InRawString)
+			newlineKind = TokenKind::String;
 		AddToken(tokens, end, 1, newlineKind);
 	}
 	return result;

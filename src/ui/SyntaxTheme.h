@@ -8,14 +8,26 @@
 
 #include <GraphicsDefs.h>
 
+#include "Diagnostic.h"
 #include "SyntaxHighlighter.h"
 
 
-// The colours of the source editor: an Xcode-like light palette. Every kind
-// uses be_fixed_font.
+// The colours of the source editor: Xcode-like palettes, a dark one when the
+// document background is dark. Every kind uses be_fixed_font.
 class SyntaxTheme {
 public:
 	static	rgb_color			ColorFor(HaikuCode::TokenKind kind);
+
+	static	rgb_color			CurrentLineColor();
+									// Translucent, for B_OP_ALPHA.
+	static	rgb_color			GutterBackground();
+	static	rgb_color			GutterTextColor();
+	static	rgb_color			GutterCurrentLineTextColor();
+	static	rgb_color			AnnotationColor(
+									HaikuCode::Severity severity);
+
+private:
+	static	bool				_IsDarkDocument();
 };
 
 

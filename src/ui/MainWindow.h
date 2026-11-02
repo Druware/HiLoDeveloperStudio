@@ -21,6 +21,7 @@ class BMenuItem;
 class BSplitView;
 class BuildRunner;
 class DebugAreaView;
+class DocumentView;
 class EditorAreaView;
 class InspectorView;
 class NavigatorView;
@@ -51,7 +52,10 @@ private:
 			void				_Log(const char* line);
 			void				_HandleRef(const entry_ref& ref);
 			status_t			_OpenRef(const entry_ref& ref);
-			status_t			_Save();
+			status_t			_SaveDocument(DocumentView* document);
+			bool				_SaveAllModified();
+			void				_CloseCurrentFile();
+			void				_DocumentSelected();
 			void				_ShowOpenPanel();
 			void				_TogglePane(BSplitView* splitView,
 									int32 index);
@@ -62,6 +66,7 @@ private:
 			void				_SelectScheme(const char* name);
 			void				_InvokeNavigatorItem(int32 index);
 			void				_SelectIssue(int32 index);
+			void				_UpdateAnnotations();
 
 			void				_StartBuild(HaikuCode::BuildAction action,
 									bool runAfterBuild);
@@ -84,6 +89,10 @@ private:
 			BMenuItem*			fCloseProjectItem;
 			BMenuItem*			fSaveItem;
 			BMenuItem*			fSaveAllItem;
+			BMenuItem*			fCloseFileItem;
+			BMenuItem*			fNextTabItem;
+			BMenuItem*			fPreviousTabItem;
+			BMenu*				fFindMenu;
 			BMenu*				fNavigatorsMenu;
 			BMenuItem*			fToggleNavigatorItem;
 			BMenuItem*			fToggleInspectorItem;

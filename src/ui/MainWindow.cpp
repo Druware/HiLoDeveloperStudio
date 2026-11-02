@@ -22,6 +22,7 @@
 
 #include "BuildRunner.h"
 #include "DebugAreaView.h"
+#include "DocumentView.h"
 #include "Diagnostic.h"
 #include "EditorAreaView.h"
 #include "InspectorView.h"
@@ -191,9 +192,41 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgSave:
-		case kMsgSaveAll:
-			_Save();
+			_SaveDocument(fEditor->CurrentDocument());
 			break;
+
+		case kMsgSaveAll:
+			_SaveAllModified();
+			break;
+
+		case kMsgCloseFile:
+			_CloseCurrentFile();
+			break;
+
+		case kMsgNextTab:
+			fEditor->SelectAdjacentDocument(1);
+			break;
+
+		case kMsgPreviousTab:
+			fEditor->SelectAdjacentDocument(-1);
+			break;
+
+		case kMsgDocumentSelected:
+			_DocumentSelected();
+			break;
+
+		case kMsgDocumentModified:
+			fEditor->UpdateTabLabels();
+			break;
+
+		case kMsgJumpToSymbol:
+		{
+			// Normally sent straight to the document by its jump bar.
+			DocumentView* document = fEditor->CurrentDocument();
+			if (document != NULL)
+				PostMessage(message, document);
+			break;
+		}
 
 		case kMsgBuild:
 			_StartBuild(HaikuCode::BuildAction::Build, false);
@@ -253,6 +286,30 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
+		case kMsgShowFindBar:
+			fEditor->ShowFindBar(NULL);
+			break;
+
+		case kMsgHideFindBar:
+			fEditor->HideFindBar();
+			break;
+
+		case kMsgFindNext:
+			fEditor->FindNext();
+			break;
+
+		case kMsgFindPrevious:
+			fEditor->FindPrevious();
+			break;
+
+		case kMsgFindTextChanged:
+			fEditor->FindTextChanged();
+			break;
+
+		case kMsgUseSelectionForFind:
+			fEditor->UseSelectionForFind();
+			break;
+
 		case kMsgToggleNavigator:
 			_TogglePane(fMainSplit, kNavigatorPane);
 			break;
@@ -289,9 +346,17 @@ MainWindow::MenusBeginning()
 
 	fCloseProjectItem->SetEnabled(fHasProject);
 
-	const bool modified = fEditor->IsModified();
-	fSaveItem->SetEnabled(modified);
-	fSaveAllItem->SetEnabled(modified);
+	fEditor->UpdateTabLabels();
+	DocumentView* document = fEditor->CurrentDocument();
+	fSaveItem->SetEnabled(document != NULL && document->IsModified());
+	fSaveAllItem->SetEnabled(fEditor->AnyModified());
+
+	const bool hasFile = document != NULL;
+	fCloseFileItem->SetEnabled(hasFile);
+	fNextTabItem->SetEnabled(hasFile);
+	fPreviousTabItem->SetEnabled(hasFile);
+	for (int32 i = 0; i < fFindMenu->CountItems(); i++)
+		fFindMenu->ItemAt(i)->SetEnabled(hasFile);
 
 	const bool idle = fAction == kNoAction;
 	fRunItem->SetEnabled(fHasProject && idle);
@@ -321,7 +386,7 @@ MainWindow::QuitRequested()
 {
 	// Unsaved edits are saved, like Xcode does; if that fails the window
 	// stays open so that the console shows why.
-	if (fEditor->IsModified() && _Save() != B_OK)
+	if (!_SaveAllModified())
 		return false;
 
 	// The runner's destructor waits for the stopped process.
@@ -366,6 +431,8 @@ MainWindow::_BuildMenuBar()
 	fCloseProjectItem = AddMenuItem(menu, B_TRANSLATE("Close Project"),
 		kMsgCloseProject);
 	menu->AddSeparatorItem();
+	fCloseFileItem = AddMenuItem(menu, B_TRANSLATE("Close File"),
+		kMsgCloseFile, 'W');
 	fSaveItem = AddMenuItem(menu, B_TRANSLATE("Save"), kMsgSave, 'S');
 	fSaveAllItem = AddMenuItem(menu, B_TRANSLATE("Save All"), kMsgSaveAll,
 		'S', B_SHIFT_KEY);
@@ -410,9 +477,17 @@ MainWindow::_BuildMenuBar()
 		kMsgToggleDebugArea, 'Y', B_SHIFT_KEY);
 	menuBar->AddItem(menu);
 
-	menu = new (std::nothrow) BMenu(B_TRANSLATE("Find"));
-	AddDisabledItem(menu, B_TRANSLATE("Find" B_UTF8_ELLIPSIS), 'F');
-	menuBar->AddItem(menu);
+	fFindMenu = new (std::nothrow) BMenu(B_TRANSLATE("Find"));
+	AddMenuItem(fFindMenu, B_TRANSLATE("Find" B_UTF8_ELLIPSIS),
+		kMsgShowFindBar, 'F');
+	AddMenuItem(fFindMenu, B_TRANSLATE("Find Next"), kMsgFindNext, 'G');
+	AddMenuItem(fFindMenu, B_TRANSLATE("Find Previous"), kMsgFindPrevious,
+		'G', B_SHIFT_KEY);
+	AddMenuItem(fFindMenu, B_TRANSLATE("Use Selection for Find"),
+		kMsgUseSelectionForFind, 'E');
+	fFindMenu->AddSeparatorItem();
+	AddMenuItem(fFindMenu, B_TRANSLATE("Hide Find Bar"), kMsgHideFindBar);
+	menuBar->AddItem(fFindMenu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Navigate"));
 	AddDisabledItem(menu, B_TRANSLATE("Jump to Definition"));
@@ -436,6 +511,11 @@ MainWindow::_BuildMenuBar()
 	minimize->AddBool("minimize", true);
 	AddMenuItem(menu, B_TRANSLATE("Minimize"), minimize, 'M');
 	AddMenuItem(menu, B_TRANSLATE("Zoom"), B_ZOOM);
+	menu->AddSeparatorItem();
+	fNextTabItem = AddMenuItem(menu, B_TRANSLATE("Next Tab"), kMsgNextTab,
+		']', B_SHIFT_KEY);
+	fPreviousTabItem = AddMenuItem(menu, B_TRANSLATE("Previous Tab"),
+		kMsgPreviousTab, '[', B_SHIFT_KEY);
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Help"));
@@ -469,16 +549,10 @@ MainWindow::_HandleRef(const entry_ref& ref)
 status_t
 MainWindow::_OpenRef(const entry_ref& ref)
 {
-	// Switching files keeps the edits of the current one, like Xcode does.
-	status_t status = B_OK;
-	if (fEditor->IsModified())
-		status = _Save();
-	if (status != B_OK)
-		return status;
-
-	status = fEditor->OpenFile(ref);
+	status_t status = fEditor->OpenFile(ref);
 	if (status == B_OK) {
 		fInspector->SetFile(ref);
+		_UpdateAnnotations();
 		return B_OK;
 	}
 
@@ -493,18 +567,61 @@ MainWindow::_OpenRef(const entry_ref& ref)
 
 
 status_t
-MainWindow::_Save()
+MainWindow::_SaveDocument(DocumentView* document)
 {
-	status_t status = fEditor->Save();
+	if (document == NULL)
+		return B_NO_INIT;
+
+	status_t status = document->Save();
+	fEditor->UpdateTabLabels();
 	if (status == B_OK)
 		return B_OK;
 
 	BString line(B_TRANSLATE("Could not save \"%path%\": %error%"));
-	const char* path = fEditor->CurrentPath();
+	const char* path = document->CurrentPath();
 	line.ReplaceFirst("%path%", path != NULL ? path : "");
 	line.ReplaceFirst("%error%", strerror(status));
 	_Log(line.String());
 	return status;
+}
+
+
+// Saves every modified document; returns false if any of them failed, after
+// trying all of them.
+bool
+MainWindow::_SaveAllModified()
+{
+	bool saved = true;
+	for (int32 i = 0; i < fEditor->CountDocuments(); i++) {
+		DocumentView* document = fEditor->DocumentAt(i);
+		if (document->IsModified() && _SaveDocument(document) != B_OK)
+			saved = false;
+	}
+	return saved;
+}
+
+
+// Unsaved edits are saved first; the tab stays open if that fails.
+void
+MainWindow::_CloseCurrentFile()
+{
+	DocumentView* document = fEditor->CurrentDocument();
+	if (document == NULL)
+		return;
+	if (document->IsModified() && _SaveDocument(document) != B_OK)
+		return;
+
+	fEditor->CloseDocument(document);
+}
+
+
+// The Inspector and the annotations follow the current document.
+void
+MainWindow::_DocumentSelected()
+{
+	DocumentView* document = fEditor->CurrentDocument();
+	if (document != NULL)
+		fInspector->SetFile(document->Ref());
 }
 
 
@@ -579,6 +696,13 @@ MainWindow::_CloseProject()
 
 	fNavigator->ProjectNavigator()->Clear();
 	fNavigator->IssuesNavigator()->Clear();
+	fEditor->ClearAnnotations();
+	// Documents whose edits cannot be saved stay open.
+	for (int32 i = fEditor->CountDocuments() - 1; i >= 0; i--) {
+		DocumentView* document = fEditor->DocumentAt(i);
+		if (!document->IsModified() || _SaveDocument(document) == B_OK)
+			fEditor->CloseDocument(document);
+	}
 	fErrorCount = 0;
 	fWarningCount = 0;
 	_SetSchemes();
@@ -688,6 +812,36 @@ MainWindow::_SelectIssue(int32 index)
 }
 
 
+// Shows the issues of each open document as inline annotations.
+void
+MainWindow::_UpdateAnnotations()
+{
+	IssuesNavigatorView* issues = fNavigator->IssuesNavigator();
+	for (int32 d = 0; d < fEditor->CountDocuments(); d++) {
+		DocumentView* document = fEditor->DocumentAt(d);
+		const char* path = document->CurrentPath();
+		if (path == NULL)
+			continue;
+
+		std::vector<SourceTextView::Annotation> annotations;
+		for (int32 i = 0; i < issues->CountIssues(); i++) {
+			IssueItem* issue = issues->IssueAt(i);
+			if (issue == NULL || issue->Line() < 1
+				|| strcmp(issue->Path(), path) != 0) {
+				continue;
+			}
+
+			SourceTextView::Annotation annotation;
+			annotation.line = issue->Line() - 1;
+			annotation.severity = issue->Severity();
+			annotation.message = issue->Message();
+			annotations.push_back(annotation);
+		}
+		document->SetAnnotations(annotations);
+	}
+}
+
+
 void
 MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild)
 {
@@ -714,7 +868,7 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild)
 		? B_TRANSLATE("Build failed: %error%")
 		: B_TRANSLATE("Clean failed: %error%");
 
-	if (build && fEditor->IsModified() && _Save() != B_OK) {
+	if (build && !_SaveAllModified()) {
 		fToolBar->SetActivity(failedActivity);
 		return;
 	}
@@ -739,6 +893,7 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild)
 
 		if (build) {
 			fNavigator->IssuesNavigator()->Clear();
+			fEditor->ClearAnnotations();
 			fErrorCount = 0;
 			fWarningCount = 0;
 		}
@@ -863,6 +1018,8 @@ MainWindow::_BuildFinished(int32 exitCode)
 {
 	const Action action = fAction;
 	fAction = kNoAction;
+	if (action == kBuildAction)
+		_UpdateAnnotations();
 
 	if (fStopRequested) {
 		_Log(B_TRANSLATE("Stopped."));

@@ -1,0 +1,40 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef GUTTER_VIEW_H
+#define GUTTER_VIEW_H
+
+
+#include <View.h>
+
+
+class SourceTextView;
+
+
+// The line-number gutter on the left of a SourceTextView. It does not scroll
+// itself; it draws the lines currently visible in the text view.
+class GutterView : public BView {
+public:
+								GutterView(SourceTextView* textView);
+
+	virtual	void				Draw(BRect updateRect);
+	virtual	void				MouseDown(BPoint where);
+
+	virtual	BSize				MinSize();
+	virtual	BSize				MaxSize();
+	virtual	BSize				PreferredSize();
+
+			void				LinesChanged();
+									// Call after the text changed; adapts
+									// the width to the number of digits.
+
+private:
+			float				_Width() const;
+
+			SourceTextView*		fTextView;
+			int32				fDigits;
+};
+
+
+#endif	// GUTTER_VIEW_H

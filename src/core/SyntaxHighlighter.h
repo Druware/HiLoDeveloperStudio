@@ -43,9 +43,10 @@ struct Token {
 
 
 // A line-based C/C++ scanner. Lines are separated by '\n', so a text ending
-// in '\n' has an empty last line. Limitations: raw string literals are
-// scanned like ordinary strings, and a block comment that starts inside a
-// preprocessor directive ends the directive.
+// in '\n' has an empty last line. Raw string literals may span lines.
+// Limitations: a block comment that starts inside a preprocessor directive
+// ends the directive, and raw string literals inside a directive are scanned
+// as directive text.
 class SyntaxHighlighter {
 public:
 	explicit					SyntaxHighlighter(
@@ -64,15 +65,23 @@ public:
 			int32_t				LineCount() const;
 
 private:
-	enum class LineState : uint8_t {
+	enum class LineMode : uint8_t {
 		Normal,
 		InBlockComment,
-		InPreprocessorContinuation
+		InPreprocessorContinuation,
+		InRawString
+	};
+
+	struct LineState {
+		LineMode		mode = LineMode::Normal;
+		std::string		rawDelimiter;
+
+		bool			operator==(const LineState& other) const;
 	};
 
 			LineState			ScanLine(const std::string& text,
 									size_t start, size_t end,
-									LineState state,
+									const LineState& state,
 									std::vector<Token>& tokens) const;
 			bool				IsKeyword(const std::string& word) const;
 

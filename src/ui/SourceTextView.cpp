@@ -6,18 +6,24 @@
 
 #include "SourceTextView.h"
 
+#include <ControlLook.h>
 #include <Font.h>
 #include <Input.h>
 #include <Message.h>
 #include <algorithm>
+#include <string.h>
 #include <string>
 
+#include "DocumentView.h"
+#include "GutterView.h"
 #include "SyntaxTheme.h"
 
 
 SourceTextView::SourceTextView(const char* name)
 	:
 	BTextView(name),
+	fGutter(NULL),
+	fDocument(NULL),
 	fModified(false),
 	fLoading(false),
 	fInInputMethodEvent(false),
@@ -51,6 +57,138 @@ SourceTextView::MessageReceived(BMessage* message)
 }
 
 
+// BTextView::Draw() is the only caller of its line drawing (edits only
+// invalidate), so the current-line tint drawn here always lands on top of
+// freshly drawn text. The caret and the selection are inverted on top of it.
+void
+SourceTextView::Draw(BRect updateRect)
+{
+	BTextView::Draw(updateRect);
+
+	if (!IsEditable())
+		return;
+
+	BRect lineFrame = LineFrame(CurrentLine()) & updateRect;
+	if (lineFrame.IsValid()) {
+		PushState();
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+		SetHighColor(SyntaxTheme::CurrentLineColor());
+		FillRect(lineFrame);
+		PopState();
+	}
+
+	const int32 firstLine = LineAt(BPoint(0, updateRect.top));
+	const int32 lastLine = LineAt(BPoint(0, updateRect.bottom));
+	for (const Annotation& annotation : fAnnotations) {
+		if (annotation.line > lastLine)
+			break;
+		if (annotation.line >= firstLine
+			&& AnnotationAt(annotation.line) == &annotation) {
+			_DrawAnnotation(annotation, updateRect);
+		}
+	}
+}
+
+
+void
+SourceTextView::FrameResized(float newWidth, float newHeight)
+{
+	BTextView::FrameResized(newWidth, newHeight);
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+// BTextView inverts selection changes directly on screen; inverting tinted
+// pixels does not give the tinted pixels back, so the current line is also
+// redrawn whenever a selection range was or is involved.
+void
+SourceTextView::Select(int32 startOffset, int32 endOffset)
+{
+	int32 oldStart;
+	int32 oldEnd;
+	GetSelection(&oldStart, &oldEnd);
+	const int32 oldLine = CurrentLine();
+
+	BTextView::Select(startOffset, endOffset);
+	if (fDocument != NULL)
+		fDocument->CaretMoved();
+
+	int32 newStart;
+	int32 newEnd;
+	GetSelection(&newStart, &newEnd);
+	const int32 newLine = CurrentLine();
+	const bool rangeInvolved = oldStart != oldEnd || newStart != newEnd;
+	if (newLine == oldLine && !rangeInvolved)
+		return;
+
+	Invalidate(LineFrame(oldLine));
+	Invalidate(LineFrame(newLine));
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+void
+SourceTextView::ScrollTo(BPoint where)
+{
+	const float oldLeft = Bounds().left;
+	BTextView::ScrollTo(where);
+
+	// The badges are anchored to the right edge of the bounds, so scrolled
+	// copies of them would land in the wrong place.
+	if (Bounds().left != oldLeft && !fAnnotations.empty())
+		Invalidate();
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+void
+SourceTextView::SetGutter(GutterView* gutter)
+{
+	fGutter = gutter;
+}
+
+
+void
+SourceTextView::SetDocument(DocumentView* document)
+{
+	fDocument = document;
+}
+
+
+int32
+SourceTextView::CurrentLine() const
+{
+	int32 start;
+	int32 end;
+	GetSelection(&start, &end);
+	return LineAt(end);
+}
+
+
+// Counted in the text rather than taken from CountLines(): inside
+// InsertText() and DeleteText() BTextView has not recalculated its line
+// breaks yet. Word wrapping is off, so lines end only at newlines.
+int32
+SourceTextView::NumberedLineCount() const
+{
+	return std::count(Text(), Text() + TextLength(), '\n') + 1;
+}
+
+
+BRect
+SourceTextView::LineFrame(int32 line) const
+{
+	float height;
+	BPoint top = PointAt(OffsetAt(line), &height);
+	BRect bounds = Bounds();
+	return BRect(bounds.left, top.y, bounds.right, top.y + height - 1);
+}
+
+
 bool
 SourceTextView::IsModified() const
 {
@@ -81,6 +219,7 @@ SourceTextView::LoadText(const char* text, int32 length)
 	rgb_color plain = SyntaxTheme::ColorFor(HaikuCode::TokenKind::Plain);
 	SetFontAndColor(0, TextLength(), be_fixed_font, B_FONT_ALL, &plain);
 
+	fAnnotations.clear();
 	fLoading = true;
 	SetText(text, length);
 	fLoading = false;
@@ -103,22 +242,130 @@ SourceTextView::HighlightAll()
 
 
 void
+SourceTextView::SetAnnotations(const std::vector<Annotation>& annotations)
+{
+	fAnnotations = annotations;
+	std::stable_sort(fAnnotations.begin(), fAnnotations.end(),
+		[](const Annotation& a, const Annotation& b) {
+			return a.line < b.line;
+		});
+	Invalidate();
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+void
+SourceTextView::ClearAnnotations()
+{
+	if (fAnnotations.empty())
+		return;
+
+	fAnnotations.clear();
+	Invalidate();
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+const SourceTextView::Annotation*
+SourceTextView::AnnotationAt(int32 line) const
+{
+	std::vector<Annotation>::const_iterator found = std::lower_bound(
+		fAnnotations.begin(), fAnnotations.end(), line,
+		[](const Annotation& annotation, int32 value) {
+			return annotation.line < value;
+		});
+	if (found == fAnnotations.end() || found->line != line)
+		return NULL;
+	return &*found;
+}
+
+
+// Matches do not overlap. Forward searches start at the selection end,
+// backward searches take the last match that starts before the selection
+// start.
+bool
+SourceTextView::Find(const char* needle, bool forward, bool matchCase,
+	bool wrap, int32* matchIndex, int32* matchCount)
+{
+	*matchIndex = 0;
+	*matchCount = 0;
+	const int32 needleLength = needle != NULL ? strlen(needle) : 0;
+	if (needleLength == 0)
+		return false;
+
+	const BString text(Text(), TextLength());
+	std::vector<int32> matches;
+	int32 position = matchCase
+		? text.FindFirst(needle, 0) : text.IFindFirst(needle, 0);
+	while (position >= 0) {
+		matches.push_back(position);
+		position = matchCase
+			? text.FindFirst(needle, position + needleLength)
+			: text.IFindFirst(needle, position + needleLength);
+	}
+	*matchCount = matches.size();
+	if (matches.empty())
+		return false;
+
+	int32 start;
+	int32 end;
+	GetSelection(&start, &end);
+
+	int32 index = -1;
+	if (forward) {
+		std::vector<int32>::const_iterator next
+			= std::lower_bound(matches.begin(), matches.end(), end);
+		if (next != matches.end())
+			index = next - matches.begin();
+		else if (wrap)
+			index = 0;
+	} else {
+		std::vector<int32>::const_iterator next
+			= std::lower_bound(matches.begin(), matches.end(), start);
+		if (next != matches.begin())
+			index = next - matches.begin() - 1;
+		else if (wrap)
+			index = matches.size() - 1;
+	}
+	if (index < 0)
+		return false;
+
+	Select(matches[index], matches[index] + needleLength);
+	ScrollToSelection();
+	*matchIndex = index + 1;
+	return true;
+}
+
+
+void
 SourceTextView::InsertText(const char* text, int32 length, int32 offset,
 	const text_run_array* runs)
 {
 	fModified = true;
 
-	const bool update = _IsHighlighting() && !fLoading && length > 0;
+	const bool track = !fLoading && length > 0
+		&& (_IsHighlighting() || !fAnnotations.empty());
 	int32 firstLine = 0;
-	if (update) {
+	int32 addedLines = 0;
+	if (track) {
 		offset = std::min(std::max(offset, (int32)0), TextLength());
 		firstLine = _LineAt(offset);
+		addedLines = std::count(text, text + length, '\n');
 	}
 
 	BTextView::InsertText(text, length, offset, runs);
 
-	if (update)
-		_Update(firstLine, std::count(text, text + length, '\n'));
+	if (track) {
+		_ShiftAnnotations(firstLine, addedLines);
+		if (_IsHighlighting())
+			_Update(firstLine, addedLines);
+	}
+	if (fGutter != NULL)
+		fGutter->LinesChanged();
+	if (fDocument != NULL)
+		fDocument->TextChanged();
 }
 
 
@@ -129,11 +376,11 @@ SourceTextView::DeleteText(int32 fromOffset, int32 toOffset)
 
 	fromOffset = std::min(std::max(fromOffset, (int32)0), TextLength());
 	toOffset = std::min(std::max(toOffset, (int32)0), TextLength());
-	const bool update = _IsHighlighting() && !fLoading
-		&& fromOffset < toOffset;
+	const bool track = !fLoading && fromOffset < toOffset
+		&& (_IsHighlighting() || !fAnnotations.empty());
 	int32 firstLine = 0;
 	int32 removedLines = 0;
-	if (update) {
+	if (track) {
 		firstLine = _LineAt(fromOffset);
 		removedLines = std::count(Text() + fromOffset, Text() + toOffset,
 			'\n');
@@ -141,8 +388,15 @@ SourceTextView::DeleteText(int32 fromOffset, int32 toOffset)
 
 	BTextView::DeleteText(fromOffset, toOffset);
 
-	if (update)
-		_Update(firstLine, -removedLines);
+	if (track) {
+		_ShiftAnnotations(firstLine, -removedLines);
+		if (_IsHighlighting())
+			_Update(firstLine, -removedLines);
+	}
+	if (fGutter != NULL)
+		fGutter->LinesChanged();
+	if (fDocument != NULL)
+		fDocument->TextChanged();
 }
 
 
@@ -181,6 +435,75 @@ SourceTextView::_Update(int32 firstLine, int32 lineDelta)
 		std::string(Text(), TextLength()), firstLine, lineDelta, offset,
 		length);
 	_ApplyTokens(tokens, offset, offset + length);
+}
+
+
+// Keeps annotations on their lines: those after the edited line move by
+// lineDelta, and those on lines a deletion removed are dropped.
+void
+SourceTextView::_ShiftAnnotations(int32 firstLine, int32 lineDelta)
+{
+	if (lineDelta == 0 || fAnnotations.empty())
+		return;
+
+	std::vector<Annotation> shifted;
+	for (Annotation annotation : fAnnotations) {
+		if (annotation.line > firstLine) {
+			if (lineDelta < 0 && annotation.line <= firstLine - lineDelta)
+				continue;
+			annotation.line += lineDelta;
+		}
+		shifted.push_back(annotation);
+	}
+	fAnnotations.swap(shifted);
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+// Draws a badge from the end of the line's text to the right edge.
+void
+SourceTextView::_DrawAnnotation(const Annotation& annotation,
+	BRect updateRect)
+{
+	const int32 line = annotation.line;
+	const int32 lineEnd = line + 1 < NumberedLineCount()
+		? OffsetAt(line + 1) - 1 : TextLength();
+	const BRect bounds = Bounds();
+	const BRect lineFrame = LineFrame(line);
+	const float spacing = be_control_look->DefaultLabelSpacing();
+
+	BRect badge(std::max(PointAt(lineEnd).x + spacing * 2, bounds.left),
+		lineFrame.top + 1, bounds.right - 4, lineFrame.bottom - 1);
+	if (!badge.IsValid() || !badge.Intersects(updateRect))
+		return;
+
+	BFont font(be_plain_font);
+	font_height fontHeight;
+	font.GetHeight(&fontHeight);
+	float textHeight = fontHeight.ascent + fontHeight.descent;
+	if (textHeight > badge.Height() && textHeight > 0) {
+		font.SetSize(font.Size() * badge.Height() / textHeight);
+		font.GetHeight(&fontHeight);
+		textHeight = fontHeight.ascent + fontHeight.descent;
+	}
+
+	const rgb_color color = SyntaxTheme::AnnotationColor(annotation.severity);
+	BString message(annotation.message);
+	font.TruncateString(&message, B_TRUNCATE_END,
+		badge.Width() - spacing * 2);
+
+	PushState();
+	SetDrawingMode(B_OP_COPY);
+	SetHighColor(color);
+	FillRoundRect(badge, 3, 3);
+	SetFont(&font);
+	SetHighColor(255, 255, 255);
+	SetLowColor(color);
+	SetDrawingMode(B_OP_OVER);
+	DrawString(message.String(), BPoint(badge.left + spacing,
+		badge.top + (badge.Height() - textHeight) / 2 + fontHeight.ascent));
+	PopState();
 }
 
 

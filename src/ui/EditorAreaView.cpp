@@ -9,17 +9,20 @@
 #include <CardLayout.h>
 #include <CardView.h>
 #include <Catalog.h>
-#include <File.h>
-#include <Font.h>
+#include <Entry.h>
 #include <LayoutBuilder.h>
-#include <ScrollView.h>
+#include <Path.h>
 #include <String.h>
 #include <StringView.h>
+#include <TabView.h>
+#include <Window.h>
 #include <new>
-#include <stdint.h>
+#include <string.h>
 
+#include "DocumentView.h"
+#include "FindBar.h"
+#include "Messages.h"
 #include "SourceTextView.h"
-#include "SyntaxHighlighter.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -28,53 +31,60 @@
 
 enum {
 	kPlaceholderCard = 0,
-	kEditorCard
+	kTabsCard
 };
 
-static const int32 kTabColumns = 4;
+
+// Tells the window whenever another document becomes the current one.
+class DocumentTabView : public BTabView {
+public:
+								DocumentTabView();
+
+	virtual	void				Select(int32 index);
+};
+
+
+DocumentTabView::DocumentTabView()
+	:
+	BTabView("documentTabs", B_WIDTH_FROM_LABEL)
+{
+}
+
+
+void
+DocumentTabView::Select(int32 index)
+{
+	BTabView::Select(index);
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgDocumentSelected);
+}
 
 
 EditorAreaView::EditorAreaView()
 	:
-	BGroupView("editorArea", B_VERTICAL, 0)
+	BGroupView("editorArea", B_VERTICAL, 0),
+	fFindBarVisible(false)
 {
 	// The pane must not cap the split view: its width comes from the split
 	// weights and the window frame, not from its content.
 	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
-
-	fJumpBar = new (std::nothrow) BStringView("jumpBar",
-		B_TRANSLATE("No Selection"));
-	fJumpBar->SetTruncation(B_TRUNCATE_MIDDLE);
-	fJumpBar->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
-	fJumpBar->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 
 	BStringView* placeholder = new (std::nothrow) BStringView("noEditor",
 		B_TRANSLATE("No Editor"));
 	placeholder->SetAlignment(B_ALIGN_CENTER);
 	placeholder->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 
-	fTextView = new (std::nothrow) SourceTextView("editor");
-	// A non-wrapping text view reports its longest line as its minimum
-	// width; fixed limits keep the window from growing with the content.
-	fTextView->SetExplicitMinSize(BSize(200, 100));
-	fTextView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
-	fTextView->SetStylable(false);
-	fTextView->SetFontAndColor(be_fixed_font);
-	fTextView->SetWordWrap(false);
-	fTextView->SetTabWidth(be_fixed_font->StringWidth(" ") * kTabColumns);
-	fTextView->MakeEditable(false);
-	fTextView->MakeSelectable(false);
+	fTabView = new (std::nothrow) DocumentTabView();
+	fTabView->SetBorder(B_NO_BORDER);
+	fTabView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 
-	BScrollView* scrollView = new (std::nothrow) BScrollView("editorScroll",
-		fTextView, 0, true, true, B_NO_BORDER);
+	fFindBar = new (std::nothrow) FindBar();
+	fFindBar->Hide();
 
 	fCardView = new (std::nothrow) BCardView("editorCards");
 
 	BLayoutBuilder::Group<>(this)
-		.AddGroup(B_HORIZONTAL, 0)
-			.SetInsets(B_USE_HALF_ITEM_INSETS)
-			.Add(fJumpBar)
-		.End()
+		.Add(fFindBar)
 		.Add(fCardView);
 
 	// A card layout's maximum is the smallest maximum of its cards, so the
@@ -85,7 +95,7 @@ EditorAreaView::EditorAreaView()
 			.Add(placeholder)
 			.AddGlue()
 		.End()
-		.Add(scrollView)
+		.Add(fTabView)
 		.SetVisibleItem(kPlaceholderCard);
 }
 
@@ -93,104 +103,286 @@ EditorAreaView::EditorAreaView()
 status_t
 EditorAreaView::OpenFile(const entry_ref& ref)
 {
-	BFile file(&ref, B_READ_ONLY);
-	status_t status = file.InitCheck();
+	BPath path(&ref);
+	status_t status = path.InitCheck();
 	if (status != B_OK)
 		return status;
 
-	off_t size;
-	status = file.GetSize(&size);
-	if (status != B_OK)
-		return status;
-	// BString and BTextView address text with int32 offsets.
-	if (size >= INT32_MAX)
-		return B_FILE_TOO_LARGE;
-
-	BString text;
-	if (size > 0) {
-		char* buffer = text.LockBuffer(size);
-		if (buffer == NULL)
-			return B_NO_MEMORY;
-		ssize_t bytesRead = file.Read(buffer, size);
-		text.UnlockBuffer(bytesRead >= 0 ? bytesRead : 0);
-		if (bytesRead < 0)
-			return bytesRead;
-		if (bytesRead != size)
-			return B_IO_ERROR;
+	int32 index = _IndexOf(path.Path());
+	if (index >= 0) {
+		fTabView->Select(index);
+		return B_OK;
 	}
 
-	BPath path;
-	status = path.SetTo(&ref);
-	if (status != B_OK)
-		return status;
+	DocumentView* document = new (std::nothrow) DocumentView();
+	BTab* tab = new (std::nothrow) BTab(document);
+	if (document == NULL || tab == NULL) {
+		delete tab;
+		delete document;
+		return B_NO_MEMORY;
+	}
 
-	fRef = ref;
-	fPath = path;
-	fTextView->SetLanguage(HaikuCode::SourceLanguageForPath(fPath.Path()));
-	// Toggling undo drops the undo history of the previous file.
-	fTextView->SetDoesUndo(false);
-	fTextView->LoadText(text.String(), text.Length());
-	fTextView->SetDoesUndo(true);
-	fTextView->SetModified(false);
-	fTextView->MakeEditable(true);
-	fTextView->MakeSelectable(true);
-	fTextView->Select(0, 0);
-	fTextView->ScrollToOffset(0);
-	fJumpBar->SetText(fPath.Path());
-	fCardView->CardLayout()->SetVisibleItem(kEditorCard);
+	// Added first, so that the document is attached while it loads.
+	fTabView->AddTab(document, tab);
+	index = fTabView->CountTabs() - 1;
+	status = document->OpenFile(ref);
+	if (status != B_OK) {
+		delete fTabView->RemoveTab(index);
+		_UpdateCard();
+		return status;
+	}
+
+	UpdateTabLabels();
+	fTabView->Select(index);
+	_UpdateCard();
 	return B_OK;
 }
 
 
-status_t
-EditorAreaView::Save()
+DocumentView*
+EditorAreaView::CurrentDocument() const
 {
-	if (CurrentPath() == NULL)
-		return B_NO_INIT;
+	if (CountDocuments() == 0)
+		return NULL;
+	return DocumentAt(fTabView->Selection());
+}
 
-	BFile file(&fRef, B_WRITE_ONLY | B_ERASE_FILE);
-	status_t status = file.InitCheck();
-	if (status != B_OK)
-		return status;
 
-	const int32 length = fTextView->TextLength();
-	ssize_t written = file.Write(fTextView->Text(), length);
-	if (written < 0)
-		return written;
-	if (written != length)
-		return B_IO_ERROR;
+int32
+EditorAreaView::CountDocuments() const
+{
+	return fTabView->CountTabs();
+}
 
-	fTextView->SetModified(false);
-	return B_OK;
+
+DocumentView*
+EditorAreaView::DocumentAt(int32 index) const
+{
+	BTab* tab = fTabView->TabAt(index);
+	return tab != NULL ? dynamic_cast<DocumentView*>(tab->View()) : NULL;
+}
+
+
+void
+EditorAreaView::CloseDocument(DocumentView* document)
+{
+	for (int32 i = 0; i < CountDocuments(); i++) {
+		if (DocumentAt(i) == document) {
+			// The tab owns its view, so this deletes the document.
+			delete fTabView->RemoveTab(i);
+			break;
+		}
+	}
+	_UpdateCard();
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgDocumentSelected);
 }
 
 
 bool
-EditorAreaView::IsModified() const
+EditorAreaView::AnyModified() const
 {
-	return fTextView->IsModified();
+	for (int32 i = 0; i < CountDocuments(); i++) {
+		if (DocumentAt(i)->IsModified())
+			return true;
+	}
+	return false;
+}
+
+
+void
+EditorAreaView::SelectAdjacentDocument(int32 direction)
+{
+	const int32 count = CountDocuments();
+	if (count < 2)
+		return;
+
+	fTabView->Select((fTabView->Selection() + direction + count) % count);
+}
+
+
+void
+EditorAreaView::UpdateTabLabels()
+{
+	for (int32 i = 0; i < CountDocuments(); i++) {
+		DocumentView* document = DocumentAt(i);
+		BString label;
+		if (document->IsModified())
+			label = "\xE2\x80\xA2 ";
+		label << document->Ref().name;
+		BTab* tab = fTabView->TabAt(i);
+		if (strcmp(tab->Label(), label.String()) != 0)
+			tab->SetLabel(label.String());
+	}
 }
 
 
 const char*
 EditorAreaView::CurrentPath() const
 {
-	if (fPath.InitCheck() != B_OK)
-		return NULL;
-	return fPath.Path();
+	DocumentView* document = CurrentDocument();
+	return document != NULL ? document->CurrentPath() : NULL;
 }
 
 
 void
 EditorAreaView::GoToLine(int32 line)
 {
-	if (CurrentPath() == NULL || line < 1 || line > fTextView->CountLines())
+	DocumentView* document = CurrentDocument();
+	if (document != NULL)
+		document->GoToLine(line);
+}
+
+
+void
+EditorAreaView::ClearAnnotations()
+{
+	for (int32 i = 0; i < CountDocuments(); i++)
+		DocumentAt(i)->ClearAnnotations();
+}
+
+
+void
+EditorAreaView::ShowFindBar(const char* initialText)
+{
+	if (CurrentDocument() == NULL)
 		return;
 
-	int32 start = fTextView->OffsetAt(line - 1);
-	int32 end = line < fTextView->CountLines()
-		? fTextView->OffsetAt(line) : fTextView->TextLength();
-	fTextView->Select(start, end);
-	fTextView->ScrollToSelection();
-	fTextView->MakeFocus(true);
+	BString selection;
+	if (initialText != NULL)
+		fFindBar->SetText(initialText);
+	else if (_SingleLineSelection(selection))
+		fFindBar->SetText(selection.String());
+
+	if (!fFindBarVisible) {
+		fFindBar->Show();
+		fFindBarVisible = true;
+	}
+	fFindBar->FocusField();
+}
+
+
+void
+EditorAreaView::HideFindBar()
+{
+	if (!fFindBarVisible)
+		return;
+
+	fFindBar->Hide();
+	fFindBarVisible = false;
+	fFindBar->SetStatus("");
+	DocumentView* document = CurrentDocument();
+	if (document != NULL)
+		document->TextView()->MakeFocus(true);
+}
+
+
+void
+EditorAreaView::FindNext()
+{
+	_Find(true);
+}
+
+
+void
+EditorAreaView::FindPrevious()
+{
+	_Find(false);
+}
+
+
+// Searches as the user types: from the start of the selection, so that a
+// match that only grows stays selected.
+void
+EditorAreaView::FindTextChanged()
+{
+	DocumentView* document = CurrentDocument();
+	if (document == NULL)
+		return;
+
+	if (fFindBar->Text()[0] == '\0') {
+		fFindBar->SetStatus("");
+		return;
+	}
+
+	int32 start;
+	int32 end;
+	document->TextView()->GetSelection(&start, &end);
+	document->TextView()->Select(start, start);
+	_Find(true);
+}
+
+
+void
+EditorAreaView::UseSelectionForFind()
+{
+	BString selection;
+	if (_SingleLineSelection(selection))
+		fFindBar->SetText(selection.String());
+}
+
+
+int32
+EditorAreaView::_IndexOf(const char* path) const
+{
+	for (int32 i = 0; i < CountDocuments(); i++) {
+		const char* documentPath = DocumentAt(i)->CurrentPath();
+		if (documentPath != NULL && strcmp(documentPath, path) == 0)
+			return i;
+	}
+	return -1;
+}
+
+
+void
+EditorAreaView::_UpdateCard()
+{
+	fCardView->CardLayout()->SetVisibleItem(
+		CountDocuments() > 0 ? kTabsCard : kPlaceholderCard);
+}
+
+
+bool
+EditorAreaView::_SingleLineSelection(BString& text) const
+{
+	DocumentView* document = CurrentDocument();
+	if (document == NULL)
+		return false;
+
+	SourceTextView* textView = document->TextView();
+	int32 start;
+	int32 end;
+	textView->GetSelection(&start, &end);
+	if (start == end)
+		return false;
+
+	text.SetTo(textView->Text() + start, end - start);
+	return text.FindFirst('\n') < 0;
+}
+
+
+void
+EditorAreaView::_Find(bool forward)
+{
+	DocumentView* document = CurrentDocument();
+	if (document == NULL)
+		return;
+
+	int32 index;
+	int32 count;
+	bool found = document->TextView()->Find(fFindBar->Text(), forward,
+		fFindBar->MatchCase(), true, &index, &count);
+
+	BString status;
+	if (found) {
+		status = B_TRANSLATE("%index% of %count%");
+		BString number;
+		number << index;
+		status.ReplaceFirst("%index%", number.String());
+		number = "";
+		number << count;
+		status.ReplaceFirst("%count%", number.String());
+	} else if (fFindBar->Text()[0] != '\0')
+		status = B_TRANSLATE("Not found");
+	fFindBar->SetStatus(status.String());
 }

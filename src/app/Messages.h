@@ -34,7 +34,21 @@ enum {
 	kMsgBuildFinished			= 'bFin',
 		// int32 "exit_code"
 	kMsgRunFinished				= 'rFin',
-	kMsgClearConsole			= 'cCon'
+	kMsgClearConsole			= 'cCon',
+	kMsgShowFindBar				= 'sFnd',
+	kMsgHideFindBar				= 'hFnd',
+	kMsgFindNext				= 'fNxt',
+	kMsgFindPrevious			= 'fPrv',
+	kMsgFindTextChanged			= 'fTxt',
+	kMsgUseSelectionForFind		= 'fSel',
+	kMsgCloseFile				= 'clFl',
+	kMsgNextTab					= 'nTab',
+	kMsgPreviousTab				= 'pTab',
+	kMsgDocumentSelected		= 'dSel',
+	kMsgDocumentModified		= 'dMod',
+	kMsgJumpToSymbol			= 'jSym',
+		// int32 "line" (0-based)
+	kMsgRescanSymbols			= 'rSym'
 };
 
 

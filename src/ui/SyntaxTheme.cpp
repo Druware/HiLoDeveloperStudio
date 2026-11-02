@@ -9,24 +9,101 @@
 #include <InterfaceDefs.h>
 
 
+static const uint8 kCurrentLineAlpha = 14;
+
+// Indexed by HaikuCode::TokenKind; the Plain entry is unused because plain
+// text takes the document text colour.
+static const rgb_color kLightPalette[] = {
+	{ 0, 0, 0, 255 },
+	{ 155, 35, 147, 255 },
+	{ 28, 110, 120, 255 },
+	{ 120, 73, 42, 255 },
+	{ 93, 108, 121, 255 },
+	{ 196, 26, 22, 255 },
+	{ 28, 0, 207, 255 }
+};
+
+static const rgb_color kDarkPalette[] = {
+	{ 0, 0, 0, 255 },
+	{ 252, 95, 163, 255 },
+	{ 93, 215, 255, 255 },
+	{ 253, 143, 63, 255 },
+	{ 108, 121, 134, 255 },
+	{ 252, 106, 93, 255 },
+	{ 208, 191, 105, 255 }
+};
+
+static const size_t kPaletteSize
+	= sizeof(kLightPalette) / sizeof(kLightPalette[0]);
+static_assert(kPaletteSize == size_t(HaikuCode::TokenKind::Number) + 1
+	&& sizeof(kDarkPalette) == sizeof(kLightPalette),
+	"the palettes must have one entry per token kind");
+
+
 /*static*/ rgb_color
 SyntaxTheme::ColorFor(HaikuCode::TokenKind kind)
 {
-	switch (kind) {
-		case HaikuCode::TokenKind::Keyword:
-			return make_color(155, 35, 147);
-		case HaikuCode::TokenKind::Type:
-			return make_color(28, 110, 120);
-		case HaikuCode::TokenKind::Preprocessor:
-			return make_color(120, 73, 42);
-		case HaikuCode::TokenKind::Comment:
-			return make_color(93, 108, 121);
-		case HaikuCode::TokenKind::String:
-			return make_color(196, 26, 22);
-		case HaikuCode::TokenKind::Number:
-			return make_color(28, 0, 207);
-		case HaikuCode::TokenKind::Plain:
+	size_t index = static_cast<size_t>(kind);
+	if (kind == HaikuCode::TokenKind::Plain || index >= kPaletteSize)
+		return ui_color(B_DOCUMENT_TEXT_COLOR);
+
+	return _IsDarkDocument() ? kDarkPalette[index] : kLightPalette[index];
+}
+
+
+/*static*/ rgb_color
+SyntaxTheme::CurrentLineColor()
+{
+	rgb_color color = ui_color(B_DOCUMENT_TEXT_COLOR);
+	color.alpha = kCurrentLineAlpha;
+	return color;
+}
+
+
+/*static*/ rgb_color
+SyntaxTheme::GutterBackground()
+{
+	return ui_color(B_PANEL_BACKGROUND_COLOR);
+}
+
+
+/*static*/ rgb_color
+SyntaxTheme::GutterTextColor()
+{
+	return mix_color(ui_color(B_PANEL_TEXT_COLOR), GutterBackground(), 128);
+}
+
+
+/*static*/ rgb_color
+SyntaxTheme::GutterCurrentLineTextColor()
+{
+	return ui_color(B_PANEL_TEXT_COLOR);
+}
+
+
+/*static*/ rgb_color
+SyntaxTheme::AnnotationColor(HaikuCode::Severity severity)
+{
+	switch (severity) {
+		case HaikuCode::Severity::Warning:
+			return make_color(221, 170, 29);
+		case HaikuCode::Severity::Note:
+			return make_color(96, 130, 180);
+		case HaikuCode::Severity::Error:
 			break;
 	}
-	return ui_color(B_DOCUMENT_TEXT_COLOR);
+	return make_color(222, 48, 48);
+}
+
+
+// Relative luminance of the document background, with the sRGB weights on
+// the gamma-encoded components (an approximation that is enough to choose
+// between two palettes).
+/*static*/ bool
+SyntaxTheme::_IsDarkDocument()
+{
+	rgb_color background = ui_color(B_DOCUMENT_BACKGROUND_COLOR);
+	float luminance = (0.2126f * background.red + 0.7152f * background.green
+		+ 0.0722f * background.blue) / 255.0f;
+	return luminance < 0.5f;
 }
