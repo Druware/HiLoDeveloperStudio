@@ -1,6 +1,6 @@
 # HaikuCode roadmap
 
-Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's unit tests pass on macOS and on Haiku (105 tests on both). The M2 editor features were verified on Haiku by screenshot except where marked. Several UI paths are still unverified on Haiku; they are listed unchecked below.
+Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's unit tests pass on macOS and on Haiku (143 tests on both). The M2 editor features were verified on Haiku by screenshot except where marked. Several UI paths are still unverified on Haiku; they are listed unchecked below.
 
 | Milestone | Theme | State |
 |---|---|---|
@@ -9,23 +9,23 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 | M2 | Source editor | Done (verified on Haiku, except the dark palette) |
 | M3 | Project management | Done (verified on Haiku, except Add Files / Remove / Delete Group) |
 | M4 | Debugging | Done (verified on Haiku) |
-| M5 | Find, Symbols, Source Control | Planned |
+| M5 | Find, Symbols, Source Control | Done (verified on Haiku, except where marked) |
 | M6 | Polish and distribution | Planned |
 
 ## M0 Skeleton (done, verified on Haiku)
 
 - [x] Repository layout (`src/core`, `src/app`, `src/ui`, `tests`, `examples`, `docs`, `resources`)
-- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 105 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 105 tests also pass on Haiku with g++ 13.3.0
+- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 143 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 143 tests also pass on Haiku with g++ 13.3.0
 - [x] Haiku app skeleton with the four-pane layout, menus and toolbar
 - [x] Settings persistence (`B_USER_SETTINGS_DIRECTORY`/`HaikuCode/settings`)
 - [x] Open a text file in the editor
-- [x] Haiku-API sources syntax-checked against Haiku headers on macOS (`make -f Makefile.host syntax-check HAIKU_HEADERS=...`): all `.cpp` files pass (22 at the time, 24 now)
+- [x] Haiku-API sources syntax-checked against Haiku headers on macOS (`make -f Makefile.host syntax-check HAIKU_HEADERS=...`): all `.cpp` files pass (22 at the time, 46 now)
 - Verified on Haiku (2026-11-02): `make` builds the app with zero warnings, the app launches and shows the full window. Other M0 items such as opening a file in the editor are checked because the code exists and syntax-checks; opening and atomically saving a source file in the editor were later exercised on Haiku (see M1).
 
 ## M1 Build and Run loop
 
 - [x] Set up a way to build on real Haiku: not a VM; the user has a Haiku machine reachable over SSH (R1/beta6 hrev60299)
-- [x] First compile of the app on a real Haiku install: all sources compile with zero warnings (24 object files in the current tree) and the app links, runs and exercises the build loop
+- [x] First compile of the app on a real Haiku install: all sources compile with zero warnings (24 object files at the time, 46 in the current tree) and the app links, runs and exercises the build loop
 - [x] Real-build finding: `-llocale` does not exist (the Locale Kit is in libbe), and `BFilePanel` needs `-ltracker`; link is `-lbe -llocalestub -ltracker -lstdc++ -lsupc++`
 - [x] Real-run finding: the window was sized by its content; fixed with explicit minimum and maximum sizes on the panes, text views, lists, selector buttons and the scheme field
 - [x] Open a `.hcproj` and show the project navigator tree
@@ -68,19 +68,28 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 The backend is gdb 17.2 (HaikuPorts, `pkgman install gdb`) driven through its machine interface (`gdb --interpreter=mi2 -q --args <product> <args>`, synchronous mode), not Haiku's own Debugger application as first planned. Portable pieces: `GdbMi` (parser), `DebugSession` (backend-agnostic session model), and `ProcessRunner` stdin pipe plus `Interrupt()`/`InterruptChild(pid)`.
 
 - [x] Run under the debugger (Product > Debug, Opt+Cmd+R; builds, launches gdb, sets stored breakpoints, runs; verified on Haiku). Backend is gdb rather than Haiku's Debugger
-- [x] Breakpoints navigator (Cmd+4) plus gutter breakpoint tags, persisted in settings across relaunch (verified on Haiku)
-- [x] Variables view in the debug area, with Debug navigator stack frames (Cmd+5); frame selection reloads variables and opens the line (verified on Haiku). The Variables pane is a flat list
+- [x] Breakpoints navigator (Cmd+7) plus gutter breakpoint tags, persisted in settings across relaunch (verified on Haiku)
+- [x] Variables view in the debug area, with Debug navigator stack frames (Cmd+6); frame selection reloads variables and opens the line (verified on Haiku). The Variables pane is a flat list
 - [x] Console input: a ">" field sends a line to the program's stdin, for Run and during debugging (verified on Haiku)
 - [x] Stepping (Over, Into, Out), Continue and Pause (SIGINT to the inferior pid only; a process-group SIGINT crashed gdb on Haiku), Stop Debugging (verified on Haiku)
 - [ ] Expandable variables (structs, pointers)
 - [ ] Watchpoints, conditional breakpoints, register and memory views
 - [ ] Update a breakpoint moved by editing while a session is running (currently applies from the next session)
 
-## M5 Find, Symbols, Source Control
+## M5 Find, Symbols, Source Control (done, verified on Haiku except where marked)
 
-- [ ] Find navigator: project-wide find and replace
-- [ ] Symbols navigator via ctags or libclang (availability on HaikuPorts **unverified**)
-- [ ] Source Control navigator (git via the command line)
+Verified on Haiku on 2026-11-02 (R1/beta6 hrev60299, by screenshot and command output; `make -j4` built everything with zero warnings). The core gained `ProjectSearch` (7 tests), `SymbolIndex` (13 tests, including real Universal Ctags 6.1 lines) and `GitStatus` (24 tests); 143 tests, 0 failed, on macOS and on Haiku, and all 46 `.cpp` files under `src/` pass the clang syntax check against the Haiku headers.
+
+- [x] Navigators follow Xcode's order and shortcuts: Project (Cmd+1), Source Control (Cmd+2), Symbols (Cmd+3), Find (Cmd+4), Issues (Cmd+5), Debug (Cmd+6), Breakpoints (Cmd+7). The row of selector buttons was replaced by a `BMenuField` pop-up at the top of the navigator pane, because seven labels do not fit the roughly 200 px pane of the default 1000 px window; View > Navigators and the pop-up stay in sync (the pop-up marks the shown navigator). Verified on Haiku: the pop-up and the pane width, and that the Issues, Breakpoints and Debug navigators still work after the reorder. **Not exercised:** opening the pop-up by mouse, the Cmd+1 to Cmd+7 keystrokes themselves (the messages they send were exercised), the Debug navigator with a live session
+- [x] Find navigator: project-wide find and replace (`ProjectSearch` in the core): plain text, no regular expressions; "Match case" off folds ASCII letters only, so results agree with the editor's Replace All; files open in the editor are searched from the editor's text, so unsaved edits are found; results are grouped per file with "line: excerpt" children, and selecting a match opens the file with exactly the match selected. Find > Find in Project... (Shift+Cmd+F) shows the navigator and seeds the field from a single-line selection. Verified on Haiku: "7 matches in 4 files" for the same query as grep, per-file counts, ascending line order, selecting a match opens the file with the match selected, and Find in Project is in the Find menu. **Not exercised:** Match case on, the Shift+Cmd+F keystroke, opening the Find menu by mouse
+- [x] Replace All: re-searches, then the window opens each affected file in a tab and replaces there, so the edits stay unsaved until Save or Save All. Verified on Haiku on a copy of `examples/HelloHaiku` ("Hello" to "Howdy": "Replaced 3 occurrences in 1 files.", the file opened as a modified tab, Save All wrote it, grep confirmed)
+- [x] Symbols navigator: project-wide index from `ctags -n --fields=+nK --sort=no -f - <C/C++ files>` run on a worker thread and parsed by `SymbolIndex`; scoped names, a Filter field, selecting a symbol opens its line; rebuilt on project open, after every successful save and after every project edit. Without ctags (exit code 127) it falls back to the built-in `SymbolScanner` outline, says so in the view and logs the `pkgman install ctags` hint once per project. Verified on Haiku: the fallback and the hint, and with ctags 6.1.0 from HaikuPorts (Universal Ctags; 1856 symbols for HaikuCode's own project, names such as `MainWindow::_Log — function, MainWindow.cpp:880`, filtering, selecting a symbol opens the line). The anonymous-entry fix (ctags' `__anon...` enums, structs, unions and lambdas are dropped) was found and verified there. **Not exercised:** ctags failing with an exit code other than 127. The availability question this item used to carry is settled: HaikuPorts ships `ctags` 6.1.0; libclang was not tried
+- [x] Source Control navigator (git through the command line, `GitStatus` in the core): branch, changed files with badges, commit of the selected files. Verified on Haiku on a scratch repository: "Branch: master", `M  src/app/main.cpp` and `?  m5-notes.txt`; Commit of both with a message put git's output in the console, emptied the list, cleared the field, and `git show --stat HEAD` listed both files; the list's invocation path opened a file; a non-repository project shows "Not a git repository". **Not exercised:** a physical double-click, commit failure paths (missing `user.name`, a commit of only deleted files)
+- [ ] Find: regular expressions and a whole-word option
+- [ ] Find: replace a subset of the matches (Replace All replaces every match)
+- [ ] Symbols: update the index without rescanning the whole project on every save, and list prototypes and declarations (ctags' default kinds omit them)
+- [ ] Source Control: a diff view, and pull, push, branch and discard
+- [ ] Project navigator: files and subgroups of each group are listed in reverse order (`BOutlineListView::AddUnder` inserts right after the superitem); a pre-existing issue noticed during M5, fix pending
 
 ## M6 Polish and distribution
 
