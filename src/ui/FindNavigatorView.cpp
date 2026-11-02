@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <new>
 
+#include "FileIcons.h"
 #include "Messages.h"
 #include "ProjectEdit.h"
 #include "ProjectSearch.h"
@@ -372,8 +373,8 @@ FindNavigatorView::Search()
 		BString fileLabel(B_TRANSLATE("%path% (%count%)"));
 		fileLabel.ReplaceFirst("%path%", relativePath.c_str());
 		fileLabel.ReplaceFirst("%count%", count.String());
-		BStringItem* fileItem
-			= new (std::nothrow) BStringItem(fileLabel.String());
+		IconStringItem* fileItem = new (std::nothrow) IconStringItem(
+			fileLabel.String(), FileIcons::ForPath(path.c_str()));
 		if (fileItem != NULL && !fListView->AddItem(fileItem)) {
 			delete fileItem;
 			fileItem = NULL;

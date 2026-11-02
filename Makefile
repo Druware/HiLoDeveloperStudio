@@ -42,6 +42,7 @@ SRCS = \
 	src/ui/DebugNavigatorView.cpp \
 	src/ui/DocumentView.cpp \
 	src/ui/EditorAreaView.cpp \
+	src/ui/FileIcons.cpp \
 	src/ui/FindBar.cpp \
 	src/ui/FindNavigatorView.cpp \
 	src/ui/GutterView.cpp \

@@ -7,6 +7,7 @@
 #include "ProjectNavigatorView.h"
 
 #include <Catalog.h>
+#include <Entry.h>
 #include <LayoutBuilder.h>
 #include <MenuItem.h>
 #include <OutlineListView.h>
@@ -16,6 +17,7 @@
 #include <new>
 #include <string.h>
 
+#include "FileIcons.h"
 #include "Messages.h"
 #include "ProjectItem.h"
 
@@ -150,6 +152,7 @@ ProjectNavigatorView::Clear()
 	// item is removed exactly once.
 	for (int32 i = fListView->FullListCountItems() - 1; i >= 0; i--)
 		delete fListView->RemoveItem(i);
+	fDirectory.clear();
 }
 
 
@@ -157,10 +160,18 @@ void
 ProjectNavigatorView::SetProject(const HaikuCode::Project& project)
 {
 	Clear();
+	fDirectory = project.directory;
 
 	const std::vector<std::string> rootPath;
 	ProjectItem* root = new (std::nothrow) ProjectItem(project.name.c_str(),
 		"", true, rootPath);
+	if (root != NULL) {
+		// The project file's icon, as Tracker shows it.
+		const std::string projectFile = fDirectory + "/" + project.name
+			+ ".hcproj";
+		root->SetIcon(BEntry(projectFile.c_str()).Exists()
+			? FileIcons::ForPath(projectFile.c_str()) : FileIcons::Folder());
+	}
 	if (_AddItem(root, NULL))
 		_AddGroup(project.rootGroup, rootPath, root);
 }
@@ -239,14 +250,21 @@ ProjectNavigatorView::_AddGroup(const HaikuCode::Group& group,
 		childPath.push_back(child.name);
 		ProjectItem* item = new (std::nothrow) ProjectItem(child.name.c_str(),
 			"", true, childPath);
+		if (item != NULL)
+			item->SetIcon(FileIcons::Folder());
 		if (_AddItem(item, parent))
 			_AddGroup(child, childPath, item);
 	}
 
 	for (size_t i = group.files.size(); i > 0; i--) {
 		const std::string& file = group.files[i - 1];
-		_AddItem(new (std::nothrow) ProjectItem(BaseName(file), file.c_str(),
-			false, path), parent);
+		ProjectItem* item = new (std::nothrow) ProjectItem(BaseName(file),
+			file.c_str(), false, path);
+		if (item != NULL) {
+			item->SetIcon(FileIcons::ForPath(
+				(fDirectory + "/" + file).c_str()));
+		}
+		_AddItem(item, parent);
 	}
 }
 

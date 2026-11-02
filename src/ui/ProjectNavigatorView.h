@@ -51,6 +51,8 @@ private:
 			void				_Select(ProjectItem* item);
 
 			BOutlineListView*	fListView;
+			std::string			fDirectory;
+									// Of the project, for the file icons.
 };
 
 

@@ -45,6 +45,7 @@ target HaikuCode
 	source src/ui/DebugNavigatorView.cpp
 	source src/ui/DocumentView.cpp
 	source src/ui/EditorAreaView.cpp
+	source src/ui/FileIcons.cpp
 	source src/ui/FindBar.cpp
 	source src/ui/FindNavigatorView.cpp
 	source src/ui/GutterView.cpp
@@ -93,6 +94,7 @@ target HaikuCode
 	header src/ui/DebugNavigatorView.h
 	header src/ui/DocumentView.h
 	header src/ui/EditorAreaView.h
+	header src/ui/FileIcons.h
 	header src/ui/FindBar.h
 	header src/ui/FindNavigatorView.h
 	header src/ui/GutterView.h
@@ -194,6 +196,8 @@ group UI
 	file src/ui/DocumentView.h
 	file src/ui/EditorAreaView.cpp
 	file src/ui/EditorAreaView.h
+	file src/ui/FileIcons.cpp
+	file src/ui/FileIcons.h
 	file src/ui/FindBar.cpp
 	file src/ui/FindBar.h
 	file src/ui/FindNavigatorView.cpp

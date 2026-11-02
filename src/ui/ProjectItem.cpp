@@ -10,7 +10,7 @@
 ProjectItem::ProjectItem(const char* label, const char* relativePath,
 	bool isGroup, const std::vector<std::string>& groupPath)
 	:
-	BStringItem(label),
+	IconStringItem(label, NULL),
 	fRelativePath(relativePath),
 	fIsGroup(isGroup),
 	fGroupPath(groupPath)
