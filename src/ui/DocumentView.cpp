@@ -7,6 +7,7 @@
 #include "DocumentView.h"
 
 #include <Catalog.h>
+#include <ControlLook.h>
 #include <Directory.h>
 #include <File.h>
 #include <Font.h>
@@ -21,6 +22,7 @@
 #include <Window.h>
 #include <algorithm>
 #include <fs_attr.h>
+#include <math.h>
 #include <new>
 #include <stdint.h>
 #include <string>
@@ -95,6 +97,15 @@ DocumentView::DocumentView()
 	fTextView->SetStylable(false);
 	fTextView->SetFontAndColor(be_fixed_font);
 	fTextView->SetWordWrap(false);
+	// SetWordWrap() scrolls the still unattached view by its left inset.
+	fTextView->ScrollTo(B_ORIGIN);
+	// Padding that sticks: SetText() on a view that is not laid out yet
+	// recomputes the default insets from an editable/selectable state of
+	// false and would zero them. SetInsets() ignores a call that changes
+	// nothing, so the insets are first changed and then set.
+	const float inset = floorf(be_control_look->DefaultLabelSpacing() / 2.0f);
+	fTextView->SetInsets(0, 0, 0, 0);
+	fTextView->SetInsets(inset, 1, inset, 1);
 	fTextView->SetTabWidth(be_fixed_font->StringWidth(" ") * kTabColumns);
 	fTextView->MakeEditable(false);
 	fTextView->MakeSelectable(false);

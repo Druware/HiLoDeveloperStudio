@@ -12,7 +12,9 @@
 #include <Entry.h>
 #include <File.h>
 #include <FilePanel.h>
+#include <Layout.h>
 #include <LayoutBuilder.h>
+#include <LayoutItem.h>
 #include <Menu.h>
 #include <MenuBar.h>
 #include <MenuItem.h>
@@ -124,6 +126,17 @@ NumberText(int32 number)
 	BString text;
 	text << number;
 	return text;
+}
+
+
+// BSplitView::IsItemCollapsed() answers from the last layout pass, so right
+// after SetItemCollapsed() it still reports the old state; the layout item
+// is shown or hidden at once.
+static bool
+IsPaneVisible(BSplitView* splitView, int32 index)
+{
+	BLayoutItem* item = splitView->GetLayout()->ItemAt(index);
+	return item != NULL && item->IsVisible();
 }
 
 
@@ -1089,9 +1102,9 @@ MainWindow::_TogglePane(BSplitView* splitView, int32 index)
 void
 MainWindow::_UpdatePaneButtons()
 {
-	fToolBar->SetPanesVisible(!fMainSplit->IsItemCollapsed(kNavigatorPane),
-		!fCenterSplit->IsItemCollapsed(kDebugAreaPane),
-		!fMainSplit->IsItemCollapsed(kInspectorPane));
+	fToolBar->SetPanesVisible(IsPaneVisible(fMainSplit, kNavigatorPane),
+		IsPaneVisible(fCenterSplit, kDebugAreaPane),
+		IsPaneVisible(fMainSplit, kInspectorPane));
 }
 
 

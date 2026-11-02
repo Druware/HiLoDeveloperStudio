@@ -107,6 +107,8 @@ DebugAreaView::DebugAreaView()
 	fConsoleView->SetStylable(false);
 	fConsoleView->SetFontAndColor(be_fixed_font);
 	fConsoleView->SetWordWrap(false);
+	// SetWordWrap() scrolls the still unattached view by its left inset.
+	fConsoleView->ScrollTo(B_ORIGIN);
 	fConsoleView->MakeEditable(false);
 
 	BScrollView* consoleScroll = new (std::nothrow) BScrollView(
