@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstring>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "MakefileGenerator.h"
 
@@ -164,8 +165,10 @@ BuildPlanner::MakeCommand(const Project& project, const Scheme& scheme,
 	Command command;
 	command.workingDirectory = BuildDirectoryFor(project, scheme.targetName,
 		scheme.configurationName);
-	command.arguments = { "make", "-f", "Makefile",
-		action == BuildAction::Build ? "all" : "clean" };
+	long processors = sysconf(_SC_NPROCESSORS_ONLN);
+	command.arguments = { "make",
+		"-j" + std::to_string(processors < 1 ? 1 : processors), "-f",
+		"Makefile", action == BuildAction::Build ? "all" : "clean" };
 	return command;
 }
 

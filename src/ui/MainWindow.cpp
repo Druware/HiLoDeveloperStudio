@@ -8,7 +8,9 @@
 
 #include <Application.h>
 #include <Catalog.h>
+#include <Directory.h>
 #include <Entry.h>
+#include <File.h>
 #include <FilePanel.h>
 #include <LayoutBuilder.h>
 #include <Menu.h>
@@ -30,7 +32,11 @@
 #include "IssueItem.h"
 #include "IssuesNavigatorView.h"
 #include "Messages.h"
+#include "NamePromptWindow.h"
 #include "NavigatorView.h"
+#include "NewProjectWindow.h"
+#include "ProjectEdit.h"
+#include "ProjectEditorView.h"
 #include "ProjectFile.h"
 #include "ProjectItem.h"
 #include "ProjectNavigatorView.h"
@@ -120,6 +126,7 @@ MainWindow::MainWindow(Settings* settings)
 			| B_QUIT_ON_WINDOW_CLOSE),
 	fSettings(settings),
 	fOpenPanel(NULL),
+	fAddFilesPanel(NULL),
 	fHasProject(false),
 	fAction(kNoAction),
 	fRunAfterBuild(false),
@@ -171,6 +178,7 @@ MainWindow::~MainWindow()
 	delete fStopTimer;
 	delete fBuildRunner;
 	delete fOpenPanel;
+	delete fAddFilesPanel;
 }
 
 
@@ -180,6 +188,70 @@ MainWindow::MessageReceived(BMessage* message)
 	switch (message->what) {
 		case kMsgOpenProject:
 			_ShowOpenPanel();
+			break;
+
+		case kMsgNewProject:
+			_ShowNewProjectWindow();
+			break;
+
+		case kMsgNavigatorSelectionChanged:
+			_NavigatorSelectionChanged();
+			break;
+
+		case kMsgNewFile:
+			_PromptName(kMsgNewFileNamed, B_TRANSLATE("New File"));
+			break;
+
+		case kMsgNewGroup:
+			_PromptName(kMsgNewGroupNamed, B_TRANSLATE("New Group"));
+			break;
+
+		case kMsgNewFileNamed:
+		case kMsgNewGroupNamed:
+		{
+			const char* name;
+			if (message->FindString("name", &name) != B_OK)
+				break;
+			std::vector<std::string> group;
+			const char* component;
+			for (int32 i = 0;
+					message->FindString("group", i, &component) == B_OK;
+					i++) {
+				group.push_back(component);
+			}
+			if (message->what == kMsgNewFileNamed)
+				_CreateFile(name, group);
+			else
+				_CreateGroup(name, group);
+			break;
+		}
+
+		case kMsgAddFiles:
+			_ShowAddFilesPanel();
+			break;
+
+		case kMsgAddFilesChosen:
+			_AddFiles(message);
+			break;
+
+		case kMsgRemoveFromProject:
+			_RemoveSelectedFile();
+			break;
+
+		case kMsgDeleteGroup:
+			_DeleteSelectedGroup();
+			break;
+
+		case kMsgToggleTargetMembership:
+			_ToggleTargetMembership(message);
+			break;
+
+		case kMsgShowProjectEditor:
+			_ShowProjectEditor();
+			break;
+
+		case kMsgBuildSettingChanged:
+			_ApplyBuildSetting(message);
 			break;
 
 		case kMsgOpenRef:
@@ -369,6 +441,14 @@ MainWindow::MenusBeginning()
 	BWindow::MenusBeginning();
 
 	fCloseProjectItem->SetEnabled(fHasProject);
+	ProjectItem* selected = fNavigator->ProjectNavigator()->SelectedItem();
+	fNewFileItem->SetEnabled(fHasProject);
+	fAddFilesItem->SetEnabled(fHasProject);
+	fNewGroupItem->SetEnabled(fHasProject);
+	fRemoveFromProjectItem->SetEnabled(fHasProject && selected != NULL
+		&& !selected->IsGroup());
+	fDeleteGroupItem->SetEnabled(fHasProject && selected != NULL
+		&& selected->IsGroup() && !selected->IsRoot());
 
 	fEditor->UpdateTabLabels();
 	DocumentView* document = fEditor->CurrentDocument();
@@ -376,9 +456,10 @@ MainWindow::MenusBeginning()
 	fSaveAllItem->SetEnabled(fEditor->AnyModified());
 
 	const bool hasFile = document != NULL;
-	fCloseFileItem->SetEnabled(hasFile);
-	fNextTabItem->SetEnabled(hasFile);
-	fPreviousTabItem->SetEnabled(hasFile);
+	fCloseFileItem->SetEnabled(hasFile || fEditor->IsProjectEditorSelected());
+	fNextTabItem->SetEnabled(fEditor->HasTabs());
+	fPreviousTabItem->SetEnabled(fEditor->HasTabs());
+	fProjectSettingsItem->SetEnabled(fHasProject);
 	for (int32 i = 0; i < fFindMenu->CountItems(); i++)
 		fFindMenu->ItemAt(i)->SetEnabled(hasFile);
 
@@ -447,13 +528,24 @@ MainWindow::_BuildMenuBar()
 
 	BMenu* menu = new (std::nothrow) BMenu(B_TRANSLATE("File"));
 	AddMenuItem(menu, B_TRANSLATE("New Project" B_UTF8_ELLIPSIS),
-		kMsgNewProject)->SetEnabled(false);
+		kMsgNewProject, 'N', B_SHIFT_KEY);
 	AddMenuItem(menu, B_TRANSLATE("Open" B_UTF8_ELLIPSIS), kMsgOpenProject,
 		'O');
 	AddDisabledSubmenu(menu,
 		new (std::nothrow) BMenu(B_TRANSLATE("Open Recent")));
 	fCloseProjectItem = AddMenuItem(menu, B_TRANSLATE("Close Project"),
 		kMsgCloseProject);
+	menu->AddSeparatorItem();
+	fNewFileItem = AddMenuItem(menu, B_TRANSLATE("New File" B_UTF8_ELLIPSIS),
+		kMsgNewFile);
+	fAddFilesItem = AddMenuItem(menu,
+		B_TRANSLATE("Add Files to Project" B_UTF8_ELLIPSIS), kMsgAddFiles);
+	fNewGroupItem = AddMenuItem(menu,
+		B_TRANSLATE("New Group" B_UTF8_ELLIPSIS), kMsgNewGroup);
+	fRemoveFromProjectItem = AddMenuItem(menu,
+		B_TRANSLATE("Remove from Project"), kMsgRemoveFromProject);
+	fDeleteGroupItem = AddMenuItem(menu, B_TRANSLATE("Delete Group"),
+		kMsgDeleteGroup);
 	menu->AddSeparatorItem();
 	fCloseFileItem = AddMenuItem(menu, B_TRANSLATE("Close File"),
 		kMsgCloseFile, 'W');
@@ -499,6 +591,9 @@ MainWindow::_BuildMenuBar()
 		kMsgToggleInspector, '0', B_OPTION_KEY);
 	fToggleDebugAreaItem = AddMenuItem(menu, B_TRANSLATE("Hide Debug Area"),
 		kMsgToggleDebugArea, 'Y', B_SHIFT_KEY);
+	menu->AddSeparatorItem();
+	fProjectSettingsItem = AddMenuItem(menu, B_TRANSLATE("Project Settings"),
+		kMsgShowProjectEditor);
 	menuBar->AddItem(menu);
 
 	fFindMenu = new (std::nothrow) BMenu(B_TRANSLATE("Find"));
@@ -575,7 +670,9 @@ MainWindow::_OpenRef(const entry_ref& ref)
 {
 	status_t status = fEditor->OpenFile(ref);
 	if (status == B_OK) {
-		fInspector->SetFile(ref);
+		BPath path(&ref);
+		if (path.InitCheck() == B_OK)
+			_ShowInspectorFile(path.Path());
 		_UpdateAnnotations();
 		return B_OK;
 	}
@@ -630,14 +727,19 @@ void
 MainWindow::_CloseCurrentFile()
 {
 	DocumentView* document = fEditor->CurrentDocument();
-	if (document == NULL)
+	if (document == NULL) {
+		if (fEditor->IsProjectEditorSelected())
+			fEditor->CloseProjectEditor();
 		return;
+	}
 	if (document->IsModified() && _SaveDocument(document) != B_OK)
 		return;
 
 	fEditor->CloseDocument(document);
-	if (fEditor->CurrentDocument() == NULL)
+	if (fEditor->CurrentDocument() == NULL) {
+		fInspectorPath = "";
 		fInspector->Clear();
+	}
 }
 
 
@@ -646,10 +748,12 @@ void
 MainWindow::_DocumentSelected()
 {
 	DocumentView* document = fEditor->CurrentDocument();
-	if (document != NULL)
-		fInspector->SetFile(document->Ref());
-	else
+	if (document != NULL && document->CurrentPath() != NULL)
+		_ShowInspectorFile(document->CurrentPath());
+	else {
+		fInspectorPath = "";
 		fInspector->Clear();
+	}
 }
 
 
@@ -697,6 +801,7 @@ MainWindow::_OpenProject(const char* path)
 
 	fProject = project;
 	fHasProject = true;
+	fProjectFilePath = path;
 
 	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HaikuCode"));
 	title.ReplaceFirst("%name%", fProject.name.c_str());
@@ -720,23 +825,549 @@ MainWindow::_CloseProject()
 
 	fProject = HaikuCode::Project();
 	fHasProject = false;
+	fProjectFilePath = "";
 	fActiveScheme = "";
 
 	fNavigator->ProjectNavigator()->Clear();
 	fNavigator->IssuesNavigator()->Clear();
 	fEditor->ClearAnnotations();
+	fEditor->CloseProjectEditor();
 	// Documents whose edits cannot be saved stay open.
 	for (int32 i = fEditor->CountDocuments() - 1; i >= 0; i--) {
 		DocumentView* document = fEditor->DocumentAt(i);
 		if (!document->IsModified() || _SaveDocument(document) == B_OK)
 			fEditor->CloseDocument(document);
 	}
-	if (fEditor->CurrentDocument() == NULL)
+	if (fEditor->CurrentDocument() == NULL) {
+		fInspectorPath = "";
 		fInspector->Clear();
+	}
 	fErrorCount = 0;
 	fWarningCount = 0;
 	_SetSchemes();
 	SetTitle(B_TRANSLATE_SYSTEM_NAME("HaikuCode"));
+}
+
+
+// Only one assistant at a time: a second request brings it to the front.
+void
+MainWindow::_ShowNewProjectWindow()
+{
+	if (fNewProjectWindow.LockTarget()) {
+		BLooper* looper = NULL;
+		fNewProjectWindow.Target(&looper);
+		BWindow* window = dynamic_cast<BWindow*>(looper);
+		if (window != NULL)
+			window->Activate();
+		looper->Unlock();
+		return;
+	}
+
+	NewProjectWindow* window
+		= new (std::nothrow) NewProjectWindow(BMessenger(this));
+	if (window == NULL) {
+		_Log(B_TRANSLATE("Could not create the New Project window."));
+		return;
+	}
+	fNewProjectWindow = BMessenger(window);
+	window->Show();
+}
+
+
+bool
+MainWindow::_SaveProject()
+{
+	std::string error;
+	if (HaikuCode::ProjectFile::Save(fProject, fProjectFilePath.String(),
+			error)) {
+		return true;
+	}
+
+	BString line(B_TRANSLATE("Could not save the project: %error%"));
+	line.ReplaceFirst("%error%", error.c_str());
+	_Log(line.String());
+	return false;
+}
+
+
+void
+MainWindow::_RefreshProjectTree()
+{
+	fNavigator->ProjectNavigator()->SetProject(fProject);
+}
+
+
+const HaikuCode::Group*
+MainWindow::_FindGroup(const std::vector<std::string>& path) const
+{
+	const HaikuCode::Group* group = &fProject.rootGroup;
+	for (const std::string& name : path) {
+		const HaikuCode::Group* child = NULL;
+		for (const HaikuCode::Group& candidate : group->groups) {
+			if (candidate.name == name) {
+				child = &candidate;
+				break;
+			}
+		}
+		if (child == NULL)
+			return NULL;
+		group = child;
+	}
+	return group;
+}
+
+
+// The target new files join: the active scheme's, else the first one.
+std::string
+MainWindow::_DefaultTargetName() const
+{
+	const HaikuCode::Scheme* scheme
+		= fProject.FindScheme(fActiveScheme.String());
+	if (scheme != NULL)
+		return scheme->targetName;
+	if (!fProject.targets.empty())
+		return fProject.targets.front().name;
+	return std::string();
+}
+
+
+// The prompt answers with the group that was selected when it opened.
+void
+MainWindow::_PromptName(uint32 what, const char* title)
+{
+	if (!fHasProject)
+		return;
+
+	BMessage message(what);
+	for (const std::string& component
+			: fNavigator->ProjectNavigator()->SelectedGroupPath()) {
+		message.AddString("group", component.c_str());
+	}
+
+	NamePromptWindow* window = new (std::nothrow) NamePromptWindow(title,
+		B_TRANSLATE("Name:"), message, BMessenger(this));
+	if (window != NULL)
+		window->Show();
+}
+
+
+// Names are paths relative to the project directory; intermediate
+// directories are created, an existing file is never overwritten.
+void
+MainWindow::_CreateFile(const char* name,
+	const std::vector<std::string>& group)
+{
+	if (!fHasProject)
+		return;
+
+	BString relativePath(name);
+	bool valid = !relativePath.IsEmpty() && relativePath[0] != '/'
+		&& relativePath.FindLast('/') != relativePath.Length() - 1;
+	BString component;
+	for (int32 start = 0; valid && start <= relativePath.Length();) {
+		int32 end = relativePath.FindFirst('/', start);
+		if (end < 0)
+			end = relativePath.Length();
+		relativePath.CopyInto(component, start, end - start);
+		valid = component != ".." && component != "." && component != "";
+		start = end + 1;
+	}
+	if (!valid) {
+		BString line(B_TRANSLATE("\"%name%\" is not a valid file name."));
+		line.ReplaceFirst("%name%", name);
+		_Log(line.String());
+		return;
+	}
+
+	BPath path(fProject.directory.c_str(), relativePath.String());
+	BPath parent;
+	status_t status = path.InitCheck();
+	if (status == B_OK)
+		status = path.GetParent(&parent);
+	if (status == B_OK)
+		status = create_directory(parent.Path(), 0755);
+	if (status == B_OK) {
+		BFile file(path.Path(),
+			B_WRITE_ONLY | B_CREATE_FILE | B_FAIL_IF_EXISTS);
+		status = file.InitCheck();
+	}
+	if (status != B_OK) {
+		BString line(B_TRANSLATE("Could not create \"%path%\": %error%"));
+		line.ReplaceFirst("%path%", relativePath.String());
+		line.ReplaceFirst("%error%", strerror(status));
+		_Log(line.String());
+		return;
+	}
+
+	std::string error;
+	if (!HaikuCode::AddFile(fProject, relativePath.String(),
+			_DefaultTargetName(), group, error)) {
+		BString line(B_TRANSLATE("Could not add \"%path%\" to the project: "
+			"%error%"));
+		line.ReplaceFirst("%path%", relativePath.String());
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+		return;
+	}
+	if (!_SaveProject())
+		return;
+
+	_RefreshProjectTree();
+	fNavigator->ProjectNavigator()->SelectFile(relativePath.String());
+
+	entry_ref ref;
+	if (get_ref_for_path(path.Path(), &ref) == B_OK)
+		_OpenRef(ref);
+}
+
+
+void
+MainWindow::_CreateGroup(const char* name,
+	const std::vector<std::string>& parent)
+{
+	if (!fHasProject)
+		return;
+
+	std::string error;
+	if (!HaikuCode::AddGroup(fProject, parent, name, error)) {
+		BString line(B_TRANSLATE("Could not add group \"%name%\": %error%"));
+		line.ReplaceFirst("%name%", name);
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+		return;
+	}
+	if (!_SaveProject())
+		return;
+
+	_RefreshProjectTree();
+	std::vector<std::string> path = parent;
+	path.push_back(name);
+	fNavigator->ProjectNavigator()->SelectGroup(path);
+}
+
+
+void
+MainWindow::_ShowAddFilesPanel()
+{
+	if (!fHasProject)
+		return;
+
+	if (fAddFilesPanel == NULL) {
+		BMessenger target(this);
+		fAddFilesPanel = new (std::nothrow) BFilePanel(B_OPEN_PANEL, &target,
+			NULL, B_FILE_NODE, true);
+		if (fAddFilesPanel == NULL) {
+			_Log(B_TRANSLATE("Could not create the file panel."));
+			return;
+		}
+	}
+
+	BMessage message(kMsgAddFilesChosen);
+	for (const std::string& component
+			: fNavigator->ProjectNavigator()->SelectedGroupPath()) {
+		message.AddString("group", component.c_str());
+	}
+	fAddFilesPanel->SetMessage(&message);
+	fAddFilesPanel->SetPanelDirectory(fProject.directory.c_str());
+	fAddFilesPanel->Show();
+}
+
+
+// Files outside the project directory are refused: project paths are
+// relative.
+void
+MainWindow::_AddFiles(BMessage* message)
+{
+	if (!fHasProject)
+		return;
+
+	std::vector<std::string> group;
+	const char* component;
+	for (int32 i = 0; message->FindString("group", i, &component) == B_OK;
+			i++) {
+		group.push_back(component);
+	}
+
+	std::string lastAdded;
+	entry_ref ref;
+	for (int32 i = 0; message->FindRef("refs", i, &ref) == B_OK; i++) {
+		BPath path(&ref);
+		std::string relativePath;
+		if (path.InitCheck() != B_OK
+			|| !HaikuCode::RelativeProjectPath(fProject, path.Path(),
+				relativePath)) {
+			BString line(B_TRANSLATE("\"%path%\" is outside the project "
+				"directory."));
+			line.ReplaceFirst("%path%",
+				path.InitCheck() == B_OK ? path.Path() : ref.name);
+			_Log(line.String());
+			continue;
+		}
+
+		std::string error;
+		if (!HaikuCode::AddFile(fProject, relativePath,
+				_DefaultTargetName(), group, error)) {
+			BString line(B_TRANSLATE("Could not add \"%path%\" to the "
+				"project: %error%"));
+			line.ReplaceFirst("%path%", relativePath.c_str());
+			line.ReplaceFirst("%error%", error.c_str());
+			_Log(line.String());
+			continue;
+		}
+		lastAdded = relativePath;
+	}
+
+	if (lastAdded.empty() || !_SaveProject())
+		return;
+
+	_RefreshProjectTree();
+	fNavigator->ProjectNavigator()->SelectFile(lastAdded.c_str());
+}
+
+
+// Only the reference goes; the file stays on disk.
+void
+MainWindow::_RemoveSelectedFile()
+{
+	ProjectItem* item = fNavigator->ProjectNavigator()->SelectedItem();
+	if (!fHasProject || item == NULL || item->IsGroup())
+		return;
+
+	const std::string relativePath = item->RelativePath();
+	const std::vector<std::string> group = item->GroupPath();
+	if (!HaikuCode::RemoveFile(fProject, relativePath)) {
+		BString line(B_TRANSLATE("\"%path%\" is not in the project."));
+		line.ReplaceFirst("%path%", relativePath.c_str());
+		_Log(line.String());
+		return;
+	}
+	if (!_SaveProject())
+		return;
+
+	_RefreshProjectTree();
+	fNavigator->ProjectNavigator()->SelectGroup(group);
+}
+
+
+void
+MainWindow::_DeleteSelectedGroup()
+{
+	ProjectItem* item = fNavigator->ProjectNavigator()->SelectedItem();
+	if (!fHasProject || item == NULL || !item->IsGroup() || item->IsRoot())
+		return;
+
+	const std::vector<std::string> path = item->GroupPath();
+	const HaikuCode::Group* group = _FindGroup(path);
+	if (group != NULL && (!group->files.empty() || !group->groups.empty())) {
+		_Log(B_TRANSLATE("Group is not empty."));
+		return;
+	}
+
+	std::string error;
+	if (!HaikuCode::RemoveGroup(fProject, path, error)) {
+		BString line(B_TRANSLATE("Could not delete the group: %error%"));
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+		return;
+	}
+	if (!_SaveProject())
+		return;
+
+	_RefreshProjectTree();
+	std::vector<std::string> parent = path;
+	parent.pop_back();
+	fNavigator->ProjectNavigator()->SelectGroup(parent);
+}
+
+
+void
+MainWindow::_ToggleTargetMembership(BMessage* message)
+{
+	const char* path;
+	const char* target;
+	bool member;
+	if (!fHasProject || message->FindString("path", &path) != B_OK
+		|| message->FindString("target", &target) != B_OK
+		|| message->FindBool("member", &member) != B_OK) {
+		return;
+	}
+
+	std::string error;
+	if (!HaikuCode::SetTargetMembership(fProject, path, target, member,
+			error)) {
+		BString line(B_TRANSLATE("Could not change the membership of "
+			"\"%path%\": %error%"));
+		line.ReplaceFirst("%path%", path);
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+	} else
+		_SaveProject();
+
+	// Shows the model's state, also after a refused change.
+	if (!fInspectorPath.IsEmpty())
+		_ShowInspectorFile(BString(fInspectorPath).String());
+}
+
+
+// A single click on a file shows it in the Inspector; a group shows
+// nothing.
+void
+MainWindow::_NavigatorSelectionChanged()
+{
+	ProjectItem* item = fNavigator->ProjectNavigator()->SelectedItem();
+	if (item == NULL || item->IsGroup()) {
+		fInspectorPath = "";
+		fInspector->Clear();
+		return;
+	}
+
+	BPath path(fProject.directory.c_str(), item->RelativePath());
+	if (path.InitCheck() == B_OK)
+		_ShowInspectorFile(path.Path());
+}
+
+
+// Shows the file, and its target membership when it is in the project.
+void
+MainWindow::_ShowInspectorFile(const char* path)
+{
+	fInspectorPath = path;
+
+	entry_ref ref;
+	if (get_ref_for_path(path, &ref) == B_OK)
+		fInspector->SetFile(ref);
+	else
+		fInspector->Clear();
+
+	std::string relativePath;
+	if (fHasProject
+		&& HaikuCode::RelativeProjectPath(fProject, path, relativePath))
+		fInspector->SetProjectFile(&fProject, relativePath.c_str());
+	else
+		fInspector->SetProjectFile(NULL, NULL);
+}
+
+
+void
+MainWindow::_ShowProjectEditor()
+{
+	if (!fHasProject)
+		return;
+
+	ProjectEditorView* editor = fEditor->ProjectEditor();
+	if (editor == NULL) {
+		editor = new (std::nothrow) ProjectEditorView();
+		if (editor == NULL) {
+			_Log(B_TRANSLATE("Could not create the project editor."));
+			return;
+		}
+	}
+	fEditor->ShowProjectEditor(editor, fProject.name.c_str());
+	editor->SetProject(fProject);
+}
+
+
+static std::vector<std::string>
+SplitWords(const char* text)
+{
+	std::vector<std::string> words;
+	std::string word;
+	for (const char* c = text; ; c++) {
+		if (*c == '\0' || *c == ' ' || *c == '\t' || *c == '\n') {
+			if (!word.empty())
+				words.push_back(word);
+			word.clear();
+			if (*c == '\0')
+				break;
+		} else
+			word += *c;
+	}
+	return words;
+}
+
+
+// An empty value unsets a build setting.
+static void
+StoreSetting(HaikuCode::Settings& settings, const char* name,
+	const char* value)
+{
+	if (value[0] == '\0')
+		settings.erase(name);
+	else
+		settings[name] = value;
+}
+
+
+// Applies one committed field of the project editor to the model and
+// saves the project file.
+void
+MainWindow::_ApplyBuildSetting(BMessage* message)
+{
+	const char* targetName;
+	const char* scope;
+	const char* setting;
+	const char* value;
+	if (!fHasProject || message->FindString("target", &targetName) != B_OK
+		|| message->FindString("scope", &scope) != B_OK
+		|| message->FindString("setting", &setting) != B_OK
+		|| message->FindString("value", &value) != B_OK) {
+		return;
+	}
+
+	HaikuCode::Target* target = NULL;
+	for (HaikuCode::Target& candidate : fProject.targets) {
+		if (candidate.name == targetName)
+			target = &candidate;
+	}
+
+	BString error;
+	const BString scopeText(scope);
+	if (scopeText.StartsWith("base:")) {
+		HaikuCode::Configuration* configuration = NULL;
+		for (HaikuCode::Configuration& candidate : fProject.configurations) {
+			if (candidate.name == scope + strlen("base:"))
+				configuration = &candidate;
+		}
+		if (configuration == NULL)
+			error = B_TRANSLATE("unknown configuration");
+		else
+			StoreSetting(configuration->settings, setting, value);
+	} else if (target == NULL) {
+		error = B_TRANSLATE("unknown target");
+	} else if (scopeText.StartsWith("configuration:")) {
+		const std::string configuration = scope + strlen("configuration:");
+		HaikuCode::Settings& settings
+			= target->configurationSettings[configuration];
+		StoreSetting(settings, setting, value);
+		// No empty selector blocks in the project file.
+		if (settings.empty())
+			target->configurationSettings.erase(configuration);
+	} else if (scopeText == "target") {
+		if (strcmp(setting, "type") == 0) {
+			if (!HaikuCode::TargetTypeFromName(value, target->type))
+				error = B_TRANSLATE("unknown target type");
+		} else if (strcmp(setting, "signature") == 0)
+			target->signature = value;
+		else if (strcmp(setting, "libraries") == 0)
+			target->libraries = SplitWords(value);
+		else if (strcmp(setting, "includes") == 0)
+			target->includePaths = SplitWords(value);
+		else
+			StoreSetting(target->settings, setting, value);
+	} else
+		error = B_TRANSLATE("unknown scope");
+
+	if (!error.IsEmpty()) {
+		BString line(B_TRANSLATE("Could not change %setting%: %error%"));
+		line.ReplaceFirst("%setting%", setting);
+		line.ReplaceFirst("%error%", error.String());
+		_Log(line.String());
+	} else
+		_SaveProject();
+
+	ProjectEditorView* editor = fEditor->ProjectEditor();
+	if (editor != NULL)
+		editor->SetProject(fProject);
 }
 
 
@@ -791,6 +1422,10 @@ MainWindow::_InvokeNavigatorItem(int32 index)
 	if (item == NULL)
 		return;
 
+	if (item->IsRoot()) {
+		_ShowProjectEditor();
+		return;
+	}
 	if (item->IsGroup()) {
 		navigator->ToggleExpanded(item);
 		return;

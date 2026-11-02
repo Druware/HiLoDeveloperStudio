@@ -5,9 +5,12 @@
 
 
 #include <dirent.h>
+#include <iostream>
 #include <set>
 #include <sstream>
+#include <string>
 #include <sys/stat.h>
+#include <vector>
 
 #include "MakefileGenerator.h"
 #include "ProjectFile.h"
@@ -115,6 +118,28 @@ MakefileSources()
 }
 
 
+// Returns the project-relative paths of the .cpp and .h files in tests/.
+static std::set<std::string>
+TestFilesOnDisk()
+{
+	std::set<std::string> files;
+	DIR* dir = opendir(SourcePath("tests").c_str());
+	EXPECT_TRUE(dir != nullptr);
+	if (dir == nullptr)
+		return files;
+
+	while (dirent* entry = readdir(dir)) {
+		std::string name = entry->d_name;
+		std::string path = "tests/" + name;
+		if ((HasSuffix(name, ".cpp") || HasSuffix(name, ".h"))
+			&& IsRegularFile(SourcePath(path)))
+			files.insert(path);
+	}
+	closedir(dir);
+	return files;
+}
+
+
 TEST(DogfoodProjectSerializesByteForByte)
 {
 	Project project;
@@ -198,6 +223,30 @@ TEST(DogfoodMakefileListsEverySource)
 	for (const std::string& path : onDisk) {
 		if (listed.count(path) == 0)
 			std::cout << "      not in Makefile SRCS: " << path << std::endl;
+	}
+	for (const std::string& path : listed) {
+		if (onDisk.count(path) == 0)
+			std::cout << "      not on disk: " << path << std::endl;
+	}
+}
+
+
+TEST(DogfoodProjectTestsGroupListsEveryTestFile)
+{
+	Project project;
+	EXPECT_TRUE(LoadProject(project));
+
+	std::set<std::string> listed;
+	for (const Group& group : project.rootGroup.groups) {
+		if (group.name == "Tests")
+			listed.insert(group.files.begin(), group.files.end());
+	}
+	std::set<std::string> onDisk = TestFilesOnDisk();
+	EXPECT_TRUE(listed == onDisk);
+
+	for (const std::string& path : onDisk) {
+		if (listed.count(path) == 0)
+			std::cout << "      not in the Tests group: " << path << std::endl;
 	}
 	for (const std::string& path : listed) {
 		if (onDisk.count(path) == 0)

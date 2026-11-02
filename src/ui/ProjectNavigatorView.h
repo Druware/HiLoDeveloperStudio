@@ -8,6 +8,9 @@
 
 #include <GroupView.h>
 
+#include <string>
+#include <vector>
+
 #include "Project.h"
 
 
@@ -15,6 +18,9 @@ class BOutlineListView;
 class ProjectItem;
 
 
+// The Project navigator. Its list posts kMsgNavigatorItemInvoked and
+// kMsgNavigatorSelectionChanged to the window, and a secondary click opens
+// a menu of the file operations.
 class ProjectNavigatorView : public BGroupView {
 public:
 								ProjectNavigatorView();
@@ -27,13 +33,22 @@ public:
 			ProjectItem*		ItemAt(int32 index) const;
 									// Index into the visible items, as in
 									// the invocation message.
+			ProjectItem*		SelectedItem() const;
+			std::vector<std::string> SelectedGroupPath() const;
+									// The selected group, the group of the
+									// selected file, or the root.
+			void				SelectFile(const char* relativePath);
+			void				SelectGroup(
+									const std::vector<std::string>& path);
 			void				ToggleExpanded(ProjectItem* item);
 
 private:
 			void				_AddGroup(const HaikuCode::Group& group,
+									const std::vector<std::string>& path,
 									ProjectItem* parent);
 			bool				_AddItem(ProjectItem* item,
 									ProjectItem* parent);
+			void				_Select(ProjectItem* item);
 
 			BOutlineListView*	fListView;
 };

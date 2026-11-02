@@ -6,14 +6,22 @@
 
 #include "ProjectNavigatorView.h"
 
+#include <Catalog.h>
 #include <LayoutBuilder.h>
+#include <MenuItem.h>
 #include <OutlineListView.h>
+#include <PopUpMenu.h>
 #include <ScrollView.h>
 #include <Window.h>
 #include <new>
+#include <string.h>
 
 #include "Messages.h"
 #include "ProjectItem.h"
+
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "ProjectNavigatorView"
 
 
 static const char*
@@ -24,16 +32,100 @@ BaseName(const std::string& path)
 }
 
 
+// The outline list with a context menu on the secondary mouse button.
+class ProjectOutlineView : public BOutlineListView {
+public:
+								ProjectOutlineView();
+
+	virtual	void				MouseDown(BPoint where);
+
+private:
+			void				_ShowContextMenu(BPoint where);
+};
+
+
+ProjectOutlineView::ProjectOutlineView()
+	:
+	BOutlineListView("projectTree")
+{
+}
+
+
+void
+ProjectOutlineView::MouseDown(BPoint where)
+{
+	int32 buttons = 0;
+	BMessage* message = Window() != NULL ? Window()->CurrentMessage() : NULL;
+	if (message != NULL)
+		message->FindInt32("buttons", &buttons);
+
+	if ((buttons & B_SECONDARY_MOUSE_BUTTON) == 0) {
+		BOutlineListView::MouseDown(where);
+		return;
+	}
+
+	int32 index = IndexOf(where);
+	if (index >= 0)
+		Select(index);
+	_ShowContextMenu(where);
+}
+
+
+void
+ProjectOutlineView::_ShowContextMenu(BPoint where)
+{
+	ProjectItem* item = dynamic_cast<ProjectItem*>(
+		ItemAt(CurrentSelection()));
+
+	BPopUpMenu* menu = new (std::nothrow) BPopUpMenu("context", false,
+		false);
+	if (menu == NULL)
+		return;
+
+	menu->AddItem(new (std::nothrow) BMenuItem(
+		B_TRANSLATE("New File" B_UTF8_ELLIPSIS),
+		new (std::nothrow) BMessage(kMsgNewFile)));
+	menu->AddItem(new (std::nothrow) BMenuItem(
+		B_TRANSLATE("Add Files to Project" B_UTF8_ELLIPSIS),
+		new (std::nothrow) BMessage(kMsgAddFiles)));
+	menu->AddItem(new (std::nothrow) BMenuItem(
+		B_TRANSLATE("New Group" B_UTF8_ELLIPSIS),
+		new (std::nothrow) BMessage(kMsgNewGroup)));
+	menu->AddSeparatorItem();
+
+	BMenuItem* removeItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE("Remove from Project"),
+		new (std::nothrow) BMessage(kMsgRemoveFromProject));
+	BMenuItem* deleteGroupItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE("Delete Group"),
+		new (std::nothrow) BMessage(kMsgDeleteGroup));
+	if (removeItem != NULL)
+		removeItem->SetEnabled(item != NULL && !item->IsGroup());
+	if (deleteGroupItem != NULL) {
+		deleteGroupItem->SetEnabled(item != NULL && item->IsGroup()
+			&& !item->IsRoot());
+	}
+	menu->AddItem(removeItem);
+	menu->AddItem(deleteGroupItem);
+
+	menu->SetTargetForItems(Window());
+	menu->SetAsyncAutoDestruct(true);
+	menu->Go(ConvertToScreen(where), true, false, true);
+}
+
+
 ProjectNavigatorView::ProjectNavigatorView()
 	:
 	BGroupView("projectNavigator", B_VERTICAL, 0)
 {
-	fListView = new (std::nothrow) BOutlineListView("projectTree");
+	fListView = new (std::nothrow) ProjectOutlineView();
 	// Fixed limits, so neither the items nor their absence size the pane.
 	fListView->SetExplicitMinSize(BSize(160, 100));
 	fListView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 	fListView->SetInvocationMessage(
 		new (std::nothrow) BMessage(kMsgNavigatorItemInvoked));
+	fListView->SetSelectionMessage(
+		new (std::nothrow) BMessage(kMsgNavigatorSelectionChanged));
 
 	BScrollView* scrollView = new (std::nothrow) BScrollView(
 		"projectTreeScroll", fListView, 0, false, true, B_NO_BORDER);
@@ -66,10 +158,11 @@ ProjectNavigatorView::SetProject(const HaikuCode::Project& project)
 {
 	Clear();
 
+	const std::vector<std::string> rootPath;
 	ProjectItem* root = new (std::nothrow) ProjectItem(project.name.c_str(),
-		"", true);
+		"", true, rootPath);
 	if (_AddItem(root, NULL))
-		_AddGroup(project.rootGroup, root);
+		_AddGroup(project.rootGroup, rootPath, root);
 }
 
 
@@ -77,6 +170,50 @@ ProjectItem*
 ProjectNavigatorView::ItemAt(int32 index) const
 {
 	return dynamic_cast<ProjectItem*>(fListView->ItemAt(index));
+}
+
+
+ProjectItem*
+ProjectNavigatorView::SelectedItem() const
+{
+	return ItemAt(fListView->CurrentSelection());
+}
+
+
+std::vector<std::string>
+ProjectNavigatorView::SelectedGroupPath() const
+{
+	ProjectItem* item = SelectedItem();
+	return item != NULL ? item->GroupPath() : std::vector<std::string>();
+}
+
+
+void
+ProjectNavigatorView::SelectFile(const char* relativePath)
+{
+	for (int32 i = 0; i < fListView->FullListCountItems(); i++) {
+		ProjectItem* item
+			= dynamic_cast<ProjectItem*>(fListView->FullListItemAt(i));
+		if (item != NULL && !item->IsGroup()
+			&& strcmp(item->RelativePath(), relativePath) == 0) {
+			_Select(item);
+			return;
+		}
+	}
+}
+
+
+void
+ProjectNavigatorView::SelectGroup(const std::vector<std::string>& path)
+{
+	for (int32 i = 0; i < fListView->FullListCountItems(); i++) {
+		ProjectItem* item
+			= dynamic_cast<ProjectItem*>(fListView->FullListItemAt(i));
+		if (item != NULL && item->IsGroup() && item->GroupPath() == path) {
+			_Select(item);
+			return;
+		}
+	}
 }
 
 
@@ -92,18 +229,20 @@ ProjectNavigatorView::ToggleExpanded(ProjectItem* item)
 
 void
 ProjectNavigatorView::_AddGroup(const HaikuCode::Group& group,
-	ProjectItem* parent)
+	const std::vector<std::string>& path, ProjectItem* parent)
 {
 	for (const std::string& file : group.files) {
 		_AddItem(new (std::nothrow) ProjectItem(BaseName(file), file.c_str(),
-			false), parent);
+			false, path), parent);
 	}
 
 	for (const HaikuCode::Group& child : group.groups) {
+		std::vector<std::string> childPath = path;
+		childPath.push_back(child.name);
 		ProjectItem* item = new (std::nothrow) ProjectItem(child.name.c_str(),
-			"", true);
+			"", true, childPath);
 		if (_AddItem(item, parent))
-			_AddGroup(child, item);
+			_AddGroup(child, childPath, item);
 	}
 }
 
@@ -120,4 +259,17 @@ ProjectNavigatorView::_AddItem(ProjectItem* item, ProjectItem* parent)
 	if (!added)
 		delete item;
 	return added;
+}
+
+
+// Selects a visible item; collapsed groups hide theirs.
+void
+ProjectNavigatorView::_Select(ProjectItem* item)
+{
+	int32 index = fListView->IndexOf(item);
+	if (index < 0)
+		return;
+
+	fListView->Select(index);
+	fListView->ScrollToSelection();
 }

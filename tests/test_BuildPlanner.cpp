@@ -5,8 +5,10 @@
 
 
 #include <fstream>
+#include <string>
 #include <sys/stat.h>
 #include <utime.h>
+#include <vector>
 
 #include "BuildPlanner.h"
 #include "MakefileGenerator.h"
@@ -42,6 +44,21 @@ ModificationTime(const std::string& path)
 	if (stat(path.c_str(), &status) != 0)
 		return 0;
 	return status.st_mtime;
+}
+
+
+// Matches "-j[1-9][0-9]*".
+static bool
+IsJobsArgument(const std::string& argument)
+{
+	if (argument.size() < 3 || argument.compare(0, 2, "-j") != 0
+		|| argument[2] < '1' || argument[2] > '9')
+		return false;
+	for (size_t i = 3; i < argument.size(); i++) {
+		if (argument[i] < '0' || argument[i] > '9')
+			return false;
+	}
+	return true;
 }
 
 
@@ -148,11 +165,21 @@ TEST(BuildPlannerCommands)
 	Command build = planner.MakeCommand(project, scheme, BuildAction::Build);
 	EXPECT_EQ(build.workingDirectory,
 		"/boot/home/HelloHaiku/build/HelloHaiku-Debug");
+	EXPECT_EQ(build.arguments.size(), 5u);
+	if (build.arguments.size() == 5) {
+		EXPECT_TRUE(IsJobsArgument(build.arguments[1]));
+		build.arguments.erase(build.arguments.begin() + 1);
+	}
 	EXPECT_TRUE(build.arguments == (std::vector<std::string>{ "make", "-f",
 		"Makefile", "all" }));
 
 	Command clean = planner.MakeCommand(project, scheme, BuildAction::Clean);
 	EXPECT_EQ(clean.workingDirectory, build.workingDirectory);
+	EXPECT_EQ(clean.arguments.size(), 5u);
+	if (clean.arguments.size() == 5) {
+		EXPECT_TRUE(IsJobsArgument(clean.arguments[1]));
+		clean.arguments.erase(clean.arguments.begin() + 1);
+	}
 	EXPECT_TRUE(clean.arguments == (std::vector<std::string>{ "make", "-f",
 		"Makefile", "clean" }));
 

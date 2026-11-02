@@ -5,7 +5,10 @@
 
 
 #include <cstdlib>
+#include <iostream>
+#include <string>
 #include <unistd.h>
+#include <vector>
 
 #include "ProjectFile.h"
 #include "TestHarness.h"

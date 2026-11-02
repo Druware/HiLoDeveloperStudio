@@ -1,13 +1,13 @@
 # HaikuCode roadmap
 
-Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's 63 unit tests pass there and on macOS. The M2 editor features were verified on Haiku by screenshot except where marked. Several UI paths are still unverified on Haiku; they are listed unchecked below.
+Milestones are ordered; each lists the work needed to call it done. Checked items are complete. Everything else is unchecked, including items that are in progress. Current honest state (2026-11-02): the first drop builds and runs on one real Haiku machine (R1/beta6 hrev60299, x86_64, gcc 13.3.0) and the core's unit tests pass on macOS and on Haiku (83 tests on both). The M2 editor features were verified on Haiku by screenshot except where marked. Several UI paths are still unverified on Haiku; they are listed unchecked below.
 
 | Milestone | Theme | State |
 |---|---|---|
 | M0 | Skeleton | Done (verified on Haiku) |
 | M1 | Build and Run loop | Done (verified on Haiku) |
 | M2 | Source editor | Done (verified on Haiku, except the dark palette) |
-| M3 | Project management | Planned |
+| M3 | Project management | Done (verified on Haiku, except Add Files / Remove / Delete Group) |
 | M4 | Debugging | Planned |
 | M5 | Find, Symbols, Source Control | Planned |
 | M6 | Polish and distribution | Planned |
@@ -15,7 +15,7 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 ## M0 Skeleton (done, verified on Haiku)
 
 - [x] Repository layout (`src/core`, `src/app`, `src/ui`, `tests`, `examples`, `docs`, `resources`)
-- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 63 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 63 tests also pass on Haiku with g++ 13.3.0
+- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 83 tests, 0 failed, Apple clang with `-Wall -Wextra -Werror`; the same 83 tests also pass on Haiku with g++ 13.3.0
 - [x] Haiku app skeleton with the four-pane layout, menus and toolbar
 - [x] Settings persistence (`B_USER_SETTINGS_DIRECTORY`/`HaikuCode/settings`)
 - [x] Open a text file in the editor
@@ -53,15 +53,15 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 - [x] Jump bar with symbols via the portable `SymbolScanner` (verified on Haiku; best-effort heuristic, known gaps listed in `README.md`)
 - [x] Find in file: Find bar with Find Next/Previous, Use Selection for Find, Match case, wrap-around (verified on Haiku with a single match; multi-match Next/Previous not exercised)
 
-## M3 Project management
+## M3 Project management (done, verified on Haiku except where marked)
 
-- [ ] New Project assistant with templates: Haiku Application, Command-Line Tool, Shared Library, Static Library
-- [ ] Add and remove files and groups
-- [ ] Target membership in the Inspector
-- [ ] Build Settings editor, Xcode-style, per configuration
-- [ ] `.rdef` editing
-- [ ] Vector icon for HaikuCode itself (`resources/HaikuCode.rdef`)
-- [ ] Run generated builds with `make -j<cores>` (currently serial)
+- [x] New Project assistant with templates: Haiku Application, Command-Line Tool, Shared Library, Static Library (File > New Project..., Shift+Cmd+N; verified on Haiku: created `Dem`, built and ran it. Templates are in the portable core, `CreateProjectFromTemplate`; host tests create every kind, validate it, dry-run its Makefile, and build and run the tool and build the static library)
+- [x] Add and remove files and groups: New Group and New File verified on Haiku (group "Extras" and `src/Extra.cpp` added to the project file and target, saved canonically, opened in a tab). Add Files to Project (inside the project directory only), Remove from Project (reference only) and Delete Group (empty groups only) are implemented on the same path but **not exercised on Haiku**. Core helpers are in `ProjectEdit`
+- [x] Target membership in the Inspector (verified on Haiku: a checkbox per target; toggling off removed the `source` line and toggling on restored it, exercised through the checkbox's message)
+- [x] Build Settings editor, Xcode-style, per configuration (verified on Haiku: `setting Debug OPTIMIZE 1` and `setting DEFINES DEMO=1` written into the target block, editor refreshed)
+- [x] `.rdef` editing: opens in a tab with syntax highlighting (`SourceLanguage::Rdef`); verified on Haiku
+- [x] Vector icon for HaikuCode itself (`resources/HaikuCode.rdef`): HVIF produced by `HvifWriter`/`HaikuCodeIcon` (83 bytes, solid colours and straight lines only), regenerated with `make -f Makefile.host icon`; `rc` accepted it and the icon shows in Tracker and the Deskbar
+- [x] Run generated builds with `make -j<cores>` (implemented with `sysconf(_SC_NPROCESSORS_ONLN)`; the speed-up was not measured)
 
 ## M4 Debugging
 

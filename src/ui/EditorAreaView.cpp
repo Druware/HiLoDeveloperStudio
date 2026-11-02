@@ -22,6 +22,7 @@
 #include "DocumentView.h"
 #include "FindBar.h"
 #include "Messages.h"
+#include "ProjectEditorView.h"
 #include "SourceTextView.h"
 
 
@@ -63,6 +64,7 @@ DocumentTabView::Select(int32 index)
 EditorAreaView::EditorAreaView()
 	:
 	BGroupView("editorArea", B_VERTICAL, 0),
+	fProjectEditor(NULL),
 	fFindBarVisible(false)
 {
 	// The pane must not cap the split view: its width comes from the split
@@ -124,16 +126,16 @@ EditorAreaView::OpenFile(const entry_ref& ref)
 
 	// Added first, so that the document is attached while it loads.
 	fTabView->AddTab(document, tab);
-	index = fTabView->CountTabs() - 1;
+	const int32 tabIndex = fTabView->CountTabs() - 1;
 	status = document->OpenFile(ref);
 	if (status != B_OK) {
-		delete fTabView->RemoveTab(index);
+		delete fTabView->RemoveTab(tabIndex);
 		_UpdateCard();
 		return status;
 	}
 
 	UpdateTabLabels();
-	fTabView->Select(index);
+	fTabView->Select(tabIndex);
 	_UpdateCard();
 	return B_OK;
 }
@@ -142,32 +144,38 @@ EditorAreaView::OpenFile(const entry_ref& ref)
 DocumentView*
 EditorAreaView::CurrentDocument() const
 {
-	if (CountDocuments() == 0)
+	if (fTabView->CountTabs() == 0)
 		return NULL;
-	return DocumentAt(fTabView->Selection());
+	BTab* tab = fTabView->TabAt(fTabView->Selection());
+	return tab != NULL ? dynamic_cast<DocumentView*>(tab->View()) : NULL;
 }
 
 
 int32
 EditorAreaView::CountDocuments() const
 {
-	return fTabView->CountTabs();
+	return fTabView->CountTabs() - (fProjectEditor != NULL ? 1 : 0);
 }
 
 
 DocumentView*
 EditorAreaView::DocumentAt(int32 index) const
 {
-	BTab* tab = fTabView->TabAt(index);
-	return tab != NULL ? dynamic_cast<DocumentView*>(tab->View()) : NULL;
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		DocumentView* document
+			= dynamic_cast<DocumentView*>(fTabView->TabAt(i)->View());
+		if (document != NULL && index-- == 0)
+			return document;
+	}
+	return NULL;
 }
 
 
 void
 EditorAreaView::CloseDocument(DocumentView* document)
 {
-	for (int32 i = 0; i < CountDocuments(); i++) {
-		if (DocumentAt(i) == document) {
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		if (fTabView->TabAt(i)->View() == document) {
 			// The tab owns its view, so this deletes the document.
 			delete fTabView->RemoveTab(i);
 			break;
@@ -193,7 +201,7 @@ EditorAreaView::AnyModified() const
 void
 EditorAreaView::SelectAdjacentDocument(int32 direction)
 {
-	const int32 count = CountDocuments();
+	const int32 count = fTabView->CountTabs();
 	if (count < 2)
 		return;
 
@@ -204,8 +212,11 @@ EditorAreaView::SelectAdjacentDocument(int32 direction)
 void
 EditorAreaView::UpdateTabLabels()
 {
-	for (int32 i = 0; i < CountDocuments(); i++) {
-		DocumentView* document = DocumentAt(i);
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		DocumentView* document
+			= dynamic_cast<DocumentView*>(fTabView->TabAt(i)->View());
+		if (document == NULL)
+			continue;
 		BString label;
 		if (document->IsModified())
 			label = "\xE2\x80\xA2 ";
@@ -214,6 +225,73 @@ EditorAreaView::UpdateTabLabels()
 		if (strcmp(tab->Label(), label.String()) != 0)
 			tab->SetLabel(label.String());
 	}
+}
+
+
+void
+EditorAreaView::ShowProjectEditor(ProjectEditorView* editor,
+	const char* label)
+{
+	if (fProjectEditor == NULL) {
+		BTab* tab = new (std::nothrow) BTab(editor);
+		if (tab == NULL) {
+			delete editor;
+			return;
+		}
+		fProjectEditor = editor;
+		fTabView->AddTab(editor, tab);
+	}
+
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		BTab* tab = fTabView->TabAt(i);
+		if (tab->View() != fProjectEditor)
+			continue;
+		tab->SetLabel(label);
+		fTabView->Select(i);
+		break;
+	}
+	_UpdateCard();
+}
+
+
+ProjectEditorView*
+EditorAreaView::ProjectEditor() const
+{
+	return fProjectEditor;
+}
+
+
+bool
+EditorAreaView::IsProjectEditorSelected() const
+{
+	if (fProjectEditor == NULL || fTabView->CountTabs() == 0)
+		return false;
+	BTab* tab = fTabView->TabAt(fTabView->Selection());
+	return tab != NULL && tab->View() == fProjectEditor;
+}
+
+
+void
+EditorAreaView::CloseProjectEditor()
+{
+	for (int32 i = 0; fProjectEditor != NULL && i < fTabView->CountTabs();
+			i++) {
+		if (fTabView->TabAt(i)->View() == fProjectEditor) {
+			// The tab owns its view, so this deletes the editor.
+			delete fTabView->RemoveTab(i);
+			fProjectEditor = NULL;
+		}
+	}
+	_UpdateCard();
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgDocumentSelected);
+}
+
+
+bool
+EditorAreaView::HasTabs() const
+{
+	return fTabView->CountTabs() > 0;
 }
 
 
@@ -325,8 +403,11 @@ EditorAreaView::UseSelectionForFind()
 int32
 EditorAreaView::_IndexOf(const char* path) const
 {
-	for (int32 i = 0; i < CountDocuments(); i++) {
-		const char* documentPath = DocumentAt(i)->CurrentPath();
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		DocumentView* document
+			= dynamic_cast<DocumentView*>(fTabView->TabAt(i)->View());
+		const char* documentPath
+			= document != NULL ? document->CurrentPath() : NULL;
 		if (documentPath != NULL && strcmp(documentPath, path) == 0)
 			return i;
 	}
@@ -338,7 +419,7 @@ void
 EditorAreaView::_UpdateCard()
 {
 	fCardView->CardLayout()->SetVisibleItem(
-		CountDocuments() > 0 ? kTabsCard : kPlaceholderCard);
+		fTabView->CountTabs() > 0 ? kTabsCard : kPlaceholderCard);
 }
 
 

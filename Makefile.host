@@ -13,6 +13,12 @@
 #		src/app, src/ui and src/core against the Haiku headers in
 #		$(HAIKU_HEADERS). Nothing is compiled into objects or linked.
 #
+#	make -f Makefile.host icon
+#		Builds tools/make-icon.cpp into build/host/make-icon and writes
+#		HaikuCode's vector icon as an rdef block to
+#		build/host/HaikuCode-icon.rdef (also printed), to be pasted into
+#		resources/HaikuCode.rdef.
+#
 #	make -f Makefile.host clean
 #		Removes the host build directory (build/host).
 #
@@ -72,7 +78,12 @@ UI_FILES := $(sort $(wildcard src/app/*.h src/app/*.cpp src/ui/*.h \
 SYNTAX_SOURCES := $(sort $(wildcard src/app/*.cpp src/ui/*.cpp \
 	src/core/*.cpp))
 
-.PHONY: test syntax-check clean
+ICON_TOOL := build/host/make-icon
+ICON_RDEF := build/host/HaikuCode-icon.rdef
+ICON_SOURCES := tools/make-icon.cpp src/core/HaikuCodeIcon.cpp \
+	src/core/HvifWriter.cpp
+
+.PHONY: test syntax-check icon clean
 
 test:
 	$(MAKE) -C tests check
@@ -110,6 +121,13 @@ syntax-check:
 		$(CXX) $(SYNTAX_CXXFLAGS) $(SYNTAX_CPPFLAGS) $$source || status=1; \
 	done; \
 	exit $$status
+
+icon:
+	mkdir -p build/host
+	$(CXX) -std=c++17 -Wall -Wextra -Werror -Isrc/core -o $(ICON_TOOL) \
+		$(ICON_SOURCES)
+	$(ICON_TOOL) > $(ICON_RDEF)
+	cat $(ICON_RDEF)
 
 clean:
 	$(MAKE) -C tests clean

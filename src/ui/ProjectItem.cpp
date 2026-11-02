@@ -8,11 +8,12 @@
 
 
 ProjectItem::ProjectItem(const char* label, const char* relativePath,
-	bool isGroup)
+	bool isGroup, const std::vector<std::string>& groupPath)
 	:
 	BStringItem(label),
 	fRelativePath(relativePath),
-	fIsGroup(isGroup)
+	fIsGroup(isGroup),
+	fGroupPath(groupPath)
 {
 }
 
@@ -28,4 +29,18 @@ bool
 ProjectItem::IsGroup() const
 {
 	return fIsGroup;
+}
+
+
+bool
+ProjectItem::IsRoot() const
+{
+	return fIsGroup && fGroupPath.empty();
+}
+
+
+const std::vector<std::string>&
+ProjectItem::GroupPath() const
+{
+	return fGroupPath;
 }

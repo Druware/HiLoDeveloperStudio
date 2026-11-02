@@ -39,6 +39,9 @@ public:
 			bool		Prepare(const Project& project,
 							const Scheme& scheme,
 							std::string& error) const;
+			// {buildDirectory, {"make", "-j<N>", "-f", "Makefile",
+			// "all" | "clean"}} with N the number of online processors
+			// (at least 1).
 			Command		MakeCommand(const Project& project,
 							const Scheme& scheme,
 							BuildAction action) const;

@@ -5,6 +5,10 @@
 
 
 #include <algorithm>
+#include <cstdint>
+#include <iostream>
+#include <string>
+#include <vector>
 
 #include "SymbolScanner.h"
 #include "TestHarness.h"

@@ -21,10 +21,14 @@ target HaikuCode
 	source src/app/main.cpp
 	source src/core/BuildPlanner.cpp
 	source src/core/Diagnostic.cpp
+	source src/core/HaikuCodeIcon.cpp
+	source src/core/HvifWriter.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/ProcessRunner.cpp
 	source src/core/Project.cpp
+	source src/core/ProjectEdit.cpp
 	source src/core/ProjectFile.cpp
+	source src/core/ProjectTemplates.cpp
 	source src/core/SymbolScanner.cpp
 	source src/core/SyntaxHighlighter.cpp
 	source src/ui/DebugAreaView.cpp
@@ -37,7 +41,10 @@ target HaikuCode
 	source src/ui/IssueItem.cpp
 	source src/ui/IssuesNavigatorView.cpp
 	source src/ui/MainWindow.cpp
+	source src/ui/NamePromptWindow.cpp
 	source src/ui/NavigatorView.cpp
+	source src/ui/NewProjectWindow.cpp
+	source src/ui/ProjectEditorView.cpp
 	source src/ui/ProjectItem.cpp
 	source src/ui/ProjectNavigatorView.cpp
 	source src/ui/SourceTextView.cpp
@@ -49,10 +56,14 @@ target HaikuCode
 	header src/app/Settings.h
 	header src/core/BuildPlanner.h
 	header src/core/Diagnostic.h
+	header src/core/HaikuCodeIcon.h
+	header src/core/HvifWriter.h
 	header src/core/MakefileGenerator.h
 	header src/core/ProcessRunner.h
 	header src/core/Project.h
+	header src/core/ProjectEdit.h
 	header src/core/ProjectFile.h
+	header src/core/ProjectTemplates.h
 	header src/core/SymbolScanner.h
 	header src/core/SyntaxHighlighter.h
 	header src/ui/DebugAreaView.h
@@ -65,7 +76,10 @@ target HaikuCode
 	header src/ui/IssueItem.h
 	header src/ui/IssuesNavigatorView.h
 	header src/ui/MainWindow.h
+	header src/ui/NamePromptWindow.h
 	header src/ui/NavigatorView.h
+	header src/ui/NewProjectWindow.h
+	header src/ui/ProjectEditorView.h
 	header src/ui/ProjectItem.h
 	header src/ui/ProjectNavigatorView.h
 	header src/ui/SourceTextView.h
@@ -103,14 +117,22 @@ group Core
 	file src/core/BuildPlanner.h
 	file src/core/Diagnostic.cpp
 	file src/core/Diagnostic.h
+	file src/core/HaikuCodeIcon.cpp
+	file src/core/HaikuCodeIcon.h
+	file src/core/HvifWriter.cpp
+	file src/core/HvifWriter.h
 	file src/core/MakefileGenerator.cpp
 	file src/core/MakefileGenerator.h
 	file src/core/ProcessRunner.cpp
 	file src/core/ProcessRunner.h
 	file src/core/Project.cpp
 	file src/core/Project.h
+	file src/core/ProjectEdit.cpp
+	file src/core/ProjectEdit.h
 	file src/core/ProjectFile.cpp
 	file src/core/ProjectFile.h
+	file src/core/ProjectTemplates.cpp
+	file src/core/ProjectTemplates.h
 	file src/core/SymbolScanner.cpp
 	file src/core/SymbolScanner.h
 	file src/core/SyntaxHighlighter.cpp
@@ -138,8 +160,14 @@ group UI
 	file src/ui/IssuesNavigatorView.h
 	file src/ui/MainWindow.cpp
 	file src/ui/MainWindow.h
+	file src/ui/NamePromptWindow.cpp
+	file src/ui/NamePromptWindow.h
 	file src/ui/NavigatorView.cpp
 	file src/ui/NavigatorView.h
+	file src/ui/NewProjectWindow.cpp
+	file src/ui/NewProjectWindow.h
+	file src/ui/ProjectEditorView.cpp
+	file src/ui/ProjectEditorView.h
 	file src/ui/ProjectItem.cpp
 	file src/ui/ProjectItem.h
 	file src/ui/ProjectNavigatorView.cpp
@@ -163,9 +191,14 @@ group Tests
 	file tests/test_BuildPlanner.cpp
 	file tests/test_DiagnosticParser.cpp
 	file tests/test_DogfoodProject.cpp
+	file tests/test_HvifWriter.cpp
 	file tests/test_MakefileGenerator.cpp
 	file tests/test_ProcessRunner.cpp
+	file tests/test_ProjectEdit.cpp
 	file tests/test_ProjectFile.cpp
+	file tests/test_ProjectTemplates.cpp
+	file tests/test_SymbolScanner.cpp
+	file tests/test_SyntaxHighlighter.cpp
 end
 
 group Documentation

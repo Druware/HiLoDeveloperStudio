@@ -5,6 +5,7 @@
 
 
 #include <fstream>
+#include <string>
 
 #include "MakefileGenerator.h"
 #include "ProcessRunner.h"

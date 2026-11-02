@@ -122,7 +122,7 @@ Notes:
 7. root-level `file` lines
 8. root groups
 
-Blocks are separated by one blank line. Within a target the writer emits `type`, `signature`, `source`, `header`, `resource`, `library`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved.
+Blocks are separated by one blank line. Within a target the writer emits `type`, `signature`, `source`, `header`, `resource`, `library`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved. The IDE rewrites the file in this canonical form after every edit it makes (New Project, New Group, New File, Add/Remove file, target membership and Build Settings changes), so hand-written comments and any non-canonical ordering are lost the first time the IDE saves a project.
 
 ## Example
 

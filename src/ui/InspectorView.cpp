@@ -7,6 +7,7 @@
 #include "InspectorView.h"
 
 #include <Catalog.h>
+#include <CheckBox.h>
 #include <Entry.h>
 #include <Font.h>
 #include <LayoutBuilder.h>
@@ -15,12 +16,19 @@
 #include <Path.h>
 #include <StorageDefs.h>
 #include <StringView.h>
+#include <Window.h>
 #include <new>
 #include <string.h>
+
+#include "Messages.h"
+#include "ProjectEdit.h"
 
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "InspectorView"
+
+
+static const uint32 kMsgMembershipBoxToggled = 'mbTg';
 
 
 static BStringView*
@@ -63,6 +71,8 @@ InspectorView::InspectorView()
 	fNameView = ValueView("name");
 	fTypeView = ValueView("type");
 	fPathView = ValueView("fullPath");
+	fMembershipGroup = new (std::nothrow) BGroupView("membership",
+		B_VERTICAL, 0);
 
 	BLayoutBuilder::Group<>(this)
 		.SetInsets(B_USE_HALF_ITEM_INSETS)
@@ -79,7 +89,35 @@ InspectorView::InspectorView()
 		.AddStrut(B_USE_DEFAULT_SPACING)
 		.Add(HeadingView("targetMembership",
 			B_TRANSLATE("Target Membership")))
+		.Add(fMembershipGroup)
 		.AddGlue();
+}
+
+
+// A check box changed: tell the window which target and what it wants.
+void
+InspectorView::MessageReceived(BMessage* message)
+{
+	if (message->what != kMsgMembershipBoxToggled) {
+		BGroupView::MessageReceived(message);
+		return;
+	}
+
+	const char* target;
+	if (message->FindString("target", &target) != B_OK || Window() == NULL)
+		return;
+
+	for (BCheckBox* box : fMembershipBoxes) {
+		if (strcmp(box->Label(), target) != 0)
+			continue;
+
+		BMessage request(kMsgToggleTargetMembership);
+		request.AddString("path", fRelativePath.String());
+		request.AddString("target", target);
+		request.AddBool("member", box->Value() == B_CONTROL_ON);
+		Window()->PostMessage(&request);
+		break;
+	}
 }
 
 
@@ -109,9 +147,46 @@ InspectorView::SetFile(const entry_ref& ref)
 
 
 void
+InspectorView::SetProjectFile(const HaikuCode::Project* project,
+	const char* relativePath)
+{
+	for (BCheckBox* box : fMembershipBoxes) {
+		box->RemoveSelf();
+		delete box;
+	}
+	fMembershipBoxes.clear();
+	fRelativePath = relativePath != NULL ? relativePath : "";
+	if (project == NULL || relativePath == NULL)
+		return;
+
+	const std::vector<std::string> members
+		= HaikuCode::TargetsContaining(*project, relativePath);
+	for (const HaikuCode::Target& target : project->targets) {
+		BMessage* message
+			= new (std::nothrow) BMessage(kMsgMembershipBoxToggled);
+		if (message != NULL)
+			message->AddString("target", target.name.c_str());
+		BCheckBox* box = new (std::nothrow) BCheckBox(target.name.c_str(),
+			target.name.c_str(), message);
+		if (box == NULL)
+			continue;
+
+		bool member = false;
+		for (const std::string& name : members)
+			member = member || name == target.name;
+		box->SetValue(member ? B_CONTROL_ON : B_CONTROL_OFF);
+		fMembershipGroup->GroupLayout()->AddView(box);
+		box->SetTarget(this);
+		fMembershipBoxes.push_back(box);
+	}
+}
+
+
+void
 InspectorView::Clear()
 {
 	fNameView->SetText("");
 	fTypeView->SetText("");
 	fPathView->SetText("");
+	SetProjectFile(NULL, NULL);
 }

@@ -7,8 +7,10 @@
 #include <chrono>
 #include <cstdlib>
 #include <signal.h>
+#include <string>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <vector>
 
 #include "ProcessRunner.h"
 #include "TestHarness.h"

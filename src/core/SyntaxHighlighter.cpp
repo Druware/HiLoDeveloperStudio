@@ -50,6 +50,18 @@ CKeywords()
 
 
 static const std::set<std::string>&
+RdefKeywords()
+{
+	static const std::set<std::string> sKeywords = {
+		"resource", "type", "enum", "import", "array", "message", "archive",
+		"true", "false", "app_signature", "app_version", "app_flags",
+		"app_name_catalog_entry", "vector_icon", "mini_icon", "large_icon"
+	};
+	return sKeywords;
+}
+
+
+static const std::set<std::string>&
 Types()
 {
 	static const std::set<std::string> sTypes = {
@@ -202,6 +214,8 @@ SourceLanguageForPath(const std::string& path)
 	if (extension == ".cpp" || extension == ".cc" || extension == ".cxx"
 		|| extension == ".h" || extension == ".hpp" || extension == ".hh")
 		return SourceLanguage::CPlusPlus;
+	if (extension == ".rdef")
+		return SourceLanguage::Rdef;
 	return SourceLanguage::None;
 }
 
@@ -482,6 +496,8 @@ SyntaxHighlighter::IsKeyword(const std::string& word) const
 {
 	if (fLanguage == SourceLanguage::C)
 		return CKeywords().count(word) != 0;
+	if (fLanguage == SourceLanguage::Rdef)
+		return RdefKeywords().count(word) != 0;
 	return CPlusPlusKeywords().count(word) != 0;
 }
 

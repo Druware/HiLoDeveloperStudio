@@ -18,10 +18,14 @@ SRCS = \
 	src/app/main.cpp \
 	src/core/BuildPlanner.cpp \
 	src/core/Diagnostic.cpp \
+	src/core/HaikuCodeIcon.cpp \
+	src/core/HvifWriter.cpp \
 	src/core/MakefileGenerator.cpp \
 	src/core/ProcessRunner.cpp \
 	src/core/Project.cpp \
+	src/core/ProjectEdit.cpp \
 	src/core/ProjectFile.cpp \
+	src/core/ProjectTemplates.cpp \
 	src/core/SymbolScanner.cpp \
 	src/core/SyntaxHighlighter.cpp \
 	src/ui/DebugAreaView.cpp \
@@ -34,7 +38,10 @@ SRCS = \
 	src/ui/IssueItem.cpp \
 	src/ui/IssuesNavigatorView.cpp \
 	src/ui/MainWindow.cpp \
+	src/ui/NamePromptWindow.cpp \
 	src/ui/NavigatorView.cpp \
+	src/ui/NewProjectWindow.cpp \
+	src/ui/ProjectEditorView.cpp \
 	src/ui/ProjectItem.cpp \
 	src/ui/ProjectNavigatorView.cpp \
 	src/ui/SourceTextView.cpp \

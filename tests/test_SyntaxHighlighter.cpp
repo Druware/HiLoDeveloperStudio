@@ -4,6 +4,10 @@
  */
 
 
+#include <cstdint>
+#include <string>
+#include <vector>
+
 #include "SyntaxHighlighter.h"
 #include "TestHarness.h"
 #include "TestUtilities.h"
@@ -132,7 +136,7 @@ TEST(SourceLanguageForPathCases)
 	EXPECT_TRUE(SourceLanguageForPath("/x/y.h") == SourceLanguage::CPlusPlus);
 	EXPECT_TRUE(SourceLanguageForPath("y.hpp") == SourceLanguage::CPlusPlus);
 	EXPECT_TRUE(SourceLanguageForPath("y.hh") == SourceLanguage::CPlusPlus);
-	EXPECT_TRUE(SourceLanguageForPath("App.rdef") == SourceLanguage::None);
+	EXPECT_TRUE(SourceLanguageForPath("App.rdef") == SourceLanguage::Rdef);
 	EXPECT_TRUE(SourceLanguageForPath("Makefile") == SourceLanguage::None);
 	EXPECT_TRUE(SourceLanguageForPath("dir.c/README")
 		== SourceLanguage::None);
@@ -546,4 +550,44 @@ TEST(SyntaxHighlighterUpdateComparesRawDelimiters)
 	EXPECT_EQ(KindOf(tokens, changed, " y"), "Plain");
 	EXPECT_EQ(KindOf(tokens, changed, "int"), "Type");
 	EXPECT_TRUE(MatchesFullHighlight(tokens, changed, offset, length));
+}
+
+
+TEST(SyntaxHighlighterRdef)
+{
+	std::string text =
+		"/* Resources. */\n"
+		"#include \"Constants.h\"\n"
+		"resource app_signature \"application/x-vnd.Test\";\n"
+		"resource app_version {\n"
+		"\tmajor = 0,\n"
+		"\tvariety = B_APPV_DEVELOPMENT,\n"
+		"\tshort_info = \"Test\"\n"
+		"};\n"
+		"resource(1, \"icon\") array { $\"6E6369660\" };\n"
+		"type class int32 flags = true;\n";
+	SyntaxHighlighter highlighter(SourceLanguageForPath("Test.rdef"));
+	EXPECT_TRUE(highlighter.Language() == SourceLanguage::Rdef);
+	std::vector<Token> tokens = highlighter.Highlight(text);
+	EXPECT_TRUE(CoversText(tokens, text));
+
+	EXPECT_EQ(KindOf(tokens, text, "/* Resources. */"), "Comment");
+	EXPECT_EQ(KindOf(tokens, text, "#include "), "Preprocessor");
+	EXPECT_EQ(KindOf(tokens, text, "\"Constants.h\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "resource"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "app_signature"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "\"application/x-vnd.Test\""),
+		"String");
+	EXPECT_EQ(KindOf(tokens, text, "app_version"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "major"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "0,"), "mixed");
+	EXPECT_EQ(KindOf(tokens, text, "0"), "Number");
+	EXPECT_EQ(KindOf(tokens, text, "B_APPV_DEVELOPMENT"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "array"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "$"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "\"6E6369660\""), "String");
+	EXPECT_EQ(KindOf(tokens, text, "type"), "Keyword");
+	EXPECT_EQ(KindOf(tokens, text, "class"), "Plain");
+	EXPECT_EQ(KindOf(tokens, text, "int32"), "Type");
+	EXPECT_EQ(KindOf(tokens, text, "true"), "Keyword");
 }

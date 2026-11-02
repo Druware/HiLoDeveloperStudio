@@ -14,10 +14,13 @@
 namespace HaikuCode {
 
 
+// Rdef resource definitions are scanned with the C++ rules and an rdef
+// keyword table.
 enum class SourceLanguage {
 	None,
 	C,
-	CPlusPlus
+	CPlusPlus,
+	Rdef
 };
 
 

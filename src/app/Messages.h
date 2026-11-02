@@ -49,7 +49,25 @@ enum {
 	kMsgJumpToSymbol			= 'jSym',
 		// int32 "line" (0-based)
 	kMsgRescanSymbols			= 'rSym',
-	kMsgStopTimeout				= 'sTmo'
+	kMsgStopTimeout				= 'sTmo',
+	kMsgNavigatorSelectionChanged = 'nSel',
+	kMsgNewFile					= 'nFil',
+	kMsgNewFileNamed			= 'nFiN',
+		// string "name", strings "group" (path from the root)
+	kMsgAddFiles				= 'aFil',
+	kMsgAddFilesChosen			= 'aFiC',
+		// entry_ref "refs", strings "group"
+	kMsgNewGroup				= 'nGrp',
+	kMsgNewGroupNamed			= 'nGrN',
+		// string "name", strings "group"
+	kMsgRemoveFromProject		= 'rFil',
+	kMsgDeleteGroup				= 'dGrp',
+	kMsgToggleTargetMembership	= 'tMbr',
+		// strings "path" and "target", bool "member"
+	kMsgShowProjectEditor		= 'sPrE',
+	kMsgBuildSettingChanged		= 'bSet'
+		// strings "target", "scope" ("target", "configuration:<name>" or
+		// "base:<name>"), "setting" and "value"
 };
 
 

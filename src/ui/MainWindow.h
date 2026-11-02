@@ -6,8 +6,12 @@
 #define MAIN_WINDOW_H
 
 
+#include <Messenger.h>
 #include <String.h>
 #include <Window.h>
+
+#include <string>
+#include <vector>
 
 #include "BuildPlanner.h"
 #include "Project.h"
@@ -62,6 +66,27 @@ private:
 									int32 index);
 
 			void				_OpenProject(const char* path);
+			void				_ShowNewProjectWindow();
+			bool				_SaveProject();
+			void				_RefreshProjectTree();
+			const HaikuCode::Group* _FindGroup(
+									const std::vector<std::string>& path)
+										const;
+			std::string			_DefaultTargetName() const;
+			void				_PromptName(uint32 what, const char* title);
+			void				_CreateFile(const char* name,
+									const std::vector<std::string>& group);
+			void				_CreateGroup(const char* name,
+									const std::vector<std::string>& parent);
+			void				_ShowAddFilesPanel();
+			void				_AddFiles(BMessage* message);
+			void				_RemoveSelectedFile();
+			void				_DeleteSelectedGroup();
+			void				_ToggleTargetMembership(BMessage* message);
+			void				_NavigatorSelectionChanged();
+			void				_ShowInspectorFile(const char* path);
+			void				_ShowProjectEditor();
+			void				_ApplyBuildSetting(BMessage* message);
 			void				_CloseProject();
 			void				_SetSchemes();
 			void				_SelectScheme(const char* name);
@@ -104,9 +129,22 @@ private:
 			BMenuItem*			fCleanItem;
 			BMenu*				fSchemeMenu;
 
+			BMenuItem*			fNewFileItem;
+			BMenuItem*			fAddFilesItem;
+			BMenuItem*			fNewGroupItem;
+			BMenuItem*			fRemoveFromProjectItem;
+			BMenuItem*			fDeleteGroupItem;
+			BMenuItem*			fProjectSettingsItem;
+
 			BFilePanel*			fOpenPanel;
+			BFilePanel*			fAddFilesPanel;
+			BMessenger			fNewProjectWindow;
 
 			HaikuCode::Project	fProject;
+			BString				fProjectFilePath;
+			BString				fInspectorPath;
+									// Absolute; the file the Inspector
+									// shows.
 			bool				fHasProject;
 			BString				fActiveScheme;
 

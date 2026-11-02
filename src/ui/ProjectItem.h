@@ -9,20 +9,30 @@
 #include <String.h>
 #include <StringItem.h>
 
+#include <string>
+#include <vector>
+
 
 // An item of the Project navigator: a group, or a file with its path
-// relative to the project directory.
+// relative to the project directory. The group path holds the names from
+// the root group down: for a group its own path (empty for the root), for a
+// file the path of the group that lists it.
 class ProjectItem : public BStringItem {
 public:
 								ProjectItem(const char* label,
-									const char* relativePath, bool isGroup);
+									const char* relativePath, bool isGroup,
+									const std::vector<std::string>&
+										groupPath);
 
 			const char*			RelativePath() const;
 			bool				IsGroup() const;
+			bool				IsRoot() const;
+			const std::vector<std::string>& GroupPath() const;
 
 private:
 			BString				fRelativePath;
 			bool				fIsGroup;
+			std::vector<std::string> fGroupPath;
 };
 
 
