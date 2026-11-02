@@ -67,6 +67,7 @@ private:
 			void				_ShowOpenPanel();
 			void				_TogglePane(BSplitView* splitView,
 									int32 index);
+			void				_UpdatePaneButtons();
 
 			void				_OpenProject(const char* path);
 			void				_ShowNewProjectWindow();

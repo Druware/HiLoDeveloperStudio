@@ -180,6 +180,7 @@ MainWindow::MainWindow(Settings* settings)
 		!fSettings->InspectorVisible());
 	fCenterSplit->SetItemCollapsed(kDebugAreaPane,
 		!fSettings->DebugAreaVisible());
+	_UpdatePaneButtons();
 
 	// Project-wide find searches the editor's text of open documents, so
 	// that unsaved edits are found.
@@ -582,6 +583,7 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgFindInProject:
 		{
 			fMainSplit->SetItemCollapsed(kNavigatorPane, false);
+			_UpdatePaneButtons();
 			fNavigator->ShowNavigator(kFindNavigator);
 			BString selection;
 			fNavigator->FindNavigator()->FocusField(
@@ -612,6 +614,7 @@ MainWindow::MessageReceived(BMessage* message)
 			if (message->FindInt32("index", &index) != B_OK)
 				break;
 			fMainSplit->SetItemCollapsed(kNavigatorPane, false);
+			_UpdatePaneButtons();
 			fNavigator->ShowNavigator(index);
 			if (index == kSourceControlNavigator)
 				fNavigator->SourceControlNavigator()->Refresh();
@@ -1035,6 +1038,19 @@ void
 MainWindow::_TogglePane(BSplitView* splitView, int32 index)
 {
 	splitView->SetItemCollapsed(index, !splitView->IsItemCollapsed(index));
+	_UpdatePaneButtons();
+}
+
+
+// Called after every SetItemCollapsed(). BSplitView does not report a pane
+// collapsed by dragging its splitter, so after such a drag the tool bar's
+// pane toggles show the old state until the next toggle resyncs them.
+void
+MainWindow::_UpdatePaneButtons()
+{
+	fToolBar->SetPanesVisible(!fMainSplit->IsItemCollapsed(kNavigatorPane),
+		!fCenterSplit->IsItemCollapsed(kDebugAreaPane),
+		!fMainSplit->IsItemCollapsed(kInspectorPane));
 }
 
 
@@ -1880,6 +1896,7 @@ MainWindow::_HandleDebugEvent(const HaikuCode::DebugEvent& event)
 			if (!fDebugStoppedOnce) {
 				fDebugStoppedOnce = true;
 				fMainSplit->SetItemCollapsed(kNavigatorPane, false);
+				_UpdatePaneButtons();
 				fNavigator->ShowNavigator(kDebugNavigator);
 			}
 			_UpdateDebugControls();
@@ -2500,6 +2517,7 @@ MainWindow::_BuildFinished(int32 exitCode)
 	fToolBar->SetActivity(activity.String());
 
 	fMainSplit->SetItemCollapsed(kNavigatorPane, false);
+	_UpdatePaneButtons();
 	fNavigator->ShowNavigator(kIssuesNavigator);
 }
 

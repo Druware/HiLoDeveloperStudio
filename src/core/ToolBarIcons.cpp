@@ -1,0 +1,318 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "ToolBarIcons.h"
+
+#include <cmath>
+#include <cstdint>
+#include <vector>
+
+#include "NavigatorIcons.h"
+
+
+namespace HaikuCode {
+
+
+// The tool bar glyphs are drawn flat like the navigator tab glyphs: they
+// are read at 16 x 16 pixels, so each is a bold silhouette with Haiku's
+// black outline (the path stroked under its fill, 4 units wide at 32
+// pixels and up, 6 below the level-of-detail split) and lightly graded
+// fills.
+
+// Level-of-detail split used by Haiku's own icons: byte 21 (scale 0.329)
+// separates the 16 pixel rendering from the 32 pixel and larger ones.
+static const uint8_t kLodSplit = 21;
+
+static const int kOutlineWidth = 4;
+static const int kSmallOutlineWidth = 6;
+
+// The window of the three pane toggles, and the size of its panes. Left
+// and top edges at 3 modulo 4 units and right and bottom edges at 1 modulo
+// 4 put the outer edge of the 6 unit outline on the pixel grid at 16 x 16
+// pixels; the panes end on it too and take a third of the window's inside.
+static const float kWindowLeft = 3;
+static const float kWindowTop = 7;
+static const float kWindowRight = 61;
+static const float kWindowBottom = 57;
+static const float kWindowRadius = 6;
+static const float kSidePaneWidth = 21;
+static const float kBottomPaneHeight = 17;
+
+
+enum class Pane {
+	Left,
+	Bottom,
+	Right
+};
+
+
+static HvifGradientStop
+Stop(uint8_t offset, uint32_t rgb)
+{
+	return HvifGradientStop{ offset, (uint8_t)(rgb >> 16),
+		(uint8_t)((rgb >> 8) & 0xff), (uint8_t)(rgb & 0xff), 255 };
+}
+
+
+static uint8_t
+AddStyle(HvifIcon& icon, const HvifStyle& style)
+{
+	icon.styles.push_back(style);
+	return (uint8_t)(icon.styles.size() - 1);
+}
+
+
+static uint8_t
+AddSolid(HvifIcon& icon, uint32_t rgb)
+{
+	return AddStyle(icon, HvifStyle((uint8_t)(rgb >> 16),
+		(uint8_t)((rgb >> 8) & 0xff), (uint8_t)(rgb & 0xff)));
+}
+
+
+static uint8_t
+AddGradient(HvifIcon& icon, float x0, float y0, uint32_t rgb0, float x1,
+	float y1, uint32_t rgb1)
+{
+	return AddStyle(icon, HvifLinearGradient(x0, y0, x1, y1,
+		{ Stop(0, rgb0), Stop(255, rgb1) }));
+}
+
+
+static uint8_t
+AddPath(HvifIcon& icon, const std::vector<HvifPoint>& points, bool closed)
+{
+	icon.paths.push_back(HvifPath(points, closed));
+	return (uint8_t)(icon.paths.size() - 1);
+}
+
+
+// Appends a corner of a rounded rectangle: the arc from the end of one edge
+// to the start of the next, both given as the corner moved by the radius
+// along its edge; a square corner, where both equal the corner, is a single
+// point.
+static void
+AddCorner(HvifPath& path, HvifPoint corner, HvifPoint from, HvifPoint to)
+{
+	if (from == corner) {
+		path.points.push_back(corner);
+		path.inHandles.push_back(corner);
+		path.outHandles.push_back(corner);
+		return;
+	}
+
+	// The handles are 0.5523 of the radius, rounded to whole units so that
+	// every coordinate stays one byte.
+	const float kHandle = 0.5523f;
+	HvifPoint fromHandle(
+		from.first + std::round((corner.first - from.first) * kHandle),
+		from.second + std::round((corner.second - from.second) * kHandle));
+	HvifPoint toHandle(
+		to.first + std::round((corner.first - to.first) * kHandle),
+		to.second + std::round((corner.second - to.second) * kHandle));
+
+	path.points.push_back(from);
+	path.inHandles.push_back(from);
+	path.outHandles.push_back(fromHandle);
+	path.points.push_back(to);
+	path.inHandles.push_back(toHandle);
+	path.outHandles.push_back(to);
+}
+
+
+// A rectangle, clockwise from the top left, whose corners are rounded by
+// the given radii (0 for a square corner).
+static uint8_t
+AddRoundedRect(HvifIcon& icon, float left, float top, float right,
+	float bottom, float topLeft, float topRight, float bottomRight,
+	float bottomLeft)
+{
+	HvifPath path;
+	path.closed = true;
+	AddCorner(path, { left, top }, { left, top + topLeft },
+		{ left + topLeft, top });
+	AddCorner(path, { right, top }, { right - topRight, top },
+		{ right, top + topRight });
+	AddCorner(path, { right, bottom }, { right, bottom - bottomRight },
+		{ right - bottomRight, bottom });
+	AddCorner(path, { left, bottom }, { left + bottomLeft, bottom },
+		{ left, bottom - bottomLeft });
+	icon.paths.push_back(path);
+	return (uint8_t)(icon.paths.size() - 1);
+}
+
+
+static HvifShape&
+AddFill(HvifIcon& icon, uint8_t style, uint8_t path)
+{
+	icon.shapes.push_back(HvifShape(style, { path }));
+	return icon.shapes.back();
+}
+
+
+static HvifShape&
+AddStroke(HvifIcon& icon, uint8_t style, uint8_t path, int width,
+	uint8_t lineJoin)
+{
+	HvifShape& shape = AddFill(icon, style, path);
+	shape.hasStroke = true;
+	shape.stroke = HvifStroke{ width, lineJoin, kHvifLineCapButt, 4 };
+	return shape;
+}
+
+
+static void
+SetLod(HvifShape& shape, uint8_t minLod, uint8_t maxLod)
+{
+	shape.hasLod = true;
+	shape.minLod = minLod;
+	shape.maxLod = maxLod;
+}
+
+
+// Haiku's black outline of a filled path: the path stroked under its fill,
+// so that only the outer half shows; thicker in the 16 pixel rendering.
+static void
+AddOutline(HvifIcon& icon, uint8_t style, uint8_t path, uint8_t lineJoin)
+{
+	SetLod(AddStroke(icon, style, path, kSmallOutlineWidth, lineJoin), 0,
+		kLodSplit);
+	SetLod(AddStroke(icon, style, path, kOutlineWidth, lineJoin), kLodSplit,
+		255);
+}
+
+
+// Run: a solid green triangle pointing right, as on Haiku's media
+// controls.
+static HvifIcon
+RunIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t trianglePath = AddPath(icon,
+		{ { 11, 7 }, { 55, 32 }, { 11, 57 } }, true);
+	AddOutline(icon, black, trianglePath, kHvifLineJoinRound);
+	uint8_t triangleStyle = AddGradient(icon, 0, 7, 0x8ee67a, 0, 57,
+		0x2c9a24);
+	AddFill(icon, triangleStyle, trianglePath);
+
+	return icon;
+}
+
+
+// Stop: a solid red-orange square.
+static HvifIcon
+StopIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t squarePath = AddPath(icon,
+		{ { 11, 11 }, { 53, 11 }, { 53, 53 }, { 11, 53 } }, true);
+	AddOutline(icon, black, squarePath, kHvifLineJoinMiter);
+	uint8_t squareStyle = AddGradient(icon, 0, 11, 0xff8a5c, 0, 53,
+		0xd8400e);
+	AddFill(icon, squareStyle, squarePath);
+
+	return icon;
+}
+
+
+// The pane toggles: a light window with rounded corners whose left, bottom
+// or right pane is filled dark, like Xcode's.
+static HvifIcon
+PaneIcon(Pane pane)
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+	const float r = kWindowRadius;
+
+	uint8_t windowPath = AddRoundedRect(icon, kWindowLeft, kWindowTop,
+		kWindowRight, kWindowBottom, r, r, r, r);
+	AddOutline(icon, black, windowPath, kHvifLineJoinRound);
+	uint8_t windowStyle = AddGradient(icon, 0, kWindowTop, 0xffffff, 0,
+		kWindowBottom, 0xd4d9e0);
+	AddFill(icon, windowStyle, windowPath);
+
+	uint8_t panePath;
+	switch (pane) {
+		case Pane::Left:
+			panePath = AddRoundedRect(icon, kWindowLeft, kWindowTop,
+				kWindowLeft + kSidePaneWidth, kWindowBottom, r, 0, 0, r);
+			break;
+		case Pane::Bottom:
+			panePath = AddRoundedRect(icon, kWindowLeft,
+				kWindowBottom - kBottomPaneHeight, kWindowRight,
+				kWindowBottom, 0, 0, r, r);
+			break;
+		case Pane::Right:
+		default:
+			panePath = AddRoundedRect(icon, kWindowRight - kSidePaneWidth,
+				kWindowTop, kWindowRight, kWindowBottom, 0, r, r, 0);
+			break;
+	}
+	uint8_t paneStyle = AddGradient(icon, 0, kWindowTop, 0x6a7c98, 0,
+		kWindowBottom, 0x34435c);
+	AddFill(icon, paneStyle, panePath);
+
+	return icon;
+}
+
+
+HvifIcon
+ToolBarIconShapes(ToolBarIcon icon)
+{
+	switch (icon) {
+		case ToolBarIcon::Run:
+			return RunIcon();
+		case ToolBarIcon::Stop:
+			return StopIcon();
+		case ToolBarIcon::Debug:
+			return NavigatorIconShapes(NavigatorIcon::Debug);
+		case ToolBarIcon::Navigator:
+			return PaneIcon(Pane::Left);
+		case ToolBarIcon::DebugArea:
+			return PaneIcon(Pane::Bottom);
+		case ToolBarIcon::Inspector:
+			return PaneIcon(Pane::Right);
+	}
+	return HvifIcon();
+}
+
+
+std::vector<uint8_t>
+ToolBarIconData(ToolBarIcon icon)
+{
+	HvifIcon shapes = ToolBarIconShapes(icon);
+	if (shapes.shapes.empty())
+		return std::vector<uint8_t>();
+	return EncodeHvif(shapes);
+}
+
+
+const char*
+ToolBarIconName(ToolBarIcon icon)
+{
+	switch (icon) {
+		case ToolBarIcon::Run:
+			return "run";
+		case ToolBarIcon::Stop:
+			return "stop";
+		case ToolBarIcon::Debug:
+			return "debug";
+		case ToolBarIcon::Navigator:
+			return "navigator";
+		case ToolBarIcon::DebugArea:
+			return "debug-area";
+		case ToolBarIcon::Inspector:
+			return "inspector";
+	}
+	return "";
+}
+
+
+} // namespace HaikuCode

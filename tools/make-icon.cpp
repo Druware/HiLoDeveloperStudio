@@ -16,6 +16,9 @@
 //	make-icon navigator <name> svg [scale]
 //						the navigator tab icon of that name (see
 //						NavigatorIconName()) as an SVG file, for previews
+//	make-icon toolbar <name> svg [scale]
+//						the tool bar button icon of that name (see
+//						ToolBarIconName()) as an SVG file, for previews
 
 
 #include <cstdint>
@@ -29,6 +32,7 @@
 #include "HvifSvg.h"
 #include "HvifWriter.h"
 #include "NavigatorIcons.h"
+#include "ToolBarIcons.h"
 
 
 using namespace HaikuCode;
@@ -57,6 +61,29 @@ PrintNavigatorIcon(const char* name, float scale)
 }
 
 
+static int
+PrintToolBarIcon(const char* name, float scale)
+{
+	for (int i = 0; i < kToolBarIconCount; i++) {
+		ToolBarIcon icon = (ToolBarIcon)i;
+		if (strcmp(name, ToolBarIconName(icon)) != 0)
+			continue;
+
+		std::string svg = HvifIconToSvg(ToolBarIconShapes(icon), scale);
+		if (svg.empty()) {
+			fprintf(stderr, "make-icon: the %s icon cannot be encoded\n",
+				name);
+			return 1;
+		}
+		fputs(svg.c_str(), stdout);
+		return 0;
+	}
+
+	fprintf(stderr, "make-icon: no tool bar icon named \"%s\"\n", name);
+	return 1;
+}
+
+
 int
 main(int argc, char** argv)
 {
@@ -64,6 +91,11 @@ main(int argc, char** argv)
 		&& strcmp(argv[3], "svg") == 0) {
 		float scale = argc == 5 ? strtof(argv[4], NULL) : 1.0f;
 		return PrintNavigatorIcon(argv[2], scale);
+	}
+	if ((argc == 4 || argc == 5) && strcmp(argv[1], "toolbar") == 0
+		&& strcmp(argv[3], "svg") == 0) {
+		float scale = argc == 5 ? strtof(argv[4], NULL) : 1.0f;
+		return PrintToolBarIcon(argv[2], scale);
 	}
 
 	HvifIcon icon = HaikuCodeIcon();
@@ -89,6 +121,7 @@ main(int argc, char** argv)
 	}
 
 	fprintf(stderr, "usage: make-icon [hvif | svg [scale]\n"
-		"\t| navigator <name> svg [scale]]\n");
+		"\t| navigator <name> svg [scale]\n"
+		"\t| toolbar <name> svg [scale]]\n");
 	return 1;
 }

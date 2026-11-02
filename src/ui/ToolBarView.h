@@ -12,6 +12,7 @@
 #include <vector>
 
 
+class BButton;
 class BPopUpMenu;
 class BStringView;
 
@@ -26,12 +27,20 @@ public:
 									// An empty list shows "No Scheme".
 			void				SetActiveScheme(const char* name);
 			const char*			SchemeName() const;
+			void				SetPanesVisible(bool navigator,
+									bool debugArea, bool inspector);
+									// Shows the pane toggles pressed for
+									// the visible panes, without invoking
+									// them.
 
 private:
 			void				_AddNoSchemeItem();
 
 			BPopUpMenu*			fSchemeMenu;
 			BStringView*		fActivityView;
+			BButton*			fNavigatorButton;
+			BButton*			fDebugAreaButton;
+			BButton*			fInspectorButton;
 };
 
 
