@@ -1,0 +1,2047 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "ProjectImport.h"
+
+#include <algorithm>
+#include <cctype>
+#include <map>
+#include <utility>
+
+#include "MakefileGenerator.h"
+#include "ProjectEdit.h"
+
+
+namespace HaikuCode {
+
+
+static const char* kWhitespace = " \t\r\n";
+static const int kMaxExpansionDepth = 32;
+static const size_t kMaxQuotedLength = 60;
+static const char* kCxxLibraryNote = "HaikuCode links C++ targets with g++, "
+	"which adds the C++ standard library";
+
+
+// A path or name from the build file and the line it is on.
+struct ImportItem {
+	std::string		text;
+	int				line;
+};
+
+
+// A target as an importer reads it, before BuildProject() checks its files.
+struct ImportedTarget {
+	std::string		name;
+	int				line = 0;
+	TargetType		type = TargetType::Application;
+	std::string		signature;
+	std::vector<ImportItem> sources;
+	std::vector<ImportItem> resources;
+	std::vector<std::string> libraries;
+	std::vector<ImportItem> includePaths;
+	Settings		settings;
+};
+
+
+static std::string
+Trim(const std::string& text)
+{
+	size_t start = text.find_first_not_of(kWhitespace);
+	if (start == std::string::npos)
+		return std::string();
+
+	size_t end = text.find_last_not_of(kWhitespace);
+	return text.substr(start, end - start + 1);
+}
+
+
+static std::vector<std::string>
+SplitWords(const std::string& text)
+{
+	std::vector<std::string> words;
+	size_t position = 0;
+	while (true) {
+		size_t start = text.find_first_not_of(kWhitespace, position);
+		if (start == std::string::npos)
+			break;
+		size_t end = text.find_first_of(kWhitespace, start);
+		if (end == std::string::npos)
+			end = text.size();
+		words.push_back(text.substr(start, end - start));
+		position = end;
+	}
+	return words;
+}
+
+
+static std::string
+Join(const std::vector<std::string>& words, const std::string& separator)
+{
+	std::string text;
+	for (size_t i = 0; i < words.size(); i++)
+		text += (i > 0 ? separator : "") + words[i];
+	return text;
+}
+
+
+static std::string
+JoinFlags(const std::string& a, const std::string& b)
+{
+	if (a.empty())
+		return b;
+	if (b.empty())
+		return a;
+	return a + " " + b;
+}
+
+
+static bool
+StartsWith(const std::string& text, const std::string& prefix)
+{
+	return text.compare(0, prefix.size(), prefix) == 0;
+}
+
+
+static bool
+EndsWith(const std::string& text, const std::string& suffix)
+{
+	return text.size() >= suffix.size()
+		&& text.compare(text.size() - suffix.size(), suffix.size(), suffix)
+			== 0;
+}
+
+
+static bool
+Contains(const std::vector<std::string>& list, const std::string& item)
+{
+	return std::find(list.begin(), list.end(), item) != list.end();
+}
+
+
+static void
+AddUnique(std::vector<std::string>& list, const std::string& item)
+{
+	if (!Contains(list, item))
+		list.push_back(item);
+}
+
+
+// Shortens text from the build file for a warning.
+static std::string
+Quoted(const std::string& text)
+{
+	if (text.size() <= kMaxQuotedLength)
+		return "'" + text + "'";
+	return "'" + text.substr(0, kMaxQuotedLength - 3) + "...'";
+}
+
+
+// Adds "line <line>: <message>" (just the message for line 0) unless the
+// same warning is already there.
+static void
+AddWarning(std::vector<std::string>& warnings, int line,
+	const std::string& message)
+{
+	std::string text = line > 0
+		? "line " + std::to_string(line) + ": " + message : message;
+	AddUnique(warnings, text);
+}
+
+
+static std::vector<std::string>
+PathComponents(const std::string& path)
+{
+	std::vector<std::string> components;
+	size_t start = 0;
+	while (start <= path.size()) {
+		size_t end = path.find('/', start);
+		if (end == std::string::npos)
+			end = path.size();
+		std::string component = path.substr(start, end - start);
+		if (!component.empty() && component != ".")
+			components.push_back(component);
+		start = end + 1;
+	}
+	return components;
+}
+
+
+// Removes "." components, empty components and "<dir>/.." pairs; "." for a
+// relative path that becomes empty.
+static std::string
+NormalizePath(const std::string& path)
+{
+	bool absolute = !path.empty() && path[0] == '/';
+	std::vector<std::string> result;
+	for (const std::string& component : PathComponents(path)) {
+		if (component == ".." && !result.empty() && result.back() != "..")
+			result.pop_back();
+		else if (component != ".." || !absolute || !result.empty())
+			result.push_back(component);
+	}
+
+	std::string text = Join(result, "/");
+	if (absolute)
+		return "/" + text;
+	return text.empty() ? "." : text;
+}
+
+
+// The groups a file goes into: its directories without "." and "..".
+static std::vector<std::string>
+GroupPathFor(const std::string& path)
+{
+	std::vector<std::string> components = PathComponents(path);
+	if (!components.empty())
+		components.pop_back();
+
+	std::vector<std::string> groupPath;
+	for (const std::string& component : components) {
+		if (component != "..")
+			groupPath.push_back(component);
+	}
+	return groupPath;
+}
+
+
+static void
+EnsureGroups(Project& project, const std::vector<std::string>& groupPath)
+{
+	Group* group = &project.rootGroup;
+	for (const std::string& name : groupPath) {
+		Group* child = nullptr;
+		for (Group& candidate : group->groups) {
+			if (candidate.name == name) {
+				child = &candidate;
+				break;
+			}
+		}
+		if (child == nullptr) {
+			Group created;
+			created.name = name;
+			group->groups.push_back(created);
+			child = &group->groups.back();
+		}
+		group = child;
+	}
+}
+
+
+// Adds the file to the groups mirroring its directory and, by its role, to
+// the target, as ProjectEdit's AddFile() does for a file added in the IDE.
+static bool
+AddImportedFile(Project& project, const std::string& path,
+	const std::string& targetName, std::string& error)
+{
+	std::vector<std::string> groupPath = GroupPathFor(path);
+	EnsureGroups(project, groupPath);
+	return AddFile(project, path, targetName, groupPath, error);
+}
+
+
+static std::string
+HeaderFor(const std::string& source)
+{
+	size_t slash = source.rfind('/');
+	size_t dot = source.rfind('.');
+	if (dot == std::string::npos
+		|| (slash != std::string::npos && dot < slash))
+		return source + ".h";
+	return source.substr(0, dot) + ".h";
+}
+
+
+// Normalizes a path from the build file; false, with a warning, for an
+// absolute path, which the project file cannot hold.
+static bool
+RelativePath(const ImportItem& item, const std::string& what,
+	std::vector<std::string>& warnings, std::string& path)
+{
+	path = NormalizePath(item.text);
+	if (!path.empty() && path[0] == '/') {
+		AddWarning(warnings, item.line, what + " " + Quoted(item.text)
+			+ " is an absolute path; dropped (the project file stores paths "
+			"relative to the project directory)");
+		return false;
+	}
+	return true;
+}
+
+
+static std::vector<Configuration>
+DefaultConfigurations()
+{
+	Configuration debug;
+	debug.name = "Debug";
+	debug.settings["OPTIMIZE"] = "0";
+	debug.settings["DEBUG"] = "1";
+	Configuration release;
+	release.name = "Release";
+	release.settings["OPTIMIZE"] = "2";
+	release.settings["DEBUG"] = "0";
+	return { debug, release };
+}
+
+
+// Checks the files of the imported targets and builds the project from
+// them; fileKind ("Makefile" or "Jamfile") is for the error message.
+static bool
+BuildProject(const std::vector<ImportedTarget>& imported,
+	const std::string& projectName, const std::string& fileKind,
+	const ImportFileExists& fileExists, Project& project,
+	std::vector<std::string>& warnings, std::string& error)
+{
+	Project result;
+	result.name = projectName;
+	result.configurations = DefaultConfigurations();
+
+	for (const ImportedTarget& source : imported) {
+		if (result.FindTarget(source.name) != nullptr) {
+			AddWarning(warnings, source.line, "a second target named "
+				+ Quoted(source.name) + " was not imported");
+			continue;
+		}
+
+		Target target;
+		target.name = source.name;
+		target.type = source.type;
+		target.signature = source.signature;
+		target.libraries = source.libraries;
+		target.settings = source.settings;
+
+		std::vector<std::string> sources;
+		for (const ImportItem& item : source.sources) {
+			std::string path;
+			if (!RelativePath(item, "source", warnings, path))
+				continue;
+			if (FileRoleForPath(path) != FileRole::Source) {
+				AddWarning(warnings, item.line, Quoted(item.text)
+					+ " is not a C or C++ source (.c, .cpp, .cc, .cxx); "
+					"dropped");
+				continue;
+			}
+			if (Contains(target.sources, path)) {
+				AddWarning(warnings, item.line, Quoted(item.text)
+					+ " is listed twice; the second entry was dropped");
+				continue;
+			}
+
+			target.sources.push_back(path);
+			std::string validationError;
+			if (!MakefileGenerator::Validate(target, validationError)) {
+				target.sources.pop_back();
+				AddWarning(warnings, item.line, Quoted(item.text)
+					+ " was dropped: " + validationError);
+			}
+		}
+		if (target.sources.empty()) {
+			AddWarning(warnings, source.line, "target " + Quoted(source.name)
+				+ " has no C or C++ sources; not imported");
+			continue;
+		}
+		sources.swap(target.sources);
+
+		std::vector<std::string> resources;
+		for (const ImportItem& item : source.resources) {
+			std::string path;
+			if (!RelativePath(item, "resource", warnings, path))
+				continue;
+			if (Contains(resources, path)) {
+				AddWarning(warnings, item.line, Quoted(item.text)
+					+ " is listed twice; the second entry was dropped");
+				continue;
+			}
+			if (FileRoleForPath(path) != FileRole::Resource) {
+				AddWarning(warnings, item.line, Quoted(item.text)
+					+ " is not a resource definition (.rdef); HaikuCode "
+					"compiles resources with rc, which reads .rdef files");
+			}
+			resources.push_back(path);
+		}
+
+		for (const ImportItem& item : source.includePaths) {
+			std::string path;
+			if (RelativePath(item, "include directory", warnings, path))
+				AddUnique(target.includePaths, path);
+		}
+
+		result.targets.push_back(target);
+		for (const std::string& path : sources) {
+			if (!AddImportedFile(result, path, target.name, error))
+				return false;
+			std::string header = HeaderFor(path);
+			if (fileExists && fileExists(header)
+				&& !AddImportedFile(result, header, target.name, error))
+				return false;
+		}
+		for (const std::string& path : resources) {
+			if (!AddImportedFile(result, path, target.name, error))
+				return false;
+			// AddFile() lists only .rdef files as resources.
+			AddUnique(result.targets.back().resources, path);
+		}
+
+		if (target.type != TargetType::UnitTest) {
+			Scheme scheme;
+			scheme.name = target.name;
+			scheme.targetName = target.name;
+			scheme.configurationName = "Debug";
+			result.schemes.push_back(scheme);
+		}
+	}
+
+	if (result.targets.empty()) {
+		error = "no target with C or C++ sources was found in the "
+			+ fileKind;
+		return false;
+	}
+	for (const Target& target : result.targets) {
+		if (!MakefileGenerator::Validate(target, error))
+			return false;
+	}
+
+	project = result;
+	return true;
+}
+
+
+static std::string
+ApplicationSignature(const std::string& signature)
+{
+	if (signature.empty() || signature.find('/') != std::string::npos)
+		return signature;
+	return "application/" + signature;
+}
+
+
+// Returns the index of the bracket that closes the one at text[open], which
+// is '(' or '{'; both kinds nest. npos when it is not closed.
+static size_t
+MatchingBracket(const std::string& text, size_t open)
+{
+	int depth = 0;
+	for (size_t i = open; i < text.size(); i++) {
+		if (text[i] == '(' || text[i] == '{')
+			depth++;
+		else if (text[i] == ')' || text[i] == '}') {
+			depth--;
+			if (depth == 0)
+				return i;
+		}
+	}
+	return std::string::npos;
+}
+
+
+// #pragma mark - Makefile
+
+
+struct MakeVariable {
+	std::string		value;
+	// Simply expanded (:=), so value is already expanded.
+	bool			simple = false;
+	int				line = 0;
+};
+
+
+// A logical line: physical lines joined at backslash-newline.
+struct MakeLine {
+	std::string		text;
+	int				line;
+	bool			startsWithTab;
+};
+
+
+enum class MakeOperator {
+	None,
+	Assignment,
+	Rule
+};
+
+
+static bool
+EndsWithContinuation(const std::string& text)
+{
+	size_t backslashes = 0;
+	for (size_t i = text.size(); i > 0 && text[i - 1] == '\\'; i--)
+		backslashes++;
+	return backslashes % 2 == 1;
+}
+
+
+static std::vector<MakeLine>
+SplitMakeLines(const std::string& text)
+{
+	std::vector<std::string> physical;
+	size_t start = 0;
+	while (start < text.size()) {
+		size_t end = text.find('\n', start);
+		if (end == std::string::npos)
+			end = text.size();
+		std::string line = text.substr(start, end - start);
+		if (!line.empty() && line.back() == '\r')
+			line.pop_back();
+		physical.push_back(line);
+		start = end + 1;
+	}
+
+	std::vector<MakeLine> lines;
+	for (size_t i = 0; i < physical.size(); i++) {
+		MakeLine line;
+		line.line = (int)i + 1;
+		line.startsWithTab = !physical[i].empty() && physical[i][0] == '\t';
+		std::string current = physical[i];
+		while (EndsWithContinuation(current)) {
+			current.pop_back();
+			size_t end = current.find_last_not_of(" \t");
+			current.erase(end == std::string::npos ? 0 : end + 1);
+			if (i + 1 >= physical.size())
+				break;
+			std::string next = physical[++i];
+			size_t first = next.find_first_not_of(" \t");
+			current += " " + (first == std::string::npos
+				? std::string() : next.substr(first));
+		}
+		line.text = current;
+		lines.push_back(line);
+	}
+	return lines;
+}
+
+
+// Removes a '#' comment; "\#" is a literal '#'.
+static std::string
+StripMakeComment(const std::string& text)
+{
+	std::string result;
+	for (size_t i = 0; i < text.size(); i++) {
+		if (text[i] == '\\' && i + 1 < text.size() && text[i + 1] == '#') {
+			result += '#';
+			i++;
+			continue;
+		}
+		if (text[i] == '#')
+			break;
+		result += text[i];
+	}
+	return result;
+}
+
+
+static bool
+IsMakeConditional(const std::string& word)
+{
+	return word == "ifeq" || word == "ifneq" || word == "ifdef"
+		|| word == "ifndef";
+}
+
+
+static std::string
+FirstWord(const std::string& text, std::string& rest)
+{
+	size_t end = text.find_first_of(kWhitespace);
+	if (end == std::string::npos) {
+		rest.clear();
+		return text;
+	}
+	rest = Trim(text.substr(end));
+	return text.substr(0, end);
+}
+
+
+// Finds the assignment operator (=, :=, ::=, +=, ?=, !=) or rule colon of a
+// line outside variable references; position and length locate it.
+static MakeOperator
+FindMakeOperator(const std::string& text, size_t& position, size_t& length)
+{
+	int depth = 0;
+	for (size_t i = 0; i < text.size(); i++) {
+		char c = text[i];
+		if (c == '$' && i + 1 < text.size()
+			&& (text[i + 1] == '(' || text[i + 1] == '{')) {
+			depth++;
+			i++;
+			continue;
+		}
+		if ((c == ')' || c == '}') && depth > 0) {
+			depth--;
+			continue;
+		}
+		if (depth > 0)
+			continue;
+
+		if (c == '=') {
+			bool compound = i > 0 && (text[i - 1] == '+' || text[i - 1] == '?'
+				|| text[i - 1] == '!');
+			position = compound ? i - 1 : i;
+			length = compound ? 2 : 1;
+			return MakeOperator::Assignment;
+		}
+		if (c == ':') {
+			position = i;
+			if (text.compare(i, 3, "::=") == 0) {
+				length = 3;
+				return MakeOperator::Assignment;
+			}
+			if (text.compare(i, 2, ":=") == 0) {
+				length = 2;
+				return MakeOperator::Assignment;
+			}
+			length = 1;
+			return MakeOperator::Rule;
+		}
+	}
+	return MakeOperator::None;
+}
+
+
+class MakefileReader {
+public:
+								MakefileReader(
+									std::vector<std::string>& warnings);
+
+			void				Read(const std::string& text);
+
+			int					Line(const std::string& name) const;
+			// The expanded value, trimmed; empty when undefined.
+			std::string			Value(const std::string& name);
+
+private:
+			void				ReadLine(const MakeLine& line);
+			bool				ReadAssignment(const std::string& text,
+									int line);
+			void				ReadRule(const std::string& text,
+									size_t colon, int line);
+			void				WarnRule();
+
+			// Expands a whole value; empty when a reference went too deep.
+			std::string			ExpandValue(const std::string& text,
+									int line);
+			std::string			Expand(const std::string& text, int line,
+									int depth);
+			std::string			ExpandReference(
+									const std::string& reference, int line,
+									int depth);
+			std::string			ExpandVariable(const std::string& name,
+									int line, int depth);
+			void				Warn(int line, const std::string& message);
+
+			std::vector<std::string>& fWarnings;
+			std::map<std::string, MakeVariable> fVariables;
+			bool				fTooDeep;
+			int					fConditionalDepth;
+			int					fConditionalLine;
+			std::string			fConditionalText;
+			bool				fInDefine;
+			bool				fInRule;
+			bool				fRuleWarned;
+			int					fRuleLine;
+			std::string			fRuleTargets;
+};
+
+
+MakefileReader::MakefileReader(std::vector<std::string>& warnings)
+	:
+	fWarnings(warnings),
+	fTooDeep(false),
+	fConditionalDepth(0),
+	fConditionalLine(0),
+	fInDefine(false),
+	fInRule(false),
+	fRuleWarned(false),
+	fRuleLine(0)
+{
+}
+
+
+void
+MakefileReader::Read(const std::string& text)
+{
+	for (const MakeLine& line : SplitMakeLines(text))
+		ReadLine(line);
+
+	if (fConditionalDepth > 0) {
+		Warn(fConditionalLine, "conditional " + Quoted(fConditionalText)
+			+ " has no endif; the rest of the file was skipped");
+	}
+	if (fInDefine)
+		Warn(0, "a define has no endef; the rest of the file was skipped");
+}
+
+
+int
+MakefileReader::Line(const std::string& name) const
+{
+	std::map<std::string, MakeVariable>::const_iterator found
+		= fVariables.find(name);
+	return found == fVariables.end() ? 0 : found->second.line;
+}
+
+
+std::string
+MakefileReader::Value(const std::string& name)
+{
+	std::map<std::string, MakeVariable>::const_iterator found
+		= fVariables.find(name);
+	if (found == fVariables.end())
+		return std::string();
+	if (found->second.simple)
+		return Trim(found->second.value);
+	return Trim(ExpandValue(found->second.value, found->second.line));
+}
+
+
+void
+MakefileReader::ReadLine(const MakeLine& line)
+{
+	if (fInDefine) {
+		std::string rest;
+		if (FirstWord(Trim(line.text), rest) == "endef")
+			fInDefine = false;
+		return;
+	}
+
+	std::string text = Trim(StripMakeComment(line.text));
+	if (fConditionalDepth > 0) {
+		std::string rest;
+		std::string word = FirstWord(text, rest);
+		if (IsMakeConditional(word))
+			fConditionalDepth++;
+		else if (word == "endif" && --fConditionalDepth == 0) {
+			Warn(fConditionalLine, "conditional " + Quoted(fConditionalText)
+				+ " is not evaluated; lines "
+				+ std::to_string(fConditionalLine) + "-"
+				+ std::to_string(line.line) + " were skipped");
+		}
+		return;
+	}
+
+	if (fInRule) {
+		if (line.startsWithTab) {
+			WarnRule();
+			return;
+		}
+		if (text.empty())
+			return;
+		fInRule = false;
+	}
+	if (text.empty())
+		return;
+
+	std::string rest;
+	std::string word = FirstWord(text, rest);
+	if (IsMakeConditional(word)) {
+		fConditionalDepth = 1;
+		fConditionalLine = line.line;
+		fConditionalText = text;
+		return;
+	}
+	if (word == "else" || word == "endif") {
+		Warn(line.line, Quoted(word) + " without a conditional; ignored");
+		return;
+	}
+	if (word == "define") {
+		fInDefine = true;
+		Warn(line.line, "multi-line variable " + Quoted(rest)
+			+ " (define) is not imported");
+		return;
+	}
+	if (word == "include" || word == "-include" || word == "sinclude") {
+		// The makefile-engine, which every such Makefile includes last.
+		if (rest.find("makefile-engine") == std::string::npos) {
+			Warn(line.line, Quoted(text) + " is not followed; only the "
+				"variables of this file are imported");
+		}
+		return;
+	}
+	if (word == "override" || word == "export" || word == "unexport") {
+		if (word == "override" || !rest.empty()) {
+			size_t position;
+			size_t length;
+			if (FindMakeOperator(rest, position, length)
+					== MakeOperator::Assignment) {
+				if (!ReadAssignment(rest, line.line))
+					Warn(line.line, Quoted(text) + " is not understood");
+				return;
+			}
+		}
+		if (word != "override")
+			return;
+	}
+	if (word == "vpath") {
+		Warn(line.line, Quoted(text) + " is not imported; sources are "
+			"looked up relative to the Makefile only");
+		return;
+	}
+
+	size_t position;
+	size_t length;
+	switch (FindMakeOperator(text, position, length)) {
+		case MakeOperator::Assignment:
+			if (!ReadAssignment(text, line.line))
+				Warn(line.line, Quoted(text) + " is not understood");
+			return;
+		case MakeOperator::Rule:
+			ReadRule(text, position, line.line);
+			return;
+		case MakeOperator::None:
+			break;
+	}
+
+	if (text[0] == '$')
+		Warn(line.line, Quoted(text) + " is not evaluated");
+	else
+		Warn(line.line, Quoted(text) + " is not understood; ignored");
+}
+
+
+bool
+MakefileReader::ReadAssignment(const std::string& text, int line)
+{
+	size_t position;
+	size_t length;
+	if (FindMakeOperator(text, position, length) != MakeOperator::Assignment)
+		return false;
+
+	std::string name = Trim(text.substr(0, position));
+	std::string op = text.substr(position, length);
+	std::string value = Trim(text.substr(position + length));
+	if (name.empty() || name.find_first_of(kWhitespace) != std::string::npos)
+		return false;
+	if (name.find('$') != std::string::npos) {
+		Warn(line, "the computed variable name " + Quoted(name)
+			+ " is not evaluated; ignored");
+		return true;
+	}
+	// The makefile-engine's location, found with $(shell finddir ...).
+	if (name == "DEVEL_DIRECTORY")
+		return true;
+
+	std::map<std::string, MakeVariable>::iterator found
+		= fVariables.find(name);
+	bool defined = found != fVariables.end();
+	if (op == "!=") {
+		Warn(line, "the shell assignment " + Quoted(name + " != " + value)
+			+ " is not evaluated; ignored");
+	} else if (op == ":=" || op == "::=") {
+		MakeVariable variable;
+		variable.value = ExpandValue(value, line);
+		variable.simple = true;
+		variable.line = line;
+		fVariables[name] = variable;
+	} else if (op == "+=" && defined) {
+		MakeVariable& variable = found->second;
+		std::string appended = variable.simple
+			? ExpandValue(value, line) : value;
+		variable.value = JoinFlags(variable.value, appended);
+		variable.line = line;
+	} else if (op != "?=" || !defined) {
+		MakeVariable variable;
+		variable.value = value;
+		variable.line = line;
+		fVariables[name] = variable;
+	}
+	return true;
+}
+
+
+void
+MakefileReader::ReadRule(const std::string& text, size_t colon, int line)
+{
+	fInRule = true;
+	fRuleWarned = false;
+	fRuleLine = line;
+	fRuleTargets = Trim(text.substr(0, colon));
+
+	std::string rest = text.substr(colon + 1);
+	if (rest.find(';') != std::string::npos)
+		WarnRule();
+	else if (rest.find('=') != std::string::npos) {
+		Warn(line, "the target-specific variable " + Quoted(text)
+			+ " is not imported");
+	}
+}
+
+
+void
+MakefileReader::WarnRule()
+{
+	if (fRuleWarned)
+		return;
+	fRuleWarned = true;
+	Warn(fRuleLine, "the rule for " + Quoted(fRuleTargets)
+		+ " has a recipe, which is not imported");
+}
+
+
+std::string
+MakefileReader::ExpandValue(const std::string& text, int line)
+{
+	fTooDeep = false;
+	std::string result = Expand(text, line, 0);
+	return fTooDeep ? std::string() : result;
+}
+
+
+std::string
+MakefileReader::Expand(const std::string& text, int line, int depth)
+{
+	std::string result;
+	for (size_t i = 0; i < text.size(); i++) {
+		char c = text[i];
+		if (c != '$' || i + 1 >= text.size()) {
+			result += c;
+			continue;
+		}
+
+		char next = text[i + 1];
+		if (next == '$') {
+			result += '$';
+			i++;
+			continue;
+		}
+		if (next != '(' && next != '{') {
+			result += ExpandVariable(std::string(1, next), line, depth + 1);
+			i++;
+			continue;
+		}
+
+		size_t end = MatchingBracket(text, i + 1);
+		if (end == std::string::npos) {
+			Warn(line, "the variable reference " + Quoted(text.substr(i))
+				+ " is not closed; dropped");
+			break;
+		}
+		result += ExpandReference(text.substr(i + 2, end - i - 2), line,
+			depth);
+		i = end;
+	}
+	return result;
+}
+
+
+std::string
+MakefileReader::ExpandReference(const std::string& reference, int line,
+	int depth)
+{
+	// $(function arguments): a word followed by whitespace.
+	size_t space = reference.find_first_of(" \t");
+	size_t dollar = reference.find('$');
+	if (space != std::string::npos && space > 0
+		&& (dollar == std::string::npos || dollar > space)) {
+		Warn(line, "$(" + reference.substr(0, space) + " ...) is not "
+			"evaluated; it expands to nothing");
+		return std::string();
+	}
+
+	// $(name:from=to), a substitution reference.
+	int nesting = 0;
+	for (char c : reference) {
+		if (c == '(' || c == '{')
+			nesting++;
+		else if (c == ')' || c == '}')
+			nesting--;
+		else if (c == ':' && nesting == 0) {
+			Warn(line, "the substitution reference $(" + reference + ") is "
+				"not evaluated; it expands to nothing");
+			return std::string();
+		}
+	}
+
+	std::string name = Trim(Expand(reference, line, depth + 1));
+	return ExpandVariable(name, line, depth + 1);
+}
+
+
+std::string
+MakefileReader::ExpandVariable(const std::string& name, int line, int depth)
+{
+	if (depth > kMaxExpansionDepth) {
+		Warn(line, "$(" + name + ") is nested too deeply (does it refer to "
+			"itself?); the value was not expanded");
+		fTooDeep = true;
+		return std::string();
+	}
+
+	std::map<std::string, MakeVariable>::const_iterator found
+		= fVariables.find(name);
+	if (found == fVariables.end()) {
+		Warn(line, "$(" + name + ") is not defined in this Makefile; "
+			"dropped");
+		return std::string();
+	}
+	if (found->second.simple)
+		return found->second.value;
+	return Expand(found->second.value, found->second.line, depth + 1);
+}
+
+
+void
+MakefileReader::Warn(int line, const std::string& message)
+{
+	AddWarning(fWarnings, line, message);
+}
+
+
+static std::vector<ImportItem>
+MakeItems(MakefileReader& reader, const std::string& name)
+{
+	std::vector<ImportItem> items;
+	int line = reader.Line(name);
+	for (const std::string& word : SplitWords(reader.Value(name)))
+		items.push_back({ word, line });
+	return items;
+}
+
+
+// Maps a word of LIBS to the library name linked as -l<name>.
+static bool
+MakefileLibrary(const std::string& word, int line,
+	std::vector<std::string>& warnings, std::string& library)
+{
+	std::string name = word;
+	if (StartsWith(name, "-l"))
+		name = name.substr(2);
+	else if (name.find('/') == std::string::npos && StartsWith(name, "lib")
+		&& (EndsWith(name, ".so") || EndsWith(name, ".a")))
+		name = name.substr(3, name.rfind('.') - 3);
+	else if (name.find('/') != std::string::npos || EndsWith(name, ".so")
+		|| EndsWith(name, ".a") || name == "_APP_" || name == "_KERNEL_") {
+		AddWarning(warnings, line, "the library " + Quoted(word) + " is "
+			"not a library name; dropped (the project file links libraries "
+			"by name, as -l<name>)");
+		return false;
+	}
+
+	if (name.empty())
+		return false;
+	library = name;
+	return true;
+}
+
+
+bool
+ImportMakefile(const std::string& text, const std::string& projectName,
+	Project& project, std::vector<std::string>& warnings, std::string& error,
+	const ImportFileExists& fileExists)
+{
+	warnings.clear();
+	error.clear();
+
+	MakefileReader reader(warnings);
+	reader.Read(text);
+
+	ImportedTarget target;
+	target.name = reader.Value("NAME");
+	target.line = reader.Line("NAME");
+	if (target.name.empty())
+		target.name = projectName;
+	if (target.name.empty()) {
+		error = "the Makefile does not set NAME";
+		return false;
+	}
+
+	std::string type = reader.Value("TYPE");
+	if (type == "SHARED")
+		target.type = TargetType::SharedLibrary;
+	else if (type == "STATIC")
+		target.type = TargetType::StaticLibrary;
+	else if (type == "DRIVER") {
+		AddWarning(warnings, reader.Line("TYPE"), "TYPE = DRIVER: kernel "
+			"drivers are not supported; imported as an application");
+	} else if (!type.empty() && type != "APP") {
+		AddWarning(warnings, reader.Line("TYPE"), "unknown TYPE "
+			+ Quoted(type) + "; imported as an application");
+	}
+
+	target.signature = ApplicationSignature(reader.Value("APP_MIME_SIG"));
+	target.sources = MakeItems(reader, "SRCS");
+	target.resources = MakeItems(reader, "RDEFS");
+	for (const ImportItem& item : MakeItems(reader, "RSRCS"))
+		target.resources.push_back(item);
+
+	for (const ImportItem& item : MakeItems(reader, "LIBS")) {
+		std::string library;
+		if (MakefileLibrary(item.text, item.line, warnings, library))
+			AddUnique(target.libraries, library);
+	}
+	std::string libraryPaths = reader.Value("LIBPATHS");
+	if (!libraryPaths.empty()) {
+		AddWarning(warnings, reader.Line("LIBPATHS"), "LIBPATHS = "
+			+ libraryPaths + " is not imported (the project file has no "
+			"library directories; add -L flags to LDFLAGS if needed)");
+	}
+
+	target.includePaths = MakeItems(reader, "LOCAL_INCLUDE_PATHS");
+	for (const ImportItem& item : MakeItems(reader, "SYSTEM_INCLUDE_PATHS"))
+		target.includePaths.push_back(item);
+
+	std::string defines = Join(SplitWords(reader.Value("DEFINES")), " ");
+	std::string compilerFlags = reader.Value("COMPILER_FLAGS");
+	const std::pair<const char*, std::string> settings[] = {
+		{ "DEFINES", defines },
+		{ "CFLAGS", JoinFlags(compilerFlags, reader.Value("CFLAGS")) },
+		{ "CXXFLAGS", JoinFlags(compilerFlags, reader.Value("CXXFLAGS")) },
+		{ "LDFLAGS", JoinFlags(reader.Value("LINKER_FLAGS"),
+			reader.Value("LDFLAGS")) }
+	};
+	for (const auto& [name, value] : settings) {
+		if (!value.empty())
+			target.settings[name] = value;
+	}
+
+	std::string optimize = reader.Value("OPTIMIZE");
+	std::string debugger = reader.Value("DEBUGGER");
+	const char* configurations = "the Debug configuration builds with "
+		"OPTIMIZE 0 and DEBUG 1, Release with OPTIMIZE 2 and DEBUG 0";
+	if (!optimize.empty()) {
+		AddWarning(warnings, reader.Line("OPTIMIZE"), "OPTIMIZE = "
+			+ optimize + " is not imported; " + configurations);
+	}
+	if (!debugger.empty() && debugger != "TRUE") {
+		AddWarning(warnings, reader.Line("DEBUGGER"), "DEBUGGER = "
+			+ debugger + " is not imported; " + configurations);
+	}
+
+	// Engine variables without a counterpart, with their default values.
+	const std::pair<const char*, const char*> unsupported[] = {
+		{ "LOCALES", "" },
+		{ "WARNINGS", "" },
+		{ "SYMBOLS", "" },
+		{ "STRIP_SYMBOLS", "" },
+		{ "APP_VERSION", "" },
+		{ "INSTALL_DIR", "" },
+		{ "TARGET_DIR", "" },
+		{ "DRIVER_PATH", "misc" }
+	};
+	for (const auto& [name, defaultValue] : unsupported) {
+		std::string value = reader.Value(name);
+		if (!value.empty() && value != defaultValue) {
+			AddWarning(warnings, reader.Line(name), std::string(name) + " = "
+				+ value + " is not imported");
+		}
+	}
+
+	return BuildProject({ target }, target.name, "Makefile", fileExists,
+		project, warnings, error);
+}
+
+
+// #pragma mark - Jamfile
+
+
+struct JamToken {
+	std::string		text;
+	int				line;
+	bool			quoted;
+};
+
+
+// A word of a statement, or a "[ rule arguments ]" expression.
+struct JamItem {
+	JamToken		token;
+	bool			isBracket = false;
+	std::vector<JamItem> items;
+};
+
+
+typedef std::vector<JamItem> JamItemList;
+// The ':'-separated lists of a rule invocation.
+typedef std::vector<JamItemList> JamArguments;
+
+
+static std::vector<JamToken>
+TokenizeJam(const std::string& text)
+{
+	std::vector<JamToken> tokens;
+	int line = 1;
+	size_t i = 0;
+	while (i < text.size()) {
+		char c = text[i];
+		if (c == '\n') {
+			line++;
+			i++;
+			continue;
+		}
+		if (isspace((unsigned char)c)) {
+			i++;
+			continue;
+		}
+		if (c == '#') {
+			while (i < text.size() && text[i] != '\n')
+				i++;
+			continue;
+		}
+
+		JamToken token;
+		token.line = line;
+		token.quoted = false;
+		bool inQuote = false;
+		while (i < text.size()) {
+			c = text[i];
+			if (!inQuote && isspace((unsigned char)c))
+				break;
+			if (c == '"') {
+				inQuote = !inQuote;
+				token.quoted = true;
+				i++;
+				continue;
+			}
+			if (c == '\\' && i + 1 < text.size()) {
+				c = text[++i];
+			}
+			if (c == '\n')
+				line++;
+			token.text += c;
+			i++;
+		}
+		tokens.push_back(token);
+	}
+	return tokens;
+}
+
+
+static bool
+IsKeyword(const JamToken& token, const char* keyword)
+{
+	return !token.quoted && token.text == keyword;
+}
+
+
+static std::string
+StripGrist(const std::string& name)
+{
+	if (!StartsWith(name, "<"))
+		return name;
+	size_t close = name.find('>');
+	return close == std::string::npos ? name : name.substr(close + 1);
+}
+
+
+// "libfoo.so" and "libfoo.a" become "foo", the name of the target whose
+// product is lib<name>.so or lib<name>.a.
+static std::string
+LibraryTargetName(const std::string& name)
+{
+	if (StartsWith(name, "lib") && name.size() > 3) {
+		if (EndsWith(name, ".so") && name.size() > 6)
+			return name.substr(3, name.size() - 6);
+		if (EndsWith(name, ".a") && name.size() > 5)
+			return name.substr(3, name.size() - 5);
+	}
+	return name;
+}
+
+
+class JamfileReader {
+public:
+								JamfileReader(
+									std::vector<std::string>& warnings);
+
+			void				Read(const std::string& text);
+
+			const std::vector<ImportedTarget>& Targets() const
+									{ return fTargets; }
+
+private:
+	struct PendingItems {
+			std::string			targetName;
+			int					line;
+			std::vector<ImportItem> items;
+	};
+
+			bool				AtEnd() const;
+			const JamToken&		Peek() const;
+			JamToken			Next();
+
+			void				ReadStatements(bool inBlock);
+			void				ReadLocal(const JamToken& keyword);
+			void				ReadAssignment(const JamToken& name,
+									const std::string& op);
+			bool				ReadArguments(JamArguments& arguments);
+			void				ReadItem(JamItem& item);
+			int					SkipStatement();
+			int					SkipBlockOrStatement();
+			void				SkipConstruct(const JamToken& keyword);
+
+			void				Invoke(const JamToken& rule,
+									const JamArguments& arguments);
+			void				AddTarget(const JamToken& rule,
+									const JamArguments& arguments,
+									TargetType type);
+			void				AddLibraries(ImportedTarget& target,
+									const std::vector<ImportItem>& items);
+			void				AddInclude(const std::string& path,
+									int line);
+			void				ApplyPending();
+			ImportedTarget*		FindTarget(const std::string& name);
+
+			std::vector<ImportItem> Evaluate(const JamArguments& arguments,
+									size_t index);
+			std::vector<ImportItem> Evaluate(const JamItemList& items);
+			std::vector<std::string> EvaluateBracket(const JamItem& item);
+			std::vector<std::string> ExpandWord(const std::string& word,
+									int line, int depth);
+			std::vector<std::string> Lookup(const std::string& name,
+									int line);
+			std::string			ResolvePath(const std::string& path) const;
+			void				Warn(int line, const std::string& message);
+
+			std::vector<std::string>& fWarnings;
+			std::vector<JamToken> fTokens;
+			size_t				fIndex;
+			std::map<std::string, std::vector<std::string>> fVariables;
+			bool				fHasSubDir;
+			std::string			fTopVariable;
+			std::vector<std::string> fSubDirComponents;
+			std::vector<ImportItem> fIncludes;
+			std::vector<ImportedTarget> fTargets;
+			// The names the Jamfile gives fTargets, such as "libfoo.so".
+			std::vector<std::string> fJamNames;
+			std::vector<PendingItems> fPendingResources;
+			std::vector<PendingItems> fPendingLibraries;
+			std::vector<PendingItems> fPendingSignatures;
+};
+
+
+JamfileReader::JamfileReader(std::vector<std::string>& warnings)
+	:
+	fWarnings(warnings),
+	fIndex(0),
+	fHasSubDir(false)
+{
+}
+
+
+void
+JamfileReader::Read(const std::string& text)
+{
+	fTokens = TokenizeJam(text);
+	fIndex = 0;
+	ReadStatements(false);
+	ApplyPending();
+}
+
+
+bool
+JamfileReader::AtEnd() const
+{
+	return fIndex >= fTokens.size();
+}
+
+
+const JamToken&
+JamfileReader::Peek() const
+{
+	return fTokens[fIndex];
+}
+
+
+JamToken
+JamfileReader::Next()
+{
+	return fTokens[fIndex++];
+}
+
+
+void
+JamfileReader::ReadStatements(bool inBlock)
+{
+	while (!AtEnd()) {
+		JamToken token = Next();
+		if (IsKeyword(token, "}")) {
+			if (inBlock)
+				return;
+			Warn(token.line, "'}' without '{'; ignored");
+			continue;
+		}
+		if (IsKeyword(token, "{")) {
+			ReadStatements(true);
+			continue;
+		}
+		if (IsKeyword(token, ";"))
+			continue;
+		if (IsKeyword(token, "local")) {
+			ReadLocal(token);
+			continue;
+		}
+
+		static const char* const kConstructs[] = {
+			"if", "for", "while", "switch", "rule", "actions", "on"
+		};
+		bool construct = false;
+		for (const char* keyword : kConstructs)
+			construct = construct || IsKeyword(token, keyword);
+		if (construct) {
+			SkipConstruct(token);
+			continue;
+		}
+		if (IsKeyword(token, "include") || IsKeyword(token, "return")
+			|| IsKeyword(token, "break") || IsKeyword(token, "continue")
+			|| IsKeyword(token, "jumptoeof")) {
+			SkipStatement();
+			Warn(token.line, Quoted(token.text) + " is not evaluated"
+				+ (token.text == "include" ? "; included files are not "
+					"followed" : ""));
+			continue;
+		}
+
+		if (!AtEnd() && (IsKeyword(Peek(), "=") || IsKeyword(Peek(), "+=")
+				|| IsKeyword(Peek(), "?=") || IsKeyword(Peek(), "default"))) {
+			std::string op = Next().text;
+			ReadAssignment(token, op);
+			continue;
+		}
+		if (!AtEnd() && IsKeyword(Peek(), "on")) {
+			SkipStatement();
+			Warn(token.line, "the target variable " + Quoted(token.text
+				+ " on ...") + " is not imported");
+			continue;
+		}
+
+		JamArguments arguments;
+		if (!ReadArguments(arguments)) {
+			Warn(token.line, Quoted(token.text) + " is not terminated by "
+				"';'");
+		}
+		Invoke(token, arguments);
+	}
+
+	if (inBlock)
+		Warn(0, "a '{' is not closed by '}'");
+}
+
+
+void
+JamfileReader::ReadLocal(const JamToken& keyword)
+{
+	std::vector<std::string> names;
+	while (!AtEnd() && !IsKeyword(Peek(), "=") && !IsKeyword(Peek(), ";"))
+		names.push_back(Next().text);
+
+	std::vector<std::string> values;
+	if (!AtEnd() && IsKeyword(Peek(), "=")) {
+		Next();
+		JamArguments arguments;
+		if (!ReadArguments(arguments))
+			Warn(keyword.line, "'local' is not terminated by ';'");
+		for (const ImportItem& item : Evaluate(arguments, 0))
+			values.push_back(item.text);
+	} else if (!AtEnd())
+		Next();
+
+	for (const std::string& name : names)
+		fVariables[name] = values;
+}
+
+
+void
+JamfileReader::ReadAssignment(const JamToken& name, const std::string& op)
+{
+	JamArguments arguments;
+	if (!ReadArguments(arguments)) {
+		Warn(name.line, "the assignment to " + Quoted(name.text)
+			+ " is not terminated by ';'");
+	}
+
+	std::vector<std::string> values;
+	for (const ImportItem& item : Evaluate(arguments, 0))
+		values.push_back(item.text);
+
+	if (name.text == "SEARCH_SOURCE") {
+		Warn(name.line, "SEARCH_SOURCE is not imported; sources are looked "
+			"up in the Jamfile's directory");
+	}
+
+	std::map<std::string, std::vector<std::string>>::iterator found
+		= fVariables.find(name.text);
+	if (op == "+=" && found != fVariables.end())
+		found->second.insert(found->second.end(), values.begin(),
+			values.end());
+	else if (op == "=" || op == "+=" || found == fVariables.end())
+		fVariables[name.text] = values;
+}
+
+
+// Reads ':'-separated lists up to and including the ';' that ends the
+// statement; false when there is none.
+bool
+JamfileReader::ReadArguments(JamArguments& arguments)
+{
+	arguments.push_back(JamItemList());
+	while (!AtEnd()) {
+		const JamToken& token = Peek();
+		if (IsKeyword(token, ";")) {
+			Next();
+			return true;
+		}
+		if (IsKeyword(token, "{") || IsKeyword(token, "}"))
+			return false;
+		if (IsKeyword(token, ":")) {
+			Next();
+			arguments.push_back(JamItemList());
+			continue;
+		}
+
+		JamItem item;
+		ReadItem(item);
+		arguments.back().push_back(item);
+	}
+	return false;
+}
+
+
+void
+JamfileReader::ReadItem(JamItem& item)
+{
+	item.token = Next();
+	if (!IsKeyword(item.token, "["))
+		return;
+
+	item.isBracket = true;
+	while (!AtEnd() && !IsKeyword(Peek(), "]")) {
+		const JamToken& token = Peek();
+		if (IsKeyword(token, ";") || IsKeyword(token, "{")
+			|| IsKeyword(token, "}"))
+			return;
+		JamItem inner;
+		ReadItem(inner);
+		item.items.push_back(inner);
+	}
+	if (!AtEnd())
+		Next();
+}
+
+
+// Skips up to and including the next ';' outside brackets; returns the
+// line of the last token skipped.
+int
+JamfileReader::SkipStatement()
+{
+	int line = AtEnd() ? 0 : Peek().line;
+	int depth = 0;
+	while (!AtEnd()) {
+		JamToken token = Next();
+		line = token.line;
+		if (IsKeyword(token, "["))
+			depth++;
+		else if (IsKeyword(token, "]") && depth > 0)
+			depth--;
+		else if (IsKeyword(token, ";") && depth == 0)
+			break;
+	}
+	return line;
+}
+
+
+// Skips a "{ ... }" block, or a statement when a ';' comes before any '{';
+// returns the line of the last token skipped.
+int
+JamfileReader::SkipBlockOrStatement()
+{
+	int line = AtEnd() ? 0 : Peek().line;
+	int depth = 0;
+	while (!AtEnd()) {
+		JamToken token = Next();
+		line = token.line;
+		if (IsKeyword(token, "{"))
+			depth++;
+		else if (IsKeyword(token, "}")) {
+			if (--depth <= 0)
+				break;
+		} else if (IsKeyword(token, ";") && depth == 0)
+			break;
+	}
+	return line;
+}
+
+
+// Skips if/else, for, while, switch, rule, actions and on; their contents
+// are not evaluated.
+void
+JamfileReader::SkipConstruct(const JamToken& keyword)
+{
+	int endLine = keyword.line;
+	if (IsKeyword(keyword, "on") && !AtEnd()) {
+		JamItem target;
+		ReadItem(target);
+	}
+	endLine = SkipBlockOrStatement();
+
+	if (IsKeyword(keyword, "if")) {
+		while (!AtEnd() && IsKeyword(Peek(), "else")) {
+			Next();
+			bool elseIf = !AtEnd() && IsKeyword(Peek(), "if");
+			if (elseIf)
+				Next();
+			endLine = SkipBlockOrStatement();
+			if (!elseIf)
+				break;
+		}
+	}
+
+	Warn(keyword.line, Quoted(keyword.text) + " is not evaluated; lines "
+		+ std::to_string(keyword.line) + "-" + std::to_string(endLine)
+		+ " were skipped");
+}
+
+
+void
+JamfileReader::Invoke(const JamToken& rule, const JamArguments& arguments)
+{
+	const std::string& name = rule.text;
+	int line = rule.line;
+
+	auto words = [this, &arguments](size_t index) {
+		std::vector<std::string> list;
+		for (const ImportItem& item : Evaluate(arguments, index))
+			list.push_back(item.text);
+		return list;
+	};
+
+	if (name == "SubDir") {
+		std::vector<std::string> list = words(0);
+		if (!list.empty()) {
+			fHasSubDir = true;
+			fTopVariable = list[0];
+			fSubDirComponents.assign(list.begin() + 1, list.end());
+		}
+	} else if (name.find("SupportedPlatforms") != std::string::npos) {
+		// Which platforms the directory builds for, always Haiku here.
+	} else if (name == "Application")
+		AddTarget(rule, arguments, TargetType::Application);
+	else if (name == "Addon" || name == "SharedLibrary")
+		AddTarget(rule, arguments, TargetType::SharedLibrary);
+	else if (name == "StaticLibrary")
+		AddTarget(rule, arguments, TargetType::StaticLibrary);
+	else if (name == "UnitTest" || name == "SimpleTest"
+		|| name == "UnitTestLib")
+		AddTarget(rule, arguments, TargetType::UnitTest);
+	else if (name == "AddResources" || name == "LinkAgainst") {
+		std::vector<PendingItems>& pending = name == "AddResources"
+			? fPendingResources : fPendingLibraries;
+		std::vector<ImportItem> items = Evaluate(arguments, 1);
+		for (const std::string& target : words(0))
+			pending.push_back({ target, line, items });
+	} else if (name == "DoCatalogs") {
+		std::vector<std::string> targets = words(0);
+		std::vector<ImportItem> signature = Evaluate(arguments, 1);
+		Warn(line, "DoCatalogs " + Join(targets, " ") + ": catalogs are "
+			"not imported");
+		if (!signature.empty()) {
+			for (const std::string& target : targets)
+				fPendingSignatures.push_back({ target, line, signature });
+		}
+	} else if (StartsWith(name, "UsePrivate")) {
+		Warn(line, name + " " + Join(words(0), " ") + ": Haiku's private "
+			"headers are not available to a makefile build; not imported");
+	} else if (name == "UsePublicHeaders") {
+		Warn(line, name + " " + Join(words(0), " ") + ": not imported; the "
+			"public headers are installed in "
+			"/boot/system/develop/headers/os, which the project file cannot "
+			"name (include directories are relative)");
+	} else if (name == "UseHeaders") {
+		for (const ImportItem& item : Evaluate(arguments, 0))
+			AddInclude(item.text, item.line);
+	} else if (name == "SubDirHdrs" || name == "SubDirSysHdrs") {
+		std::vector<std::string> components = words(0);
+		if (!components.empty())
+			AddInclude(Join(components, "/"), line);
+	} else if (name == "SubInclude" || name == "HaikuSubInclude") {
+		Warn(line, name + " " + Join(words(0), " ") + ": subdirectories "
+			"are not followed; import their Jamfiles separately");
+	} else
+		Warn(line, "the rule " + Quoted(name) + " is not imported");
+}
+
+
+void
+JamfileReader::AddTarget(const JamToken& rule, const JamArguments& arguments,
+	TargetType type)
+{
+	const std::string& ruleName = rule.text;
+	std::vector<ImportItem> names = Evaluate(arguments, 0);
+	if (names.empty()) {
+		Warn(rule.line, Quoted(ruleName) + " names no target; ignored");
+		return;
+	}
+
+	std::string jamName = names[0].text;
+	ImportedTarget target;
+	target.line = rule.line;
+	target.type = type;
+	target.name = StripGrist(jamName);
+	if (type != TargetType::Application)
+		target.name = LibraryTargetName(target.name);
+	target.sources = Evaluate(arguments, 1);
+	target.includePaths = fIncludes;
+
+	std::map<std::string, std::vector<std::string>>::const_iterator defines
+		= fVariables.find("DEFINES");
+	if (defines != fVariables.end() && !defines->second.empty())
+		target.settings["DEFINES"] = Join(defines->second, " ");
+
+	bool unitTestLibrary = ruleName == "UnitTestLib";
+	if (ruleName != "StaticLibrary")
+		AddLibraries(target, Evaluate(arguments, 2));
+	else if (!Evaluate(arguments, 2).empty()) {
+		Warn(rule.line, "the other objects of the static library "
+			+ Quoted(jamName) + " are not imported");
+	}
+	if (unitTestLibrary)
+		AddLibraries(target, Evaluate(arguments, 3));
+
+	if (ruleName == "Application" || ruleName == "UnitTest"
+		|| ruleName == "SimpleTest")
+		target.resources = Evaluate(arguments, 3);
+	else if (unitTestLibrary)
+		target.resources = Evaluate(arguments, 4);
+
+	if (ruleName == "Addon") {
+		Warn(rule.line, "the add-on " + Quoted(jamName) + " is imported as "
+			"a shared library");
+	}
+	if (type == TargetType::UnitTest) {
+		AddUnique(target.libraries, "cppunit");
+		Warn(rule.line, ruleName + " " + jamName + ": imported as a "
+			"unit-test target linked with cppunit; HaikuCode runs it with "
+			"its own runner, so its main() must speak the runner protocol "
+			"of the TestRunner.cpp that File > New Unit Test Target... "
+			"generates");
+	}
+
+	fTargets.push_back(target);
+	fJamNames.push_back(jamName);
+}
+
+
+// Maps library words to the names linked as -l<name>: "be" stays,
+// "libbe.so" and "libfoo.a" lose "lib" and the suffix; files of other
+// directories and C++ library tokens are dropped.
+void
+JamfileReader::AddLibraries(ImportedTarget& target,
+	const std::vector<ImportItem>& items)
+{
+	for (const ImportItem& item : items) {
+		std::string name = item.text;
+		if (StartsWith(name, "<nogrist>"))
+			name = StripGrist(name);
+		if (StartsWith(name, "<") || name.find('/') != std::string::npos) {
+			Warn(item.line, "the library " + Quoted(item.text) + " is a file "
+				"of another directory, not a library name; dropped");
+			continue;
+		}
+
+		std::string library = LibraryTargetName(name);
+		if (library == name && (EndsWith(name, ".so") || EndsWith(name, ".a")
+				|| EndsWith(name, ".o"))) {
+			Warn(item.line, "the library " + Quoted(item.text) + " is not a "
+				"library name; dropped (the project file links libraries by "
+				"name, as -l<name>)");
+			continue;
+		}
+		if (!library.empty())
+			AddUnique(target.libraries, library);
+	}
+}
+
+
+void
+JamfileReader::AddInclude(const std::string& path, int line)
+{
+	std::string resolved = ResolvePath(path);
+	for (const ImportItem& include : fIncludes) {
+		if (include.text == resolved)
+			return;
+	}
+	fIncludes.push_back({ resolved, line });
+}
+
+
+ImportedTarget*
+JamfileReader::FindTarget(const std::string& name)
+{
+	for (size_t i = 0; i < fTargets.size(); i++) {
+		if (fJamNames[i] == name)
+			return &fTargets[i];
+	}
+	return nullptr;
+}
+
+
+// AddResources, LinkAgainst and DoCatalogs may come before or after the
+// target they name.
+void
+JamfileReader::ApplyPending()
+{
+	for (const PendingItems& pending : fPendingResources) {
+		ImportedTarget* target = FindTarget(pending.targetName);
+		if (target == nullptr) {
+			Warn(pending.line, "AddResources: no target "
+				+ Quoted(pending.targetName) + " in this Jamfile; ignored");
+			continue;
+		}
+		target->resources.insert(target->resources.end(),
+			pending.items.begin(), pending.items.end());
+	}
+	for (const PendingItems& pending : fPendingLibraries) {
+		ImportedTarget* target = FindTarget(pending.targetName);
+		if (target == nullptr) {
+			Warn(pending.line, "LinkAgainst: no target "
+				+ Quoted(pending.targetName) + " in this Jamfile; ignored");
+			continue;
+		}
+		AddLibraries(*target, pending.items);
+	}
+	for (const PendingItems& pending : fPendingSignatures) {
+		ImportedTarget* target = FindTarget(pending.targetName);
+		if (target != nullptr && target->type == TargetType::Application
+			&& target->signature.empty())
+			target->signature = ApplicationSignature(pending.items[0].text);
+	}
+}
+
+
+std::vector<ImportItem>
+JamfileReader::Evaluate(const JamArguments& arguments, size_t index)
+{
+	if (index >= arguments.size())
+		return std::vector<ImportItem>();
+	return Evaluate(arguments[index]);
+}
+
+
+std::vector<ImportItem>
+JamfileReader::Evaluate(const JamItemList& items)
+{
+	std::vector<ImportItem> result;
+	for (const JamItem& item : items) {
+		std::vector<std::string> values = item.isBracket
+			? EvaluateBracket(item) : ExpandWord(item.token.text,
+				item.token.line, 0);
+		for (const std::string& value : values)
+			result.push_back({ value, item.token.line });
+	}
+	return result;
+}
+
+
+std::vector<std::string>
+JamfileReader::EvaluateBracket(const JamItem& item)
+{
+	int line = item.token.line;
+	if (item.items.empty() || item.items[0].isBracket) {
+		Warn(line, "a '[ ... ]' expression is not evaluated; dropped");
+		return std::vector<std::string>();
+	}
+
+	const std::string& rule = item.items[0].token.text;
+	if (rule == "FDirName") {
+		// Every argument has to be known, or the directory would be wrong.
+		std::vector<std::string> components;
+		for (size_t i = 1; i < item.items.size(); i++) {
+			std::vector<ImportItem> values
+				= Evaluate(JamItemList(1, item.items[i]));
+			if (values.empty()) {
+				Warn(line, "'[ FDirName ... ]' has an argument that is not "
+					"known; dropped");
+				return std::vector<std::string>();
+			}
+			for (const ImportItem& value : values)
+				components.push_back(value.text);
+		}
+		if (components.empty())
+			return std::vector<std::string>();
+		return { Join(components, "/") };
+	}
+
+	if (rule == "TargetLibstdc++" || rule == "TargetLibsupc++") {
+		Warn(line, "'[ " + rule + " ]' was dropped: " + kCxxLibraryNote);
+		return std::vector<std::string>();
+	}
+
+	Warn(line, "'[ " + rule + " ... ]' is not evaluated; dropped");
+	return std::vector<std::string>();
+}
+
+
+// Expands the $(name) references of a word; a word with several values
+// for a reference yields the product, as in Jam, and one that refers to an
+// empty or unknown variable yields nothing.
+std::vector<std::string>
+JamfileReader::ExpandWord(const std::string& word, int line, int depth)
+{
+	size_t start = word.find("$(");
+	if (start == std::string::npos)
+		return { word };
+	if (depth > kMaxExpansionDepth)
+		return std::vector<std::string>();
+
+	size_t end = MatchingBracket(word, start + 1);
+	if (end == std::string::npos)
+		return { word };
+
+	std::string prefix = word.substr(0, start);
+	std::string inner = word.substr(start + 2, end - start - 2);
+	if (inner.find_first_of(":[") != std::string::npos) {
+		Warn(line, "$(" + inner + ") uses variable modifiers or subscripts, "
+			"which are not evaluated; dropped");
+		return std::vector<std::string>();
+	}
+
+	std::vector<std::string> values;
+	for (const std::string& name : ExpandWord(inner, line, depth + 1)) {
+		std::vector<std::string> found = Lookup(name, line);
+		values.insert(values.end(), found.begin(), found.end());
+	}
+
+	std::vector<std::string> suffixes = ExpandWord(word.substr(end + 1),
+		line, depth + 1);
+	std::vector<std::string> result;
+	for (const std::string& value : values) {
+		for (const std::string& suffix : suffixes)
+			result.push_back(prefix + value + suffix);
+	}
+	return result;
+}
+
+
+std::vector<std::string>
+JamfileReader::Lookup(const std::string& name, int line)
+{
+	if (name == "SUBDIR")
+		return { "." };
+	if (name == "DOTDOT")
+		return { ".." };
+	if (fHasSubDir && name == fTopVariable) {
+		std::vector<std::string> up(fSubDirComponents.size(), "..");
+		return { up.empty() ? std::string(".") : Join(up, "/") };
+	}
+
+	std::map<std::string, std::vector<std::string>>::const_iterator found
+		= fVariables.find(name);
+	if (found != fVariables.end())
+		return found->second;
+
+	if (StartsWith(name, "TARGET_LIBSUPC++")
+		|| StartsWith(name, "TARGET_LIBSTDC++"))
+		Warn(line, "$(" + name + ") was dropped: " + kCxxLibraryNote);
+	else {
+		Warn(line, "$(" + name + ") is not defined in this Jamfile; "
+			"dropped");
+	}
+	return std::vector<std::string>();
+}
+
+
+// Makes a path relative to the Jamfile's directory as short as the SubDir
+// statement allows: "../../../headers" from "src/bin/x" with
+// "../.." from "src/bin" becomes "../../headers".
+std::string
+JamfileReader::ResolvePath(const std::string& path) const
+{
+	std::string normalized = NormalizePath(path);
+	if (!fHasSubDir || normalized[0] == '/')
+		return normalized;
+
+	std::vector<std::string> full = fSubDirComponents;
+	for (const std::string& component : PathComponents(normalized)) {
+		if (component != "..")
+			full.push_back(component);
+		else if (full.empty())
+			return normalized;
+		else
+			full.pop_back();
+	}
+
+	size_t common = 0;
+	while (common < full.size() && common < fSubDirComponents.size()
+		&& full[common] == fSubDirComponents[common])
+		common++;
+
+	std::vector<std::string> result(fSubDirComponents.size() - common, "..");
+	result.insert(result.end(), full.begin() + common, full.end());
+	return result.empty() ? std::string(".") : Join(result, "/");
+}
+
+
+void
+JamfileReader::Warn(int line, const std::string& message)
+{
+	AddWarning(fWarnings, line, message);
+}
+
+
+bool
+ImportJamfile(const std::string& text, const std::string& projectName,
+	Project& project, std::vector<std::string>& warnings, std::string& error,
+	const ImportFileExists& fileExists)
+{
+	warnings.clear();
+	error.clear();
+
+	JamfileReader reader(warnings);
+	reader.Read(text);
+
+	std::string name = projectName;
+	if (name.empty() && !reader.Targets().empty())
+		name = reader.Targets()[0].name;
+	if (!BuildProject(reader.Targets(), name, "Jamfile", fileExists, project,
+			warnings, error))
+		return false;
+
+	for (const Target& target : project.targets) {
+		if (target.type == TargetType::Application) {
+			project.name = target.name;
+			break;
+		}
+	}
+	return true;
+}
+
+
+// #pragma mark - Public functions
+
+
+ImportKind
+ImportKindForFileName(const std::string& fileName)
+{
+	size_t slash = fileName.rfind('/');
+	std::string name = slash == std::string::npos
+		? fileName : fileName.substr(slash + 1);
+	if (name == "Makefile" || name == "makefile" || name == "GNUmakefile"
+		|| (name.size() > 3 && EndsWith(name, ".mk")))
+		return ImportKind::Makefile;
+	if (name == "Jamfile")
+		return ImportKind::Jamfile;
+	return ImportKind::Unknown;
+}
+
+
+bool
+ImportBuildFile(ImportKind kind, const std::string& text,
+	const std::string& projectName, Project& project,
+	std::vector<std::string>& warnings, std::string& error,
+	const ImportFileExists& fileExists)
+{
+	switch (kind) {
+		case ImportKind::Makefile:
+			return ImportMakefile(text, projectName, project, warnings,
+				error, fileExists);
+		case ImportKind::Jamfile:
+			return ImportJamfile(text, projectName, project, warnings, error,
+				fileExists);
+		case ImportKind::Unknown:
+			break;
+	}
+
+	warnings.clear();
+	error = "only makefile-engine Makefiles and Jamfiles can be imported";
+	return false;
+}
+
+
+} // namespace HaikuCode

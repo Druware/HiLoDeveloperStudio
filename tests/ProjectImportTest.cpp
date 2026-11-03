@@ -1,0 +1,791 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "ProjectImportTest.h"
+
+#include <algorithm>
+#include <string>
+#include <sys/stat.h>
+#include <vector>
+
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
+#include "MakefileGenerator.h"
+#include "ProjectFile.h"
+#include "ProjectImport.h"
+#include "TestPrinters.h"
+#include "TestUtilities.h"
+
+
+using namespace HaikuCode;
+using namespace HaikuCodeTest;
+
+
+typedef std::vector<std::string> Strings;
+
+
+static const char* kConfigurationsNote = "the Debug configuration builds "
+	"with OPTIMIZE 0 and DEBUG 1, Release with OPTIMIZE 2 and DEBUG 0";
+static const char* kCxxLibraryNote = "HaikuCode links C++ targets with g++, "
+	"which adds the C++ standard library";
+static const char* kUnitTestNote = ": imported as a unit-test target linked "
+	"with cppunit; HaikuCode runs it with its own runner, so its main() must "
+	"speak the runner protocol of the TestRunner.cpp that File > New Unit "
+	"Test Target... generates";
+
+
+// One item per line, so that a failed comparison shows both lists readably.
+static std::string
+Describe(const Strings& list)
+{
+	std::string text;
+	for (const std::string& item : list)
+		text += "\n\t" + item;
+	return text;
+}
+
+
+static std::string
+Fixture(const std::string& name)
+{
+	return ReadTextFile(SourcePath("tests/fixtures/import/" + name));
+}
+
+
+static void
+CheckValidates(const Project& project)
+{
+	for (const Target& target : project.targets) {
+		std::string error;
+		bool valid = MakefileGenerator::Validate(target, error);
+		CPPUNIT_ASSERT_MESSAGE(target.name + ": " + error, valid);
+	}
+}
+
+
+static Project
+Import(ImportKind kind, const std::string& text, Strings& warnings,
+	const ImportFileExists& fileExists = ImportFileExists())
+{
+	Project project;
+	std::string error;
+	bool imported = ImportBuildFile(kind, text, "Fallback", project,
+		warnings, error, fileExists);
+	CPPUNIT_ASSERT_MESSAGE(error, imported);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
+	CheckValidates(project);
+	return project;
+}
+
+
+static const Target&
+OnlyTarget(const Project& project)
+{
+	CPPUNIT_ASSERT_EQUAL((size_t)1, project.targets.size());
+	return project.targets[0];
+}
+
+
+static bool
+IsRegularFile(const std::string& path)
+{
+	struct stat status;
+	return stat(path.c_str(), &status) == 0 && S_ISREG(status.st_mode);
+}
+
+
+ProjectImportTest::ProjectImportTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+ProjectImportTest::TestKindForFileName()
+{
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Makefile,
+		ImportKindForFileName("Makefile"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Makefile,
+		ImportKindForFileName("makefile"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Makefile,
+		ImportKindForFileName("GNUmakefile"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Makefile,
+		ImportKindForFileName("rules.mk"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Makefile,
+		ImportKindForFileName("/boot/home/App/Makefile"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Jamfile,
+		ImportKindForFileName("Jamfile"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Jamfile,
+		ImportKindForFileName("src/apps/App/Jamfile"));
+
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Unknown,
+		ImportKindForFileName("Jamrules"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Unknown,
+		ImportKindForFileName("jamfile"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Unknown,
+		ImportKindForFileName("Makefile.host"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Unknown, ImportKindForFileName(".mk"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Unknown,
+		ImportKindForFileName("App.hcproj"));
+	CPPUNIT_ASSERT_EQUAL(ImportKind::Unknown, ImportKindForFileName(""));
+}
+
+
+// The template as Haiku installs it: every value is empty, so there is
+// nothing to import.
+void
+ProjectImportTest::TestEngineTemplate()
+{
+	Project project;
+	project.name = "Untouched";
+	Strings warnings;
+	std::string error;
+	CPPUNIT_ASSERT(!ImportMakefile(Fixture("engine-template.Makefile"),
+		"Template", project, warnings, error));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("no target with C or C++ sources was found in the "
+			"Makefile"), error);
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 12: target 'Template' has no C or C++ sources; not imported"
+	}), Describe(warnings));
+	CPPUNIT_ASSERT_EQUAL(std::string("Untouched"), project.name);
+}
+
+
+void
+ProjectImportTest::TestMakefileVariables()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Makefile,
+		Fixture("HelloWorld.Makefile"), warnings,
+		[](const std::string& path) {
+			return path == "src/App.h" || path == "src/MainWindow.h";
+		});
+
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"# HaikuCode project file\n"
+		"project HelloWorld\n"
+		"format 1\n"
+		"\n"
+		"configuration Debug\n"
+		"\tsetting OPTIMIZE 0\n"
+		"\tsetting DEBUG 1\n"
+		"end\n"
+		"\n"
+		"configuration Release\n"
+		"\tsetting OPTIMIZE 2\n"
+		"\tsetting DEBUG 0\n"
+		"end\n"
+		"\n"
+		"target HelloWorld\n"
+		"\ttype application\n"
+		"\tsignature application/x-vnd.HaikuCode-HelloWorld\n"
+		"\tsource src/App.cpp\n"
+		"\tsource src/MainWindow.cpp\n"
+		"\tsource src/util/Strings.c\n"
+		"\tsource main.cpp\n"
+		"\theader src/App.h\n"
+		"\theader src/MainWindow.h\n"
+		"\tresource HelloWorld.rdef\n"
+		"\tresource Icons.rsrc\n"
+		"\tlibrary be\n"
+		"\tlibrary tracker\n"
+		"\tlibrary localestub\n"
+		"\tinclude src\n"
+		"\tinclude src/util\n"
+		"\tinclude src/include\n"
+		"\tsetting DEFINES HELLO_VERSION=1 USE_COLOR\n"
+		"\tsetting CFLAGS -Wno-multichar\n"
+		"\tsetting CXXFLAGS -Wno-multichar\n"
+		"\tsetting LDFLAGS -Wl,--as-needed\n"
+		"end\n"
+		"\n"
+		"scheme HelloWorld\n"
+		"\ttarget HelloWorld\n"
+		"\tconfiguration Debug\n"
+		"end\n"
+		"\n"
+		"file main.cpp\n"
+		"file HelloWorld.rdef\n"
+		"file Icons.rsrc\n"
+		"\n"
+		"group src\n"
+		"\tfile src/App.cpp\n"
+		"\tfile src/App.h\n"
+		"\tfile src/MainWindow.cpp\n"
+		"\tfile src/MainWindow.h\n"
+		"\tgroup util\n"
+		"\t\tfile src/util/Strings.c\n"
+		"\tend\n"
+		"end\n"), ProjectFile::Serialize(project));
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 20: $(STDCPPLIBS) is not defined in this Makefile; dropped",
+		std::string("line 25: OPTIMIZE = FULL is not imported; ")
+			+ kConfigurationsNote,
+		"line 26: LOCALES = en de is not imported",
+		"line 28: WARNINGS = ALL is not imported",
+		"line 29: SYMBOLS = TRUE is not imported",
+		"line 18: 'Icons.rsrc' is not a resource definition (.rdef); "
+			"HaikuCode compiles resources with rc, which reads .rdef files"
+	}), Describe(warnings));
+
+	// Without a file-existence callback there are no headers.
+	project = Import(ImportKind::Makefile, Fixture("HelloWorld.Makefile"),
+		warnings);
+	CPPUNIT_ASSERT(OnlyTarget(project).headers.empty());
+}
+
+
+void
+ProjectImportTest::TestMakefileWarnings()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Makefile,
+		"NAME = Tool\n"
+		"TYPE = SHARED\n"
+		"VERSION := $(shell git describe)\n"
+		"SRCS = a.cpp b.y a.cpp sub/a.cpp /abs/c.cpp $(UNKNOWN) \\\n"
+		"\t$(wildcard extra/*.cpp) d.cc\n"
+		"ifeq ($(VERSION),)\n"
+		"SRCS += never.cpp\n"
+		"else\n"
+		"SRCS += never2.cpp\n"
+		"endif\n"
+		"include other.mk\n"
+		"LIBS = be libz.so -lm path/libx.a\n"
+		"LIBPATHS = lib\n"
+		"LOCAL_INCLUDE_PATHS = /usr/include ./src\n"
+		".PHONY: all\n"
+		"all: $(NAME)\n"
+		"\techo built\n"
+		"OPTIMIZE = NONE\n"
+		"DEBUGGER = FALSE\n"
+		"DRIVER_PATH = misc\n"
+		"$(info done)\n"
+		"strange line\n", warnings);
+
+	const Target& target = OnlyTarget(project);
+	CPPUNIT_ASSERT_EQUAL(std::string("Tool"), project.name);
+	CPPUNIT_ASSERT_EQUAL(std::string("Tool"), target.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::SharedLibrary, target.type);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "a.cpp", "d.cc" }),
+		Describe(target.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "be", "z", "m" }),
+		Describe(target.libraries));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src" }), Describe(target.includePaths));
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 3: $(shell ...) is not evaluated; it expands to nothing",
+		"line 6: conditional 'ifeq ($(VERSION),)' is not evaluated; lines "
+			"6-10 were skipped",
+		"line 11: 'include other.mk' is not followed; only the variables of "
+			"this file are imported",
+		"line 16: the rule for 'all' has a recipe, which is not imported",
+		"line 21: '$(info done)' is not evaluated",
+		"line 22: 'strange line' is not understood; ignored",
+		"line 4: $(UNKNOWN) is not defined in this Makefile; dropped",
+		"line 4: $(wildcard ...) is not evaluated; it expands to nothing",
+		"line 12: the library 'path/libx.a' is not a library name; dropped "
+			"(the project file links libraries by name, as -l<name>)",
+		"line 13: LIBPATHS = lib is not imported (the project file has no "
+			"library directories; add -L flags to LDFLAGS if needed)",
+		std::string("line 18: OPTIMIZE = NONE is not imported; ")
+			+ kConfigurationsNote,
+		std::string("line 19: DEBUGGER = FALSE is not imported; ")
+			+ kConfigurationsNote,
+		"line 4: 'b.y' is not a C or C++ source (.c, .cpp, .cc, .cxx); "
+			"dropped",
+		"line 4: 'a.cpp' is listed twice; the second entry was dropped",
+		"line 4: 'sub/a.cpp' was dropped: sources 'a.cpp' and 'sub/a.cpp' "
+			"would both be compiled to 'objects/a.o'",
+		"line 4: source '/abs/c.cpp' is an absolute path; dropped (the "
+			"project file stores paths relative to the project directory)",
+		"line 14: include directory '/usr/include' is an absolute path; "
+			"dropped (the project file stores paths relative to the project "
+			"directory)"
+	}), Describe(warnings));
+
+	// += appends to a simply expanded variable at once and ?= keeps a
+	// value; a value that refers to itself is not expanded at all.
+	project = Import(ImportKind::Makefile,
+		"LOOP = $(LOOP) x.rdef\n"
+		"DIR := src\n"
+		"SRCS := $(DIR)/a.cpp\n"
+		"DIR := lib\n"
+		"SRCS += $(DIR)/b.cpp\n"
+		"SRCS ?= ignored.cpp\n"
+		"RDEFS = App.rdef $(LOOP)\n", warnings);
+	CPPUNIT_ASSERT_EQUAL(std::string("Fallback"), project.name);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/a.cpp", "lib/b.cpp" }),
+		Describe(OnlyTarget(project).sources));
+	CPPUNIT_ASSERT(OnlyTarget(project).resources.empty());
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 1: $(LOOP) is nested too deeply (does it refer to itself?); "
+			"the value was not expanded"
+	}), Describe(warnings));
+}
+
+
+// HaikuCode's own Makefile imports as the HaikuCode target of the dogfood
+// project, apart from the headers, settings and groups the Makefile does
+// not describe.
+void
+ProjectImportTest::TestHaikuCodeMakefile()
+{
+	Project dogfood;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, ProjectFile::Load(
+		SourcePath("HaikuCode.hcproj"), dogfood, error));
+	const Target* expected = dogfood.FindTarget("HaikuCode");
+	CPPUNIT_ASSERT(expected != nullptr);
+
+	Strings warnings;
+	Project project = Import(ImportKind::Makefile,
+		ReadTextFile(SourcePath("Makefile")), warnings,
+		[](const std::string& path) {
+			return IsRegularFile(SourcePath(path));
+		});
+	const Target& target = OnlyTarget(project);
+	CPPUNIT_ASSERT_EQUAL(std::string("HaikuCode"), project.name);
+	CPPUNIT_ASSERT_EQUAL(std::string("HaikuCode"), target.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::Application, target.type);
+	CPPUNIT_ASSERT_EQUAL(std::string("application/x-vnd.Druware-HaikuCode"),
+		target.signature);
+	CPPUNIT_ASSERT_EQUAL(Describe(expected->sources),
+		Describe(target.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe(expected->resources),
+		Describe(target.resources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "be", "localestub", "tracker" }),
+		Describe(target.libraries));
+	CPPUNIT_ASSERT_EQUAL(Describe(expected->libraries),
+		Describe(target.libraries));
+	CPPUNIT_ASSERT_EQUAL(Describe(expected->includePaths),
+		Describe(target.includePaths));
+	CPPUNIT_ASSERT_EQUAL(std::string("-std=c++17"),
+		target.settings.at("CXXFLAGS"));
+
+	// The headers next to the sources, all of which the dogfood project
+	// lists.
+	CPPUNIT_ASSERT(Contains(Describe(target.headers),
+		"src/core/ProjectImport.h"));
+	for (const std::string& header : target.headers) {
+		CPPUNIT_ASSERT_MESSAGE(header, std::find(expected->headers.begin(),
+			expected->headers.end(), header) != expected->headers.end());
+	}
+
+	const Strings expectedWarnings = {
+		"the rule for 'test' has a recipe, which is not imported",
+		"$(STDCPPLIBS) is not defined in this Makefile; dropped",
+		"LOCALES = en is not imported",
+		"WARNINGS = ALL is not imported"
+	};
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(Describe(warnings),
+		expectedWarnings.size(), warnings.size());
+	for (size_t i = 0; i < warnings.size(); i++) {
+		CPPUNIT_ASSERT_MESSAGE(warnings[i],
+			warnings[i].compare(0, 5, "line ") == 0
+				&& Contains(warnings[i], ": " + expectedWarnings[i]));
+	}
+}
+
+
+void
+ProjectImportTest::TestJamfileNetworkStatus()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		Fixture("jam/networkstatus/Jamfile"), warnings);
+
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"# HaikuCode project file\n"
+		"project NetworkStatus\n"
+		"format 1\n"
+		"\n"
+		"configuration Debug\n"
+		"\tsetting OPTIMIZE 0\n"
+		"\tsetting DEBUG 1\n"
+		"end\n"
+		"\n"
+		"configuration Release\n"
+		"\tsetting OPTIMIZE 2\n"
+		"\tsetting DEBUG 0\n"
+		"end\n"
+		"\n"
+		"target NetworkStatus\n"
+		"\ttype application\n"
+		"\tsignature application/x-vnd.Haiku-NetworkStatus\n"
+		"\tsource NetworkStatusWindow.cpp\n"
+		"\tsource NetworkStatusView.cpp\n"
+		"\tsource NetworkStatus.cpp\n"
+		"\tsource RadioView.cpp\n"
+		"\tsource WirelessNetworkMenuItem.cpp\n"
+		"\tresource NetworkStatus.rdef\n"
+		"\tresource NetworkStatusIcons.rdef\n"
+		"\tlibrary be\n"
+		"\tlibrary shared\n"
+		"\tlibrary localestub\n"
+		"\tlibrary bnetapi\n"
+		"end\n"
+		"\n"
+		"scheme NetworkStatus\n"
+		"\ttarget NetworkStatus\n"
+		"\tconfiguration Debug\n"
+		"end\n"
+		"\n"
+		"file NetworkStatusWindow.cpp\n"
+		"file NetworkStatusView.cpp\n"
+		"file NetworkStatus.cpp\n"
+		"file RadioView.cpp\n"
+		"file WirelessNetworkMenuItem.cpp\n"
+		"file NetworkStatus.rdef\n"
+		"file NetworkStatusIcons.rdef\n"), ProjectFile::Serialize(project));
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 4: UsePrivateHeaders interface net: Haiku's private headers "
+			"are not available to a makefile build; not imported",
+		"line 5: the rule 'UseLibraryHeaders' is not imported",
+		"line 14: $(TARGET_NETWORK_LIBS) is not defined in this Jamfile; "
+			"dropped",
+		std::string("line 15: '[ TargetLibstdc++ ]' was dropped: ")
+			+ kCxxLibraryNote,
+		"line 19: DoCatalogs NetworkStatus: catalogs are not imported"
+	}), Describe(warnings));
+}
+
+
+// A local variable holds the sources; UseHeaders paths from $(HAIKU_TOP)
+// become relative to the Jamfile's directory.
+void
+ProjectImportTest::TestJamfileTelnet()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		Fixture("jam/telnet/Jamfile"), warnings);
+
+	const Target& target = OnlyTarget(project);
+	CPPUNIT_ASSERT_EQUAL(std::string("telnet"), project.name);
+	CPPUNIT_ASSERT_EQUAL(std::string("telnet"), target.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::Application, target.type);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), target.signature);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "authenc.c", "commands.c", "main.c",
+		"network.c", "ring.c", "sys_bsd.c", "telnet.c", "terminal.c",
+		"utilities.c" }), Describe(target.sources));
+	CPPUNIT_ASSERT(target.resources.empty());
+	CPPUNIT_ASSERT_EQUAL(Describe({ "telnet", "util", "bsd" }),
+		Describe(target.libraries));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "../../../../headers/compatibility/bsd",
+		"../../../libs", "../../../libs/libtelnet" }),
+		Describe(target.includePaths));
+	CPPUNIT_ASSERT(target.settings.empty());
+	CPPUNIT_ASSERT_EQUAL((size_t)1, project.schemes.size());
+	CPPUNIT_ASSERT_EQUAL(Describe(target.sources),
+		Describe(project.rootGroup.files));
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 8: the rule 'UseBuildFeatureHeaders' is not imported",
+		"line 10: the rule 'SubDirCcFlags' is not imported",
+		"line 24: the rule 'Includes' is not imported",
+		"line 30: '[ BuildFeatureAttribute ... ]' is not evaluated; dropped",
+		"line 31: $(TARGET_NETWORK_LIBS) is not defined in this Jamfile; "
+			"dropped"
+	}), Describe(warnings));
+}
+
+
+// AddResources comes before the Application and LinkAgainst after it.
+void
+ProjectImportTest::TestJamfileInspector()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		Fixture("jam/inspector/Jamfile"), warnings,
+		[](const std::string& path) { return path == "InspectorApp.h"; });
+
+	const Target& target = OnlyTarget(project);
+	CPPUNIT_ASSERT_EQUAL(std::string("Inspector"), project.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::Application, target.type);
+	CPPUNIT_ASSERT_EQUAL(std::string("application/x.vnd.OBOS-Inspector"),
+		target.signature);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "TranslatorItem.cpp", "StatusCheck.cpp",
+		"ActiveTranslatorsWindow.cpp", "InfoWindow.cpp", "ImageView.cpp",
+		"ImageWindow.cpp", "InspectorApp.cpp" }), Describe(target.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "InspectorApp.h" }),
+		Describe(target.headers));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "Inspector.rsrc" }),
+		Describe(target.resources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "be", "tracker", "translation",
+		"localestub" }), Describe(target.libraries));
+	CPPUNIT_ASSERT(target.includePaths.empty());
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 15: DoCatalogs Inspector: catalogs are not imported",
+		std::string("line 25: '[ TargetLibsupc++ ]' was dropped: ")
+			+ kCxxLibraryNote,
+		"line 4: 'Inspector.rsrc' is not a resource definition (.rdef); "
+			"HaikuCode compiles resources with rc, which reads .rdef files"
+	}), Describe(warnings));
+}
+
+
+void
+ProjectImportTest::TestJamfileSeveralTargets()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		"SubDir TOP src kits demo ;\n"
+		"local kitSources = Kit.cpp Util.cpp ;\n"
+		"DEFINES += DEMO=1 ;\n"
+		"SubDirHdrs [ FDirName $(SUBDIR) $(DOTDOT) headers ] ;\n"
+		"UseHeaders [ FDirName $(TOP) headers os ] : true ;\n"
+		"SharedLibrary libdemokit.so : $(kitSources) : be ;\n"
+		"StaticLibrary libdemo.a : Static.cpp : other.o ;\n"
+		"Addon DemoAddon : addon/Addon.cpp : libdemokit.so ;\n"
+		"Application Demo : main.cpp : demokit be [ TargetLibstdc++ ]\n"
+		"\t: Demo.rdef ;\n"
+		"UnitTest DemoTest : tests/DemoTest.cpp $(kitSources:S=.o) : be ;\n"
+		"UnitTestLib libdemotest.so : tests/LibTest.cpp : be ;\n"
+		"AddResources Demo : Extra.rdef ;\n"
+		"LinkAgainst Demo : libtranslation.so ;\n"
+		"SubInclude TOP src kits demo tests ;\n", warnings);
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Demo"), project.name);
+	CPPUNIT_ASSERT_EQUAL((size_t)6, project.targets.size());
+	const Strings includes = { "../headers", "../../../headers/os" };
+	for (const Target& target : project.targets) {
+		CPPUNIT_ASSERT_EQUAL(Describe(includes),
+			Describe(target.includePaths));
+		CPPUNIT_ASSERT_EQUAL(std::string("DEMO=1"),
+			target.settings.at("DEFINES"));
+	}
+
+	const Target& kit = project.targets[0];
+	CPPUNIT_ASSERT_EQUAL(std::string("demokit"), kit.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::SharedLibrary, kit.type);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "Kit.cpp", "Util.cpp" }),
+		Describe(kit.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "be" }), Describe(kit.libraries));
+
+	const Target& archive = project.targets[1];
+	CPPUNIT_ASSERT_EQUAL(std::string("demo"), archive.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::StaticLibrary, archive.type);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "Static.cpp" }),
+		Describe(archive.sources));
+	CPPUNIT_ASSERT(archive.libraries.empty());
+
+	const Target& addon = project.targets[2];
+	CPPUNIT_ASSERT_EQUAL(std::string("DemoAddon"), addon.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::SharedLibrary, addon.type);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "addon/Addon.cpp" }),
+		Describe(addon.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "demokit" }), Describe(addon.libraries));
+
+	const Target& application = project.targets[3];
+	CPPUNIT_ASSERT_EQUAL(std::string("Demo"), application.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::Application, application.type);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "main.cpp" }),
+		Describe(application.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "Demo.rdef", "Extra.rdef" }),
+		Describe(application.resources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "demokit", "be", "translation" }),
+		Describe(application.libraries));
+
+	const Target& test = project.targets[4];
+	CPPUNIT_ASSERT_EQUAL(std::string("DemoTest"), test.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::UnitTest, test.type);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "tests/DemoTest.cpp" }),
+		Describe(test.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "be", "cppunit" }),
+		Describe(test.libraries));
+
+	const Target& testLibrary = project.targets[5];
+	CPPUNIT_ASSERT_EQUAL(std::string("demotest"), testLibrary.name);
+	CPPUNIT_ASSERT_EQUAL(TargetType::UnitTest, testLibrary.type);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "be", "cppunit" }),
+		Describe(testLibrary.libraries));
+
+	// No scheme for the unit-test targets, as for one added in the IDE.
+	Strings schemes;
+	for (const Scheme& scheme : project.schemes) {
+		CPPUNIT_ASSERT_EQUAL(scheme.name, scheme.targetName);
+		CPPUNIT_ASSERT_EQUAL(std::string("Debug"), scheme.configurationName);
+		schemes.push_back(scheme.name);
+	}
+	CPPUNIT_ASSERT_EQUAL(Describe({ "demokit", "demo", "DemoAddon",
+		"Demo" }), Describe(schemes));
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 7: the other objects of the static library 'libdemo.a' are "
+			"not imported",
+		"line 8: the add-on 'DemoAddon' is imported as a shared library",
+		std::string("line 9: '[ TargetLibstdc++ ]' was dropped: ")
+			+ kCxxLibraryNote,
+		"line 11: $(kitSources:S=.o) uses variable modifiers or subscripts, "
+			"which are not evaluated; dropped",
+		std::string("line 11: UnitTest DemoTest") + kUnitTestNote,
+		std::string("line 12: UnitTestLib libdemotest.so") + kUnitTestNote,
+		"line 15: SubInclude TOP src kits demo tests: subdirectories are not "
+			"followed; import their Jamfiles separately"
+	}), Describe(warnings));
+}
+
+
+void
+ProjectImportTest::TestJamfileConditional()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		"SubDir TOP app ;\n"
+		"if $(DEBUG) {\n"
+		"\tDEFINES += DEBUG=1 ;\n"
+		"\tApplication Never : never.cpp ;\n"
+		"} else if $(OTHER) {\n"
+		"\tApplication Other : other.cpp ;\n"
+		"} else {\n"
+		"\tApplication Else : else.cpp ;\n"
+		"}\n"
+		"for f in a b { Application Loop : $(f).cpp ; }\n"
+		"Application App : main.cpp ;\n", warnings);
+
+	const Target& target = OnlyTarget(project);
+	CPPUNIT_ASSERT_EQUAL(std::string("App"), target.name);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "main.cpp" }), Describe(target.sources));
+	CPPUNIT_ASSERT(target.settings.empty());
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 2: 'if' is not evaluated; lines 2-9 were skipped",
+		"line 10: 'for' is not evaluated; lines 10-10 were skipped"
+	}), Describe(warnings));
+}
+
+
+void
+ProjectImportTest::TestJamfileNothingUsable()
+{
+	Project project;
+	Strings warnings;
+	std::string error;
+	CPPUNIT_ASSERT(!ImportJamfile(
+		"SubDir TOP empty ;\n"
+		"UsePrivateHeaders shared ;\n"
+		"Application Empty : $(missing) ;\n"
+		"HaikuInstall install : Empty ;\n", "Empty", project, warnings,
+		error));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("no target with C or C++ sources was found in the "
+			"Jamfile"), error);
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 2: UsePrivateHeaders shared: Haiku's private headers are not "
+			"available to a makefile build; not imported",
+		"line 3: $(missing) is not defined in this Jamfile; dropped",
+		"line 4: the rule 'HaikuInstall' is not imported",
+		"line 3: target 'Empty' has no C or C++ sources; not imported"
+	}), Describe(warnings));
+
+	CPPUNIT_ASSERT(!ImportJamfile("# nothing\n", "Empty", project, warnings,
+		error));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("no target with C or C++ sources was found in the "
+			"Jamfile"), error);
+	CPPUNIT_ASSERT(warnings.empty());
+}
+
+
+// An imported project is written and read back unchanged.
+void
+ProjectImportTest::TestRoundTrip()
+{
+	const std::pair<ImportKind, std::string> files[] = {
+		{ ImportKind::Makefile, Fixture("HelloWorld.Makefile") },
+		{ ImportKind::Makefile, ReadTextFile(SourcePath("Makefile")) },
+		{ ImportKind::Jamfile, Fixture("jam/networkstatus/Jamfile") },
+		{ ImportKind::Jamfile, Fixture("jam/telnet/Jamfile") },
+		{ ImportKind::Jamfile, Fixture("jam/inspector/Jamfile") }
+	};
+	for (const auto& [kind, text] : files) {
+		Strings warnings;
+		Project project = Import(kind, text, warnings,
+			[](const std::string&) { return true; });
+
+		std::string serialized = ProjectFile::Serialize(project);
+		Project parsed;
+		std::string error;
+		CPPUNIT_ASSERT_MESSAGE(error,
+			ProjectFile::Parse(serialized, parsed, error));
+		CPPUNIT_ASSERT_MESSAGE(project.name, parsed == project);
+		CPPUNIT_ASSERT_EQUAL(serialized, ProjectFile::Serialize(parsed));
+	}
+}
+
+
+void
+ProjectImportTest::TestImportBuildFile()
+{
+	Strings warnings;
+	Strings directWarnings;
+	std::string error;
+	Project direct;
+	CPPUNIT_ASSERT(ImportMakefile(Fixture("HelloWorld.Makefile"), "Fallback",
+		direct, directWarnings, error));
+	CPPUNIT_ASSERT(Import(ImportKind::Makefile,
+		Fixture("HelloWorld.Makefile"), warnings) == direct);
+	CPPUNIT_ASSERT_EQUAL(Describe(directWarnings), Describe(warnings));
+
+	CPPUNIT_ASSERT(ImportJamfile(Fixture("jam/telnet/Jamfile"), "Fallback",
+		direct, directWarnings, error));
+	CPPUNIT_ASSERT(Import(ImportKind::Jamfile, Fixture("jam/telnet/Jamfile"),
+		warnings) == direct);
+	CPPUNIT_ASSERT_EQUAL(Describe(directWarnings), Describe(warnings));
+
+	Project project;
+	project.name = "Untouched";
+	warnings = { "stale" };
+	CPPUNIT_ASSERT(!ImportBuildFile(ImportKind::Unknown, "NAME = X\n",
+		"Fallback", project, warnings, error));
+	CPPUNIT_ASSERT_EQUAL(std::string("only makefile-engine Makefiles and "
+		"Jamfiles can be imported"), error);
+	CPPUNIT_ASSERT(warnings.empty());
+	CPPUNIT_ASSERT_EQUAL(std::string("Untouched"), project.name);
+}
+
+
+CppUnit::Test*
+ProjectImportTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("ProjectImportTest");
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"KindForFileName", &ProjectImportTest::TestKindForFileName));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"EngineTemplate", &ProjectImportTest::TestEngineTemplate));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"MakefileVariables", &ProjectImportTest::TestMakefileVariables));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"MakefileWarnings", &ProjectImportTest::TestMakefileWarnings));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"HaikuCodeMakefile", &ProjectImportTest::TestHaikuCodeMakefile));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileNetworkStatus",
+		&ProjectImportTest::TestJamfileNetworkStatus));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileTelnet", &ProjectImportTest::TestJamfileTelnet));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileInspector", &ProjectImportTest::TestJamfileInspector));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileSeveralTargets",
+		&ProjectImportTest::TestJamfileSeveralTargets));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileConditional", &ProjectImportTest::TestJamfileConditional));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileNothingUsable",
+		&ProjectImportTest::TestJamfileNothingUsable));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"RoundTrip", &ProjectImportTest::TestRoundTrip));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"ImportBuildFile", &ProjectImportTest::TestImportBuildFile));
+	return suite;
+}

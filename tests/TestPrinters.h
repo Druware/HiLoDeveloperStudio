@@ -16,6 +16,7 @@
 #include "GitStatus.h"
 #include "Project.h"
 #include "ProjectEdit.h"
+#include "ProjectImport.h"
 #include "SyntaxHighlighter.h"
 #include "TestOutput.h"
 
@@ -87,6 +88,21 @@ EnumeratorName(HaikuCode::FileRole role)
 			return "FileRole::Resource";
 		case HaikuCode::FileRole::Other:
 			return "FileRole::Other";
+	}
+	return nullptr;
+}
+
+
+inline const char*
+EnumeratorName(HaikuCode::ImportKind kind)
+{
+	switch (kind) {
+		case HaikuCode::ImportKind::Makefile:
+			return "ImportKind::Makefile";
+		case HaikuCode::ImportKind::Jamfile:
+			return "ImportKind::Jamfile";
+		case HaikuCode::ImportKind::Unknown:
+			return "ImportKind::Unknown";
 	}
 	return nullptr;
 }
@@ -217,6 +233,10 @@ struct assertion_traits<HaikuCode::DebugState>
 template<>
 struct assertion_traits<HaikuCode::FileRole>
 	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::FileRole> {};
+
+template<>
+struct assertion_traits<HaikuCode::ImportKind>
+	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::ImportKind> {};
 
 template<>
 struct assertion_traits<HaikuCode::MiValue::Type>

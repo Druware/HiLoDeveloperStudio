@@ -1,0 +1,36 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef PROJECT_IMPORT_TEST_H
+#define PROJECT_IMPORT_TEST_H
+
+
+#include <string>
+
+#include <cppunit/TestCase.h>
+
+
+class ProjectImportTest : public CppUnit::TestCase {
+public:
+								ProjectImportTest(std::string name = "");
+
+			void				TestKindForFileName();
+			void				TestEngineTemplate();
+			void				TestMakefileVariables();
+			void				TestMakefileWarnings();
+			void				TestHaikuCodeMakefile();
+			void				TestJamfileNetworkStatus();
+			void				TestJamfileTelnet();
+			void				TestJamfileInspector();
+			void				TestJamfileSeveralTargets();
+			void				TestJamfileConditional();
+			void				TestJamfileNothingUsable();
+			void				TestRoundTrip();
+			void				TestImportBuildFile();
+
+	static	CppUnit::Test*		suite();
+};
+
+
+#endif // PROJECT_IMPORT_TEST_H

@@ -36,6 +36,7 @@ target HaikuCode
 	source src/core/Project.cpp
 	source src/core/ProjectEdit.cpp
 	source src/core/ProjectFile.cpp
+	source src/core/ProjectImport.cpp
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
 	source src/core/SymbolIndex.cpp
@@ -106,6 +107,7 @@ target HaikuCode
 	header src/core/Project.h
 	header src/core/ProjectEdit.h
 	header src/core/ProjectFile.h
+	header src/core/ProjectImport.h
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
 	header src/core/SymbolIndex.h
@@ -187,6 +189,7 @@ target CoreTests
 	source src/core/Project.cpp
 	source src/core/ProjectEdit.cpp
 	source src/core/ProjectFile.cpp
+	source src/core/ProjectImport.cpp
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
 	source src/core/SymbolIndex.cpp
@@ -217,6 +220,7 @@ target CoreTests
 	source tests/ProcessRunnerTest.cpp
 	source tests/ProjectEditTest.cpp
 	source tests/ProjectFileTest.cpp
+	source tests/ProjectImportTest.cpp
 	source tests/ProjectSearchTest.cpp
 	source tests/ProjectTemplatesTest.cpp
 	source tests/SymbolIndexTest.cpp
@@ -250,6 +254,7 @@ target CoreTests
 	header src/core/Project.h
 	header src/core/ProjectEdit.h
 	header src/core/ProjectFile.h
+	header src/core/ProjectImport.h
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
 	header src/core/SymbolIndex.h
@@ -282,6 +287,7 @@ target CoreTests
 	header tests/ProcessRunnerTest.h
 	header tests/ProjectEditTest.h
 	header tests/ProjectFileTest.h
+	header tests/ProjectImportTest.h
 	header tests/ProjectSearchTest.h
 	header tests/ProjectTemplatesTest.h
 	header tests/SymbolIndexTest.h
@@ -356,6 +362,8 @@ group Core
 	file src/core/ProjectEdit.h
 	file src/core/ProjectFile.cpp
 	file src/core/ProjectFile.h
+	file src/core/ProjectImport.cpp
+	file src/core/ProjectImport.h
 	file src/core/ProjectSearch.cpp
 	file src/core/ProjectSearch.h
 	file src/core/ProjectTemplates.cpp
@@ -488,6 +496,8 @@ group Tests
 	file tests/ProjectEditTest.h
 	file tests/ProjectFileTest.cpp
 	file tests/ProjectFileTest.h
+	file tests/ProjectImportTest.cpp
+	file tests/ProjectImportTest.h
 	file tests/ProjectSearchTest.cpp
 	file tests/ProjectSearchTest.h
 	file tests/ProjectTemplatesTest.cpp

@@ -29,6 +29,7 @@
 #include "ProcessRunnerTest.h"
 #include "ProjectEditTest.h"
 #include "ProjectFileTest.h"
+#include "ProjectImportTest.h"
 #include "ProjectSearchTest.h"
 #include "ProjectTemplatesTest.h"
 #include "SymbolIndexTest.h"
@@ -64,6 +65,7 @@ addonTestFunc()
 	suite->addTest(ProcessRunnerTest::suite());
 	suite->addTest(ProjectEditTest::suite());
 	suite->addTest(ProjectFileTest::suite());
+	suite->addTest(ProjectImportTest::suite());
 	suite->addTest(ProjectSearchTest::suite());
 	suite->addTest(ProjectTemplatesTest::suite());
 	suite->addTest(SymbolIndexTest::suite());

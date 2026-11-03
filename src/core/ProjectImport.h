@@ -1,0 +1,83 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef PROJECT_IMPORT_H
+#define PROJECT_IMPORT_H
+
+
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "Project.h"
+
+
+namespace HaikuCode {
+
+
+// Builds a Project from a Haiku makefile-engine Makefile or a Haiku Jamfile,
+// for File > Import. Nothing is run and no other file is read: variables
+// are expanded only from the build file's own text, and what cannot be
+// represented in a project file is left out with a warning
+// ("line <n>: <message>", or just the message when no line applies).
+//
+// Every path in the project is relative to the build file's directory; the
+// caller writes the project file next to the build file and sets
+// project.directory (ProjectFile::Save and Load do the latter). The project
+// gets the configurations Debug (OPTIMIZE 0, DEBUG 1) and Release
+// (OPTIMIZE 2, DEBUG 0), as the New Project templates make them, one scheme
+// with the Debug configuration per target except unit-test targets (which
+// the Tests navigator runs with a scheme of its own), and groups that
+// mirror the directories of the files (src/core/A.cpp goes into the group
+// "src" > "core", a file without a directory into the root group).
+//
+// An importer returns false and sets error only when no target with at
+// least one C or C++ source was found; warnings are replaced either way.
+// Each target of the result passes MakefileGenerator::Validate.
+
+
+enum class ImportKind {
+	Makefile,
+	Jamfile,
+	Unknown
+};
+
+
+// Tells whether a file exists; relativePath is relative to the build file's
+// directory. When an importer is given one, it adds the header next to
+// each source (the same path with the extension .h) when that exists,
+// because neither build file lists headers.
+typedef std::function<bool(const std::string& relativePath)>
+	ImportFileExists;
+
+
+// Makefile, makefile, GNUmakefile and *.mk are Makefiles, Jamfile is a
+// Jamfile; fileName may be a path.
+ImportKind		ImportKindForFileName(const std::string& fileName);
+
+// projectName is used as the project and target name when the Makefile does
+// not set NAME; the caller passes the name of the build file's directory.
+bool			ImportMakefile(const std::string& text,
+					const std::string& projectName, Project& project,
+					std::vector<std::string>& warnings, std::string& error,
+					const ImportFileExists& fileExists = ImportFileExists());
+
+// The project is named after the first application target; projectName is
+// used when there is none.
+bool			ImportJamfile(const std::string& text,
+					const std::string& projectName, Project& project,
+					std::vector<std::string>& warnings, std::string& error,
+					const ImportFileExists& fileExists = ImportFileExists());
+
+// Calls ImportMakefile() or ImportJamfile(); fails for ImportKind::Unknown.
+bool			ImportBuildFile(ImportKind kind, const std::string& text,
+					const std::string& projectName, Project& project,
+					std::vector<std::string>& warnings, std::string& error,
+					const ImportFileExists& fileExists = ImportFileExists());
+
+
+} // namespace HaikuCode
+
+
+#endif // PROJECT_IMPORT_H

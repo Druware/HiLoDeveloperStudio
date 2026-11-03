@@ -33,6 +33,7 @@ SRCS = \
 	src/core/Project.cpp \
 	src/core/ProjectEdit.cpp \
 	src/core/ProjectFile.cpp \
+	src/core/ProjectImport.cpp \
 	src/core/ProjectSearch.cpp \
 	src/core/ProjectTemplates.cpp \
 	src/core/SymbolIndex.cpp \
