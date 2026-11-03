@@ -133,9 +133,13 @@ Notes:
 - Unknown keys inside a block are warnings so newer files with extra keys still open in older builds.
 - Build-level checks are not done by the parser. `MakefileGenerator::Validate(const Target&, std::string& error)` rejects sources whose extension is not `.c`, `.cpp`, `.cc` or `.cxx`, and any two sources that map to the same object name (the same basename in different directories, or `main.c` next to `main.cpp`). `BuildPlanner::Prepare` calls it. See `docs/architecture.md`.
 
+## File type
+
+A project file has the MIME type `text/x-vnd.Druware-HaikuCode-project` (`kProjectFileMimeType` in `src/core/ProjectFile.h`), a text subtype so that text editors still offer to open it, and the extension `hcproj`. HaikuCode installs the type at launch, or completes what is missing of it: the descriptions "HaikuCode project" and "HaikuCode project file", the extension, the sniffer rule `0.50 ("# HaikuCode project file")` and HaikuCode as the preferred application. The sniffer rule is the header line that the writer emits as the first line of every file (`kProjectFileHeader`), at a priority above the 0.25 of Haiku's text sniffer, which would otherwise type the file text/plain before the extension is looked at; a hand-written file that does not start with that line is typed text/plain by Haiku's sniffer until HaikuCode opens it and sets the type. HaikuCode gives a project file it opens that type when the file has none, text/plain or application/octet-stream, and leaves any other type alone. The icon is supplied by HaikuCode (see "Project file type and icon" in `docs/architecture.md`). The type is not part of the file's text and does not change the format; version 1 is unchanged.
+
 ## Canonical writer order
 
-1. Comment header (`# HaikuCode project file`)
+1. Comment header (`# HaikuCode project file`). It is also the pattern of the file type's sniffer rule (see "File type"), so the writer MUST keep it as the first line
 2. `project`
 3. `format`
 4. configurations

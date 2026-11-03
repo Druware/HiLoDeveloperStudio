@@ -2,6 +2,34 @@
 
 All notable changes to HaikuCode are listed here, newest first. Version numbers follow the `VERSION` file at the repository root (`MAJOR.MIDDLE.MINOR[-VARIETY[.INTERNAL]]`, see `docs/releasing.md`); `tools/bump-version` starts a new section.
 
+## Unreleased
+
+The six changes of the author's issue list (`HaikuCode.issues`) of 2026-11-03, merged after 1.0.1-alpha and not yet in a numbered version. This section lists only them: the Claude chat, the JSON viewer, the Changes view, the per-project breakpoints and the other work of that day are not in this changelog yet. Each change was built and tested on the Haiku machine on its branch on 2026-11-03, and the merged tree then built there with 0 warnings and passed 459 of 459 tests, driven by script with no screenshots (the screen saver ran throughout); `README.md` has the Status table. None was tried with a physical mouse or keyboard.
+
+### Added
+
+- A Build button at the left of the tool bar, a hammer before Run (issue 1): it sends the message of Product > Build (Cmd+B), so it builds the active scheme without running it. Like the other tool bar buttons it is never greyed out; when it cannot start, the Console says why (no project, another action running, a debug session). `make -f Makefile.host icon` also writes `build/host/toolbar-build.svg`. Built with zero warnings and 426 of 426 tests passed on its branch; not seen on screen.
+- File > Open Recent (issue 2), which was a disabled placeholder: the last 10 projects and files, newest first, labelled with the file name (and the directory when two entries have the same name), without the files that are gone, disabled while the list is empty. A choice opens like File > Open. The list is the new setting `recent_paths`; BRoster's recent documents are not used. Files opened from the navigators, from search results or from Help are not recorded. 9 new tests (`RecentPathsTest`); driven with `hey` on Haiku on the branch (435 of 435 tests); the submenu was not opened with a real mouse.
+- Variables expand to their members (issue 3): each local of the selected frame is a gdb variable object, a row of a struct, class or array opens with its latch or the right arrow key, base classes are rows of their own and array elements show as `[n]`, the values change at each stop in the same frame, and what you opened is opened again when you come back to that frame. There are no pretty printers (a `std::string` or `BString` shows its raw members) and still no watch expressions. New core unit `VariableTree`; 9 new tests and an extended gdb integration test; 435 of 435 tests passed on Haiku with the real gdb on the branch, and a scripted run expanded a class, its base class and a member struct and kept them open across a step; mouse clicks on the latch and selecting another frame in the window were not tried.
+- A Mode menu in the Chat navigator (issue 4): Plan (only the read-only tools run; build, run_tests and propose_change are refused), Ask (you approve each build and test run in a panel, and review each change), Allow (the earlier behaviour and the default) and Auto (builds and tests run, and each proposed change is applied at once, as Apply would, without review). The choice is the setting `chat_mode`. 6 new tests; 432 of 432 passed on Haiku on the branch, but the window run stopped at the key store's access dialog on the first message, so no mode has been seen working on Haiku.
+- Project files have their own MIME type, `text/x-vnd.Druware-HaikuCode-project` (issue 5), and a document icon in the Haiku style (a sheet with a folded corner over a second sheet, with the application icon's toolbox at half size). HaikuCode installs the type at launch, or completes what is missing, and gives a project file it opens that type; the icon appears on existing project files once they are opened, or after `mimeset -F`. `make -f Makefile.host icon` also writes the icon's rdef block, HVIF and SVG previews. 3 new tests; on the branch (429 of 429 tests) Tracker showed the icon on an opened project at 16, 32 and 64 pixels and Icon-O-Matic showed the HVIF; a double-click in Tracker, a Deskbar launch, a packaged install and the German descriptions were not tried.
+- File > Import of a Jamfile follows its sources into subdirectories (issue 6): SEARCH_SOURCE is a search path (the first directory that holds the file wins, a file found nowhere is a warning, the directories become include directories), and SubInclude and HaikuSubInclude are followed into the Jamfiles below the imported one (each read once, at most 32 levels deep, warnings prefixed with the Jamfile's path). 6 new tests; on the branch (432 of 432 tests) jam bound the fixture as the importer does, File > Import wrote the expected project and its two targets built and ran; the two SubInclude limits came after that run and were tested on the Mac only.
+
+### Changed
+
+- The debugger's Variables pane is a tree, not a flat list: a struct, class or array row used to show no value and no members.
+- The chat's system prompt says that modes exist. The tools and the system prompt are the same in every mode; the mode reaches the model as a note in a user message that the transcript does not show.
+- A Jamfile whose sources are in a subdirectory no longer ends in "no target with C or C++ sources was found", and SEARCH_SOURCE is no longer ignored.
+- The host test suite has 459 tests (426 before these changes) and the application 93 sources (90).
+
+### Known limitations
+
+- Variables: no watch expressions, no pretty printers, no register or memory views; the objects are deleted when a stop is in another frame, a frame is selected or the program ends, and what you opened is restored only for the same function at the same depth.
+- Open Recent: the list is written with the rest of the settings, when HaikuCode quits (and when the breakpoints change), so two running instances share the file and the last one to write wins; there is no Clear Menu.
+- Chat modes: a mode change in the middle of a turn reaches the model only through the refusals until your next message; in Auto mode a change to a file that is not open is written to disk and has no Undo.
+- Project file type: `mimeset -f` does not copy the icon resources to attributes, as before.
+- Jamfile import: `SEARCH` on `<files>`, SEARCH_SOURCE set inside `for` or `if`, Jamrules, jam's Main rule and two sources of the same name in one target (the generated build keeps one object directory, so one is lost) are not handled.
+
 ## 1.0.1-alpha - 2026-11-02
 
 The first release: a native, Xcode-style IDE for Haiku written against the public Haiku API, built and checked on one Haiku R1/beta6 machine (hrev60299, x86_64, gcc 13.3.0).
