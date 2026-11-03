@@ -4,16 +4,21 @@
  */
 
 
+#include "BuildPlannerTest.h"
+
 #include <fstream>
 #include <string>
 #include <sys/stat.h>
 #include <utime.h>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "BuildPlanner.h"
 #include "MakefileGenerator.h"
 #include "ProjectFile.h"
-#include "TestHarness.h"
 #include "TestUtilities.h"
 
 
@@ -29,7 +34,7 @@ FixtureIn(const std::string& directory)
 {
 	Project project;
 	std::string error;
-	EXPECT_TRUE(ProjectFile::Parse(ReadTextFile(
+	CPPUNIT_ASSERT(ProjectFile::Parse(ReadTextFile(
 		SourcePath("examples/HelloHaiku/HelloHaiku.hcproj")), project,
 		error));
 	project.directory = directory;
@@ -70,98 +75,115 @@ IsDirectory(const std::string& path)
 }
 
 
-TEST(BuildPlannerPaths)
+BuildPlannerTest::BuildPlannerTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+BuildPlannerTest::TestPaths()
 {
 	Project project = FixtureIn("/boot/home/HelloHaiku");
 	const Target& target = project.targets.at(0);
 	const Configuration& debug = *project.FindConfiguration("Debug");
-	EXPECT_EQ(BuildPlanner::BuildDirectory(project, target, debug),
-		"/boot/home/HelloHaiku/build/HelloHaiku-Debug");
-	EXPECT_EQ(BuildPlanner::ProductPath(project, target, debug),
-		"/boot/home/HelloHaiku/build/HelloHaiku-Debug/HelloHaiku");
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/HelloHaiku/build/HelloHaiku-Debug"),
+		BuildPlanner::BuildDirectory(project, target, debug));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/HelloHaiku/build/HelloHaiku-Debug/HelloHaiku"),
+		BuildPlanner::ProductPath(project, target, debug));
 
 	Target library = target;
 	library.name = "Kit";
 	library.type = TargetType::SharedLibrary;
-	EXPECT_EQ(BuildPlanner::ProductPath(project, library, debug),
-		"/boot/home/HelloHaiku/build/Kit-Debug/libKit.so");
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/HelloHaiku/build/Kit-Debug/libKit.so"),
+		BuildPlanner::ProductPath(project, library, debug));
 
 	Target unitTest = target;
 	unitTest.name = "KitTests";
 	unitTest.type = TargetType::UnitTest;
-	EXPECT_EQ(BuildPlanner::ProductPath(project, unitTest, debug),
-		"/boot/home/HelloHaiku/build/KitTests-Debug/KitTests");
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/HelloHaiku/build/KitTests-Debug/KitTests"),
+		BuildPlanner::ProductPath(project, unitTest, debug));
 }
 
 
-TEST(BuildPlannerPrepareWritesMakefileOnlyWhenChanged)
+void
+BuildPlannerTest::TestPrepareWritesMakefileOnlyWhenChanged()
 {
 	std::string directory = FreshDirectory("BuildPlannerPrepare");
-	EXPECT_FALSE(directory.empty());
+	CPPUNIT_ASSERT(!directory.empty());
 	Project project = FixtureIn(directory);
 	const Scheme& scheme = project.schemes.at(0);
 	std::string buildDirectory = directory + "/build/HelloHaiku-Debug";
 	std::string makefilePath = buildDirectory + "/Makefile";
-	EXPECT_FALSE(IsDirectory(buildDirectory));
+	CPPUNIT_ASSERT(!IsDirectory(buildDirectory));
 
 	BuildPlanner planner;
 	std::string error;
-	EXPECT_TRUE(planner.Prepare(project, scheme, error));
-	EXPECT_EQ(error, "");
-	EXPECT_TRUE(IsDirectory(buildDirectory));
-	EXPECT_EQ(ReadTextFile(makefilePath), MakefileGenerator().Generate(
-		project, project.targets.at(0), *project.FindConfiguration("Debug")));
+	CPPUNIT_ASSERT(planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
+	CPPUNIT_ASSERT(IsDirectory(buildDirectory));
+	CPPUNIT_ASSERT_EQUAL(ReadTextFile(makefilePath),
+		MakefileGenerator().Generate(
+			project, project.targets.at(0),
+			*project.FindConfiguration("Debug")));
 
 	struct utimbuf times = { kOldTime, kOldTime };
-	EXPECT_EQ(utime(makefilePath.c_str(), &times), 0);
-	EXPECT_TRUE(planner.Prepare(project, scheme, error));
-	EXPECT_EQ(ModificationTime(makefilePath), kOldTime);
+	CPPUNIT_ASSERT_EQUAL(0, utime(makefilePath.c_str(), &times));
+	CPPUNIT_ASSERT(planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT_EQUAL(kOldTime, ModificationTime(makefilePath));
 
 	project.configurations.at(0).settings["DEFINES"] = "CHANGED";
-	EXPECT_TRUE(planner.Prepare(project, scheme, error));
-	EXPECT_TRUE(ModificationTime(makefilePath) != kOldTime);
-	EXPECT_TRUE(Contains(ReadTextFile(makefilePath), "-DCHANGED"));
+	CPPUNIT_ASSERT(planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT(ModificationTime(makefilePath) != kOldTime);
+	CPPUNIT_ASSERT(Contains(ReadTextFile(makefilePath), "-DCHANGED"));
 }
 
 
-TEST(BuildPlannerPrepareReportsErrors)
+void
+BuildPlannerTest::TestPrepareReportsErrors()
 {
 	std::string directory = FreshDirectory("BuildPlannerErrors");
-	EXPECT_FALSE(directory.empty());
+	CPPUNIT_ASSERT(!directory.empty());
 	BuildPlanner planner;
 	std::string error;
 
 	Project unsaved = FixtureIn("");
-	EXPECT_FALSE(planner.Prepare(unsaved, unsaved.schemes.at(0), error));
-	EXPECT_FALSE(error.empty());
+	CPPUNIT_ASSERT(!planner.Prepare(unsaved, unsaved.schemes.at(0), error));
+	CPPUNIT_ASSERT(!error.empty());
 
 	Project project = FixtureIn(directory);
 	Scheme scheme = project.schemes.at(0);
 	scheme.targetName = "Missing";
 	error.clear();
-	EXPECT_FALSE(planner.Prepare(project, scheme, error));
-	EXPECT_TRUE(Contains(error, "Missing"));
+	CPPUNIT_ASSERT(!planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT(Contains(error, "Missing"));
 
 	scheme = project.schemes.at(0);
 	scheme.configurationName = "Profile";
 	error.clear();
-	EXPECT_FALSE(planner.Prepare(project, scheme, error));
-	EXPECT_TRUE(Contains(error, "Profile"));
+	CPPUNIT_ASSERT(!planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT(Contains(error, "Profile"));
 
 	Project invalid = project;
 	invalid.targets.at(0).sources.push_back("other/main.cpp");
 	error.clear();
-	EXPECT_FALSE(planner.Prepare(invalid, invalid.schemes.at(0), error));
-	EXPECT_TRUE(Contains(error, "other/main.cpp"));
+	CPPUNIT_ASSERT(!planner.Prepare(invalid, invalid.schemes.at(0), error));
+	CPPUNIT_ASSERT(Contains(error, "other/main.cpp"));
 
 	std::ofstream(directory + "/build") << "not a directory";
 	error.clear();
-	EXPECT_FALSE(planner.Prepare(project, project.schemes.at(0), error));
-	EXPECT_TRUE(Contains(error, "build"));
+	CPPUNIT_ASSERT(!planner.Prepare(project, project.schemes.at(0), error));
+	CPPUNIT_ASSERT(Contains(error, "build"));
 }
 
 
-TEST(BuildPlannerCommands)
+void
+BuildPlannerTest::TestCommands()
 {
 	Project project = FixtureIn("/boot/home/HelloHaiku");
 	Scheme scheme = project.schemes.at(0);
@@ -169,32 +191,47 @@ TEST(BuildPlannerCommands)
 	BuildPlanner planner;
 
 	Command build = planner.MakeCommand(project, scheme, BuildAction::Build);
-	EXPECT_EQ(build.workingDirectory,
-		"/boot/home/HelloHaiku/build/HelloHaiku-Debug");
-	EXPECT_EQ(build.arguments.size(), 5u);
-	if (build.arguments.size() == 5) {
-		EXPECT_TRUE(IsJobsArgument(build.arguments[1]));
-		build.arguments.erase(build.arguments.begin() + 1);
-	}
-	EXPECT_TRUE(build.arguments == (std::vector<std::string>{ "make", "-f",
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/HelloHaiku/build/HelloHaiku-Debug"),
+		build.workingDirectory);
+	CPPUNIT_ASSERT_EQUAL(size_t(5), build.arguments.size());
+	CPPUNIT_ASSERT(IsJobsArgument(build.arguments[1]));
+	build.arguments.erase(build.arguments.begin() + 1);
+	CPPUNIT_ASSERT(build.arguments == (std::vector<std::string>{ "make", "-f",
 		"Makefile", "all" }));
 
 	Command clean = planner.MakeCommand(project, scheme, BuildAction::Clean);
-	EXPECT_EQ(clean.workingDirectory, build.workingDirectory);
-	EXPECT_EQ(clean.arguments.size(), 5u);
-	if (clean.arguments.size() == 5) {
-		EXPECT_TRUE(IsJobsArgument(clean.arguments[1]));
-		clean.arguments.erase(clean.arguments.begin() + 1);
-	}
-	EXPECT_TRUE(clean.arguments == (std::vector<std::string>{ "make", "-f",
+	CPPUNIT_ASSERT_EQUAL(clean.workingDirectory, build.workingDirectory);
+	CPPUNIT_ASSERT_EQUAL(size_t(5), clean.arguments.size());
+	CPPUNIT_ASSERT(IsJobsArgument(clean.arguments[1]));
+	clean.arguments.erase(clean.arguments.begin() + 1);
+	CPPUNIT_ASSERT(clean.arguments == (std::vector<std::string>{ "make", "-f",
 		"Makefile", "clean" }));
 
 	Command run = planner.RunCommand(project, scheme);
-	EXPECT_EQ(run.workingDirectory, "/boot/home/HelloHaiku");
-	EXPECT_TRUE(run.arguments == (std::vector<std::string>{
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/HelloHaiku"),
+		run.workingDirectory);
+	CPPUNIT_ASSERT(run.arguments == (std::vector<std::string>{
 		"/boot/home/HelloHaiku/build/HelloHaiku-Debug/HelloHaiku",
 		"--verbose", "two words" }));
 
 	scheme.targetName = "Missing";
-	EXPECT_TRUE(planner.RunCommand(project, scheme).arguments.empty());
+	CPPUNIT_ASSERT(planner.RunCommand(project, scheme).arguments.empty());
+}
+
+
+CppUnit::Test*
+BuildPlannerTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("BuildPlannerTest");
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("Paths",
+		&BuildPlannerTest::TestPaths));
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>(
+		"PrepareWritesMakefileOnlyWhenChanged",
+		&BuildPlannerTest::TestPrepareWritesMakefileOnlyWhenChanged));
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>(
+		"PrepareReportsErrors", &BuildPlannerTest::TestPrepareReportsErrors));
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("Commands",
+		&BuildPlannerTest::TestCommands));
+	return suite;
 }

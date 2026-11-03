@@ -4,11 +4,17 @@
  */
 
 
+#include "DebugSessionTest.h"
+
 #include <string>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "DebugSession.h"
-#include "TestHarness.h"
+#include "TestPrinters.h"
 
 
 using namespace HaikuCode;
@@ -122,53 +128,63 @@ Kinds(const std::vector<DebugEvent>& events, bool includeOutput)
 }
 
 
-TEST(DebugSessionRecordedTranscript)
+DebugSessionTest::DebugSessionTest(std::string name)
+	:
+	CppUnit::TestCase(name)
 {
-	DebugSession session;
-	EXPECT_TRUE(session.State() == DebugState::Idle);
-	std::vector<DebugEvent> events = Feed(session, std::vector<std::string>(
-		std::begin(kTranscript), std::end(kTranscript)));
-
-	EXPECT_EQ(Kinds(events, false), "BreakpointSet StateChanged StoppedAt "
-		"Frames Variables StateChanged StoppedAt Exited");
-	EXPECT_EQ(Kinds(events, true), "BreakpointSet StateChanged Console "
-		"Console StoppedAt Frames Variables StateChanged TargetOutput "
-		"StoppedAt Exited");
-	EXPECT_TRUE(session.State() == DebugState::Exited);
-	if (events.size() != 11)
-		return;
-
-	EXPECT_EQ(events[0].breakpoint.number, 1);
-	EXPECT_EQ(events[0].breakpoint.file, kMainFile);
-	EXPECT_EQ(events[0].breakpoint.line, 8);
-	EXPECT_TRUE(events[1].state == DebugState::Running);
-	EXPECT_EQ(events[3].text, "Breakpoint 1, main () at "
-		"/boot/home/Sources/stubborn/src/main.cpp:8\n");
-	EXPECT_EQ(events[4].reason, "breakpoint-hit");
-	EXPECT_EQ(events[4].frame.function, "main");
-	EXPECT_EQ(events[4].frame.file, kMainFile);
-	EXPECT_EQ(events[4].frame.line, 8);
-	EXPECT_EQ(events[4].frame.address, "0x0000000000600879");
-	EXPECT_EQ(events[5].frames.size(), 1u);
-	if (events[5].frames.size() == 1) {
-		EXPECT_EQ(events[5].frames[0].level, 0);
-		EXPECT_EQ(events[5].frames[0].function, "main");
-		EXPECT_EQ(events[5].frames[0].line, 8);
-	}
-	EXPECT_TRUE(events[6].variables.empty());
-	EXPECT_TRUE(events[7].state == DebugState::Running);
-	EXPECT_EQ(events[8].text, "stubborn: ignoring SIGTERM");
-	EXPECT_EQ(events[9].reason, "end-stepping-range");
-	EXPECT_EQ(events[9].frame.line, 9);
-	EXPECT_EQ(events[10].exitCode, 0);
-
-	EXPECT_EQ(session.Breakpoints().size(), 1u);
-	EXPECT_EQ(session.Frames().size(), 1u);
-	EXPECT_TRUE(session.Variables().empty());
 }
 
 
-TEST(DebugSessionStatesFramesAndVariables)
+void
+DebugSessionTest::TestRecordedTranscript()
+{
+	DebugSession session;
+	CPPUNIT_ASSERT_EQUAL(DebugState::Idle, session.State());
+	std::vector<DebugEvent> events = Feed(session, std::vector<std::string>(
+		std::begin(kTranscript), std::end(kTranscript)));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("BreakpointSet StateChanged StoppedAt "
+		"Frames Variables StateChanged StoppedAt Exited"),
+		Kinds(events, false));
+	CPPUNIT_ASSERT_EQUAL(std::string("BreakpointSet StateChanged Console "
+		"Console StoppedAt Frames Variables StateChanged TargetOutput "
+		"StoppedAt Exited"),
+		Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(DebugState::Exited, session.State());
+
+	CPPUNIT_ASSERT_EQUAL(1, events[0].breakpoint.number);
+	CPPUNIT_ASSERT_EQUAL(std::string(kMainFile), events[0].breakpoint.file);
+	CPPUNIT_ASSERT_EQUAL(8, events[0].breakpoint.line);
+	CPPUNIT_ASSERT_EQUAL(DebugState::Running, events[1].state);
+	CPPUNIT_ASSERT_EQUAL(std::string("Breakpoint 1, main () at "
+		"/boot/home/Sources/stubborn/src/main.cpp:8\n"),
+		events[3].text);
+	CPPUNIT_ASSERT_EQUAL(std::string("breakpoint-hit"), events[4].reason);
+	CPPUNIT_ASSERT_EQUAL(std::string("main"), events[4].frame.function);
+	CPPUNIT_ASSERT_EQUAL(std::string(kMainFile), events[4].frame.file);
+	CPPUNIT_ASSERT_EQUAL(8, events[4].frame.line);
+	CPPUNIT_ASSERT_EQUAL(std::string("0x0000000000600879"),
+		events[4].frame.address);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), events[5].frames.size());
+	CPPUNIT_ASSERT_EQUAL(0, events[5].frames[0].level);
+	CPPUNIT_ASSERT_EQUAL(std::string("main"), events[5].frames[0].function);
+	CPPUNIT_ASSERT_EQUAL(8, events[5].frames[0].line);
+	CPPUNIT_ASSERT(events[6].variables.empty());
+	CPPUNIT_ASSERT_EQUAL(DebugState::Running, events[7].state);
+	CPPUNIT_ASSERT_EQUAL(std::string("stubborn: ignoring SIGTERM"),
+		events[8].text);
+	CPPUNIT_ASSERT_EQUAL(std::string("end-stepping-range"), events[9].reason);
+	CPPUNIT_ASSERT_EQUAL(9, events[9].frame.line);
+	CPPUNIT_ASSERT_EQUAL(0, events[10].exitCode);
+
+	CPPUNIT_ASSERT_EQUAL(size_t(1), session.Breakpoints().size());
+	CPPUNIT_ASSERT_EQUAL(size_t(1), session.Frames().size());
+	CPPUNIT_ASSERT(session.Variables().empty());
+}
+
+
+void
+DebugSessionTest::TestStatesFramesAndVariables()
 {
 	DebugSession session;
 	std::vector<DebugEvent> events = Feed(session, {
@@ -182,40 +198,36 @@ TEST(DebugSessionStatesFramesAndVariables)
 			"{name=\"p\",type=\"char *\",value=\"0x0\"},"
 			"{name=\"s\",type=\"Settings\"}]"
 	});
-	EXPECT_EQ(Kinds(events, true), "StateChanged StoppedAt Frames Variables");
-	EXPECT_TRUE(session.State() == DebugState::Stopped);
-	if (events.size() != 4)
-		return;
+	CPPUNIT_ASSERT_EQUAL(std::string("StateChanged StoppedAt Frames Variables"),
+		Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(DebugState::Stopped, session.State());
 
-	EXPECT_EQ(events[1].reason, "signal-received");
-	EXPECT_EQ(events[1].text, "SIGSEGV");
-	EXPECT_EQ(events[1].frame.function, "??");
-	EXPECT_EQ(events[1].frame.file, "");
-	EXPECT_EQ(events[1].frame.line, 0);
+	CPPUNIT_ASSERT_EQUAL(std::string("signal-received"), events[1].reason);
+	CPPUNIT_ASSERT_EQUAL(std::string("SIGSEGV"), events[1].text);
+	CPPUNIT_ASSERT_EQUAL(std::string("??"), events[1].frame.function);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), events[1].frame.file);
+	CPPUNIT_ASSERT_EQUAL(0, events[1].frame.line);
 
 	const std::vector<StackFrame>& frames = session.Frames();
-	EXPECT_EQ(frames.size(), 2u);
-	if (frames.size() == 2) {
-		EXPECT_EQ(frames[0].file, "/x/main.cpp");
-		EXPECT_EQ(frames[1].level, 1);
-		EXPECT_EQ(frames[1].function, "_start");
-		EXPECT_EQ(frames[1].file, "");
-		EXPECT_EQ(frames[1].address, "0x1");
-	}
+	CPPUNIT_ASSERT_EQUAL(size_t(2), frames.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("/x/main.cpp"), frames[0].file);
+	CPPUNIT_ASSERT_EQUAL(1, frames[1].level);
+	CPPUNIT_ASSERT_EQUAL(std::string("_start"), frames[1].function);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), frames[1].file);
+	CPPUNIT_ASSERT_EQUAL(std::string("0x1"), frames[1].address);
 
 	const std::vector<Variable>& variables = session.Variables();
-	EXPECT_EQ(variables.size(), 3u);
-	if (variables.size() == 3) {
-		EXPECT_EQ(variables[0].name, "x");
-		EXPECT_EQ(variables[0].value, "1");
-		EXPECT_EQ(variables[1].type, "char *");
-		EXPECT_EQ(variables[2].type, "Settings");
-		EXPECT_EQ(variables[2].value, "");
-	}
+	CPPUNIT_ASSERT_EQUAL(size_t(3), variables.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("x"), variables[0].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("1"), variables[0].value);
+	CPPUNIT_ASSERT_EQUAL(std::string("char *"), variables[1].type);
+	CPPUNIT_ASSERT_EQUAL(std::string("Settings"), variables[2].type);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), variables[2].value);
 }
 
 
-TEST(DebugSessionExitsAndErrors)
+void
+DebugSessionTest::TestExitsAndErrors()
 {
 	DebugSession session;
 	std::vector<DebugEvent> events = Feed(session, {
@@ -225,41 +237,42 @@ TEST(DebugSessionExitsAndErrors)
 		"^error,msg=\"No symbol \\\"foo\\\" in current context.\"",
 		"^exit"
 	});
-	EXPECT_EQ(Kinds(events, true), "StateChanged Exited Error");
-	EXPECT_TRUE(session.State() == DebugState::Exited);
-	if (events.size() == 3) {
-		EXPECT_EQ(events[1].exitCode, 9);
-		EXPECT_EQ(events[2].text, "No symbol \"foo\" in current context.");
-	}
+	CPPUNIT_ASSERT_EQUAL(std::string("StateChanged Exited Error"),
+		Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(DebugState::Exited, session.State());
+	CPPUNIT_ASSERT_EQUAL(9, events[1].exitCode);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("No symbol \"foo\" in current context."),
+		events[2].text);
 
 	DebugSession signalled;
 	events = Feed(signalled, {
 		"*running,thread-id=\"all\"",
 		"*stopped,reason=\"exited-signalled\",signal-name=\"SIGKILL\""
 	});
-	EXPECT_EQ(Kinds(events, true), "StateChanged Exited");
-	if (events.size() == 2) {
-		EXPECT_EQ(events[1].exitCode, -1);
-		EXPECT_EQ(events[1].text, "SIGKILL");
-	}
+	CPPUNIT_ASSERT_EQUAL(std::string("StateChanged Exited"),
+		Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(-1, events[1].exitCode);
+	CPPUNIT_ASSERT_EQUAL(std::string("SIGKILL"), events[1].text);
 
 	DebugSession groupExit;
 	events = Feed(groupExit, {
 		"=thread-group-exited,id=\"i1\",exit-code=\"0377\"",
 		"=thread-group-exited,id=\"i1\""
 	});
-	EXPECT_EQ(Kinds(events, true), "Exited");
-	if (events.size() == 1)
-		EXPECT_EQ(events[0].exitCode, 255);
+	CPPUNIT_ASSERT_EQUAL(std::string("Exited"), Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(255, events[0].exitCode);
 
 	// A new run reports its own exit.
 	events = Feed(groupExit, { "^running",
 		"*stopped,reason=\"exited-normally\"", "^exit" });
-	EXPECT_EQ(Kinds(events, true), "StateChanged Exited");
+	CPPUNIT_ASSERT_EQUAL(std::string("StateChanged Exited"),
+		Kinds(events, true));
 }
 
 
-TEST(DebugSessionBreakpointNotifications)
+void
+DebugSessionTest::TestBreakpointNotifications()
 {
 	DebugSession session;
 	std::vector<DebugEvent> events = Feed(session, {
@@ -273,78 +286,108 @@ TEST(DebugSessionBreakpointNotifications)
 		"(gdb) ",
 		"=thread-created,id=\"1\",group-id=\"i1\""
 	});
-	EXPECT_EQ(Kinds(events, true), "BreakpointSet BreakpointSet "
-		"BreakpointDeleted BreakpointDeleted");
-	if (events.size() == 4) {
-		EXPECT_EQ(events[0].breakpoint.file, "/x/a.cpp");
-		EXPECT_EQ(events[1].breakpoint.file, "b.cpp");
-		EXPECT_EQ(events[2].breakpoint.number, 3);
-		EXPECT_EQ(events[2].breakpoint.line, 7);
-		EXPECT_EQ(events[3].breakpoint.number, 9);
-	}
+	CPPUNIT_ASSERT_EQUAL(std::string("BreakpointSet BreakpointSet "
+		"BreakpointDeleted BreakpointDeleted"),
+		Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(std::string("/x/a.cpp"), events[0].breakpoint.file);
+	CPPUNIT_ASSERT_EQUAL(std::string("b.cpp"), events[1].breakpoint.file);
+	CPPUNIT_ASSERT_EQUAL(3, events[2].breakpoint.number);
+	CPPUNIT_ASSERT_EQUAL(7, events[2].breakpoint.line);
+	CPPUNIT_ASSERT_EQUAL(9, events[3].breakpoint.number);
 
 	const std::vector<Breakpoint>& breakpoints = session.Breakpoints();
-	EXPECT_EQ(breakpoints.size(), 1u);
-	if (breakpoints.size() == 1) {
-		EXPECT_EQ(breakpoints[0].number, 2);
-		EXPECT_EQ(breakpoints[0].line, 4);
-	}
+	CPPUNIT_ASSERT_EQUAL(size_t(1), breakpoints.size());
+	CPPUNIT_ASSERT_EQUAL(2, breakpoints[0].number);
+	CPPUNIT_ASSERT_EQUAL(4, breakpoints[0].line);
 }
 
 
-TEST(DebugSessionCommands)
+void
+DebugSessionTest::TestCommands()
 {
 	Command launch = DebugSession::LaunchCommand("/bin/gdb",
 		"/x/build/App-Debug/App", { "--flag", "two words" }, "/x");
-	EXPECT_EQ(launch.workingDirectory, "/x");
-	EXPECT_TRUE(launch.arguments == (std::vector<std::string>{ "/bin/gdb",
+	CPPUNIT_ASSERT_EQUAL(std::string("/x"), launch.workingDirectory);
+	CPPUNIT_ASSERT(launch.arguments == (std::vector<std::string>{ "/bin/gdb",
 		"--interpreter=mi2", "-q", "--args", "/x/build/App-Debug/App",
 		"--flag", "two words" }));
 
-	EXPECT_TRUE(DebugSession::SetupCommands() == (std::vector<std::string>{
+	CPPUNIT_ASSERT(DebugSession::SetupCommands() == (std::vector<std::string>{
 		"-gdb-set mi-async off", "-gdb-set confirm off" }));
-	EXPECT_EQ(DebugSession::BreakInsertCommand("/x/src/main.cpp", 12),
-		"-break-insert /x/src/main.cpp:12");
-	EXPECT_EQ(DebugSession::BreakInsertCommand("/x/My App/main.cpp", 3),
-		"-break-insert \"/x/My App/main.cpp:3\"");
-	EXPECT_EQ(DebugSession::BreakDeleteCommand(4), "-break-delete 4");
-	EXPECT_STREQ(DebugSession::RunCommand(), "-exec-run");
-	EXPECT_STREQ(DebugSession::ContinueCommand(), "-exec-continue");
-	EXPECT_STREQ(DebugSession::StepOverCommand(), "-exec-next");
-	EXPECT_STREQ(DebugSession::StepIntoCommand(), "-exec-step");
-	EXPECT_STREQ(DebugSession::StepOutCommand(), "-exec-finish");
-	EXPECT_STREQ(DebugSession::InterruptCommand(), "-exec-interrupt");
-	EXPECT_STREQ(DebugSession::FramesCommand(), "-stack-list-frames");
-	EXPECT_STREQ(DebugSession::VariablesCommand(),
-		"-stack-list-variables --simple-values");
-	EXPECT_EQ(DebugSession::SelectFrameCommand(2), "-stack-select-frame 2");
-	EXPECT_STREQ(DebugSession::ExitCommand(), "-gdb-exit");
+	CPPUNIT_ASSERT_EQUAL(std::string("-break-insert /x/src/main.cpp:12"),
+		DebugSession::BreakInsertCommand("/x/src/main.cpp", 12));
+	CPPUNIT_ASSERT_EQUAL(std::string("-break-insert \"/x/My App/main.cpp:3\""),
+		DebugSession::BreakInsertCommand("/x/My App/main.cpp", 3));
+	CPPUNIT_ASSERT_EQUAL(std::string("-break-delete 4"),
+		DebugSession::BreakDeleteCommand(4));
+	CPPUNIT_ASSERT_EQUAL(std::string("-exec-run"),
+		std::string(DebugSession::RunCommand()));
+	CPPUNIT_ASSERT_EQUAL(std::string("-exec-continue"),
+		std::string(DebugSession::ContinueCommand()));
+	CPPUNIT_ASSERT_EQUAL(std::string("-exec-next"),
+		std::string(DebugSession::StepOverCommand()));
+	CPPUNIT_ASSERT_EQUAL(std::string("-exec-step"),
+		std::string(DebugSession::StepIntoCommand()));
+	CPPUNIT_ASSERT_EQUAL(std::string("-exec-finish"),
+		std::string(DebugSession::StepOutCommand()));
+	CPPUNIT_ASSERT_EQUAL(std::string("-exec-interrupt"),
+		std::string(DebugSession::InterruptCommand()));
+	CPPUNIT_ASSERT_EQUAL(std::string("-stack-list-frames"),
+		std::string(DebugSession::FramesCommand()));
+	CPPUNIT_ASSERT_EQUAL(std::string("-stack-list-variables --simple-values"),
+		std::string(DebugSession::VariablesCommand()));
+	CPPUNIT_ASSERT_EQUAL(std::string("-stack-select-frame 2"),
+		DebugSession::SelectFrameCommand(2));
+	CPPUNIT_ASSERT_EQUAL(std::string("-gdb-exit"),
+		std::string(DebugSession::ExitCommand()));
 }
 
 
-TEST(DebugSessionInferiorPid)
+void
+DebugSessionTest::TestInferiorPid()
 {
 	DebugSession session;
-	EXPECT_EQ(session.InferiorPid(), 0);
+	CPPUNIT_ASSERT_EQUAL(0, session.InferiorPid());
 	Feed(session, { "=thread-group-added,id=\"i1\"",
 		"=thread-group-started,id=\"i1\",pid=\"256353\"",
 		"*running,thread-id=\"all\"" });
-	EXPECT_EQ(session.InferiorPid(), 256353);
+	CPPUNIT_ASSERT_EQUAL(256353, session.InferiorPid());
 
 	std::vector<DebugEvent> events = Feed(session, {
 		"*stopped,reason=\"signal-received\",signal-name=\"SIGINT\","
 			"frame={addr=\"0x1\",func=\"read\",args=[]},thread-id=\"1\"" });
-	EXPECT_EQ(Kinds(events, true), "StoppedAt");
-	if (events.size() == 1)
-		EXPECT_EQ(events[0].text, "SIGINT");
-	EXPECT_EQ(session.InferiorPid(), 256353);
+	CPPUNIT_ASSERT_EQUAL(std::string("StoppedAt"), Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(std::string("SIGINT"), events[0].text);
+	CPPUNIT_ASSERT_EQUAL(256353, session.InferiorPid());
 
 	Feed(session, { "*running,thread-id=\"all\"",
 		"*stopped,reason=\"exited-normally\"" });
-	EXPECT_EQ(session.InferiorPid(), 0);
+	CPPUNIT_ASSERT_EQUAL(0, session.InferiorPid());
 
 	Feed(session, { "=thread-group-started,id=\"i1\",pid=\"7\"" });
-	EXPECT_EQ(session.InferiorPid(), 7);
+	CPPUNIT_ASSERT_EQUAL(7, session.InferiorPid());
 	Feed(session, { "^exit" });
-	EXPECT_EQ(session.InferiorPid(), 0);
+	CPPUNIT_ASSERT_EQUAL(0, session.InferiorPid());
+}
+
+
+CppUnit::Test*
+DebugSessionTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("DebugSessionTest");
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
+		"RecordedTranscript", &DebugSessionTest::TestRecordedTranscript));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
+		"StatesFramesAndVariables",
+		&DebugSessionTest::TestStatesFramesAndVariables));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("ExitsAndErrors",
+		&DebugSessionTest::TestExitsAndErrors));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
+		"BreakpointNotifications",
+		&DebugSessionTest::TestBreakpointNotifications));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("Commands",
+		&DebugSessionTest::TestCommands));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("InferiorPid",
+		&DebugSessionTest::TestInferiorPid));
+	return suite;
 }

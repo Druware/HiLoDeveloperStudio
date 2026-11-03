@@ -1,0 +1,29 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef DEBUG_SESSION_TEST_H
+#define DEBUG_SESSION_TEST_H
+
+
+#include <string>
+
+#include <cppunit/TestCase.h>
+
+
+class DebugSessionTest : public CppUnit::TestCase {
+public:
+								DebugSessionTest(std::string name = "");
+
+			void				TestRecordedTranscript();
+			void				TestStatesFramesAndVariables();
+			void				TestExitsAndErrors();
+			void				TestBreakpointNotifications();
+			void				TestCommands();
+			void				TestInferiorPid();
+
+	static	CppUnit::Test*		suite();
+};
+
+
+#endif // DEBUG_SESSION_TEST_H

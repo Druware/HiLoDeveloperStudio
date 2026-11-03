@@ -4,11 +4,17 @@
  */
 
 
+#include "TestOutputTest.h"
+
 #include <string>
 #include <vector>
 
-#include "TestHarness.h"
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "TestOutput.h"
+#include "TestPrinters.h"
 
 
 using namespace HaikuCode;
@@ -29,37 +35,48 @@ AddLines(TestOutputParser& parser, const std::string& text)
 }
 
 
-TEST(SplitTestNameWithoutSlash)
+TestOutputTest::TestOutputTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+TestOutputTest::TestSplitTestNameWithoutSlash()
 {
 	std::vector<std::string> path = {"stale"};
 	std::string name;
 	SplitTestName("Example", path, name);
-	EXPECT_TRUE(path.empty());
-	EXPECT_EQ(name, "Example");
+	CPPUNIT_ASSERT(path.empty());
+	CPPUNIT_ASSERT_EQUAL(std::string("Example"), name);
 }
 
 
-TEST(SplitTestNameWithOneSlash)
+void
+TestOutputTest::TestSplitTestNameWithOneSlash()
 {
 	std::vector<std::string> path;
 	std::string name;
 	SplitTestName("ExampleTest/Example", path, name);
-	EXPECT_TRUE(path == std::vector<std::string>({"ExampleTest"}));
-	EXPECT_EQ(name, "Example");
+	CPPUNIT_ASSERT(path == std::vector<std::string>({"ExampleTest"}));
+	CPPUNIT_ASSERT_EQUAL(std::string("Example"), name);
 }
 
 
-TEST(SplitTestNameWithTwoSlashes)
+void
+TestOutputTest::TestSplitTestNameWithTwoSlashes()
 {
 	std::vector<std::string> path;
 	std::string name;
 	SplitTestName("Kit/BLockerTest/Lock", path, name);
-	EXPECT_TRUE(path == std::vector<std::string>({"Kit", "BLockerTest"}));
-	EXPECT_EQ(name, "Lock");
+	CPPUNIT_ASSERT(path == std::vector<std::string>({"Kit", "BLockerTest"}));
+	CPPUNIT_ASSERT_EQUAL(std::string("Lock"), name);
 }
 
 
-TEST(ParseTestListSkipsBlankAndStrayLines)
+void
+TestOutputTest::TestParseTestListSkipsBlankAndStrayLines()
 {
 	std::string output = std::string()
 		+ "ExampleTest/Example\n"
@@ -69,14 +86,15 @@ TEST(ParseTestListSkipsBlankAndStrayLines)
 		+ "  indented noise\n"
 		+ "Kit/BLockerTest/Unlock";
 
-	EXPECT_TRUE(ParseTestList(output) == std::vector<std::string>(
+	CPPUNIT_ASSERT(ParseTestList(output) == std::vector<std::string>(
 		{"ExampleTest/Example", "Kit/BLockerTest/Lock",
 			"Kit/BLockerTest/Unlock"}));
-	EXPECT_TRUE(ParseTestList("").empty());
+	CPPUNIT_ASSERT(ParseTestList("").empty());
 }
 
 
-TEST(TestOutputParserFullRun)
+void
+TestOutputTest::TestParserFullRun()
 {
 	std::string output = std::string()
 		+ "Kit/BLockerTest/Lock: OK (120 us)\n"
@@ -93,138 +111,169 @@ TEST(TestOutputParserFullRun)
 	AddLines(parser, output);
 
 	const std::vector<TestOutcome>& outcomes = parser.Outcomes();
-	EXPECT_EQ(outcomes.size(), 3u);
-	if (outcomes.size() != 3)
-		return;
+	CPPUNIT_ASSERT_EQUAL(size_t(3), outcomes.size());
 
-	EXPECT_EQ(outcomes[0].name, "Kit/BLockerTest/Lock");
-	EXPECT_EQ(outcomes[0].status, TestStatus::Passed);
-	EXPECT_EQ(outcomes[0].microseconds, 120);
-	EXPECT_TRUE(outcomes[0].failures.empty());
+	CPPUNIT_ASSERT_EQUAL(std::string("Kit/BLockerTest/Lock"), outcomes[0].name);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Passed, outcomes[0].status);
+	CPPUNIT_ASSERT_EQUAL(int64_t(120), outcomes[0].microseconds);
+	CPPUNIT_ASSERT(outcomes[0].failures.empty());
 
-	EXPECT_EQ(outcomes[1].name, "Kit/BLockerTest/Unlock");
-	EXPECT_EQ(outcomes[1].status, TestStatus::Failed);
-	EXPECT_EQ(outcomes[1].microseconds, 3500);
-	EXPECT_EQ(outcomes[1].failures.size(), 2u);
-	if (outcomes[1].failures.size() == 2) {
-		const TestFailure& located = outcomes[1].failures[0];
-		EXPECT_EQ(located.file, "tests/BLockerTest.cpp");
-		EXPECT_EQ(located.line, 42);
-		EXPECT_EQ(located.message, "assertion failed");
+	CPPUNIT_ASSERT_EQUAL(std::string("Kit/BLockerTest/Unlock"),
+		outcomes[1].name);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Failed, outcomes[1].status);
+	CPPUNIT_ASSERT_EQUAL(int64_t(3500), outcomes[1].microseconds);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), outcomes[1].failures.size());
+	const TestFailure& located = outcomes[1].failures[0];
+	CPPUNIT_ASSERT_EQUAL(std::string("tests/BLockerTest.cpp"), located.file);
+	CPPUNIT_ASSERT_EQUAL(42, located.line);
+	CPPUNIT_ASSERT_EQUAL(std::string("assertion failed"), located.message);
 
-		const TestFailure& unlocated = outcomes[1].failures[1];
-		EXPECT_EQ(unlocated.file, "");
-		EXPECT_EQ(unlocated.line, 0);
-		EXPECT_EQ(unlocated.message, "- Expression: locker.IsLocked()");
-	}
+	const TestFailure& unlocated = outcomes[1].failures[1];
+	CPPUNIT_ASSERT_EQUAL(std::string(""), unlocated.file);
+	CPPUNIT_ASSERT_EQUAL(0, unlocated.line);
+	CPPUNIT_ASSERT_EQUAL(std::string("- Expression: locker.IsLocked()"),
+		unlocated.message);
 
-	EXPECT_EQ(outcomes[2].name, "Kit/BLockerTest/Count");
-	EXPECT_EQ(outcomes[2].status, TestStatus::Error);
-	EXPECT_EQ(outcomes[2].microseconds, 7);
-	EXPECT_EQ(outcomes[2].failures.size(), 1u);
-	if (outcomes[2].failures.size() == 1) {
-		EXPECT_EQ(outcomes[2].failures[0].file, "");
-		EXPECT_EQ(outcomes[2].failures[0].message,
-			"uncaught exception of type std::bad_alloc");
-	}
+	CPPUNIT_ASSERT_EQUAL(std::string("Kit/BLockerTest/Count"),
+		outcomes[2].name);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Error, outcomes[2].status);
+	CPPUNIT_ASSERT_EQUAL(int64_t(7), outcomes[2].microseconds);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), outcomes[2].failures.size());
+	CPPUNIT_ASSERT_EQUAL(std::string(""), outcomes[2].failures[0].file);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("uncaught exception of type std::bad_alloc"),
+		outcomes[2].failures[0].message);
 
 	const TestSummary& summary = parser.Summary();
-	EXPECT_TRUE(summary.seen);
-	EXPECT_EQ(summary.ran, 3);
-	EXPECT_EQ(summary.passed, 1);
-	EXPECT_EQ(summary.failed, 1);
-	EXPECT_EQ(summary.errors, 1);
+	CPPUNIT_ASSERT(summary.seen);
+	CPPUNIT_ASSERT_EQUAL(3, summary.ran);
+	CPPUNIT_ASSERT_EQUAL(1, summary.passed);
+	CPPUNIT_ASSERT_EQUAL(1, summary.failed);
+	CPPUNIT_ASSERT_EQUAL(1, summary.errors);
 }
 
 
-TEST(TestOutputParserAddLineReportsUnderstoodLines)
+void
+TestOutputTest::TestParserAddLineReportsUnderstoodLines()
 {
 	TestOutputParser parser;
-	EXPECT_FALSE(parser.AddLine("program output"));
-	EXPECT_FALSE(parser.AddLine(""));
-	EXPECT_FALSE(parser.AddLine("  detail before any failure"));
-	EXPECT_FALSE(parser.AddLine("Suite/Test: OK (12 ms)"));
-	EXPECT_FALSE(parser.AddLine("Suite/Test: PASSED (12 us)"));
-	EXPECT_FALSE(parser.AddLine("Ran 3 tests"));
+	CPPUNIT_ASSERT(!parser.AddLine("program output"));
+	CPPUNIT_ASSERT(!parser.AddLine(""));
+	CPPUNIT_ASSERT(!parser.AddLine("  detail before any failure"));
+	CPPUNIT_ASSERT(!parser.AddLine("Suite/Test: OK (12 ms)"));
+	CPPUNIT_ASSERT(!parser.AddLine("Suite/Test: PASSED (12 us)"));
+	CPPUNIT_ASSERT(!parser.AddLine("Ran 3 tests"));
 
-	EXPECT_TRUE(parser.AddLine("Suite/Good: OK (12 us)"));
-	EXPECT_FALSE(parser.AddLine("  detail after a passing test"));
-	EXPECT_TRUE(parser.AddLine("Suite/Bad: FAILED (40 us)\r"));
-	EXPECT_TRUE(parser.AddLine("  Bad.cpp:7: expected 1"));
-	EXPECT_FALSE(parser.AddLine("noise"));
-	EXPECT_TRUE(parser.AddLine("  still a detail of Suite/Bad"));
-	EXPECT_TRUE(parser.AddLine("Ran 2 tests, 1 passed, 1 failed, 0 errors"));
-	EXPECT_FALSE(parser.AddLine("  detail after the summary"));
+	CPPUNIT_ASSERT(parser.AddLine("Suite/Good: OK (12 us)"));
+	CPPUNIT_ASSERT(!parser.AddLine("  detail after a passing test"));
+	CPPUNIT_ASSERT(parser.AddLine("Suite/Bad: FAILED (40 us)\r"));
+	CPPUNIT_ASSERT(parser.AddLine("  Bad.cpp:7: expected 1"));
+	CPPUNIT_ASSERT(!parser.AddLine("noise"));
+	CPPUNIT_ASSERT(parser.AddLine("  still a detail of Suite/Bad"));
+	CPPUNIT_ASSERT(parser.AddLine("Ran 2 tests, 1 passed, 1 failed, 0 errors"));
+	CPPUNIT_ASSERT(!parser.AddLine("  detail after the summary"));
 
-	EXPECT_EQ(parser.Outcomes().size(), 2u);
-	if (parser.Outcomes().size() == 2)
-		EXPECT_EQ(parser.Outcomes()[1].failures.size(), 2u);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), parser.Outcomes().size());
+	CPPUNIT_ASSERT_EQUAL(size_t(2), parser.Outcomes()[1].failures.size());
 }
 
 
-TEST(TestOutputParserExpectThenResults)
+void
+TestOutputTest::TestParserExpectThenResults()
 {
 	TestOutputParser parser;
 	parser.Expect({"ExampleTest/First", "ExampleTest/Second"});
 
 	const std::vector<TestOutcome>& outcomes = parser.Outcomes();
-	EXPECT_EQ(outcomes.size(), 2u);
-	if (outcomes.size() != 2)
-		return;
-	EXPECT_EQ(outcomes[0].name, "ExampleTest/First");
-	EXPECT_EQ(outcomes[0].status, TestStatus::Running);
-	EXPECT_EQ(outcomes[1].status, TestStatus::Running);
-	EXPECT_FALSE(parser.Summary().seen);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), outcomes.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("ExampleTest/First"), outcomes[0].name);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Running, outcomes[0].status);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Running, outcomes[1].status);
+	CPPUNIT_ASSERT(!parser.Summary().seen);
 
-	EXPECT_TRUE(parser.AddLine("ExampleTest/Second: OK (5 us)"));
-	EXPECT_TRUE(parser.AddLine("ExampleTest/First: OK (9 us)"));
-	EXPECT_TRUE(parser.AddLine("Other/Unexpected: OK (1 us)"));
+	CPPUNIT_ASSERT(parser.AddLine("ExampleTest/Second: OK (5 us)"));
+	CPPUNIT_ASSERT(parser.AddLine("ExampleTest/First: OK (9 us)"));
+	CPPUNIT_ASSERT(parser.AddLine("Other/Unexpected: OK (1 us)"));
 
-	EXPECT_EQ(outcomes.size(), 3u);
-	if (outcomes.size() != 3)
-		return;
-	EXPECT_EQ(outcomes[0].status, TestStatus::Passed);
-	EXPECT_EQ(outcomes[0].microseconds, 9);
-	EXPECT_EQ(outcomes[1].status, TestStatus::Passed);
-	EXPECT_EQ(outcomes[1].microseconds, 5);
-	EXPECT_EQ(outcomes[2].name, "Other/Unexpected");
-	EXPECT_EQ(outcomes[2].status, TestStatus::Passed);
+	CPPUNIT_ASSERT_EQUAL(size_t(3), outcomes.size());
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Passed, outcomes[0].status);
+	CPPUNIT_ASSERT_EQUAL(int64_t(9), outcomes[0].microseconds);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Passed, outcomes[1].status);
+	CPPUNIT_ASSERT_EQUAL(int64_t(5), outcomes[1].microseconds);
+	CPPUNIT_ASSERT_EQUAL(std::string("Other/Unexpected"), outcomes[2].name);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Passed, outcomes[2].status);
 }
 
 
-TEST(TestOutputParserReset)
+void
+TestOutputTest::TestParserReset()
 {
 	TestOutputParser parser;
-	EXPECT_TRUE(parser.AddLine("Suite/Bad: FAILED (40 us)"));
-	EXPECT_TRUE(parser.AddLine("Ran 1 tests, 0 passed, 1 failed, 0 errors"));
-	EXPECT_EQ(parser.Outcomes().size(), 1u);
-	EXPECT_TRUE(parser.Summary().seen);
+	CPPUNIT_ASSERT(parser.AddLine("Suite/Bad: FAILED (40 us)"));
+	CPPUNIT_ASSERT(parser.AddLine("Ran 1 tests, 0 passed, 1 failed, 0 errors"));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), parser.Outcomes().size());
+	CPPUNIT_ASSERT(parser.Summary().seen);
 
 	parser.Reset();
-	EXPECT_TRUE(parser.Outcomes().empty());
-	EXPECT_FALSE(parser.Summary().seen);
-	EXPECT_EQ(parser.Summary().ran, 0);
-	EXPECT_EQ(parser.Summary().failed, 0);
-	EXPECT_FALSE(parser.AddLine("  no outcome to attach to"));
+	CPPUNIT_ASSERT(parser.Outcomes().empty());
+	CPPUNIT_ASSERT(!parser.Summary().seen);
+	CPPUNIT_ASSERT_EQUAL(0, parser.Summary().ran);
+	CPPUNIT_ASSERT_EQUAL(0, parser.Summary().failed);
+	CPPUNIT_ASSERT(!parser.AddLine("  no outcome to attach to"));
 }
 
 
-TEST(TestOutputCommands)
+void
+TestOutputTest::TestCommands()
 {
 	Command list = TestListCommand("/boot/home/project",
 		"objects.x86_64-cc13-debug/TestRunner");
-	EXPECT_EQ(list.workingDirectory, "/boot/home/project");
-	EXPECT_TRUE(list.arguments == std::vector<std::string>(
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/project"),
+		list.workingDirectory);
+	CPPUNIT_ASSERT(list.arguments == std::vector<std::string>(
 		{"objects.x86_64-cc13-debug/TestRunner", "--list"}));
 
 	Command all = TestRunCommand("/boot/home/project", "/tmp/TestRunner",
 		{});
-	EXPECT_EQ(all.workingDirectory, "/boot/home/project");
-	EXPECT_TRUE(all.arguments == std::vector<std::string>(
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/project"),
+		all.workingDirectory);
+	CPPUNIT_ASSERT(all.arguments == std::vector<std::string>(
 		{"/tmp/TestRunner"}));
 
 	Command some = TestRunCommand("/boot/home/project", "/tmp/TestRunner",
 		{"Kit/BLockerTest", "ExampleTest/Example"});
-	EXPECT_TRUE(some.arguments == std::vector<std::string>(
+	CPPUNIT_ASSERT(some.arguments == std::vector<std::string>(
 		{"/tmp/TestRunner", "Kit/BLockerTest", "ExampleTest/Example"}));
+}
+
+
+CppUnit::Test*
+TestOutputTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("TestOutputTest");
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>(
+		"SplitTestNameWithoutSlash",
+		&TestOutputTest::TestSplitTestNameWithoutSlash));
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>(
+		"SplitTestNameWithOneSlash",
+		&TestOutputTest::TestSplitTestNameWithOneSlash));
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>(
+		"SplitTestNameWithTwoSlashes",
+		&TestOutputTest::TestSplitTestNameWithTwoSlashes));
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>(
+		"ParseTestListSkipsBlankAndStrayLines",
+		&TestOutputTest::TestParseTestListSkipsBlankAndStrayLines));
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>("ParserFullRun",
+		&TestOutputTest::TestParserFullRun));
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>(
+		"ParserAddLineReportsUnderstoodLines",
+		&TestOutputTest::TestParserAddLineReportsUnderstoodLines));
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>(
+		"ParserExpectThenResults",
+		&TestOutputTest::TestParserExpectThenResults));
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>("ParserReset",
+		&TestOutputTest::TestParserReset));
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>("Commands",
+		&TestOutputTest::TestCommands));
+	return suite;
 }

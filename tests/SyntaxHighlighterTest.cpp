@@ -4,12 +4,18 @@
  */
 
 
+#include "SyntaxHighlighterTest.h"
+
 #include <cstdint>
 #include <string>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "SyntaxHighlighter.h"
-#include "TestHarness.h"
+#include "TestPrinters.h"
 #include "TestUtilities.h"
 
 
@@ -145,25 +151,41 @@ MatchesFullHighlight(const std::vector<Token>& tokens, const std::string& text,
 }
 
 
-TEST(SourceLanguageForPathCases)
+SyntaxHighlighterTest::SyntaxHighlighterTest(std::string name)
+	:
+	CppUnit::TestCase(name)
 {
-	EXPECT_TRUE(SourceLanguageForPath("main.c") == SourceLanguage::C);
-	EXPECT_TRUE(SourceLanguageForPath("src/a.cpp")
-		== SourceLanguage::CPlusPlus);
-	EXPECT_TRUE(SourceLanguageForPath("a.cc") == SourceLanguage::CPlusPlus);
-	EXPECT_TRUE(SourceLanguageForPath("a.cxx") == SourceLanguage::CPlusPlus);
-	EXPECT_TRUE(SourceLanguageForPath("/x/y.h") == SourceLanguage::CPlusPlus);
-	EXPECT_TRUE(SourceLanguageForPath("y.hpp") == SourceLanguage::CPlusPlus);
-	EXPECT_TRUE(SourceLanguageForPath("y.hh") == SourceLanguage::CPlusPlus);
-	EXPECT_TRUE(SourceLanguageForPath("App.rdef") == SourceLanguage::Rdef);
-	EXPECT_TRUE(SourceLanguageForPath("Makefile") == SourceLanguage::None);
-	EXPECT_TRUE(SourceLanguageForPath("dir.c/README")
-		== SourceLanguage::None);
-	EXPECT_TRUE(SourceLanguageForPath("") == SourceLanguage::None);
 }
 
 
-TEST(SyntaxHighlighterTokensCoverText)
+void
+SyntaxHighlighterTest::TestSourceLanguageForPathCases()
+{
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::C, SourceLanguageForPath("main.c"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::CPlusPlus,
+		SourceLanguageForPath("src/a.cpp"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::CPlusPlus,
+		SourceLanguageForPath("a.cc"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::CPlusPlus,
+		SourceLanguageForPath("a.cxx"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::CPlusPlus,
+		SourceLanguageForPath("/x/y.h"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::CPlusPlus,
+		SourceLanguageForPath("y.hpp"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::CPlusPlus,
+		SourceLanguageForPath("y.hh"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Rdef,
+		SourceLanguageForPath("App.rdef"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None,
+		SourceLanguageForPath("Makefile"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None,
+		SourceLanguageForPath("dir.c/README"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None, SourceLanguageForPath(""));
+}
+
+
+void
+SyntaxHighlighterTest::TestTokensCoverText()
 {
 	const char* inputs[] = {
 		"",
@@ -178,26 +200,25 @@ TEST(SyntaxHighlighterTokensCoverText)
 		std::string text = input;
 		SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
 		std::vector<Token> tokens = highlighter.Highlight(text);
-		EXPECT_TRUE(CoversText(tokens, text));
-		if (!CoversText(tokens, text))
-			std::cout << "      input: " << text << std::endl;
+		CPPUNIT_ASSERT_MESSAGE("input: " + text, CoversText(tokens, text));
 
 		highlighter.SetLanguage(SourceLanguage::C);
-		EXPECT_TRUE(CoversText(highlighter.Highlight(text), text));
+		CPPUNIT_ASSERT(CoversText(highlighter.Highlight(text), text));
 	}
 
 	SyntaxHighlighter plain;
-	EXPECT_TRUE(plain.Language() == SourceLanguage::None);
-	EXPECT_TRUE(plain.Highlight("").empty());
-	EXPECT_EQ(plain.LineCount(), 1);
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None, plain.Language());
+	CPPUNIT_ASSERT(plain.Highlight("").empty());
+	CPPUNIT_ASSERT_EQUAL(1, plain.LineCount());
 	std::vector<Token> tokens = plain.Highlight("int x; // y\nz");
-	EXPECT_EQ(tokens.size(), 1u);
-	EXPECT_TRUE(CoversText(tokens, "int x; // y\nz"));
-	EXPECT_EQ(plain.LineCount(), 2);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), tokens.size());
+	CPPUNIT_ASSERT(CoversText(tokens, "int x; // y\nz"));
+	CPPUNIT_ASSERT_EQUAL(2, plain.LineCount());
 }
 
 
-TEST(SyntaxHighlighterTokenKinds)
+void
+SyntaxHighlighterTest::TestTokenKinds()
 {
 	std::string text =
 		"if (count) return nullptr;\n"
@@ -206,35 +227,42 @@ TEST(SyntaxHighlighterTokenKinds)
 		"x = y; // note\n"
 		"int /* inline */ z;\n";
 	std::vector<Token> tokens = HighlightCPlusPlus(text);
-	EXPECT_TRUE(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(tokens, text));
 
-	EXPECT_EQ(KindOf(tokens, text, "if"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "count"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "return"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "nullptr"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "unsigned long"), "mixed");
-	EXPECT_EQ(KindOf(tokens, text, "unsigned"), "Type");
-	EXPECT_EQ(KindOf(tokens, text, "long"), "Type");
-	EXPECT_EQ(KindOf(tokens, text, "value"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "42"), "Number");
-	EXPECT_EQ(KindOf(tokens, text, "0x1Fu"), "Number");
-	EXPECT_EQ(KindOf(tokens, text, "3.14f"), "Number");
-	EXPECT_EQ(KindOf(tokens, text, "1'000"), "Number");
-	EXPECT_EQ(KindOf(tokens, text, ".5"), "Number");
-	EXPECT_EQ(KindOf(tokens, text, "7ULL"), "Number");
-	EXPECT_EQ(KindOf(tokens, text, " + "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "const"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "\"say \\\"hi\\\"\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "; char"), "mixed");
-	EXPECT_EQ(KindOf(tokens, text, "'\\''"), "String");
-	EXPECT_EQ(KindOf(tokens, text, "x = y; "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "// note"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, "/* inline */"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, " z;\n"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"), KindOf(tokens, text, "if"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "count"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(tokens, text, "return"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(tokens, text, "nullptr"));
+	CPPUNIT_ASSERT_EQUAL(std::string("mixed"),
+		KindOf(tokens, text, "unsigned long"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(tokens, text, "unsigned"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(tokens, text, "long"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "value"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, "42"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, "0x1Fu"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, "3.14f"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, "1'000"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, ".5"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, "7ULL"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " + "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"), KindOf(tokens, text, "const"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"say \\\"hi\\\"\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("mixed"), KindOf(tokens, text, "; char"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"), KindOf(tokens, text, "'\\''"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "x = y; "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "// note"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "/* inline */"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " z;\n"));
 }
 
 
-TEST(SyntaxHighlighterPreprocessor)
+void
+SyntaxHighlighterTest::TestPreprocessor()
 {
 	// The "#include <" literals are split so that a grep for Haiku header
 	// includes only finds real ones.
@@ -246,34 +274,42 @@ TEST(SyntaxHighlighterPreprocessor)
 		"\t((x) * 2)\n"
 		"int y;\n";
 	std::vector<Token> tokens = HighlightCPlusPlus(text);
-	EXPECT_TRUE(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(tokens, text));
 
-	EXPECT_EQ(KindOf(tokens, text, "#define MAX 10 "), "Preprocessor");
-	EXPECT_EQ(KindOf(tokens, text, "// limit"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, "#include "), "Preprocessor");
-	EXPECT_EQ(KindOf(tokens, text, "<Window.h>"), "String");
-	EXPECT_EQ(KindOf(tokens, text, "\"Project.h\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "/* local */"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, "#define TWICE(x) \\\n\t((x) * 2)"),
-		"Preprocessor");
-	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
+	CPPUNIT_ASSERT_EQUAL(std::string("Preprocessor"),
+		KindOf(tokens, text, "#define MAX 10 "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "// limit"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Preprocessor"),
+		KindOf(tokens, text, "#include "));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "<Window.h>"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"Project.h\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "/* local */"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Preprocessor"),
+		KindOf(tokens, text, "#define TWICE(x) \\\n\t((x) * 2)"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(tokens, text, "int"));
 
 	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
 	std::vector<Token> include = highlighter.Highlight(
 		"#include " "<Window.h>\n");
-	EXPECT_EQ(include.size(), 3u);
-	if (include.size() == 3) {
-		EXPECT_STREQ(KindName(include[0].kind), "Preprocessor");
-		EXPECT_EQ(include[0].length, 9);
-		EXPECT_STREQ(KindName(include[1].kind), "String");
-		EXPECT_EQ(include[1].length, 10);
-		EXPECT_STREQ(KindName(include[2].kind), "Plain");
-		EXPECT_EQ(include[2].length, 1);
-	}
+	CPPUNIT_ASSERT_EQUAL(size_t(3), include.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Preprocessor"),
+		std::string(KindName(include[0].kind)));
+	CPPUNIT_ASSERT_EQUAL(9, include[0].length);
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		std::string(KindName(include[1].kind)));
+	CPPUNIT_ASSERT_EQUAL(10, include[1].length);
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		std::string(KindName(include[2].kind)));
+	CPPUNIT_ASSERT_EQUAL(1, include[2].length);
 }
 
 
-TEST(SyntaxHighlighterUnterminatedLiteralsAndUtf8)
+void
+SyntaxHighlighterTest::TestUnterminatedLiteralsAndUtf8()
 {
 	std::string text =
 		"const char* s = \"open;\n"
@@ -281,64 +317,80 @@ TEST(SyntaxHighlighterUnterminatedLiteralsAndUtf8)
 		"const char* t = \"Gr\xc3\xbc\xc3\x9f!\"; // caf\xc3\xa9 \xe2\x98\x95\n"
 		"/* \xc3\xa9 */ int b = 2;\n";
 	std::vector<Token> tokens = HighlightCPlusPlus(text);
-	EXPECT_TRUE(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(tokens, text));
 
-	EXPECT_EQ(KindOf(tokens, text, "\"open;"), "String");
-	EXPECT_EQ(KindOf(tokens, text, "\n", text.find("\"open;")), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "int a"), "mixed");
-	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
-	EXPECT_EQ(KindOf(tokens, text, "'x;"), "String");
-	EXPECT_EQ(KindOf(tokens, text, "\"Gr\xc3\xbc\xc3\x9f!\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "// caf\xc3\xa9 \xe2\x98\x95"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, "/* \xc3\xa9 */"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, "int", text.find("*/")), "Type");
-	EXPECT_EQ(KindOf(tokens, text, "2"), "Number");
-	EXPECT_EQ(KindOf(tokens, text, " b = "), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"open;"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "\n", text.find("\"open;")));
+	CPPUNIT_ASSERT_EQUAL(std::string("mixed"), KindOf(tokens, text, "int a"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(tokens, text, "int"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"), KindOf(tokens, text, "'x;"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"Gr\xc3\xbc\xc3\x9f!\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "// caf\xc3\xa9 \xe2\x98\x95"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "/* \xc3\xa9 */"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"),
+		KindOf(tokens, text, "int", text.find("*/")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, "2"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " b = "));
 }
 
 
-TEST(SyntaxHighlighterBlockCommentAcrossLines)
+void
+SyntaxHighlighterTest::TestBlockCommentAcrossLines()
 {
 	std::string text = "int a; /* one\ntwo\nthree */ int b;";
 	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
 	std::vector<Token> tokens = highlighter.Highlight(text);
-	EXPECT_TRUE(CoversText(tokens, text));
-	EXPECT_EQ(highlighter.LineCount(), 3);
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+	CPPUNIT_ASSERT_EQUAL(3, highlighter.LineCount());
 
-	EXPECT_EQ(KindOf(tokens, text, "/* one\ntwo\nthree */"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, "int b"), "mixed");
-	EXPECT_EQ(KindOf(tokens, text, "int", text.find("*/")), "Type");
-	EXPECT_EQ(KindOf(tokens, text, "b;"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "/* one\ntwo\nthree */"));
+	CPPUNIT_ASSERT_EQUAL(std::string("mixed"), KindOf(tokens, text, "int b"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"),
+		KindOf(tokens, text, "int", text.find("*/")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "b;"));
 
 	highlighter.Highlight(text + "\n");
-	EXPECT_EQ(highlighter.LineCount(), 4);
+	CPPUNIT_ASSERT_EQUAL(4, highlighter.LineCount());
 }
 
 
-TEST(SyntaxHighlighterLanguageKeywords)
+void
+SyntaxHighlighterTest::TestLanguageKeywords()
 {
 	std::string text = "class restrict _Bool bool";
 	std::vector<Token> cTokens
 		= SyntaxHighlighter(SourceLanguage::C).Highlight(text);
-	EXPECT_EQ(KindOf(cTokens, text, "class"), "Plain");
-	EXPECT_EQ(KindOf(cTokens, text, "restrict"), "Keyword");
-	EXPECT_EQ(KindOf(cTokens, text, "_Bool"), "Keyword");
-	EXPECT_EQ(KindOf(cTokens, text, "bool"), "Type");
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(cTokens, text, "class"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(cTokens, text, "restrict"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(cTokens, text, "_Bool"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(cTokens, text, "bool"));
 
 	std::vector<Token> cppTokens = HighlightCPlusPlus(text);
-	EXPECT_EQ(KindOf(cppTokens, text, "class"), "Keyword");
-	EXPECT_EQ(KindOf(cppTokens, text, "restrict"), "Plain");
-	EXPECT_EQ(KindOf(cppTokens, text, "_Bool"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(cppTokens, text, "class"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(cppTokens, text, "restrict"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(cppTokens, text, "_Bool"));
 }
 
 
-TEST(SyntaxHighlighterUpdateRescansUntilStateMatches)
+void
+SyntaxHighlighterTest::TestUpdateRescansUntilStateMatches()
 {
 	std::string text =
 		"int a = 1;\nint b = 2;\nint c = 3;\nint d = 4;\nint e = 5;\n";
 	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
 	highlighter.Highlight(text);
-	EXPECT_EQ(highlighter.LineCount(), 6);
+	CPPUNIT_ASSERT_EQUAL(6, highlighter.LineCount());
 
 	// "/*" opens a comment that runs to the end of the text.
 	std::string commented = text;
@@ -347,42 +399,45 @@ TEST(SyntaxHighlighterUpdateRescansUntilStateMatches)
 	int32_t length = -1;
 	std::vector<Token> tokens = highlighter.Update(commented, 1, 0, offset,
 		length);
-	EXPECT_EQ(offset, 11);
-	EXPECT_EQ(offset + length, (int32_t)commented.size());
-	EXPECT_TRUE(CoversRange(tokens, offset, length));
-	EXPECT_EQ(KindOf(tokens, commented, "int e = 5;"), "Comment");
-	EXPECT_TRUE(MatchesFullHighlight(tokens, commented, offset, length));
-	EXPECT_EQ(highlighter.LineCount(), 6);
+	CPPUNIT_ASSERT_EQUAL(11, offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)commented.size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, commented, "int e = 5;"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, commented, offset, length));
+	CPPUNIT_ASSERT_EQUAL(6, highlighter.LineCount());
 
 	// A plain identifier only changes its own line.
 	highlighter.Highlight(text);
 	std::string renamed = text;
 	renamed.insert(26, "x");
 	tokens = highlighter.Update(renamed, 2, 0, offset, length);
-	EXPECT_EQ(offset, 22);
-	EXPECT_EQ(length, (int32_t)std::string("int cx = 3;\n").size());
-	EXPECT_TRUE(CoversRange(tokens, offset, length));
-	EXPECT_TRUE(MatchesFullHighlight(tokens, renamed, offset, length));
+	CPPUNIT_ASSERT_EQUAL(22, offset);
+	CPPUNIT_ASSERT_EQUAL(length, (int32_t)std::string("int cx = 3;\n").size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, renamed, offset, length));
 
 	// Inserting a line rescans the edited line and the new one.
 	highlighter.Highlight(text);
 	std::string inserted = text;
 	inserted.insert(10, "\nint q = 0;");
 	tokens = highlighter.Update(inserted, 0, 1, offset, length);
-	EXPECT_EQ(offset, 0);
-	EXPECT_EQ(length, (int32_t)std::string("int a = 1;\nint q = 0;\n").size());
-	EXPECT_TRUE(CoversRange(tokens, offset, length));
-	EXPECT_EQ(highlighter.LineCount(), 7);
+	CPPUNIT_ASSERT_EQUAL(0, offset);
+	CPPUNIT_ASSERT_EQUAL(length,
+		(int32_t)std::string("int a = 1;\nint q = 0;\n").size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(7, highlighter.LineCount());
 }
 
 
-TEST(SyntaxHighlighterUpdateAfterRemovingLines)
+void
+SyntaxHighlighterTest::TestUpdateAfterRemovingLines()
 {
 	std::string text =
 		"int a;\n/* start\nstill */\nint b;\nint c;\n";
 	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
 	highlighter.Highlight(text);
-	EXPECT_EQ(highlighter.LineCount(), 6);
+	CPPUNIT_ASSERT_EQUAL(6, highlighter.LineCount());
 
 	// Removing both comment lines leaves line 1 unchanged in state.
 	std::string removed = "int a;\nint b;\nint c;\n";
@@ -390,26 +445,29 @@ TEST(SyntaxHighlighterUpdateAfterRemovingLines)
 	int32_t length = -1;
 	std::vector<Token> tokens = highlighter.Update(removed, 1, -2, offset,
 		length);
-	EXPECT_EQ(highlighter.LineCount(), 4);
-	EXPECT_EQ(offset, 7);
-	EXPECT_EQ(length, 7);
-	EXPECT_TRUE(CoversRange(tokens, offset, length));
-	EXPECT_EQ(KindOf(tokens, removed, "int", 7), "Type");
+	CPPUNIT_ASSERT_EQUAL(4, highlighter.LineCount());
+	CPPUNIT_ASSERT_EQUAL(7, offset);
+	CPPUNIT_ASSERT_EQUAL(7, length);
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"),
+		KindOf(tokens, removed, "int", 7));
 
 	// Removing only the closing line leaves the comment open to the end.
 	highlighter.Highlight(text);
 	std::string unclosed = "int a;\n/* start\nint b;\nint c;\n";
 	tokens = highlighter.Update(unclosed, 2, -1, offset, length);
-	EXPECT_EQ(highlighter.LineCount(), 5);
-	EXPECT_EQ(offset, 16);
-	EXPECT_EQ(offset + length, (int32_t)unclosed.size());
-	EXPECT_TRUE(CoversRange(tokens, offset, length));
-	EXPECT_EQ(KindOf(tokens, unclosed, "int c;"), "Comment");
-	EXPECT_TRUE(MatchesFullHighlight(tokens, unclosed, offset, length));
+	CPPUNIT_ASSERT_EQUAL(5, highlighter.LineCount());
+	CPPUNIT_ASSERT_EQUAL(16, offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)unclosed.size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, unclosed, "int c;"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, unclosed, offset, length));
 }
 
 
-TEST(SyntaxHighlighterUpdateWithoutHighlight)
+void
+SyntaxHighlighterTest::TestUpdateWithoutHighlight()
 {
 	std::string text = "int a;\nint b;";
 	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
@@ -417,79 +475,94 @@ TEST(SyntaxHighlighterUpdateWithoutHighlight)
 	int32_t length = -1;
 	std::vector<Token> tokens = highlighter.Update(text, 1, 0, offset,
 		length);
-	EXPECT_EQ(offset, 0);
-	EXPECT_EQ(length, (int32_t)text.size());
-	EXPECT_TRUE(CoversText(tokens, text));
-	EXPECT_EQ(highlighter.LineCount(), 2);
+	CPPUNIT_ASSERT_EQUAL(0, offset);
+	CPPUNIT_ASSERT_EQUAL(length, (int32_t)text.size());
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+	CPPUNIT_ASSERT_EQUAL(2, highlighter.LineCount());
 
 	highlighter.SetLanguage(SourceLanguage::C);
-	EXPECT_EQ(highlighter.LineCount(), 0);
-	EXPECT_TRUE(highlighter.Language() == SourceLanguage::C);
+	CPPUNIT_ASSERT_EQUAL(0, highlighter.LineCount());
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::C, highlighter.Language());
 }
 
 
-TEST(SyntaxHighlighterHelloHaikuSource)
+void
+SyntaxHighlighterTest::TestHelloHaikuSource()
 {
 	std::string path = SourcePath("examples/HelloHaiku/src/main.cpp");
 	std::string text = ReadTextFile(path);
-	EXPECT_FALSE(text.empty());
+	CPPUNIT_ASSERT(!text.empty());
 
 	SyntaxHighlighter highlighter(SourceLanguageForPath(path));
-	EXPECT_TRUE(highlighter.Language() == SourceLanguage::CPlusPlus);
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::CPlusPlus, highlighter.Language());
 	std::vector<Token> tokens = highlighter.Highlight(text);
-	EXPECT_TRUE(CoversText(tokens, text));
-	EXPECT_FALSE(tokens.empty());
-	if (!tokens.empty()) {
-		EXPECT_EQ(tokens[0].offset, 0);
-		EXPECT_STREQ(KindName(tokens[0].kind), "Comment");
-	}
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+	CPPUNIT_ASSERT(!tokens.empty());
+	CPPUNIT_ASSERT_EQUAL(0, tokens[0].offset);
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		std::string(KindName(tokens[0].kind)));
 
-	EXPECT_EQ(KindOf(tokens, text, "Copyright 2026"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, "MIT License.\n */"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, "#include "), "Preprocessor");
-	EXPECT_EQ(KindOf(tokens, text, "<Application.h>"), "String");
-	EXPECT_EQ(KindOf(tokens, text, "<Window.h>"), "String");
-	EXPECT_EQ(KindOf(tokens, text, "static"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "const", text.find("static")),
-		"Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "char", text.find("static")), "Type");
-	EXPECT_EQ(KindOf(tokens, text, "kSignature"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text,
-		"\"application/x-vnd.HaikuCode-HelloHaiku\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "int\nmain"), "mixed");
-	EXPECT_EQ(KindOf(tokens, text, "int\n"), "mixed");
-	EXPECT_EQ(KindOf(tokens, text, "int", text.find("\nint\n")), "Type");
-	EXPECT_EQ(KindOf(tokens, text, "main()"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "new"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "\"Hello, Haiku!\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "return"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "100"), "Number");
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "Copyright 2026"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "MIT License.\n */"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Preprocessor"),
+		KindOf(tokens, text, "#include "));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "<Application.h>"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "<Window.h>"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(tokens, text, "static"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(tokens, text, "const", text.find("static")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"),
+		KindOf(tokens, text, "char", text.find("static")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "kSignature"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"), KindOf(tokens, text,
+		"\"application/x-vnd.HaikuCode-HelloHaiku\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("mixed"),
+		KindOf(tokens, text, "int\nmain"));
+	CPPUNIT_ASSERT_EQUAL(std::string("mixed"), KindOf(tokens, text, "int\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"),
+		KindOf(tokens, text, "int", text.find("\nint\n")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "main()"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"), KindOf(tokens, text, "new"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"Hello, Haiku!\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(tokens, text, "return"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, "100"));
 }
 
 
-TEST(SyntaxHighlighterRawStringSingleLine)
+void
+SyntaxHighlighterTest::TestRawStringSingleLine()
 {
 	std::string text = "auto s = R\"(a \"quoted\" \\n)\"; int x;";
 	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
 	std::vector<Token> tokens = highlighter.Highlight(text);
-	EXPECT_TRUE(CoversText(tokens, text));
-	EXPECT_EQ(highlighter.LineCount(), 1);
-	EXPECT_EQ(KindOf(tokens, text, "R\"(a \"quoted\" \\n)\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "auto"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "; "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+	CPPUNIT_ASSERT_EQUAL(1, highlighter.LineCount());
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "R\"(a \"quoted\" \\n)\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"), KindOf(tokens, text, "auto"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "; "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(tokens, text, "int"));
 
 	// A delimiter longer than 16 characters makes it an ordinary string.
 	std::string invalid = "R\"12345678901234567(x)12345678901234567\" y";
 	tokens = highlighter.Highlight(invalid);
-	EXPECT_TRUE(CoversText(tokens, invalid));
-	EXPECT_EQ(KindOf(tokens, invalid, "R"), "Plain");
-	EXPECT_EQ(KindOf(tokens, invalid, invalid.substr(1, invalid.size() - 3)),
-		"String");
+	CPPUNIT_ASSERT(CoversText(tokens, invalid));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, invalid, "R"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, invalid, invalid.substr(1, invalid.size() - 3)));
 }
 
 
-TEST(SyntaxHighlighterRawStringAcrossLines)
+void
+SyntaxHighlighterTest::TestRawStringAcrossLines()
 {
 	std::string text =
 		"const char* s = u8R\"(one\n"
@@ -497,31 +570,35 @@ TEST(SyntaxHighlighterRawStringAcrossLines)
 		"three)\"; int y;\n";
 	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
 	std::vector<Token> tokens = highlighter.Highlight(text);
-	EXPECT_TRUE(CoversText(tokens, text));
-	EXPECT_EQ(highlighter.LineCount(), 4);
-	EXPECT_EQ(KindOf(tokens, text,
-		"u8R\"(one\ntwo // not a comment\nthree)\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "\n", text.find("one")), "String");
-	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
-	EXPECT_EQ(KindOf(tokens, text, "\n", text.find("y;")), "Plain");
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+	CPPUNIT_ASSERT_EQUAL(4, highlighter.LineCount());
+	CPPUNIT_ASSERT_EQUAL(std::string("String"), KindOf(tokens, text,
+		"u8R\"(one\ntwo // not a comment\nthree)\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\n", text.find("one")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(tokens, text, "int"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "\n", text.find("y;")));
 }
 
 
-TEST(SyntaxHighlighterRawStringWithDelimiter)
+void
+SyntaxHighlighterTest::TestRawStringWithDelimiter()
 {
 	std::string text =
 		"auto s = LR\"xy(body )\" still\n"
 		"more )\" here)xy\"; int z;";
 	std::vector<Token> tokens = HighlightCPlusPlus(text);
-	EXPECT_TRUE(CoversText(tokens, text));
-	EXPECT_EQ(KindOf(tokens, text,
-		"LR\"xy(body )\" still\nmore )\" here)xy\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "int"), "Type");
-	EXPECT_EQ(KindOf(tokens, text, " z;"), "Plain");
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"), KindOf(tokens, text,
+		"LR\"xy(body )\" still\nmore )\" here)xy\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(tokens, text, "int"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " z;"));
 }
 
 
-TEST(SyntaxHighlighterUpdateOpensRawString)
+void
+SyntaxHighlighterTest::TestUpdateOpensRawString()
 {
 	std::string text = "int a;\nint b;\nint c;\nint d;\nint e;\n";
 	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
@@ -533,29 +610,32 @@ TEST(SyntaxHighlighterUpdateOpensRawString)
 	int32_t length = -1;
 	std::vector<Token> tokens = highlighter.Update(opened, 1, 0, offset,
 		length);
-	EXPECT_EQ(offset, 7);
-	EXPECT_EQ(offset + length, (int32_t)opened.size());
-	EXPECT_TRUE(CoversRange(tokens, offset, length));
-	EXPECT_EQ(KindOf(tokens, opened, "int e;\n"), "String");
-	EXPECT_TRUE(MatchesFullHighlight(tokens, opened, offset, length));
+	CPPUNIT_ASSERT_EQUAL(7, offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)opened.size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, opened, "int e;\n"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, opened, offset, length));
 
 	// Closing it again rescans to the end and restores the code.
 	std::string closed = opened;
 	closed.insert(opened.find("int b;") + 6, ")\"");
 	tokens = highlighter.Update(closed, 1, 0, offset, length);
-	EXPECT_EQ(offset, 7);
-	EXPECT_EQ(offset + length, (int32_t)closed.size());
-	EXPECT_EQ(KindOf(tokens, closed, "int", closed.find("c;") - 4), "Type");
-	EXPECT_TRUE(MatchesFullHighlight(tokens, closed, offset, length));
+	CPPUNIT_ASSERT_EQUAL(7, offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)closed.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"),
+		KindOf(tokens, closed, "int", closed.find("c;") - 4));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, closed, offset, length));
 }
 
 
-TEST(SyntaxHighlighterUpdateComparesRawDelimiters)
+void
+SyntaxHighlighterTest::TestUpdateComparesRawDelimiters()
 {
 	std::string text = "auto s = R\"a(\nx )b\" y\nint z;\n";
 	SyntaxHighlighter highlighter(SourceLanguage::CPlusPlus);
 	std::vector<Token> tokens = highlighter.Highlight(text);
-	EXPECT_EQ(KindOf(tokens, text, "int z;"), "String");
+	CPPUNIT_ASSERT_EQUAL(std::string("String"), KindOf(tokens, text, "int z;"));
 
 	// Both versions of line 0 end inside a raw string, but with different
 	// delimiters, so the following lines must be rescanned.
@@ -564,15 +644,16 @@ TEST(SyntaxHighlighterUpdateComparesRawDelimiters)
 	int32_t offset = -1;
 	int32_t length = -1;
 	tokens = highlighter.Update(changed, 0, 0, offset, length);
-	EXPECT_EQ(offset, 0);
-	EXPECT_EQ(offset + length, (int32_t)changed.size());
-	EXPECT_EQ(KindOf(tokens, changed, " y"), "Plain");
-	EXPECT_EQ(KindOf(tokens, changed, "int"), "Type");
-	EXPECT_TRUE(MatchesFullHighlight(tokens, changed, offset, length));
+	CPPUNIT_ASSERT_EQUAL(0, offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)changed.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, changed, " y"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(tokens, changed, "int"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, changed, offset, length));
 }
 
 
-TEST(SyntaxHighlighterRdef)
+void
+SyntaxHighlighterTest::TestRdef()
 {
 	std::string text =
 		"/* Resources. */\n"
@@ -586,50 +667,61 @@ TEST(SyntaxHighlighterRdef)
 		"resource(1, \"icon\") array { $\"6E6369660\" };\n"
 		"type class int32 flags = true;\n";
 	SyntaxHighlighter highlighter(SourceLanguageForPath("Test.rdef"));
-	EXPECT_TRUE(highlighter.Language() == SourceLanguage::Rdef);
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Rdef, highlighter.Language());
 	std::vector<Token> tokens = highlighter.Highlight(text);
-	EXPECT_TRUE(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(tokens, text));
 
-	EXPECT_EQ(KindOf(tokens, text, "/* Resources. */"), "Comment");
-	EXPECT_EQ(KindOf(tokens, text, "#include "), "Preprocessor");
-	EXPECT_EQ(KindOf(tokens, text, "\"Constants.h\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "resource"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "app_signature"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "\"application/x-vnd.Test\""),
-		"String");
-	EXPECT_EQ(KindOf(tokens, text, "app_version"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "major"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "0,"), "mixed");
-	EXPECT_EQ(KindOf(tokens, text, "0"), "Number");
-	EXPECT_EQ(KindOf(tokens, text, "B_APPV_DEVELOPMENT"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "array"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "$"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "\"6E6369660\""), "String");
-	EXPECT_EQ(KindOf(tokens, text, "type"), "Keyword");
-	EXPECT_EQ(KindOf(tokens, text, "class"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "int32"), "Type");
-	EXPECT_EQ(KindOf(tokens, text, "true"), "Keyword");
+	CPPUNIT_ASSERT_EQUAL(std::string("Comment"),
+		KindOf(tokens, text, "/* Resources. */"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Preprocessor"),
+		KindOf(tokens, text, "#include "));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"Constants.h\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(tokens, text, "resource"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(tokens, text, "app_signature"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"application/x-vnd.Test\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(tokens, text, "app_version"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "major"));
+	CPPUNIT_ASSERT_EQUAL(std::string("mixed"), KindOf(tokens, text, "0,"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, "0"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "B_APPV_DEVELOPMENT"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"), KindOf(tokens, text, "array"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "$"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"6E6369660\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"), KindOf(tokens, text, "type"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "class"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Type"), KindOf(tokens, text, "int32"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"), KindOf(tokens, text, "true"));
 }
 
 
-TEST(SourceLanguageForPathMarkdown)
+void
+SyntaxHighlighterTest::TestSourceLanguageForPathMarkdown()
 {
-	EXPECT_TRUE(SourceLanguageForPath("README.md")
-		== SourceLanguage::Markdown);
-	EXPECT_TRUE(SourceLanguageForPath("docs/roadmap.markdown")
-		== SourceLanguage::Markdown);
-	EXPECT_TRUE(SourceLanguageForPath("NOTES.MD") == SourceLanguage::Markdown);
-	EXPECT_TRUE(SourceLanguageForPath("a.Markdown")
-		== SourceLanguage::Markdown);
-	EXPECT_TRUE(SourceLanguageForPath("a.mdx") == SourceLanguage::None);
-	EXPECT_TRUE(SourceLanguageForPath("md") == SourceLanguage::None);
-	EXPECT_TRUE(SourceLanguageForPath("dir.md/README")
-		== SourceLanguage::None);
-	EXPECT_TRUE(SourceLanguageForPath("A.CPP") == SourceLanguage::None);
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Markdown,
+		SourceLanguageForPath("README.md"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Markdown,
+		SourceLanguageForPath("docs/roadmap.markdown"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Markdown,
+		SourceLanguageForPath("NOTES.MD"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Markdown,
+		SourceLanguageForPath("a.Markdown"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None, SourceLanguageForPath("a.mdx"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None, SourceLanguageForPath("md"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None,
+		SourceLanguageForPath("dir.md/README"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None, SourceLanguageForPath("A.CPP"));
 }
 
 
-TEST(SyntaxHighlighterMarkdownHeadings)
+void
+SyntaxHighlighterTest::TestMarkdownHeadings()
 {
 	std::string text =
 		"# Title\n"
@@ -642,23 +734,33 @@ TEST(SyntaxHighlighterMarkdownHeadings)
 		"#\n"
 		"Text # not";
 	std::vector<Token> tokens = HighlightMarkdown(text);
-	EXPECT_TRUE(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(tokens, text));
 
-	EXPECT_EQ(KindOf(tokens, text, "# Title"), "Heading");
-	EXPECT_EQ(KindOf(tokens, text, "Title\n"), "mixed");
-	EXPECT_EQ(KindOf(tokens, text, "\n"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "###### Six *em* ######"), "Heading");
-	EXPECT_EQ(KindOf(tokens, text, "####### Seven"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "#hashtag"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "   ## Indented"), "Heading");
-	EXPECT_EQ(KindOf(tokens, text, "    # Code"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "#\tTab"), "Heading");
-	EXPECT_EQ(KindOf(tokens, text, "#", text.find("#\nText")), "Heading");
-	EXPECT_EQ(KindOf(tokens, text, "Text # not"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "# Title"));
+	CPPUNIT_ASSERT_EQUAL(std::string("mixed"), KindOf(tokens, text, "Title\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "###### Six *em* ######"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "####### Seven"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "#hashtag"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "   ## Indented"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "    # Code"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "#\tTab"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "#", text.find("#\nText")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "Text # not"));
 }
 
 
-TEST(SyntaxHighlighterMarkdownBulletsAndQuotes)
+void
+SyntaxHighlighterTest::TestMarkdownBulletsAndQuotes()
 {
 	std::string text =
 		"- one\n"
@@ -677,38 +779,51 @@ TEST(SyntaxHighlighterMarkdownBulletsAndQuotes)
 		" ___ \n"
 		"--- text\n";
 	std::vector<Token> tokens = HighlightMarkdown(text);
-	EXPECT_TRUE(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(tokens, text));
 
-	EXPECT_EQ(KindOf(tokens, text, "-"), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, " one\n"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "*"), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, "+"), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, "  ", text.find("  - nested")), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "-", text.find("- nested")), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, "12."), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, " twelve"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "3)"), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, "-not"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "2019 was"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "-"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " one\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "*"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "+"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "  ", text.find("  - nested")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "-", text.find("- nested")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "12."));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " twelve"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "3)"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "-not"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "2019 was"));
 
-	EXPECT_EQ(KindOf(tokens, text, ">"), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, " quoted\n"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, ">"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, " quoted\n"));
 	size_t nested = text.find("> > ");
-	EXPECT_EQ(KindOf(tokens, text, ">", nested), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, " ", nested + 1), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, ">", nested + 2), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, " nested quote"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "-", text.find("- quoted")), "Marker");
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, ">", nested));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, " ", nested + 1));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, ">", nested + 2));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, " nested quote"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "-", text.find("- quoted")));
 
-	EXPECT_EQ(KindOf(tokens, text, "---", text.find("---\n")), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, "* * *"), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, " ", text.find(" ___")), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "___ "), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, "--- text"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "---", text.find("---\n")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "* * *"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, " ", text.find(" ___")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "___ "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "--- text"));
 }
 
 
-TEST(SyntaxHighlighterMarkdownEmphasis)
+void
+SyntaxHighlighterTest::TestMarkdownEmphasis()
 {
 	std::string text =
 		"*italic* and _also_ and **bold** and __strong__\n"
@@ -717,45 +832,63 @@ TEST(SyntaxHighlighterMarkdownEmphasis)
 		"*unclosed and ** spaced **\n"
 		"\\*escaped\\*\n";
 	std::vector<Token> tokens = HighlightMarkdown(text);
-	EXPECT_TRUE(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(tokens, text));
 
-	EXPECT_EQ(KindOf(tokens, text, "*italic*"), "Emphasis");
-	EXPECT_EQ(KindOf(tokens, text, " and "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "_also_"), "Emphasis");
-	EXPECT_EQ(KindOf(tokens, text, "**bold**"), "Emphasis");
-	EXPECT_EQ(KindOf(tokens, text, "__strong__"), "Emphasis");
+	CPPUNIT_ASSERT_EQUAL(std::string("Emphasis"),
+		KindOf(tokens, text, "*italic*"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " and "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Emphasis"),
+		KindOf(tokens, text, "_also_"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Emphasis"),
+		KindOf(tokens, text, "**bold**"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Emphasis"),
+		KindOf(tokens, text, "__strong__"));
 
 	size_t both = text.find("**bold** with");
-	EXPECT_EQ(KindOf(tokens, text, "**bold**", both), "Emphasis");
-	EXPECT_EQ(KindOf(tokens, text, " with "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "*italic*", both), "Emphasis");
-	EXPECT_EQ(KindOf(tokens, text, " on one line"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Emphasis"),
+		KindOf(tokens, text, "**bold**", both));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " with "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Emphasis"),
+		KindOf(tokens, text, "*italic*", both));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, " on one line"));
 
-	EXPECT_EQ(KindOf(tokens, text, "***both***"), "Emphasis");
-	EXPECT_EQ(KindOf(tokens, text, "snake_case_name"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "2 * 3 * 4"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "*unclosed and ** spaced **"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "\\*escaped\\*"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Emphasis"),
+		KindOf(tokens, text, "***both***"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "snake_case_name"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "2 * 3 * 4"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "*unclosed and ** spaced **"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "\\*escaped\\*"));
 }
 
 
-TEST(SyntaxHighlighterMarkdownCodeSpans)
+void
+SyntaxHighlighterTest::TestMarkdownCodeSpans()
 {
 	std::string text =
 		"Use `make test` or ``a ` b`` and `*not em*`, not `unclosed\n";
 	std::vector<Token> tokens = HighlightMarkdown(text);
-	EXPECT_TRUE(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(tokens, text));
 
-	EXPECT_EQ(KindOf(tokens, text, "Use "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "`make test`"), "Code");
-	EXPECT_EQ(KindOf(tokens, text, " or "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "``a ` b``"), "Code");
-	EXPECT_EQ(KindOf(tokens, text, "`*not em*`"), "Code");
-	EXPECT_EQ(KindOf(tokens, text, ", not `unclosed\n"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "Use "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, text, "`make test`"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " or "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, text, "``a ` b``"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, text, "`*not em*`"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, ", not `unclosed\n"));
 }
 
 
-TEST(SyntaxHighlighterMarkdownFencedBlocks)
+void
+SyntaxHighlighterTest::TestMarkdownFencedBlocks()
 {
 	std::string text =
 		"Text\n"
@@ -775,34 +908,44 @@ TEST(SyntaxHighlighterMarkdownFencedBlocks)
 		"open to the end";
 	SyntaxHighlighter highlighter(SourceLanguage::Markdown);
 	std::vector<Token> tokens = highlighter.Highlight(text);
-	EXPECT_TRUE(CoversText(tokens, text));
-	EXPECT_EQ(highlighter.LineCount(), 15);
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+	CPPUNIT_ASSERT_EQUAL(15, highlighter.LineCount());
 
-	EXPECT_EQ(KindOf(tokens, text, "Text\n"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "~~~~ info"), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, "\ninside ~~~ not closed\n"), "Code");
-	EXPECT_EQ(KindOf(tokens, text, "~~~\n# not a heading\n```\n"), "Code");
-	EXPECT_EQ(KindOf(tokens, text, "~~~~~"), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, "\nafter "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "*em*"), "Emphasis");
-	EXPECT_EQ(KindOf(tokens, text, "```cpp"), "Marker");
-	EXPECT_EQ(KindOf(tokens, text, "\nint x; // `x`\n"), "Code");
-	EXPECT_EQ(KindOf(tokens, text, "```", text.find("```\ntail")),
-		"Marker");
-	EXPECT_EQ(KindOf(tokens, text, "\ntail\n"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "Text\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "~~~~ info"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, text, "\ninside ~~~ not closed\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, text, "~~~\n# not a heading\n```\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "~~~~~"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "\nafter "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Emphasis"), KindOf(tokens, text, "*em*"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "```cpp"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, text, "\nint x; // `x`\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "```", text.find("```\ntail")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "\ntail\n"));
 
 	// A backtick fence's info string may not contain a backtick.
-	EXPECT_EQ(KindOf(tokens, text, "``` not "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "`a fence`"), "Code");
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "``` not "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, text, "`a fence`"));
 
 	// An unclosed fence runs to the end of the text.
-	EXPECT_EQ(KindOf(tokens, text, "~~~", text.find("~~~\nopen")),
-		"Marker");
-	EXPECT_EQ(KindOf(tokens, text, "\nopen to the end"), "Code");
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "~~~", text.find("~~~\nopen")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, text, "\nopen to the end"));
 }
 
 
-TEST(SyntaxHighlighterMarkdownLinks)
+void
+SyntaxHighlighterTest::TestMarkdownLinks()
 {
 	std::string text =
 		"See [the docs](https://example.com/a_(b)) and [x](y).\n"
@@ -811,41 +954,52 @@ TEST(SyntaxHighlighterMarkdownLinks)
 		"[not a link] (spaced) and nohttps://x and <https://a b>\n"
 		"![image](icon.png)\n";
 	std::vector<Token> tokens = HighlightMarkdown(text);
-	EXPECT_TRUE(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(tokens, text));
 
-	EXPECT_EQ(KindOf(tokens, text, "See "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "[the docs](https://example.com/a_(b))"),
-		"Link");
-	EXPECT_EQ(KindOf(tokens, text, " and "), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "[x](y)"), "Link");
-	EXPECT_EQ(KindOf(tokens, text, ".\n"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "See "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Link"),
+		KindOf(tokens, text, "[the docs](https://example.com/a_(b))"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, " and "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Link"), KindOf(tokens, text, "[x](y)"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, ".\n"));
 
-	EXPECT_EQ(KindOf(tokens, text, "<mailto:dev@example.com>"), "Link");
-	EXPECT_EQ(KindOf(tokens, text, "<https://haiku-os.org>"), "Link");
-	EXPECT_EQ(KindOf(tokens, text, ", not <b>."), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Link"),
+		KindOf(tokens, text, "<mailto:dev@example.com>"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Link"),
+		KindOf(tokens, text, "<https://haiku-os.org>"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, ", not <b>."));
 
-	EXPECT_EQ(KindOf(tokens, text, "https://example.com/path"), "Link");
-	EXPECT_EQ(KindOf(tokens, text, ", and ("), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "http://x.org/a_b_c"), "Link");
-	EXPECT_EQ(KindOf(tokens, text, ").", text.find("a_b_c")), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Link"),
+		KindOf(tokens, text, "https://example.com/path"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, ", and ("));
+	CPPUNIT_ASSERT_EQUAL(std::string("Link"),
+		KindOf(tokens, text, "http://x.org/a_b_c"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, ").", text.find("a_b_c")));
 
-	EXPECT_EQ(KindOf(tokens, text, "[not a link] (spaced)"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "nohttps://x"), "Plain");
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "[not a link] (spaced)"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "nohttps://x"));
 	size_t open = text.find("<https://a b>");
-	EXPECT_EQ(KindOf(tokens, text, "<", open), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "https://a", open), "Link");
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "<", open));
+	CPPUNIT_ASSERT_EQUAL(std::string("Link"),
+		KindOf(tokens, text, "https://a", open));
 
-	EXPECT_EQ(KindOf(tokens, text, "!"), "Plain");
-	EXPECT_EQ(KindOf(tokens, text, "[image](icon.png)"), "Link");
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "!"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Link"),
+		KindOf(tokens, text, "[image](icon.png)"));
 }
 
 
-TEST(SyntaxHighlighterMarkdownUpdate)
+void
+SyntaxHighlighterTest::TestMarkdownUpdate()
 {
 	std::string text = "# Title\n```\ncode\n```\n*after*\n";
 	SyntaxHighlighter highlighter(SourceLanguage::Markdown);
 	highlighter.Highlight(text);
-	EXPECT_EQ(highlighter.LineCount(), 6);
+	CPPUNIT_ASSERT_EQUAL(6, highlighter.LineCount());
 
 	// An edit inside the fence only rescans its own line.
 	std::string edited = text;
@@ -854,32 +1008,34 @@ TEST(SyntaxHighlighterMarkdownUpdate)
 	int32_t length = -1;
 	std::vector<Token> tokens = highlighter.Update(edited, 2, 0, offset,
 		length);
-	EXPECT_EQ(offset, 12);
-	EXPECT_EQ(length, (int32_t)std::string("co`*de\n").size());
-	EXPECT_TRUE(CoversRange(tokens, offset, length));
-	EXPECT_EQ(KindOf(tokens, edited, "co`*de"), "Code");
-	EXPECT_TRUE(MatchesFullHighlight(tokens, edited, offset, length,
+	CPPUNIT_ASSERT_EQUAL(12, offset);
+	CPPUNIT_ASSERT_EQUAL(length, (int32_t)std::string("co`*de\n").size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"), KindOf(tokens, edited, "co`*de"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, edited, offset, length,
 		SourceLanguage::Markdown));
 
 	// Removing the closing fence leaves the block open to the end.
 	highlighter.Highlight(text);
 	std::string unclosed = "# Title\n```\ncode\n*after*\n";
 	tokens = highlighter.Update(unclosed, 3, -1, offset, length);
-	EXPECT_EQ(highlighter.LineCount(), 5);
-	EXPECT_EQ(offset, 17);
-	EXPECT_EQ(offset + length, (int32_t)unclosed.size());
-	EXPECT_TRUE(CoversRange(tokens, offset, length));
-	EXPECT_EQ(KindOf(tokens, unclosed, "*after*"), "Code");
-	EXPECT_TRUE(MatchesFullHighlight(tokens, unclosed, offset, length,
+	CPPUNIT_ASSERT_EQUAL(5, highlighter.LineCount());
+	CPPUNIT_ASSERT_EQUAL(17, offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)unclosed.size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, unclosed, "*after*"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, unclosed, offset, length,
 		SourceLanguage::Markdown));
 
 	// Putting it back closes the block again.
 	tokens = highlighter.Update(text, 3, 1, offset, length);
-	EXPECT_EQ(highlighter.LineCount(), 6);
-	EXPECT_EQ(offset, 17);
-	EXPECT_EQ(offset + length, (int32_t)text.size());
-	EXPECT_EQ(KindOf(tokens, text, "*after*"), "Emphasis");
-	EXPECT_TRUE(MatchesFullHighlight(tokens, text, offset, length,
+	CPPUNIT_ASSERT_EQUAL(6, highlighter.LineCount());
+	CPPUNIT_ASSERT_EQUAL(17, offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)text.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Emphasis"),
+		KindOf(tokens, text, "*after*"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, text, offset, length,
 		SourceLanguage::Markdown));
 
 	// Inserting a fence line before the code closes the block early, so
@@ -888,12 +1044,86 @@ TEST(SyntaxHighlighterMarkdownUpdate)
 	std::string inserted = text;
 	inserted.insert(12, "```\n");
 	tokens = highlighter.Update(inserted, 2, 1, offset, length);
-	EXPECT_EQ(highlighter.LineCount(), 7);
-	EXPECT_EQ(offset, 12);
-	EXPECT_EQ(offset + length, (int32_t)inserted.size());
-	EXPECT_TRUE(CoversRange(tokens, offset, length));
-	EXPECT_EQ(KindOf(tokens, inserted, "code\n"), "Plain");
-	EXPECT_EQ(KindOf(tokens, inserted, "*after*"), "Code");
-	EXPECT_TRUE(MatchesFullHighlight(tokens, inserted, offset, length,
+	CPPUNIT_ASSERT_EQUAL(7, highlighter.LineCount());
+	CPPUNIT_ASSERT_EQUAL(12, offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)inserted.size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, inserted, "code\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, inserted, "*after*"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, inserted, offset, length,
 		SourceLanguage::Markdown));
+}
+
+
+CppUnit::Test*
+SyntaxHighlighterTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("SyntaxHighlighterTest");
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"SourceLanguageForPathCases",
+		&SyntaxHighlighterTest::TestSourceLanguageForPathCases));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"TokensCoverText", &SyntaxHighlighterTest::TestTokensCoverText));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>("TokenKinds",
+		&SyntaxHighlighterTest::TestTokenKinds));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"Preprocessor", &SyntaxHighlighterTest::TestPreprocessor));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"UnterminatedLiteralsAndUtf8",
+		&SyntaxHighlighterTest::TestUnterminatedLiteralsAndUtf8));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"BlockCommentAcrossLines",
+		&SyntaxHighlighterTest::TestBlockCommentAcrossLines));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"LanguageKeywords", &SyntaxHighlighterTest::TestLanguageKeywords));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"UpdateRescansUntilStateMatches",
+		&SyntaxHighlighterTest::TestUpdateRescansUntilStateMatches));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"UpdateAfterRemovingLines",
+		&SyntaxHighlighterTest::TestUpdateAfterRemovingLines));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"UpdateWithoutHighlight",
+		&SyntaxHighlighterTest::TestUpdateWithoutHighlight));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"HelloHaikuSource", &SyntaxHighlighterTest::TestHelloHaikuSource));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"RawStringSingleLine",
+		&SyntaxHighlighterTest::TestRawStringSingleLine));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"RawStringAcrossLines",
+		&SyntaxHighlighterTest::TestRawStringAcrossLines));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"RawStringWithDelimiter",
+		&SyntaxHighlighterTest::TestRawStringWithDelimiter));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"UpdateOpensRawString",
+		&SyntaxHighlighterTest::TestUpdateOpensRawString));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"UpdateComparesRawDelimiters",
+		&SyntaxHighlighterTest::TestUpdateComparesRawDelimiters));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>("Rdef",
+		&SyntaxHighlighterTest::TestRdef));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"SourceLanguageForPathMarkdown",
+		&SyntaxHighlighterTest::TestSourceLanguageForPathMarkdown));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownHeadings", &SyntaxHighlighterTest::TestMarkdownHeadings));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownBulletsAndQuotes",
+		&SyntaxHighlighterTest::TestMarkdownBulletsAndQuotes));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownEmphasis", &SyntaxHighlighterTest::TestMarkdownEmphasis));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownCodeSpans", &SyntaxHighlighterTest::TestMarkdownCodeSpans));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownFencedBlocks",
+		&SyntaxHighlighterTest::TestMarkdownFencedBlocks));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownLinks", &SyntaxHighlighterTest::TestMarkdownLinks));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownUpdate", &SyntaxHighlighterTest::TestMarkdownUpdate));
+	return suite;
 }

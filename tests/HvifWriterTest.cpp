@@ -4,6 +4,8 @@
  */
 
 
+#include "HvifWriterTest.h"
+
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -12,10 +14,13 @@
 #include <utility>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "HaikuCodeIcon.h"
 #include "HvifDecoder.h"
 #include "HvifWriter.h"
-#include "TestHarness.h"
 #include "TestUtilities.h"
 
 
@@ -153,7 +158,15 @@ static const Bytes kExampleShapeBytes = {
 };
 
 
-TEST(HvifWriterSmallIconBytes)
+HvifWriterTest::HvifWriterTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+HvifWriterTest::TestSmallIconBytes()
 {
 	Bytes expected = {
 		0x6e, 0x63, 0x69, 0x66,
@@ -161,88 +174,87 @@ TEST(HvifWriterSmallIconBytes)
 		0x01, 0x0a, 0x03, 0x20, 0x20, 0x40, 0x20, 0x30, 0x40,
 		0x01, 0x0a, 0x00, 0x01, 0x00, 0x00
 	};
-	EXPECT_TRUE(EncodeHvif(Triangle()) == expected);
+	CPPUNIT_ASSERT(EncodeHvif(Triangle()) == expected);
 
 	HvifIcon translucent = Triangle();
 	translucent.styles[0] = { 1, 2, 3, 128 };
 	translucent.paths[0].closed = false;
 	Bytes bytes = EncodeHvif(translucent);
-	EXPECT_EQ(bytes.size(), expected.size() + 1);
-	if (bytes.size() > 11) {
-		EXPECT_TRUE(Bytes(bytes.begin() + 4, bytes.begin() + 10)
-			== (Bytes{ 0x01, 0x01, 1, 2, 3, 128 }));
-		EXPECT_EQ(bytes[11], 0x08);
-	}
+	CPPUNIT_ASSERT_EQUAL(bytes.size(), expected.size() + 1);
+	CPPUNIT_ASSERT(Bytes(bytes.begin() + 4, bytes.begin() + 10)
+		== (Bytes{ 0x01, 0x01, 1, 2, 3, 128 }));
+	CPPUNIT_ASSERT_EQUAL(uint8_t(0x08), bytes[11]);
 
 	// Handles that all sit on their points still make a straight path.
 	HvifIcon corners = Triangle();
 	corners.paths[0].inHandles = corners.paths[0].points;
 	corners.paths[0].outHandles = corners.paths[0].points;
-	EXPECT_TRUE(EncodeHvif(corners) == expected);
+	CPPUNIT_ASSERT(EncodeHvif(corners) == expected);
 }
 
 
-TEST(HvifWriterCoordinates)
+void
+HvifWriterTest::TestCoordinates()
 {
 	// One byte, coord + 32, for whole numbers in [-32, 95].
-	EXPECT_TRUE(Coordinate(0) == Bytes{ 0x20 });
-	EXPECT_TRUE(Coordinate(10) == Bytes{ 0x2a });
-	EXPECT_TRUE(Coordinate(-32) == Bytes{ 0x00 });
-	EXPECT_TRUE(Coordinate(95) == Bytes{ 0x7f });
+	CPPUNIT_ASSERT(Coordinate(0) == Bytes{ 0x20 });
+	CPPUNIT_ASSERT(Coordinate(10) == Bytes{ 0x2a });
+	CPPUNIT_ASSERT(Coordinate(-32) == Bytes{ 0x00 });
+	CPPUNIT_ASSERT(Coordinate(95) == Bytes{ 0x7f });
 
 	// Two bytes otherwise.
-	EXPECT_TRUE(Coordinate(96) == TwoByteCoordinate(96));
-	EXPECT_TRUE(Coordinate(96) == (Bytes{ 0xd9, 0x40 }));
-	EXPECT_TRUE(Coordinate(1.5f) == TwoByteCoordinate(1.5f));
-	EXPECT_TRUE(Coordinate(1.5f) == (Bytes{ 0xb3, 0x99 }));
-	EXPECT_TRUE(Coordinate(-40) == (Bytes{ 0xa3, 0x10 }));
+	CPPUNIT_ASSERT(Coordinate(96) == TwoByteCoordinate(96));
+	CPPUNIT_ASSERT(Coordinate(96) == (Bytes{ 0xd9, 0x40 }));
+	CPPUNIT_ASSERT(Coordinate(1.5f) == TwoByteCoordinate(1.5f));
+	CPPUNIT_ASSERT(Coordinate(1.5f) == (Bytes{ 0xb3, 0x99 }));
+	CPPUNIT_ASSERT(Coordinate(-40) == (Bytes{ 0xa3, 0x10 }));
 
 	// Clamped to [-128, 192].
-	EXPECT_TRUE(Coordinate(-500) == (Bytes{ 0x80, 0x00 }));
-	EXPECT_TRUE(Coordinate(500) == TwoByteCoordinate(192));
+	CPPUNIT_ASSERT(Coordinate(-500) == (Bytes{ 0x80, 0x00 }));
+	CPPUNIT_ASSERT(Coordinate(500) == TwoByteCoordinate(192));
 }
 
 
-TEST(HvifWriterFloat24)
+void
+HvifWriterTest::TestFloat24()
 {
-	EXPECT_TRUE(Float24(0.0f) == (Bytes{ 0x00, 0x00, 0x00 }));
-	EXPECT_TRUE(Float24(1.0f) == (Bytes{ 0x40, 0x00, 0x00 }));
-	EXPECT_TRUE(Float24(-1.0f) == (Bytes{ 0xc0, 0x00, 0x00 }));
-	EXPECT_TRUE(Float24(0.5f) == (Bytes{ 0x3e, 0x00, 0x00 }));
-	EXPECT_TRUE(Float24(64.0f) == (Bytes{ 0x4c, 0x00, 0x00 }));
-	EXPECT_TRUE(Float24(2.5f) == (Bytes{ 0x42, 0x80, 0x00 }));
-	EXPECT_TRUE(Float24(-2.5f) == (Bytes{ 0xc2, 0x80, 0x00 }));
-	EXPECT_TRUE(Float24(0.375f) == (Bytes{ 0x3d, 0x00, 0x00 }));
-	EXPECT_TRUE(Float24(0.1f) == (Bytes{ 0x39, 0x33, 0x33 }));
+	CPPUNIT_ASSERT(Float24(0.0f) == (Bytes{ 0x00, 0x00, 0x00 }));
+	CPPUNIT_ASSERT(Float24(1.0f) == (Bytes{ 0x40, 0x00, 0x00 }));
+	CPPUNIT_ASSERT(Float24(-1.0f) == (Bytes{ 0xc0, 0x00, 0x00 }));
+	CPPUNIT_ASSERT(Float24(0.5f) == (Bytes{ 0x3e, 0x00, 0x00 }));
+	CPPUNIT_ASSERT(Float24(64.0f) == (Bytes{ 0x4c, 0x00, 0x00 }));
+	CPPUNIT_ASSERT(Float24(2.5f) == (Bytes{ 0x42, 0x80, 0x00 }));
+	CPPUNIT_ASSERT(Float24(-2.5f) == (Bytes{ 0xc2, 0x80, 0x00 }));
+	CPPUNIT_ASSERT(Float24(0.375f) == (Bytes{ 0x3d, 0x00, 0x00 }));
+	CPPUNIT_ASSERT(Float24(0.1f) == (Bytes{ 0x39, 0x33, 0x33 }));
 
 	// Out of range values become zero rather than saturating.
-	EXPECT_TRUE(Float24(1e10f) == (Bytes{ 0x00, 0x00, 0x00 }));
-	EXPECT_TRUE(Float24(1e-12f) == (Bytes{ 0x00, 0x00, 0x00 }));
-	EXPECT_TRUE(Float24(INFINITY) == (Bytes{ 0x00, 0x00, 0x00 }));
+	CPPUNIT_ASSERT(Float24(1e10f) == (Bytes{ 0x00, 0x00, 0x00 }));
+	CPPUNIT_ASSERT(Float24(1e-12f) == (Bytes{ 0x00, 0x00, 0x00 }));
+	CPPUNIT_ASSERT(Float24(INFINITY) == (Bytes{ 0x00, 0x00, 0x00 }));
 
 	// Decoding with the importer's formula gives the value back.
 	for (float value : { 0.0f, 1.0f, -1.0f, 0.5f, 64.0f, 2.5f, 0.375f,
 			32.0f, -0.1875f, 21.25f }) {
 		Bytes bytes = Float24(value);
 		Reader reader(bytes);
-		EXPECT_TRUE(reader.Float24() == value);
-		EXPECT_TRUE(reader.AtEnd());
+		CPPUNIT_ASSERT(reader.Float24() == value);
+		CPPUNIT_ASSERT(reader.AtEnd());
 	}
 }
 
 
-TEST(HvifWriterGradientStyleBytes)
+void
+HvifWriterTest::TestGradientStyleBytes()
 {
 	// Linear from (32, 8) to (32, 56): matrix [0, 0.375, -0.375, 0, 32, 32],
 	// opaque colour stops without an alpha byte.
 	HvifIcon icon = Example();
 	Bytes bytes = EncodeHvif(icon);
-	EXPECT_TRUE(bytes.size() > 5 + kExampleGradientBytes.size());
-	if (bytes.size() > 5 + kExampleGradientBytes.size()) {
-		EXPECT_TRUE(Bytes(bytes.begin() + 5,
-				bytes.begin() + 5 + kExampleGradientBytes.size())
-			== kExampleGradientBytes);
-	}
+	CPPUNIT_ASSERT(bytes.size() > 5 + kExampleGradientBytes.size());
+	CPPUNIT_ASSERT(Bytes(bytes.begin() + 5,
+			bytes.begin() + 5 + kExampleGradientBytes.size())
+		== kExampleGradientBytes);
 
 	// Grey stops with alpha: GRAYS | TRANSFORM, one grey and one alpha byte
 	// per stop; circular gradient matrix [r/64, 0, 0, r/64, cx, cy].
@@ -256,11 +268,9 @@ TEST(HvifWriterGradientStyleBytes)
 		Float24(32), Float24(16),
 		{ 0x00, 200, 255, 128, 10, 64 }
 	});
-	EXPECT_TRUE(bytes.size() > 5 + expected.size());
-	if (bytes.size() > 5 + expected.size()) {
-		EXPECT_TRUE(Bytes(bytes.begin() + 5,
-			bytes.begin() + 5 + expected.size()) == expected);
-	}
+	CPPUNIT_ASSERT(bytes.size() > 5 + expected.size());
+	CPPUNIT_ASSERT(Bytes(bytes.begin() + 5,
+		bytes.begin() + 5 + expected.size()) == expected);
 
 	// Coloured stops with alpha: TRANSFORM only, R G B A per stop.
 	icon.styles[0] = HvifLinearGradient(0, 0, 64, 0,
@@ -272,15 +282,14 @@ TEST(HvifWriterGradientStyleBytes)
 		Float24(32), Float24(0),
 		{ 0x00, 1, 2, 3, 4 }
 	});
-	EXPECT_TRUE(bytes.size() > 5 + expected.size());
-	if (bytes.size() > 5 + expected.size()) {
-		EXPECT_TRUE(Bytes(bytes.begin() + 5,
-			bytes.begin() + 5 + expected.size()) == expected);
-	}
+	CPPUNIT_ASSERT(bytes.size() > 5 + expected.size());
+	CPPUNIT_ASSERT(Bytes(bytes.begin() + 5,
+		bytes.begin() + 5 + expected.size()) == expected);
 }
 
 
-TEST(HvifWriterLinearGradientGeometry)
+void
+HvifWriterTest::TestLinearGradientGeometry()
 {
 	// Inverting the matrix must map P0 to gradient x = -64, P1 to 64 and the
 	// middle to 0, with y = 0 along the line.
@@ -299,25 +308,24 @@ TEST(HvifWriterLinearGradientGeometry)
 		float dy = test.y - m[5];
 		float gx = (dx * m[3] - dy * m[2]) / determinant;
 		float gy = (dy * m[0] - dx * m[1]) / determinant;
-		EXPECT_TRUE(Near(gx, test.gradientX));
-		EXPECT_TRUE(Near(gy, 0));
+		CPPUNIT_ASSERT(Near(gx, test.gradientX));
+		CPPUNIT_ASSERT(Near(gy, 0));
 	}
 }
 
 
-TEST(HvifWriterCurvedPathBytes)
+void
+HvifWriterTest::TestCurvedPathBytes()
 {
 	// The "D" path of the example: commands LINE, CURVE, CURVE, V_LINE
 	// (0x7e, first point in the low bits) and H_LINE (0x00), then the
 	// coordinates.
 	Bytes bytes = EncodeHvif(Example());
 	size_t pathStart = 5 + kExampleGradientBytes.size() + 4 + 1;
-	EXPECT_TRUE(bytes.size() > pathStart + kExampleCurvedPathBytes.size());
-	if (bytes.size() > pathStart + kExampleCurvedPathBytes.size()) {
-		EXPECT_TRUE(Bytes(bytes.begin() + pathStart,
-				bytes.begin() + pathStart + kExampleCurvedPathBytes.size())
-			== kExampleCurvedPathBytes);
-	}
+	CPPUNIT_ASSERT(bytes.size() > pathStart + kExampleCurvedPathBytes.size());
+	CPPUNIT_ASSERT(Bytes(bytes.begin() + pathStart,
+			bytes.begin() + pathStart + kExampleCurvedPathBytes.size())
+		== kExampleCurvedPathBytes);
 
 	// The previous point starts out as (0, 0): a first point with x = 0 is
 	// a vertical line, then a horizontal line, then an open curve.
@@ -332,36 +340,33 @@ TEST(HvifWriterCurvedPathBytes)
 		0x2a,
 		0x34, 0x3e, 0x2f, 0x3e, 0x34, 0x3e
 	};
-	EXPECT_TRUE(bytes.size() > 10 + expected.size());
-	if (bytes.size() > 10 + expected.size()) {
-		EXPECT_TRUE(Bytes(bytes.begin() + 10,
-			bytes.begin() + 10 + expected.size()) == expected);
-	}
+	CPPUNIT_ASSERT(bytes.size() > 10 + expected.size());
+	CPPUNIT_ASSERT(Bytes(bytes.begin() + 10,
+		bytes.begin() + 10 + expected.size()) == expected);
 
 	HvifIcon decoded;
-	EXPECT_TRUE(Decode(bytes, decoded));
+	CPPUNIT_ASSERT(Decode(bytes, decoded));
 	if (decoded.paths.size() == 1) {
-		EXPECT_TRUE(decoded.paths[0].points == icon.paths[0].points);
-		EXPECT_TRUE(decoded.paths[0].inHandles == icon.paths[0].inHandles);
-		EXPECT_TRUE(decoded.paths[0].outHandles
+		CPPUNIT_ASSERT(decoded.paths[0].points == icon.paths[0].points);
+		CPPUNIT_ASSERT(decoded.paths[0].inHandles == icon.paths[0].inHandles);
+		CPPUNIT_ASSERT(decoded.paths[0].outHandles
 			== icon.paths[0].outHandles);
-		EXPECT_FALSE(decoded.paths[0].closed);
+		CPPUNIT_ASSERT(!decoded.paths[0].closed);
 	}
 }
 
 
-TEST(HvifWriterShapeBytes)
+void
+HvifWriterTest::TestShapeBytes()
 {
 	// Flags 0x38 (translation, LOD, transformers), translation (0, 4), LOD
 	// 31..255, one stroke: width 3 + 128, round cap << 4 | round join,
 	// miter limit 4.
 	Bytes bytes = EncodeHvif(Example());
-	EXPECT_EQ(bytes.size(), 88u);
-	EXPECT_TRUE(bytes.size() > kExampleShapeBytes.size());
-	if (bytes.size() > kExampleShapeBytes.size()) {
-		EXPECT_TRUE(Bytes(bytes.end() - kExampleShapeBytes.size(),
-			bytes.end()) == kExampleShapeBytes);
-	}
+	CPPUNIT_ASSERT_EQUAL(size_t(88), bytes.size());
+	CPPUNIT_ASSERT(bytes.size() > kExampleShapeBytes.size());
+	CPPUNIT_ASSERT(Bytes(bytes.end() - kExampleShapeBytes.size(),
+		bytes.end()) == kExampleShapeBytes);
 
 	// The whole example as hand-assembled in the HVIF notes.
 	Bytes expected = Concatenate({
@@ -373,7 +378,7 @@ TEST(HvifWriterShapeBytes)
 		{ 0x0a, 0x00, 0x01, 0x00, 0x00 },
 		kExampleShapeBytes
 	});
-	EXPECT_TRUE(bytes == expected);
+	CPPUNIT_ASSERT(bytes == expected);
 
 	// A stroke alone, miter join and butt cap.
 	HvifIcon icon = Triangle();
@@ -381,119 +386,120 @@ TEST(HvifWriterShapeBytes)
 	icon.shapes[0].stroke = HvifStroke{ 4, kHvifLineJoinMiter,
 		kHvifLineCapButt, 4 };
 	bytes = EncodeHvif(icon);
-	EXPECT_TRUE(bytes.size() > 10);
-	if (bytes.size() > 10) {
-		EXPECT_TRUE(Bytes(bytes.end() - 10, bytes.end())
-			== (Bytes{ 0x0a, 0x00, 0x01, 0x00, 0x10, 0x01, 0x17, 0x84,
-				0x00, 0x04 }));
-	}
+	CPPUNIT_ASSERT(bytes.size() > 10);
+	CPPUNIT_ASSERT(Bytes(bytes.end() - 10, bytes.end())
+		== (Bytes{ 0x0a, 0x00, 0x01, 0x00, 0x10, 0x01, 0x17, 0x84,
+			0x00, 0x04 }));
 
 	HvifIcon decoded;
-	EXPECT_TRUE(Decode(EncodeHvif(Example()), decoded));
+	CPPUNIT_ASSERT(Decode(EncodeHvif(Example()), decoded));
 	if (decoded.shapes.size() == 2) {
 		const HvifShape& shape = decoded.shapes[1];
-		EXPECT_TRUE(shape.hasTranslation && shape.translateX == 0
+		CPPUNIT_ASSERT(shape.hasTranslation && shape.translateX == 0
 			&& shape.translateY == 4);
-		EXPECT_TRUE(shape.hasLod && shape.minLod == 31
+		CPPUNIT_ASSERT(shape.hasLod && shape.minLod == 31
 			&& shape.maxLod == 255);
-		EXPECT_TRUE(shape.hasStroke && shape.stroke.width == 3
+		CPPUNIT_ASSERT(shape.hasStroke && shape.stroke.width == 3
 			&& shape.stroke.lineJoin == kHvifLineJoinRound
 			&& shape.stroke.lineCap == kHvifLineCapRound
 			&& shape.stroke.miterLimit == 4);
-		EXPECT_FALSE(decoded.shapes[0].hasStroke);
+		CPPUNIT_ASSERT(!decoded.shapes[0].hasStroke);
 	}
 	if (decoded.styles.size() == 2) {
 		const HvifStyle& style = decoded.styles[0];
-		EXPECT_TRUE(style.gradient);
-		EXPECT_EQ(style.gradientType, kHvifGradientLinear);
+		CPPUNIT_ASSERT(style.gradient);
+		CPPUNIT_ASSERT_EQUAL(uint8_t(kHvifGradientLinear), style.gradientType);
 		for (int i = 0; i < 6; i++)
-			EXPECT_TRUE(Near(style.matrix[i], Example().styles[0].matrix[i]));
-		EXPECT_EQ(style.stops.size(), 2u);
+			CPPUNIT_ASSERT(Near(style.matrix[i],
+				Example().styles[0].matrix[i]));
+		CPPUNIT_ASSERT_EQUAL(size_t(2), style.stops.size());
 	}
 }
 
 
-TEST(HvifWriterRejectsInvalidIcons)
+void
+HvifWriterTest::TestRejectsInvalidIcons()
 {
 	HvifIcon icon = Triangle();
 	icon.shapes[0].style = 1;
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 
 	icon = Triangle();
 	icon.shapes[0].paths = { 0, 1 };
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 
 	icon = Triangle();
 	icon.paths[0].points.resize(256, { 1, 1 });
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.paths[0].points.resize(255);
-	EXPECT_FALSE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(!EncodeHvif(icon).empty());
 
 	// Too many styles, paths, shapes or paths per shape.
 	icon = Triangle();
 	icon.styles.resize(256, icon.styles[0]);
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.styles.resize(255);
-	EXPECT_FALSE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(!EncodeHvif(icon).empty());
 
 	icon = Triangle();
 	icon.paths.resize(256, icon.paths[0]);
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.paths.resize(255);
-	EXPECT_FALSE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(!EncodeHvif(icon).empty());
 
 	icon = Triangle();
 	icon.shapes.resize(256, icon.shapes[0]);
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.shapes.resize(255);
-	EXPECT_FALSE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(!EncodeHvif(icon).empty());
 
 	icon = Triangle();
 	icon.shapes[0].paths.resize(256, 0);
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 
 	// A path needs two points.
 	icon = Triangle();
 	icon.paths[0].points.resize(1);
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.paths[0].points.clear();
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.paths[0].points = { { 1, 1 }, { 2, 2 } };
-	EXPECT_FALSE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(!EncodeHvif(icon).empty());
 
 	// Handles must match the points.
 	icon = Triangle();
 	icon.paths[0].inHandles = icon.paths[0].points;
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.paths[0].outHandles = { { 1, 1 } };
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 
 	// Gradients need 1 to 255 stops and a supported type.
 	icon = Triangle();
 	icon.styles[0] = HvifLinearGradient(0, 0, 64, 64, {});
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.styles[0].stops.resize(256, { 0, 1, 2, 3, 255 });
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.styles[0].stops.resize(255);
-	EXPECT_FALSE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(!EncodeHvif(icon).empty());
 	icon.styles[0].gradientType = 2;
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 
 	// Strokes HVIF cannot store.
 	icon = Triangle();
 	icon.shapes[0].hasStroke = true;
 	icon.shapes[0].stroke.width = 0;
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.shapes[0].stroke.width = 128;
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 	icon.shapes[0].stroke.width = 127;
-	EXPECT_FALSE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(!EncodeHvif(icon).empty());
 	icon.shapes[0].stroke.lineJoin = 16;
-	EXPECT_TRUE(EncodeHvif(icon).empty());
+	CPPUNIT_ASSERT(EncodeHvif(icon).empty());
 }
 
 
-TEST(HvifWriterRdefResource)
+void
+HvifWriterTest::TestRdefResource()
 {
 	Bytes bytes;
 	for (int i = 0; i < 70; i++)
@@ -506,11 +512,12 @@ TEST(HvifWriterRdefResource)
 		hex += kDigits[byte >> 4];
 		hex += kDigits[byte & 15];
 	}
-	EXPECT_EQ(text, "resource vector_icon {\n"
+	std::string expected = "resource vector_icon {\n"
 		"\t$\"" + hex.substr(0, 64) + "\"\n"
 		"\t$\"" + hex.substr(64, 64) + "\"\n"
 		"\t$\"" + hex.substr(128) + "\"\n"
-		"};\n");
+		"};\n";
+	CPPUNIT_ASSERT_EQUAL(expected, text);
 }
 
 
@@ -521,29 +528,29 @@ WholeNumber(float value)
 }
 
 
-TEST(HvifWriterHaikuCodeIcon)
+void
+HvifWriterTest::TestHaikuCodeIcon()
 {
 	HvifIcon icon = HaikuCodeIcon();
-	EXPECT_TRUE(icon.shapes.size() >= 12 && icon.shapes.size() <= 30);
+	CPPUNIT_ASSERT(icon.shapes.size() >= 12 && icon.shapes.size() <= 30);
 
 	Bytes bytes = EncodeHvif(icon);
-	EXPECT_FALSE(bytes.empty());
-	EXPECT_TRUE(bytes.size() < 1200);
+	CPPUNIT_ASSERT(!bytes.empty());
+	CPPUNIT_ASSERT(bytes.size() < 1200);
 
 	HvifIcon decoded;
-	EXPECT_TRUE(Decode(bytes, decoded));
-	EXPECT_EQ(decoded.styles.size(), icon.styles.size());
-	EXPECT_EQ(decoded.paths.size(), icon.paths.size());
-	EXPECT_EQ(decoded.shapes.size(), icon.shapes.size());
+	CPPUNIT_ASSERT(Decode(bytes, decoded));
+	CPPUNIT_ASSERT_EQUAL(decoded.styles.size(), icon.styles.size());
+	CPPUNIT_ASSERT_EQUAL(decoded.paths.size(), icon.paths.size());
+	CPPUNIT_ASSERT_EQUAL(decoded.shapes.size(), icon.shapes.size());
 
-	for (size_t i = 0; i < icon.paths.size() && i < decoded.paths.size();
-			i++) {
+	for (size_t i = 0; i < icon.paths.size(); i++) {
 		const HvifPath& path = icon.paths[i];
-		EXPECT_TRUE(decoded.paths[i].points == path.points);
-		EXPECT_EQ(decoded.paths[i].closed, path.closed);
+		CPPUNIT_ASSERT(decoded.paths[i].points == path.points);
+		CPPUNIT_ASSERT_EQUAL(decoded.paths[i].closed, path.closed);
 		if (!path.inHandles.empty()) {
-			EXPECT_TRUE(decoded.paths[i].inHandles == path.inHandles);
-			EXPECT_TRUE(decoded.paths[i].outHandles == path.outHandles);
+			CPPUNIT_ASSERT(decoded.paths[i].inHandles == path.inHandles);
+			CPPUNIT_ASSERT(decoded.paths[i].outHandles == path.outHandles);
 		}
 
 		// Whole units on the canvas, so that every coordinate is one byte.
@@ -552,28 +559,27 @@ TEST(HvifWriterHaikuCodeIcon)
 		all.insert(all.end(), path.outHandles.begin(),
 			path.outHandles.end());
 		for (const HvifPoint& point : all) {
-			EXPECT_TRUE(WholeNumber(point.first)
+			CPPUNIT_ASSERT(WholeNumber(point.first)
 				&& WholeNumber(point.second));
-			EXPECT_TRUE(point.first >= 0 && point.first <= 64);
-			EXPECT_TRUE(point.second >= 0 && point.second <= 64);
+			CPPUNIT_ASSERT(point.first >= 0 && point.first <= 64);
+			CPPUNIT_ASSERT(point.second >= 0 && point.second <= 64);
 		}
 	}
 
-	for (size_t i = 0; i < icon.shapes.size() && i < decoded.shapes.size();
-			i++) {
+	for (size_t i = 0; i < icon.shapes.size(); i++) {
 		const HvifShape& shape = decoded.shapes[i];
-		EXPECT_EQ(shape.style, icon.shapes[i].style);
-		EXPECT_TRUE(shape.paths == icon.shapes[i].paths);
-		EXPECT_TRUE(shape.style < decoded.styles.size());
-		EXPECT_FALSE(shape.paths.empty());
+		CPPUNIT_ASSERT_EQUAL(shape.style, icon.shapes[i].style);
+		CPPUNIT_ASSERT(shape.paths == icon.shapes[i].paths);
+		CPPUNIT_ASSERT(shape.style < decoded.styles.size());
+		CPPUNIT_ASSERT(!shape.paths.empty());
 		for (uint8_t path : shape.paths)
-			EXPECT_TRUE(path < decoded.paths.size());
-		EXPECT_EQ(shape.hasStroke, icon.shapes[i].hasStroke);
-		EXPECT_FALSE(shape.hasTranslation);
+			CPPUNIT_ASSERT(path < decoded.paths.size());
+		CPPUNIT_ASSERT_EQUAL(shape.hasStroke, icon.shapes[i].hasStroke);
+		CPPUNIT_ASSERT(!shape.hasTranslation);
 
 		// Only the small (0..21) and large (21..255) variants.
 		if (shape.hasLod) {
-			EXPECT_TRUE((shape.minLod == 0 && shape.maxLod == 21)
+			CPPUNIT_ASSERT((shape.minLod == 0 && shape.maxLod == 21)
 				|| (shape.minLod == 21 && shape.maxLod == 255));
 		}
 
@@ -581,8 +587,8 @@ TEST(HvifWriterHaikuCodeIcon)
 		if (shape.hasStroke && shape.stroke.width >= 4) {
 			for (uint8_t path : icon.shapes[i].paths) {
 				for (const HvifPoint& point : icon.paths[path].points) {
-					EXPECT_TRUE(point.first >= 2 && point.first <= 60);
-					EXPECT_TRUE(point.second >= 3 && point.second <= 60);
+					CPPUNIT_ASSERT(point.first >= 2 && point.first <= 60);
+					CPPUNIT_ASSERT(point.second >= 3 && point.second <= 60);
 				}
 			}
 		}
@@ -594,27 +600,55 @@ TEST(HvifWriterHaikuCodeIcon)
 		if (!style.gradient && style.a != 255)
 			translucent++;
 		for (const HvifGradientStop& stop : style.stops)
-			EXPECT_EQ(stop.a, 255);
+			CPPUNIT_ASSERT_EQUAL(uint8_t(255), stop.a);
 	}
-	EXPECT_EQ(translucent, 1);
-	if (!icon.shapes.empty())
-		EXPECT_TRUE(icon.styles[icon.shapes[0].style].a < 255);
+	CPPUNIT_ASSERT_EQUAL(1, translucent);
+	CPPUNIT_ASSERT(icon.styles[icon.shapes[0].style].a < 255);
 
 	// The resource in HaikuCode.rdef is the current encoding.
-	EXPECT_TRUE(Contains(ReadTextFile(SourcePath("resources/HaikuCode.rdef")),
-		HvifToRdefResource(bytes)));
+	CPPUNIT_ASSERT(
+		Contains(ReadTextFile(SourcePath("resources/HaikuCode.rdef")),
+			HvifToRdefResource(bytes)));
 
 	std::istringstream lines(HvifToRdefResource(bytes));
 	std::string line;
 	std::getline(lines, line);
-	EXPECT_EQ(line, "resource vector_icon {");
+	CPPUNIT_ASSERT_EQUAL(std::string("resource vector_icon {"), line);
 	while (std::getline(lines, line) && line != "};") {
 		bool valid = line.size() >= 5 && line.size() <= 64 + 4
 			&& line.compare(0, 3, "\t$\"") == 0 && line.back() == '"'
 			&& line.find_first_not_of("0123456789ABCDEF", 3)
 				== line.size() - 1;
-		EXPECT_TRUE(valid);
+		CPPUNIT_ASSERT(valid);
 	}
-	EXPECT_EQ(line, "};");
-	EXPECT_FALSE(std::getline(lines, line));
+	CPPUNIT_ASSERT_EQUAL(std::string("};"), line);
+	CPPUNIT_ASSERT(!std::getline(lines, line));
+}
+
+
+CppUnit::Test*
+HvifWriterTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("HvifWriterTest");
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("SmallIconBytes",
+		&HvifWriterTest::TestSmallIconBytes));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("Coordinates",
+		&HvifWriterTest::TestCoordinates));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("Float24",
+		&HvifWriterTest::TestFloat24));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("GradientStyleBytes",
+		&HvifWriterTest::TestGradientStyleBytes));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>(
+		"LinearGradientGeometry", &HvifWriterTest::TestLinearGradientGeometry));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("CurvedPathBytes",
+		&HvifWriterTest::TestCurvedPathBytes));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("ShapeBytes",
+		&HvifWriterTest::TestShapeBytes));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>(
+		"RejectsInvalidIcons", &HvifWriterTest::TestRejectsInvalidIcons));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("RdefResource",
+		&HvifWriterTest::TestRdefResource));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("HaikuCodeIcon",
+		&HvifWriterTest::TestHaikuCodeIcon));
+	return suite;
 }

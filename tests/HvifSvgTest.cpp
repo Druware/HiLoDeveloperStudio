@@ -4,16 +4,21 @@
  */
 
 
+#include "HvifSvgTest.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <set>
 #include <string>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "HaikuCodeIcon.h"
 #include "HvifSvg.h"
 #include "HvifWriter.h"
-#include "TestHarness.h"
 #include "TestUtilities.h"
 
 
@@ -174,109 +179,117 @@ SmallIcon()
 }
 
 
-TEST(HvifSvgDocument)
+HvifSvgTest::HvifSvgTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+HvifSvgTest::TestDocument()
 {
 	std::string svg = HvifIconToSvg(SmallIcon(), 1.0f);
 	const std::string declaration
 		= "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
-	EXPECT_EQ(svg.compare(0, declaration.size(), declaration), 0);
-	EXPECT_TRUE(Contains(svg, "\tCopyright 2026, HaikuCode contributors.\n"
+	CPPUNIT_ASSERT_EQUAL(0, svg.compare(0, declaration.size(), declaration));
+	CPPUNIT_ASSERT(Contains(svg, "\tCopyright 2026, HaikuCode contributors.\n"
 		"\tAll rights reserved. Distributed under the terms of the MIT"
 		" License.\n"));
-	EXPECT_TRUE(Contains(svg, "<svg xmlns=\"http://www.w3.org/2000/svg\""
+	CPPUNIT_ASSERT(Contains(svg, "<svg xmlns=\"http://www.w3.org/2000/svg\""
 		" width=\"512\" height=\"512\" viewBox=\"0 0 64 64\">"));
-	EXPECT_TRUE(Contains(svg, "<title>HaikuCode</title>"));
-	EXPECT_FALSE(Contains(svg, "shape-rendering"));
-	EXPECT_TRUE(Balanced(svg));
-	EXPECT_TRUE(ReferencesDefined(svg));
-	EXPECT_EQ(svg.substr(svg.size() - 7), std::string("</svg>\n"));
+	CPPUNIT_ASSERT(Contains(svg, "<title>HaikuCode</title>"));
+	CPPUNIT_ASSERT(!Contains(svg, "shape-rendering"));
+	CPPUNIT_ASSERT(Balanced(svg));
+	CPPUNIT_ASSERT(ReferencesDefined(svg));
+	CPPUNIT_ASSERT_EQUAL(std::string("</svg>\n"), svg.substr(svg.size() - 7));
 }
 
 
-TEST(HvifSvgShapes)
+void
+HvifSvgTest::TestShapes()
 {
 	std::vector<std::string> paths = PathElements(HvifIconToSvg(SmallIcon(),
 		1.0f));
-	EXPECT_EQ(paths.size(), (size_t)3);
-	if (paths.size() != 3)
-		return;
+	CPPUNIT_ASSERT_EQUAL((size_t)3, paths.size());
 
 	// The gradient fill.
-	EXPECT_TRUE(Contains(paths[0], "d=\"M8 56 L32 8 L56 56 Z\""));
-	EXPECT_TRUE(Contains(paths[0],
+	CPPUNIT_ASSERT(Contains(paths[0], "d=\"M8 56 L32 8 L56 56 Z\""));
+	CPPUNIT_ASSERT(Contains(paths[0],
 		"fill=\"url(#s0)\" fill-rule=\"nonzero\"/>"));
 
 	// The translucent curved shape, with its translation.
-	EXPECT_TRUE(Contains(paths[1],
+	CPPUNIT_ASSERT(Contains(paths[1],
 		"d=\"M16 16 C16 0 48 16 48 16 C48 32 16 16 16 16 Z\""));
-	EXPECT_TRUE(Contains(paths[1], "fill=\"#ff0000\" fill-rule=\"nonzero\""
+	CPPUNIT_ASSERT(Contains(paths[1], "fill=\"#ff0000\" fill-rule=\"nonzero\""
 		" fill-opacity=\"0.501961\" transform=\"translate(2 -3)\"/>"));
 
 	// The circular gradient.
-	EXPECT_TRUE(Contains(paths[2], "fill=\"url(#s3)\""));
+	CPPUNIT_ASSERT(Contains(paths[2], "fill=\"url(#s3)\""));
 }
 
 
-TEST(HvifSvgStroke)
+void
+HvifSvgTest::TestStroke()
 {
 	std::vector<std::string> paths = PathElements(HvifIconToSvg(SmallIcon(),
 		0.25f));
-	EXPECT_EQ(paths.size(), (size_t)2);
-	if (paths.size() != 2)
-		return;
+	CPPUNIT_ASSERT_EQUAL((size_t)2, paths.size());
 
-	EXPECT_TRUE(Contains(paths[0], "fill=\"url(#s0)\""));
-	EXPECT_TRUE(Contains(paths[1], "d=\"M8 8 L56 8\""));
-	EXPECT_TRUE(Contains(paths[1], "fill=\"none\" stroke=\"#000000\""
+	CPPUNIT_ASSERT(Contains(paths[0], "fill=\"url(#s0)\""));
+	CPPUNIT_ASSERT(Contains(paths[1], "d=\"M8 8 L56 8\""));
+	CPPUNIT_ASSERT(Contains(paths[1], "fill=\"none\" stroke=\"#000000\""
 		" stroke-width=\"3\" stroke-linejoin=\"round\""
 		" stroke-linecap=\"round\" stroke-miterlimit=\"4\"/>"));
 
 	// Translucent strokes use stroke-opacity.
 	HvifIcon icon = SmallIcon();
 	icon.styles[1].a = 51;
-	EXPECT_TRUE(Contains(HvifIconToSvg(icon, 0.25f),
+	CPPUNIT_ASSERT(Contains(HvifIconToSvg(icon, 0.25f),
 		"stroke-miterlimit=\"4\" stroke-opacity=\"0.2\"/>"));
 }
 
 
-TEST(HvifSvgLevelOfDetail)
+void
+HvifSvgTest::TestLevelOfDetail()
 {
 	std::string small = HvifIconToSvg(SmallIcon(), 0.25f);
 	std::string large = HvifIconToSvg(SmallIcon(), 1.0f);
 
 	// 16 pixels: the stroked line (up to 21 / 63.75) but neither large-only
 	// shape, nor the gradient only they use.
-	EXPECT_EQ(CountOf(small, "<path "), (size_t)2);
-	EXPECT_TRUE(Contains(small, "stroke-width=\"3\""));
-	EXPECT_FALSE(Contains(small, "#ff0000"));
-	EXPECT_FALSE(Contains(small, "radialGradient"));
-	EXPECT_TRUE(ReferencesDefined(small));
-	EXPECT_TRUE(Balanced(small));
+	CPPUNIT_ASSERT_EQUAL((size_t)2, CountOf(small, "<path "));
+	CPPUNIT_ASSERT(Contains(small, "stroke-width=\"3\""));
+	CPPUNIT_ASSERT(!Contains(small, "#ff0000"));
+	CPPUNIT_ASSERT(!Contains(small, "radialGradient"));
+	CPPUNIT_ASSERT(ReferencesDefined(small));
+	CPPUNIT_ASSERT(Balanced(small));
 
 	// 64 pixels: the large-only shapes but not the line.
-	EXPECT_EQ(CountOf(large, "<path "), (size_t)3);
-	EXPECT_FALSE(Contains(large, "stroke-width"));
-	EXPECT_TRUE(Contains(large, "#ff0000"));
-	EXPECT_TRUE(Contains(large, "<radialGradient"));
+	CPPUNIT_ASSERT_EQUAL((size_t)3, CountOf(large, "<path "));
+	CPPUNIT_ASSERT(!Contains(large, "stroke-width"));
+	CPPUNIT_ASSERT(Contains(large, "#ff0000"));
+	CPPUNIT_ASSERT(Contains(large, "<radialGradient"));
 
 	// Shapes without a level of detail show at every scale.
-	EXPECT_TRUE(Contains(HvifIconToSvg(SmallIcon(), 8.0f), "url(#s0)"));
+	CPPUNIT_ASSERT(Contains(HvifIconToSvg(SmallIcon(), 8.0f), "url(#s0)"));
 }
 
 
-TEST(HvifSvgGradients)
+void
+HvifSvgTest::TestGradients()
 {
 	std::string svg = HvifIconToSvg(SmallIcon(), 1.0f);
 
 	std::string linear = Element(svg, "linearGradient");
-	EXPECT_TRUE(Contains(linear, "<linearGradient id=\"s0\""
+	CPPUNIT_ASSERT(Contains(linear, "<linearGradient id=\"s0\""
 		" gradientUnits=\"userSpaceOnUse\" x1=\"-64\" y1=\"0\" x2=\"64\""
 		" y2=\"0\"\n\t\t\tgradientTransform=\"matrix(0.5 0 0 0.5 32 32)\">"));
 
 	// Two HVIF stops become 8 eased segments sampled from Haiku's
 	// 256-entry table and passed through its 8-bit gamma 2.2 round trip,
 	// which maps the darkest values to black.
-	EXPECT_EQ(CountOf(linear, "<stop "), (size_t)9);
+	CPPUNIT_ASSERT_EQUAL((size_t)9, CountOf(linear, "<stop "));
 	static const char* kStops[] = {
 		"offset=\"0\" stop-color=\"#000000\"",
 		"offset=\"0.125\" stop-color=\"#000000\"",
@@ -291,19 +304,17 @@ TEST(HvifSvgGradients)
 	size_t at = 0;
 	for (const char* stop : kStops) {
 		at = linear.find(stop, at);
-		EXPECT_TRUE(at != std::string::npos);
-		if (at == std::string::npos)
-			return;
+		CPPUNIT_ASSERT(at != std::string::npos);
 	}
-	EXPECT_FALSE(Contains(linear, "stop-opacity"));
+	CPPUNIT_ASSERT(!Contains(linear, "stop-opacity"));
 
 	std::string circular = Element(svg, "radialGradient");
-	EXPECT_TRUE(Contains(circular, "<radialGradient id=\"s3\""
+	CPPUNIT_ASSERT(Contains(circular, "<radialGradient id=\"s3\""
 		" gradientUnits=\"userSpaceOnUse\" cx=\"0\" cy=\"0\" r=\"64\""
 		"\n\t\t\tgradientTransform=\"matrix(0.25 0 0 0.25 32 32)\">"));
-	EXPECT_EQ(CountOf(circular, "<stop "), (size_t)9);
-	EXPECT_TRUE(Contains(circular, "offset=\"0\" stop-color=\"#ffcb00\""));
-	EXPECT_TRUE(Contains(circular, "offset=\"1\" stop-color=\"#e0a800\""));
+	CPPUNIT_ASSERT_EQUAL((size_t)9, CountOf(circular, "<stop "));
+	CPPUNIT_ASSERT(Contains(circular, "offset=\"0\" stop-color=\"#ffcb00\""));
+	CPPUNIT_ASSERT(Contains(circular, "offset=\"1\" stop-color=\"#e0a800\""));
 
 	// Three stops, given out of order and translucent: sorted, 8 samples per
 	// segment, and pads outside the stops.
@@ -311,39 +322,63 @@ TEST(HvifSvgGradients)
 	icon.styles[0].stops = { { 192, 255, 255, 255, 255 },
 		{ 64, 0, 0, 0, 255 }, { 128, 255, 255, 255, 0 } };
 	linear = Element(HvifIconToSvg(icon, 1.0f), "linearGradient");
-	EXPECT_EQ(CountOf(linear, "<stop "), (size_t)17);
-	EXPECT_TRUE(Contains(linear,
+	CPPUNIT_ASSERT_EQUAL((size_t)17, CountOf(linear, "<stop "));
+	CPPUNIT_ASSERT(Contains(linear,
 		"<stop offset=\"0.25098\" stop-color=\"#000000\"/>"));
-	EXPECT_TRUE(Contains(linear, "<stop offset=\"0.501961\""
+	CPPUNIT_ASSERT(Contains(linear, "<stop offset=\"0.501961\""
 		" stop-color=\"#ffffff\" stop-opacity=\"0\"/>"));
-	EXPECT_TRUE(Contains(linear,
+	CPPUNIT_ASSERT(Contains(linear,
 		"<stop offset=\"0.752941\" stop-color=\"#ffffff\"/>"));
 }
 
 
-TEST(HvifSvgRejectsInvalidIcons)
+void
+HvifSvgTest::TestRejectsInvalidIcons()
 {
 	HvifIcon icon = SmallIcon();
 	icon.shapes[0].style = 9;
-	EXPECT_EQ(HvifIconToSvg(icon, 1.0f), std::string());
+	CPPUNIT_ASSERT_EQUAL(std::string(), HvifIconToSvg(icon, 1.0f));
 
 	icon = SmallIcon();
 	icon.styles[0].stops.clear();
-	EXPECT_EQ(HvifIconToSvg(icon, 1.0f), std::string());
+	CPPUNIT_ASSERT_EQUAL(std::string(), HvifIconToSvg(icon, 1.0f));
 }
 
 
-TEST(HvifSvgHaikuCodeIcon)
+void
+HvifSvgTest::TestHaikuCodeIcon()
 {
 	HvifIcon icon = HaikuCodeIcon();
 	for (float scale : { 0.25f, 0.5f, 1.0f, 4.0f }) {
 		std::string svg = HvifIconToSvg(icon, scale);
-		EXPECT_TRUE(Balanced(svg));
-		EXPECT_TRUE(ReferencesDefined(svg));
-		EXPECT_TRUE(CountOf(svg, "<path ") >= 10);
+		CPPUNIT_ASSERT(Balanced(svg));
+		CPPUNIT_ASSERT(ReferencesDefined(svg));
+		CPPUNIT_ASSERT(CountOf(svg, "<path ") >= 10);
 	}
 
 	// The checked-in SVG is the current icon.
-	EXPECT_TRUE(ReadTextFile(SourcePath("resources/HaikuCode.svg"))
+	CPPUNIT_ASSERT(ReadTextFile(SourcePath("resources/HaikuCode.svg"))
 		== HvifIconToSvg(icon, 1.0f));
+}
+
+
+CppUnit::Test*
+HvifSvgTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("HvifSvgTest");
+	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("Document",
+		&HvifSvgTest::TestDocument));
+	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("Shapes",
+		&HvifSvgTest::TestShapes));
+	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("Stroke",
+		&HvifSvgTest::TestStroke));
+	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("LevelOfDetail",
+		&HvifSvgTest::TestLevelOfDetail));
+	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("Gradients",
+		&HvifSvgTest::TestGradients));
+	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("RejectsInvalidIcons",
+		&HvifSvgTest::TestRejectsInvalidIcons));
+	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("HaikuCodeIcon",
+		&HvifSvgTest::TestHaikuCodeIcon));
+	return suite;
 }

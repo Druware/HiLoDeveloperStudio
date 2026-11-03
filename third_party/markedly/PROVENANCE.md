@@ -57,16 +57,16 @@ The copied sources all start with Markedly's own header comment, so no provenanc
 
 ## Derived files outside this directory
 
-The tests of the copied modules were ported to HaikuCode's test harness (`TEST(Name)`, `EXPECT_*`). They are derivative of Markedly's tests, under the same licence, and each starts with a provenance comment instead of HaikuCode's MIT header.
+The tests of the copied modules were ported to CppUnit, in the style of HaikuCode's other tests (a `CppUnit::TestCase` class per file, `CPPUNIT_ASSERT_MESSAGE` and `CPPUNIT_ASSERT_EQUAL_MESSAGE` for Markedly's `CHECK` and `CHECK_EQUAL`). They are derivative of Markedly's tests, under the same licence, and each starts with a provenance comment instead of HaikuCode's MIT header.
 
 | HaikuCode | Ported from (Markedly, `libs/markedlykit/tests/`) |
 |---|---|
-| `tests/MarkedlyTestSupport.h` | `TestSupport.h` and `TestMain.cpp` (`Printable`, the check macros) |
-| `tests/test_MarkedlyAdapter.cpp` | `AdapterTests.cpp` |
-| `tests/test_MarkedlyCanonicalText.cpp` | `CanonicalTextTests.cpp` |
-| `tests/test_MarkedlyFixtures.cpp` | `FixtureTests.cpp` (reads the fixtures as bytes instead of through `TextCodec`, which is not copied, and lists them with `opendir` instead of `std::filesystem`) |
-| `tests/test_MarkedlyLinkSafety.cpp` | `LinkSafetyTests.cpp` |
-| `tests/test_MarkedlyPreviewText.cpp` | `PreviewTextTests.cpp` |
+| `tests/MarkedlyTestSupport.h` | `TestSupport.h` and `TestMain.cpp` (`Printable`) |
+| `tests/MarkedlyAdapterTest.cpp` and `.h` | `AdapterTests.cpp` |
+| `tests/MarkedlyCanonicalTextTest.cpp` and `.h` | `CanonicalTextTests.cpp` |
+| `tests/MarkedlyFixturesTest.cpp` and `.h` | `FixtureTests.cpp` (reads the fixtures as bytes instead of through `TextCodec`, which is not copied, and lists them with `opendir` instead of `std::filesystem`) |
+| `tests/MarkedlyLinkSafetyTest.cpp` and `.h` | `LinkSafetyTests.cpp` |
+| `tests/MarkedlyPreviewTextTest.cpp` and `.h` | `PreviewTextTests.cpp` |
 
 ## Local edits
 

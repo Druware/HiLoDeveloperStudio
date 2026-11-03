@@ -4,14 +4,18 @@
  */
 
 
+#include "SymbolScannerTest.h"
+
 #include <algorithm>
 #include <cstdint>
-#include <iostream>
 #include <string>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "SymbolScanner.h"
-#include "TestHarness.h"
 #include "TestUtilities.h"
 
 
@@ -77,7 +81,15 @@ Expect(const std::string& text, const std::string& name,
 }
 
 
-TEST(SymbolScannerHaikuStyleFunctions)
+SymbolScannerTest::SymbolScannerTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+SymbolScannerTest::TestHaikuStyleFunctions()
 {
 	std::string text =
 		"/*\n"
@@ -162,17 +174,16 @@ TEST(SymbolScannerHaikuStyleFunctions)
 		+ " " + Expect(text, "Unindented", "Unindented(", "Function")
 		+ " " + Expect(text, "Fail", "Fail(", "Function")
 		+ " " + Expect(text, "main", "int main", "Function");
-	EXPECT_EQ(Describe(symbols), expected);
-	EXPECT_EQ(LineOfText(text, "MainWindow::MessageReceived"), 9);
+	CPPUNIT_ASSERT_EQUAL(Describe(symbols), expected);
+	CPPUNIT_ASSERT_EQUAL(9, LineOfText(text, "MainWindow::MessageReceived"));
 
-	if (!symbols.empty()) {
-		EXPECT_EQ(symbols[0].offset,
-			(int32_t)text.find("MainWindow::MessageReceived"));
-	}
+	CPPUNIT_ASSERT_EQUAL(symbols[0].offset,
+		(int32_t)text.find("MainWindow::MessageReceived"));
 }
 
 
-TEST(SymbolScannerIgnoresCommentsAndStrings)
+void
+SymbolScannerTest::TestIgnoresCommentsAndStrings()
 {
 	std::string text =
 		"/*\n"
@@ -190,11 +201,13 @@ TEST(SymbolScannerIgnoresCommentsAndStrings)
 		"{\n"
 		"}\n"
 		")\";\n";
-	EXPECT_EQ(Describe(ScanSymbols(text, SourceLanguage::CPlusPlus)), "");
+	CPPUNIT_ASSERT_EQUAL(std::string(""),
+		Describe(ScanSymbols(text, SourceLanguage::CPlusPlus)));
 }
 
 
-TEST(SymbolScannerTypes)
+void
+SymbolScannerTest::TestTypes()
 {
 	std::string text =
 		"class Foo {\n"
@@ -225,14 +238,15 @@ TEST(SymbolScannerTypes)
 		"struct Foo MakeFoo(int x)\n"
 		"{\n"
 		"}\n";
-	EXPECT_EQ(Describe(ScanSymbols(text, SourceLanguage::CPlusPlus)),
+	CPPUNIT_ASSERT_EQUAL(Describe(ScanSymbols(text, SourceLanguage::CPlusPlus)),
 		"Foo:0:Class Bar:2:Struct Baz:5:Enum HaikuCode:8:Namespace "
 		"Value:10:Struct Derived:12:Class Small:14:Enum "
 		+ Expect(text, "MakeFoo", "MakeFoo(int", "Function"));
 }
 
 
-TEST(SymbolScannerMacros)
+void
+SymbolScannerTest::TestMacros()
 {
 	std::string text =
 		"#define LIMIT 10\n"
@@ -245,35 +259,38 @@ TEST(SymbolScannerMacros)
 		"#defined NOT_A_DEFINE\n";
 	std::vector<Symbol> symbols = ScanSymbols(text,
 		SourceLanguage::CPlusPlus);
-	EXPECT_EQ(Describe(symbols),
-		"LIMIT:0:Macro SPACED:2:Macro CONTINUED:5:Macro");
-	if (!symbols.empty())
-		EXPECT_EQ(symbols[0].offset, 8);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("LIMIT:0:Macro SPACED:2:Macro CONTINUED:5:Macro"),
+		Describe(symbols));
+	CPPUNIT_ASSERT_EQUAL(8, symbols[0].offset);
 }
 
 
-TEST(SymbolScannerLanguages)
+void
+SymbolScannerTest::TestLanguages()
 {
 	std::string text = "int\nmain(void)\n{\n\treturn 0;\n}\n";
-	EXPECT_EQ(Describe(ScanSymbols(text, SourceLanguage::C)),
-		"main:1:Function");
-	EXPECT_EQ(Describe(ScanSymbols(text, SourceLanguage::CPlusPlus)),
-		"main:1:Function");
-	EXPECT_TRUE(ScanSymbols(text, SourceLanguage::None).empty());
-	EXPECT_TRUE(ScanSymbols("", SourceLanguage::CPlusPlus).empty());
+	CPPUNIT_ASSERT_EQUAL(std::string("main:1:Function"),
+		Describe(ScanSymbols(text, SourceLanguage::C)));
+	CPPUNIT_ASSERT_EQUAL(std::string("main:1:Function"),
+		Describe(ScanSymbols(text, SourceLanguage::CPlusPlus)));
+	CPPUNIT_ASSERT(ScanSymbols(text, SourceLanguage::None).empty());
+	CPPUNIT_ASSERT(ScanSymbols("", SourceLanguage::CPlusPlus).empty());
 
 	// The C and C++ kinds have no level.
 	std::string code = "#define A 1\nclass B {\n};\n\nint\nmain()\n{\n}\n";
 	std::vector<Symbol> symbols = ScanSymbols(code,
 		SourceLanguage::CPlusPlus);
-	EXPECT_EQ(Describe(symbols), "A:0:Macro B:1:Class main:5:Function");
+	CPPUNIT_ASSERT_EQUAL(std::string("A:0:Macro B:1:Class main:5:Function"),
+		Describe(symbols));
 	for (const Symbol& symbol : symbols)
-		EXPECT_EQ(symbol.level, 0);
-	EXPECT_TRUE(ScanSymbols(code, SourceLanguage::Markdown).empty());
+		CPPUNIT_ASSERT_EQUAL(0, symbol.level);
+	CPPUNIT_ASSERT(ScanSymbols(code, SourceLanguage::Markdown).empty());
 }
 
 
-TEST(SymbolScannerMarkdownHeadings)
+void
+SymbolScannerTest::TestMarkdownHeadings()
 {
 	std::string text =
 		"# Title\n"
@@ -294,39 +311,40 @@ TEST(SymbolScannerMarkdownHeadings)
 		"##### Last";
 	std::vector<Symbol> symbols = ScanSymbols(text,
 		SourceLanguageForPath("README.md"));
-	EXPECT_EQ(Describe(symbols),
-		"Title:0:Heading Section:4:Heading Sub # with hash:5:Heading "
-		"Deep#:9:Heading Six:12:Heading Last:15:Heading");
+	CPPUNIT_ASSERT_EQUAL(std::string("Title:0:Heading Section:4:Heading Sub # "
+		"with hash:5:Heading "
+		"Deep#:9:Heading Six:12:Heading Last:15:Heading"),
+		Describe(symbols));
 
 	const int32_t levels[] = { 1, 2, 3, 4, 6, 5 };
-	EXPECT_EQ(symbols.size(), sizeof(levels) / sizeof(levels[0]));
-	for (size_t i = 0; i < symbols.size() && i < 6; i++)
-		EXPECT_EQ(symbols[i].level, levels[i]);
-	if (symbols.size() == 6) {
-		EXPECT_EQ(symbols[0].offset, 0);
-		EXPECT_EQ(symbols[4].offset, (int32_t)text.find("  ###### Six"));
-		EXPECT_EQ(symbols[5].offset, (int32_t)text.find("##### Last"));
-	}
+	CPPUNIT_ASSERT_EQUAL(symbols.size(), sizeof(levels) / sizeof(levels[0]));
+	for (size_t i = 0; i < symbols.size(); i++)
+		CPPUNIT_ASSERT_EQUAL(symbols[i].level, levels[i]);
+	CPPUNIT_ASSERT_EQUAL(0, symbols[0].offset);
+	CPPUNIT_ASSERT_EQUAL(symbols[4].offset, (int32_t)text.find("  ###### Six"));
+	CPPUNIT_ASSERT_EQUAL(symbols[5].offset, (int32_t)text.find("##### Last"));
 
-	EXPECT_TRUE(ScanSymbols("Plain text\n- item\n", SourceLanguage::Markdown)
+	CPPUNIT_ASSERT(ScanSymbols("Plain text\n- item\n", SourceLanguage::Markdown)
 		.empty());
 }
 
 
-TEST(SymbolScannerHelloHaikuSource)
+void
+SymbolScannerTest::TestHelloHaikuSource()
 {
 	std::string text = ReadTextFile(
 		SourcePath("examples/HelloHaiku/src/main.cpp"));
-	EXPECT_FALSE(text.empty());
-	EXPECT_EQ(Describe(ScanSymbols(text, SourceLanguage::CPlusPlus)),
+	CPPUNIT_ASSERT(!text.empty());
+	CPPUNIT_ASSERT_EQUAL(Describe(ScanSymbols(text, SourceLanguage::CPlusPlus)),
 		Expect(text, "main", "main()", "Function"));
 }
 
 
-TEST(SymbolScannerMainWindowSource)
+void
+SymbolScannerTest::TestMainWindowSource()
 {
 	std::string text = ReadTextFile(SourcePath("src/ui/MainWindow.cpp"));
-	EXPECT_FALSE(text.empty());
+	CPPUNIT_ASSERT(!text.empty());
 	std::vector<Symbol> symbols = ScanSymbols(text,
 		SourceLanguage::CPlusPlus);
 
@@ -334,17 +352,15 @@ TEST(SymbolScannerMainWindowSource)
 		"MainWindow::_OpenProject", "MainWindow::_BuildFinished" };
 	for (const char* name : expectedNames) {
 		int32_t line = LineOfText(text, std::string("\n") + name + "(") + 1;
-		EXPECT_TRUE(line > 0);
+		CPPUNIT_ASSERT(line > 0);
 		bool found = false;
 		for (const Symbol& symbol : symbols) {
 			if (symbol.name == name && symbol.line == line
 				&& symbol.kind == SymbolKind::Function)
 				found = true;
 		}
-		EXPECT_TRUE(found);
-		if (!found)
-			std::cout << "      missing " << name << " at line " << line
-				<< std::endl;
+		CPPUNIT_ASSERT_MESSAGE(std::string("missing ") + name + " at line "
+			+ std::to_string(line), found);
 	}
 
 	// AddMenuItem() is defined twice and called many times.
@@ -353,15 +369,38 @@ TEST(SymbolScannerMainWindowSource)
 		if (symbol.name == "AddMenuItem")
 			addMenuItems++;
 	}
-	EXPECT_EQ(addMenuItems, 2);
+	CPPUNIT_ASSERT_EQUAL(2, addMenuItems);
 
 	// Haiku style puts every definition at column 0.
 	for (const Symbol& symbol : symbols) {
 		size_t lineStart = text.rfind('\n', symbol.offset);
 		lineStart = lineStart == std::string::npos ? 0 : lineStart + 1;
 		bool atColumnZero = text[lineStart] != ' ' && text[lineStart] != '\t';
-		EXPECT_TRUE(atColumnZero);
-		if (!atColumnZero)
-			std::cout << "      indented: " << symbol.name << std::endl;
+		CPPUNIT_ASSERT_MESSAGE("indented: " + symbol.name, atColumnZero);
 	}
+}
+
+
+CppUnit::Test*
+SymbolScannerTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("SymbolScannerTest");
+	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>(
+		"HaikuStyleFunctions", &SymbolScannerTest::TestHaikuStyleFunctions));
+	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>(
+		"IgnoresCommentsAndStrings",
+		&SymbolScannerTest::TestIgnoresCommentsAndStrings));
+	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>("Types",
+		&SymbolScannerTest::TestTypes));
+	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>("Macros",
+		&SymbolScannerTest::TestMacros));
+	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>("Languages",
+		&SymbolScannerTest::TestLanguages));
+	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>(
+		"MarkdownHeadings", &SymbolScannerTest::TestMarkdownHeadings));
+	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>(
+		"HelloHaikuSource", &SymbolScannerTest::TestHelloHaikuSource));
+	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>(
+		"MainWindowSource", &SymbolScannerTest::TestMainWindowSource));
+	return suite;
 }

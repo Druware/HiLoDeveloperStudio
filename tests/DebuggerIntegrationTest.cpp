@@ -4,6 +4,8 @@
  */
 
 
+#include "DebuggerIntegrationTest.h"
+
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -18,10 +20,14 @@
 #include <unistd.h>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "DebugSession.h"
 #include "GdbMi.h"
 #include "ProcessRunner.h"
-#include "TestHarness.h"
+#include "TestPrinters.h"
 #include "TestUtilities.h"
 
 
@@ -113,12 +119,22 @@ private:
 };
 
 
-TEST(DebuggerIntegrationWithGdb)
+DebuggerIntegrationTest::DebuggerIntegrationTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+DebuggerIntegrationTest::TestWithGdb()
 {
 	std::string gdb = FindOnPath("gdb");
 	if (gdb.empty()) {
-		std::cout << "    note: gdb is not on the PATH, skipping the "
-			"debugger integration test" << std::endl;
+		// Not indented, so that the runner's reader does not take it for a
+		// failure detail of the test before.
+		std::cout << "note: gdb is not on the PATH, skipping the debugger "
+			"integration test" << std::endl;
 		return;
 	}
 	std::string compiler = FindOnPath("cc");
@@ -135,13 +151,16 @@ TEST(DebuggerIntegrationWithGdb)
 	compileCommand.workingDirectory = directory;
 	compileCommand.arguments = { compiler, "-g", "-O0", "-o", "answer",
 		"answer.c" };
-	EXPECT_TRUE(compile.Start(compileCommand, error));
-	EXPECT_EQ(compile.Wait([](const std::string& line) {
-		std::cout << "      " << line << std::endl;
-	}), 0);
+	CPPUNIT_ASSERT(compile.Start(compileCommand, error));
+	std::string compileOutput;
+	int compileStatus = compile.Wait(
+		[&compileOutput](const std::string& line) {
+			compileOutput += line + "\n";
+		});
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(compileOutput, 0, compileStatus);
 
 	ProcessRunner runner;
-	EXPECT_TRUE(runner.Start(DebugSession::LaunchCommand(gdb,
+	CPPUNIT_ASSERT(runner.Start(DebugSession::LaunchCommand(gdb,
 		directory + "/answer", {}, directory), error, true));
 	LineQueue queue;
 	std::thread reader([&runner, &queue] {
@@ -151,11 +170,14 @@ TEST(DebuggerIntegrationWithGdb)
 		queue.Close();
 	});
 
+	// No assertion until the reader is joined: one that failed would
+	// destroy the joinable thread, which terminates the runner.
+	bool written = true;
 	for (const std::string& command : DebugSession::SetupCommands())
-		EXPECT_TRUE(runner.WriteLine(command));
-	EXPECT_TRUE(runner.WriteLine(DebugSession::BreakInsertCommand(source,
-		kPrintLine)));
-	EXPECT_TRUE(runner.WriteLine(DebugSession::RunCommand()));
+		written = runner.WriteLine(command) && written;
+	written = runner.WriteLine(DebugSession::BreakInsertCommand(source,
+		kPrintLine)) && written;
+	written = runner.WriteLine(DebugSession::RunCommand()) && written;
 
 	DebugSession session;
 	std::chrono::steady_clock::time_point deadline
@@ -166,6 +188,7 @@ TEST(DebuggerIntegrationWithGdb)
 	std::vector<StackFrame> frames;
 	std::vector<Variable> variables;
 	pid_t inferior = -1;
+	std::string gdbErrors;
 	std::string line;
 	while (!exited && queue.Pop(line, deadline)) {
 		MiRecord record;
@@ -191,12 +214,11 @@ TEST(DebuggerIntegrationWithGdb)
 			else if (event.kind == DebugEvent::Kind::Exited)
 				exited = true;
 			else if (event.kind == DebugEvent::Kind::Error)
-				std::cout << "      gdb: " << event.text << std::endl;
+				gdbErrors += "; gdb: " + event.text;
 		}
 	}
 
 	if (!exited) {
-		std::cout << "      timed out; last line: " << line << std::endl;
 		runner.KillHard();
 		if (inferior > 0)
 			kill(inferior, SIGKILL);
@@ -204,17 +226,29 @@ TEST(DebuggerIntegrationWithGdb)
 	runner.CloseStdin();
 	reader.join();
 
-	EXPECT_TRUE(exited);
-	EXPECT_EQ(hitLine, kPrintLine);
-	EXPECT_FALSE(frames.empty());
-	if (!frames.empty())
-		EXPECT_EQ(frames[0].function, "main");
+	CPPUNIT_ASSERT(written);
+	CPPUNIT_ASSERT_MESSAGE("timed out; last line: " + line + gdbErrors,
+		exited);
+	CPPUNIT_ASSERT_EQUAL(kPrintLine, hitLine);
+	CPPUNIT_ASSERT(!frames.empty());
+	CPPUNIT_ASSERT_EQUAL(std::string("main"), frames[0].function);
 	bool foundAnswer = false;
 	for (const Variable& variable : variables) {
 		if (variable.name == "answer" && variable.value == "42")
 			foundAnswer = true;
 	}
-	EXPECT_TRUE(foundAnswer);
-	EXPECT_EQ(stepLine, kReturnLine);
-	EXPECT_TRUE(session.State() == DebugState::Exited);
+	CPPUNIT_ASSERT(foundAnswer);
+	CPPUNIT_ASSERT_EQUAL(kReturnLine, stepLine);
+	CPPUNIT_ASSERT_EQUAL(DebugState::Exited, session.State());
+}
+
+
+CppUnit::Test*
+DebuggerIntegrationTest::suite()
+{
+	CppUnit::TestSuite* suite
+		= new CppUnit::TestSuite("DebuggerIntegrationTest");
+	suite->addTest(new CppUnit::TestCaller<DebuggerIntegrationTest>("WithGdb",
+		&DebuggerIntegrationTest::TestWithGdb));
+	return suite;
 }

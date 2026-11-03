@@ -4,7 +4,11 @@
 # Host-side helper (GNU make; macOS, Linux or Haiku).
 #
 #	make -f Makefile.host test
-#		Builds and runs the portable core unit tests (make -C tests check).
+#		Builds and runs the portable core unit tests (make -C tests check),
+#		CppUnit test cases run by the runner HaikuCode generates for
+#		unit-test targets, which prints one "<Suite>/<Test>: OK|FAILED|ERROR"
+#		line per test and a "Ran <N> tests, ..." summary. Needs cppunit
+#		(Homebrew's on macOS; see tests/Makefile).
 #
 #	make -f Makefile.host syntax-check
 #		Checks that every #include <X.h> in src/app, src/ui and the

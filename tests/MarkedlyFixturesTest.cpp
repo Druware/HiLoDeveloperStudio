@@ -19,21 +19,24 @@
  */
 
 
+#include "MarkedlyFixturesTest.h"
+
 #include <cstddef>
 #include <dirent.h>
 #include <exception>
 #include <fstream>
-#include <iostream>
 #include <set>
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include <markedlykit/CanonicalText.h>
 #include <markedlykit/MarkdownParser.h>
 
-#include "MarkedlyTestSupport.h"
-#include "TestHarness.h"
 #include "TestUtilities.h"
 
 
@@ -63,15 +66,13 @@ HasSuffix(const std::string& text, const std::string& suffix)
 
 
 // Collects the stems of the .md and .tree files in the fixture directory.
-static bool
+static void
 ListFixtures(std::set<std::string>& markdown, std::set<std::string>& trees)
 {
 	std::string directory = SourcePath(kFixturesDirectory);
 	DIR* dir = opendir(directory.c_str());
-	EXPECT_TRUE_MSG(dir != nullptr,
-		"fixtures directory can be listed: " + directory);
-	if (dir == nullptr)
-		return false;
+	CPPUNIT_ASSERT_MESSAGE("fixtures directory can be listed: " + directory,
+		dir != nullptr);
 
 	while (dirent* entry = readdir(dir)) {
 		std::string name = entry->d_name;
@@ -83,7 +84,6 @@ ListFixtures(std::set<std::string>& markdown, std::set<std::string>& trees)
 			trees.insert(name.substr(0, name.size() - 5));
 	}
 	closedir(dir);
-	return true;
 }
 
 
@@ -132,35 +132,43 @@ FirstDifference(const std::string& expected, const std::string& actual)
 }
 
 
-TEST(MarkedlyFixturesArePaired)
+MarkedlyFixturesTest::MarkedlyFixturesTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+MarkedlyFixturesTest::TestArePaired()
 {
 	std::set<std::string> markdown;
 	std::set<std::string> trees;
-	if (!ListFixtures(markdown, trees))
-		return;
+	ListFixtures(markdown, trees);
 
-	EXPECT_TRUE_MSG(!markdown.empty(), "at least one fixture was found");
-	EXPECT_EQ(markdown.size(), kFixtureCount);
+	CPPUNIT_ASSERT_MESSAGE("at least one fixture was found", !markdown.empty());
+	CPPUNIT_ASSERT_EQUAL(kFixtureCount, markdown.size());
 
 	// Pairing, both ways.
 	for (std::set<std::string>::const_iterator i = markdown.begin();
 			i != markdown.end(); ++i) {
-		EXPECT_TRUE_MSG(trees.count(*i) == 1, *i + ".md has a matching .tree");
+		CPPUNIT_ASSERT_MESSAGE(*i + ".md has a matching .tree",
+			trees.count(*i) == 1);
 	}
 	for (std::set<std::string>::const_iterator i = trees.begin();
 			i != trees.end(); ++i) {
-		EXPECT_TRUE_MSG(markdown.count(*i) == 1,
-			*i + ".tree has a matching .md");
+		CPPUNIT_ASSERT_MESSAGE(*i + ".tree has a matching .md",
+			markdown.count(*i) == 1);
 	}
 }
 
 
-TEST(MarkedlyFixturesMatchByteForByte)
+void
+MarkedlyFixturesTest::TestMatchByteForByte()
 {
 	std::set<std::string> markdown;
 	std::set<std::string> trees;
-	if (!ListFixtures(markdown, trees))
-		return;
+	ListFixtures(markdown, trees);
 
 	std::string directory = SourcePath(kFixturesDirectory);
 	size_t passed = 0;
@@ -176,33 +184,39 @@ TEST(MarkedlyFixturesMatchByteForByte)
 			markdownBytes);
 		bool readTree = ReadWholeFile(directory + "/" + stem + ".tree",
 			treeBytes);
-		EXPECT_TRUE_MSG(readMarkdown && readTree,
-			stem + ": both files readable");
-		if (!readMarkdown || !readTree)
-			continue;
+		CPPUNIT_ASSERT_MESSAGE(stem + ": both files readable",
+			readMarkdown && readTree);
 
-		EXPECT_TRUE_MSG(markdownBytes.find('\r') == std::string::npos
-			&& treeBytes.find('\r') == std::string::npos,
-			stem + ": both files have LF line ends only");
+		CPPUNIT_ASSERT_MESSAGE(stem + ": both files have LF line ends only",
+			markdownBytes.find('\r') == std::string::npos
+				&& treeBytes.find('\r') == std::string::npos);
 
 		std::string actual;
 		try {
 			actual = canonicalText(parse(markdownBytes));
 		} catch (const std::exception& exception) {
-			EXPECT_TRUE_MSG(false, stem + ": parse threw: " + exception.what());
-			continue;
+			CPPUNIT_ASSERT_MESSAGE(stem + ": parse threw: " + exception.what(),
+				false);
 		}
 
 		bool same = actual == treeBytes;
-		EXPECT_TRUE_MSG(same, stem + ": canonical tree matches "
-			+ (same ? std::string() : FirstDifference(treeBytes, actual)));
-		if (same)
-			passed++;
+		CPPUNIT_ASSERT_MESSAGE(stem + ": canonical tree matches "
+			+ (same ? std::string() : FirstDifference(treeBytes, actual)),
+			same);
+		passed++;
 	}
 
-	EXPECT_EQ(passed, kFixtureCount);
-	if (passed != kFixtureCount) {
-		std::cout << "      " << passed << " of " << markdown.size()
-			<< " fixtures match byte for byte" << std::endl;
-	}
+	CPPUNIT_ASSERT_EQUAL(kFixtureCount, passed);
+}
+
+
+CppUnit::Test*
+MarkedlyFixturesTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("MarkedlyFixturesTest");
+	suite->addTest(new CppUnit::TestCaller<MarkedlyFixturesTest>("ArePaired",
+		&MarkedlyFixturesTest::TestArePaired));
+	suite->addTest(new CppUnit::TestCaller<MarkedlyFixturesTest>(
+		"MatchByteForByte", &MarkedlyFixturesTest::TestMatchByteForByte));
+	return suite;
 }

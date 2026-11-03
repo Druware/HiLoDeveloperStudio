@@ -4,14 +4,19 @@
  */
 
 
+#include "ProjectFileTest.h"
+
 #include <cstdlib>
-#include <iostream>
 #include <string>
 #include <unistd.h>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "ProjectFile.h"
-#include "TestHarness.h"
+#include "TestPrinters.h"
 #include "TestUtilities.h"
 
 
@@ -27,10 +32,8 @@ ExpectParseError(const std::string& text, const std::string& lineText)
 {
 	Project project;
 	std::string error;
-	EXPECT_FALSE(ProjectFile::Parse(text, project, error));
-	EXPECT_TRUE(Contains(error, lineText));
-	if (!Contains(error, lineText))
-		std::cout << "      error was: " << error << std::endl;
+	CPPUNIT_ASSERT(!ProjectFile::Parse(text, project, error));
+	CPPUNIT_ASSERT_MESSAGE("error was: " + error, Contains(error, lineText));
 }
 
 
@@ -108,101 +111,105 @@ RichProject()
 }
 
 
-TEST(ProjectFileLoadsFixture)
+ProjectFileTest::ProjectFileTest(std::string name)
+	:
+	CppUnit::TestCase(name)
 {
-	Project project;
-	std::string error;
-	EXPECT_TRUE(ProjectFile::Load(SourcePath(kFixture), project, error));
-	EXPECT_EQ(error, "");
-
-	char* expectedDirectory = realpath(
-		SourcePath("examples/HelloHaiku").c_str(), nullptr);
-	EXPECT_TRUE(expectedDirectory != nullptr);
-	if (expectedDirectory != nullptr) {
-		EXPECT_EQ(project.directory, std::string(expectedDirectory));
-		free(expectedDirectory);
-	}
-
-	EXPECT_EQ(project.name, "HelloHaiku");
-	EXPECT_EQ(project.formatVersion, 1);
-	EXPECT_EQ(project.configurations.size(), 2u);
-	const Configuration* debug = project.FindConfiguration("Debug");
-	EXPECT_TRUE(debug != nullptr);
-	if (debug != nullptr) {
-		EXPECT_EQ(debug->settings.size(), 2u);
-		EXPECT_EQ(debug->settings.at("OPTIMIZE"), "0");
-		EXPECT_EQ(debug->settings.at("DEBUG"), "1");
-	}
-
-	EXPECT_EQ(project.targets.size(), 1u);
-	const Target* target = project.FindTarget("HelloHaiku");
-	EXPECT_TRUE(target != nullptr);
-	if (target != nullptr) {
-		EXPECT_TRUE(target->type == TargetType::Application);
-		EXPECT_EQ(target->signature,
-			"application/x-vnd.HaikuCode-HelloHaiku");
-		EXPECT_TRUE(target->sources
-			== std::vector<std::string>{ "src/main.cpp" });
-		EXPECT_TRUE(target->resources
-			== std::vector<std::string>{ "HelloHaiku.rdef" });
-		EXPECT_TRUE(target->libraries
-			== (std::vector<std::string>{ "be", "localestub" }));
-		EXPECT_TRUE(target->includePaths
-			== std::vector<std::string>{ "src" });
-		EXPECT_EQ(target->settings.size(), 1u);
-		EXPECT_EQ(target->settings.at("CXXFLAGS"), "-Wall");
-		EXPECT_EQ(target->configurationSettings.size(), 1u);
-		EXPECT_EQ(target->configurationSettings.at("Debug").at("CXXFLAGS"),
-			"-Wextra");
-	}
-
-	const Scheme* scheme = project.FindScheme("HelloHaiku");
-	EXPECT_TRUE(scheme != nullptr);
-	if (scheme != nullptr) {
-		EXPECT_EQ(scheme->targetName, "HelloHaiku");
-		EXPECT_EQ(scheme->configurationName, "Debug");
-		EXPECT_TRUE(scheme->arguments.empty());
-	}
-
-	EXPECT_TRUE(project.rootGroup.files.empty());
-	EXPECT_EQ(project.rootGroup.groups.size(), 1u);
-	if (project.rootGroup.groups.size() == 1) {
-		EXPECT_EQ(project.rootGroup.groups[0].name, "Sources");
-		EXPECT_TRUE(project.rootGroup.groups[0].files
-			== std::vector<std::string>{ "src/main.cpp" });
-	}
 }
 
 
-TEST(ProjectFileSerializeMatchesFixtureByteForByte)
+void
+ProjectFileTest::TestLoadsFixture()
+{
+	Project project;
+	std::string error;
+	CPPUNIT_ASSERT(ProjectFile::Load(SourcePath(kFixture), project, error));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
+
+	char* expectedDirectory = realpath(
+		SourcePath("examples/HelloHaiku").c_str(), nullptr);
+	CPPUNIT_ASSERT(expectedDirectory != nullptr);
+	// Copied and freed first: a failed assertion throws.
+	std::string expected = expectedDirectory;
+	free(expectedDirectory);
+	CPPUNIT_ASSERT_EQUAL(expected, project.directory);
+
+	CPPUNIT_ASSERT_EQUAL(std::string("HelloHaiku"), project.name);
+	CPPUNIT_ASSERT_EQUAL(1, project.formatVersion);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), project.configurations.size());
+	const Configuration* debug = project.FindConfiguration("Debug");
+	CPPUNIT_ASSERT(debug != nullptr);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), debug->settings.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("0"), debug->settings.at("OPTIMIZE"));
+	CPPUNIT_ASSERT_EQUAL(std::string("1"), debug->settings.at("DEBUG"));
+
+	CPPUNIT_ASSERT_EQUAL(size_t(1), project.targets.size());
+	const Target* target = project.FindTarget("HelloHaiku");
+	CPPUNIT_ASSERT(target != nullptr);
+	CPPUNIT_ASSERT_EQUAL(TargetType::Application, target->type);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("application/x-vnd.HaikuCode-HelloHaiku"),
+		target->signature);
+	CPPUNIT_ASSERT(target->sources
+		== std::vector<std::string>{ "src/main.cpp" });
+	CPPUNIT_ASSERT(target->resources
+		== std::vector<std::string>{ "HelloHaiku.rdef" });
+	CPPUNIT_ASSERT(target->libraries
+		== (std::vector<std::string>{ "be", "localestub" }));
+	CPPUNIT_ASSERT(target->includePaths == std::vector<std::string>{ "src" });
+	CPPUNIT_ASSERT_EQUAL(size_t(1), target->settings.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("-Wall"), target->settings.at("CXXFLAGS"));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), target->configurationSettings.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("-Wextra"),
+		target->configurationSettings.at("Debug").at("CXXFLAGS"));
+
+	const Scheme* scheme = project.FindScheme("HelloHaiku");
+	CPPUNIT_ASSERT(scheme != nullptr);
+	CPPUNIT_ASSERT_EQUAL(std::string("HelloHaiku"), scheme->targetName);
+	CPPUNIT_ASSERT_EQUAL(std::string("Debug"), scheme->configurationName);
+	CPPUNIT_ASSERT(scheme->arguments.empty());
+
+	CPPUNIT_ASSERT(project.rootGroup.files.empty());
+	CPPUNIT_ASSERT_EQUAL(size_t(1), project.rootGroup.groups.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Sources"),
+		project.rootGroup.groups[0].name);
+	CPPUNIT_ASSERT(project.rootGroup.groups[0].files
+		== std::vector<std::string>{ "src/main.cpp" });
+}
+
+
+void
+ProjectFileTest::TestSerializeMatchesFixtureByteForByte()
 {
 	std::string text = ReadTextFile(SourcePath(kFixture));
-	EXPECT_FALSE(text.empty());
+	CPPUNIT_ASSERT(!text.empty());
 
 	Project project;
 	std::string error;
 	std::vector<std::string> warnings;
-	EXPECT_TRUE(ProjectFile::Parse(text, project, error, &warnings));
-	EXPECT_TRUE(warnings.empty());
-	EXPECT_EQ(ProjectFile::Serialize(project), text);
+	CPPUNIT_ASSERT(ProjectFile::Parse(text, project, error, &warnings));
+	CPPUNIT_ASSERT(warnings.empty());
+	CPPUNIT_ASSERT_EQUAL(text, ProjectFile::Serialize(project));
 }
 
 
-TEST(ProjectFileRoundTripsFixture)
+void
+ProjectFileTest::TestRoundTripsFixture()
 {
 	Project first;
 	std::string error;
-	EXPECT_TRUE(ProjectFile::Parse(ReadTextFile(SourcePath(kFixture)),
+	CPPUNIT_ASSERT(ProjectFile::Parse(ReadTextFile(SourcePath(kFixture)),
 		first, error));
 
 	Project second;
-	EXPECT_TRUE(ProjectFile::Parse(ProjectFile::Serialize(first), second,
+	CPPUNIT_ASSERT(ProjectFile::Parse(ProjectFile::Serialize(first), second,
 		error));
-	EXPECT_TRUE(first == second);
+	CPPUNIT_ASSERT(first == second);
 }
 
 
-TEST(ProjectFileRoundTripsEveryFeature)
+void
+ProjectFileTest::TestRoundTripsEveryFeature()
 {
 	Project original = RichProject();
 	std::string text = ProjectFile::Serialize(original);
@@ -210,17 +217,16 @@ TEST(ProjectFileRoundTripsEveryFeature)
 	Project parsed;
 	std::string error;
 	std::vector<std::string> warnings;
-	EXPECT_TRUE(ProjectFile::Parse(text, parsed, error, &warnings));
-	EXPECT_EQ(error, "");
-	EXPECT_TRUE(warnings.empty());
-	EXPECT_TRUE(parsed == original);
-	EXPECT_EQ(ProjectFile::Serialize(parsed), text);
-	if (!(parsed == original))
-		std::cout << text << std::endl;
+	CPPUNIT_ASSERT(ProjectFile::Parse(text, parsed, error, &warnings));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
+	CPPUNIT_ASSERT(warnings.empty());
+	CPPUNIT_ASSERT_MESSAGE(text, parsed == original);
+	CPPUNIT_ASSERT_EQUAL(text, ProjectFile::Serialize(parsed));
 }
 
 
-TEST(ProjectFileRoundTripsUnitTestTarget)
+void
+ProjectFileTest::TestRoundTripsUnitTestTarget()
 {
 	const char* text =
 		"# HaikuCode project file\n"
@@ -238,21 +244,21 @@ TEST(ProjectFileRoundTripsUnitTestTarget)
 	Project project;
 	std::string error;
 	std::vector<std::string> warnings;
-	EXPECT_TRUE(ProjectFile::Parse(text, project, error, &warnings));
-	EXPECT_EQ(error, "");
-	EXPECT_TRUE(warnings.empty());
-	EXPECT_EQ(project.targets.size(), 1u);
-	if (project.targets.size() == 1)
-		EXPECT_TRUE(project.targets[0].type == TargetType::UnitTest);
-	EXPECT_EQ(ProjectFile::Serialize(project), text);
+	CPPUNIT_ASSERT(ProjectFile::Parse(text, project, error, &warnings));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
+	CPPUNIT_ASSERT(warnings.empty());
+	CPPUNIT_ASSERT_EQUAL(size_t(1), project.targets.size());
+	CPPUNIT_ASSERT_EQUAL(TargetType::UnitTest, project.targets[0].type);
+	CPPUNIT_ASSERT_EQUAL(std::string(text), ProjectFile::Serialize(project));
 }
 
 
-TEST(ProjectFileIgnoresCommentsAndIndentation)
+void
+ProjectFileTest::TestIgnoresCommentsAndIndentation()
 {
 	Project project;
 	std::string error;
-	EXPECT_TRUE(ProjectFile::Parse(
+	CPPUNIT_ASSERT(ProjectFile::Parse(
 		"   # comment\n"
 		"project   Spaced Name  \n"
 		"\n"
@@ -260,58 +266,56 @@ TEST(ProjectFileIgnoresCommentsAndIndentation)
 		"      setting   DEFINES   A=1   B  \n"
 		"\t# inside\n"
 		"end\n", project, error));
-	EXPECT_EQ(project.name, "Spaced Name");
-	EXPECT_EQ(project.configurations.size(), 1u);
-	if (project.configurations.size() == 1) {
-		EXPECT_EQ(project.configurations[0].settings.at("DEFINES"),
-			"A=1   B");
-	}
+	CPPUNIT_ASSERT_EQUAL(std::string("Spaced Name"), project.name);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), project.configurations.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("A=1   B"),
+		project.configurations[0].settings.at("DEFINES"));
 }
 
 
-TEST(ProjectFileTargetSettingSelector)
+void
+ProjectFileTest::TestTargetSettingSelector()
 {
 	Project project;
 	std::string error;
-	EXPECT_TRUE(ProjectFile::Parse(
+	CPPUNIT_ASSERT(ProjectFile::Parse(
 		"configuration Debug\n"
 		"end\n"
 		"target T\n"
 		"\tsetting Debug DEFINES TRACE\n"
 		"\tsetting Release DEFINES X\n"
 		"end\n", project, error));
-	EXPECT_EQ(project.targets.size(), 1u);
-	if (project.targets.size() == 1) {
-		const Target& target = project.targets[0];
-		EXPECT_EQ(target.configurationSettings.at("Debug").at("DEFINES"),
-			"TRACE");
-		// "Release" is not a declared configuration, so it is a setting.
-		EXPECT_EQ(target.settings.at("Release"), "DEFINES X");
-	}
+	CPPUNIT_ASSERT_EQUAL(size_t(1), project.targets.size());
+	const Target& target = project.targets[0];
+	CPPUNIT_ASSERT_EQUAL(std::string("TRACE"),
+		target.configurationSettings.at("Debug").at("DEFINES"));
+	// "Release" is not a declared configuration, so it is a setting.
+	CPPUNIT_ASSERT_EQUAL(std::string("DEFINES X"),
+		target.settings.at("Release"));
 }
 
 
-TEST(ProjectFileUnknownKeyIsWarning)
+void
+ProjectFileTest::TestUnknownKeyIsWarning()
 {
 	Project project;
 	std::string error;
 	std::vector<std::string> warnings;
-	EXPECT_TRUE(ProjectFile::Parse(
+	CPPUNIT_ASSERT(ProjectFile::Parse(
 		"project P\n"
 		"target T\n"
 		"\tcolor blue\n"
 		"end\n", project, error, &warnings));
-	EXPECT_EQ(warnings.size(), 1u);
-	if (warnings.size() == 1) {
-		EXPECT_TRUE(Contains(warnings[0], "line 3"));
-		EXPECT_TRUE(Contains(warnings[0], "color"));
-	}
-	EXPECT_TRUE(ProjectFile::Parse("target T\n\tcolor blue\nend\n", project,
+	CPPUNIT_ASSERT_EQUAL(size_t(1), warnings.size());
+	CPPUNIT_ASSERT(Contains(warnings[0], "line 3"));
+	CPPUNIT_ASSERT(Contains(warnings[0], "color"));
+	CPPUNIT_ASSERT(ProjectFile::Parse("target T\n\tcolor blue\nend\n", project,
 		error));
 }
 
 
-TEST(ProjectFileErrorsReportLineNumbers)
+void
+ProjectFileTest::TestErrorsReportLineNumbers()
 {
 	ExpectParseError("project P\n\ntarget T\n\ttype application\n",
 		"line 3");
@@ -341,66 +345,70 @@ TEST(ProjectFileErrorsReportLineNumbers)
 }
 
 
-TEST(ProjectFileParseFailureLeavesProjectUntouched)
+void
+ProjectFileTest::TestParseFailureLeavesProjectUntouched()
 {
 	Project project;
 	project.name = "Unchanged";
 	std::string error;
-	EXPECT_FALSE(ProjectFile::Parse("project Other\nend\n", project, error));
-	EXPECT_EQ(project.name, "Unchanged");
+	CPPUNIT_ASSERT(!ProjectFile::Parse("project Other\nend\n", project, error));
+	CPPUNIT_ASSERT_EQUAL(std::string("Unchanged"), project.name);
 }
 
 
-TEST(ProjectFileSavesAndLoads)
+void
+ProjectFileTest::TestSavesAndLoads()
 {
 	std::string directory = FreshDirectory("ProjectFileSavesAndLoads");
-	EXPECT_FALSE(directory.empty());
+	CPPUNIT_ASSERT(!directory.empty());
 	std::string path = directory + "/Everything.hcproj";
 
 	Project original = RichProject();
 	std::string error;
-	EXPECT_TRUE(ProjectFile::Save(original, path, error));
-	EXPECT_EQ(error, "");
-	EXPECT_EQ(ReadTextFile(path), ProjectFile::Serialize(original));
-	EXPECT_TRUE(access((path + ".tmp").c_str(), F_OK) != 0);
+	CPPUNIT_ASSERT(ProjectFile::Save(original, path, error));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
+	CPPUNIT_ASSERT_EQUAL(ReadTextFile(path), ProjectFile::Serialize(original));
+	CPPUNIT_ASSERT(access((path + ".tmp").c_str(), F_OK) != 0);
 
 	Project loaded;
-	EXPECT_TRUE(ProjectFile::Load(path, loaded, error));
-	EXPECT_FALSE(loaded.directory.empty());
-	EXPECT_FALSE(loaded.directory.back() == '/');
+	CPPUNIT_ASSERT(ProjectFile::Load(path, loaded, error));
+	CPPUNIT_ASSERT(!loaded.directory.empty());
+	CPPUNIT_ASSERT(!(loaded.directory.back() == '/'));
 	loaded.directory.clear();
-	EXPECT_TRUE(loaded == original);
+	CPPUNIT_ASSERT(loaded == original);
 }
 
 
-TEST(ProjectFileLoadAndSaveReportErrors)
+void
+ProjectFileTest::TestLoadAndSaveReportErrors()
 {
 	Project project;
 	std::string error;
-	EXPECT_FALSE(ProjectFile::Load(SourcePath("does/not/exist.hcproj"),
+	CPPUNIT_ASSERT(!ProjectFile::Load(SourcePath("does/not/exist.hcproj"),
 		project, error));
-	EXPECT_TRUE(Contains(error, "exist.hcproj"));
+	CPPUNIT_ASSERT(Contains(error, "exist.hcproj"));
 
 	error.clear();
-	EXPECT_FALSE(ProjectFile::Save(project,
+	CPPUNIT_ASSERT(!ProjectFile::Save(project,
 		SourcePath("does/not/exist.hcproj"), error));
-	EXPECT_FALSE(error.empty());
+	CPPUNIT_ASSERT(!error.empty());
 }
 
 
-TEST(TargetProductNamesAndEffectiveSettings)
+void
+ProjectFileTest::TestTargetProductNamesAndEffectiveSettings()
 {
 	Target target;
 	target.name = "Foo";
-	EXPECT_EQ(target.ProductName(), "Foo");
+	CPPUNIT_ASSERT_EQUAL(std::string("Foo"), target.ProductName());
 	target.type = TargetType::CommandLineTool;
-	EXPECT_EQ(target.ProductName(), "Foo");
+	CPPUNIT_ASSERT_EQUAL(std::string("Foo"), target.ProductName());
 	target.type = TargetType::SharedLibrary;
-	EXPECT_EQ(target.ProductName(), "libFoo.so");
+	CPPUNIT_ASSERT_EQUAL(std::string("libFoo.so"), target.ProductName());
 	target.type = TargetType::StaticLibrary;
-	EXPECT_EQ(target.ProductName(), "libFoo.a");
+	CPPUNIT_ASSERT_EQUAL(std::string("libFoo.a"), target.ProductName());
 	target.type = TargetType::UnitTest;
-	EXPECT_EQ(target.ProductName(), "Foo");
+	CPPUNIT_ASSERT_EQUAL(std::string("Foo"), target.ProductName());
 
 	Configuration configuration;
 	configuration.name = "Debug";
@@ -415,17 +423,61 @@ TEST(TargetProductNamesAndEffectiveSettings)
 	target.configurationSettings["Release"]["OPTIMIZE"] = "3";
 
 	Settings settings = target.EffectiveSettings(configuration);
-	EXPECT_EQ(settings.at("OPTIMIZE"), "2");
-	EXPECT_EQ(settings.at("CXXFLAGS"), "-Wall -Wextra -Werror");
-	EXPECT_EQ(settings.at("DEFINES"), "A B");
+	CPPUNIT_ASSERT_EQUAL(std::string("2"), settings.at("OPTIMIZE"));
+	CPPUNIT_ASSERT_EQUAL(std::string("-Wall -Wextra -Werror"),
+		settings.at("CXXFLAGS"));
+	CPPUNIT_ASSERT_EQUAL(std::string("A B"), settings.at("DEFINES"));
 
 	TargetType type;
-	EXPECT_TRUE(TargetTypeFromName("shared-library", type));
-	EXPECT_TRUE(type == TargetType::SharedLibrary);
-	EXPECT_FALSE(TargetTypeFromName("gadget", type));
-	EXPECT_STREQ(TargetTypeName(TargetType::CommandLineTool),
-		"command-line-tool");
-	EXPECT_TRUE(TargetTypeFromName("unit-test", type));
-	EXPECT_TRUE(type == TargetType::UnitTest);
-	EXPECT_STREQ(TargetTypeName(TargetType::UnitTest), "unit-test");
+	CPPUNIT_ASSERT(TargetTypeFromName("shared-library", type));
+	CPPUNIT_ASSERT_EQUAL(TargetType::SharedLibrary, type);
+	CPPUNIT_ASSERT(!TargetTypeFromName("gadget", type));
+	CPPUNIT_ASSERT_EQUAL(std::string("command-line-tool"),
+		std::string(TargetTypeName(TargetType::CommandLineTool)));
+	CPPUNIT_ASSERT(TargetTypeFromName("unit-test", type));
+	CPPUNIT_ASSERT_EQUAL(TargetType::UnitTest, type);
+	CPPUNIT_ASSERT_EQUAL(std::string("unit-test"),
+		std::string(TargetTypeName(TargetType::UnitTest)));
+}
+
+
+CppUnit::Test*
+ProjectFileTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("ProjectFileTest");
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>("LoadsFixture",
+		&ProjectFileTest::TestLoadsFixture));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"SerializeMatchesFixtureByteForByte",
+		&ProjectFileTest::TestSerializeMatchesFixtureByteForByte));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>("RoundTripsFixture",
+		&ProjectFileTest::TestRoundTripsFixture));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"RoundTripsEveryFeature",
+		&ProjectFileTest::TestRoundTripsEveryFeature));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"RoundTripsUnitTestTarget",
+		&ProjectFileTest::TestRoundTripsUnitTestTarget));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"IgnoresCommentsAndIndentation",
+		&ProjectFileTest::TestIgnoresCommentsAndIndentation));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"TargetSettingSelector", &ProjectFileTest::TestTargetSettingSelector));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"UnknownKeyIsWarning", &ProjectFileTest::TestUnknownKeyIsWarning));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"ErrorsReportLineNumbers",
+		&ProjectFileTest::TestErrorsReportLineNumbers));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"ParseFailureLeavesProjectUntouched",
+		&ProjectFileTest::TestParseFailureLeavesProjectUntouched));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>("SavesAndLoads",
+		&ProjectFileTest::TestSavesAndLoads));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"LoadAndSaveReportErrors",
+		&ProjectFileTest::TestLoadAndSaveReportErrors));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"TargetProductNamesAndEffectiveSettings",
+		&ProjectFileTest::TestTargetProductNamesAndEffectiveSettings));
+	return suite;
 }

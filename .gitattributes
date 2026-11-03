@@ -1,5 +1,5 @@
 # The vendored Markedly conformance fixtures are compared byte for byte by
-# tests/test_MarkedlyFixtures.cpp. Keep them LF on every checkout, whatever
+# tests/MarkedlyFixturesTest.cpp. Keep them LF on every checkout, whatever
 # core.autocrlf says, and stop git's whitespace checks from flagging or
 # "fixing" them: 02-paragraphs-and-breaks.md needs its trailing spaces and
 # 12-code-blocks.md its literal tab.

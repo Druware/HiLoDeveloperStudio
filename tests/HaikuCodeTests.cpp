@@ -1,0 +1,70 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "HaikuCodeTests.h"
+
+#include <cppunit/TestSuite.h>
+
+#include "BuildPlannerTest.h"
+#include "DebugSessionTest.h"
+#include "DebuggerIntegrationTest.h"
+#include "DiagnosticParserTest.h"
+#include "DogfoodProjectTest.h"
+#include "GdbMiTest.h"
+#include "GitStatusTest.h"
+#include "HvifSvgTest.h"
+#include "HvifWriterTest.h"
+#include "MakefileGeneratorTest.h"
+#include "MarkedlyAdapterTest.h"
+#include "MarkedlyCanonicalTextTest.h"
+#include "MarkedlyFixturesTest.h"
+#include "MarkedlyLinkSafetyTest.h"
+#include "MarkedlyPreviewTextTest.h"
+#include "NavigatorIconsTest.h"
+#include "ProcessRunnerTest.h"
+#include "ProjectEditTest.h"
+#include "ProjectFileTest.h"
+#include "ProjectSearchTest.h"
+#include "ProjectTemplatesTest.h"
+#include "SymbolIndexTest.h"
+#include "SymbolScannerTest.h"
+#include "SyntaxHighlighterTest.h"
+#include "TestOutputTest.h"
+#include "ToolBarIconsTest.h"
+
+
+CppUnit::Test*
+addonTestFunc()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("HaikuCodeTests");
+	suite->addTest(BuildPlannerTest::suite());
+	suite->addTest(DebugSessionTest::suite());
+	suite->addTest(DebuggerIntegrationTest::suite());
+	suite->addTest(DiagnosticParserTest::suite());
+	suite->addTest(DogfoodProjectTest::suite());
+	suite->addTest(GdbMiTest::suite());
+	suite->addTest(GitStatusTest::suite());
+	suite->addTest(HvifSvgTest::suite());
+	suite->addTest(HvifWriterTest::suite());
+	suite->addTest(MakefileGeneratorTest::suite());
+	suite->addTest(MarkedlyAdapterTest::suite());
+	suite->addTest(MarkedlyCanonicalTextTest::suite());
+	suite->addTest(MarkedlyFixturesTest::suite());
+	suite->addTest(MarkedlyLinkSafetyTest::suite());
+	suite->addTest(MarkedlyPreviewTextTest::suite());
+	suite->addTest(NavigatorIconsTest::suite());
+	suite->addTest(ProcessRunnerTest::suite());
+	suite->addTest(ProjectEditTest::suite());
+	suite->addTest(ProjectFileTest::suite());
+	suite->addTest(ProjectSearchTest::suite());
+	suite->addTest(ProjectTemplatesTest::suite());
+	suite->addTest(SymbolIndexTest::suite());
+	suite->addTest(SymbolScannerTest::suite());
+	suite->addTest(SyntaxHighlighterTest::suite());
+	suite->addTest(TestOutputTest::suite());
+	suite->addTest(ToolBarIconsTest::suite());
+	return suite;
+}

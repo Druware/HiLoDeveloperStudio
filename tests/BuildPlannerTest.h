@@ -1,0 +1,27 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef BUILD_PLANNER_TEST_H
+#define BUILD_PLANNER_TEST_H
+
+
+#include <string>
+
+#include <cppunit/TestCase.h>
+
+
+class BuildPlannerTest : public CppUnit::TestCase {
+public:
+								BuildPlannerTest(std::string name = "");
+
+			void				TestPaths();
+			void				TestPrepareWritesMakefileOnlyWhenChanged();
+			void				TestPrepareReportsErrors();
+			void				TestCommands();
+
+	static	CppUnit::Test*		suite();
+};
+
+
+#endif // BUILD_PLANNER_TEST_H

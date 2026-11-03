@@ -4,13 +4,18 @@
  */
 
 
+#include "ProjectSearchTest.h"
+
 #include <cstdlib>
 #include <fstream>
 #include <string>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "ProjectSearch.h"
-#include "TestHarness.h"
 #include "TestUtilities.h"
 
 
@@ -27,130 +32,141 @@ WriteTextFile(const std::string& path, const std::string& text)
 }
 
 
-TEST(ProjectSearchSeveralMatchesOnOneLine)
+ProjectSearchTest::ProjectSearchTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+ProjectSearchTest::TestSeveralMatchesOnOneLine()
 {
 	std::vector<SearchMatch> matches = SearchText(
 		"first line\n  foo = foo + foo;\nlast\n", "foo", true, "a.cpp");
-	EXPECT_EQ(matches.size(), 3u);
-	if (matches.size() != 3)
-		return;
+	CPPUNIT_ASSERT_EQUAL(size_t(3), matches.size());
 
 	const int32_t columns[] = { 2, 8, 14 };
 	for (size_t i = 0; i < matches.size(); i++) {
-		EXPECT_STREQ(matches[i].path, "a.cpp");
-		EXPECT_EQ(matches[i].line, 2);
-		EXPECT_EQ(matches[i].column, columns[i]);
-		EXPECT_EQ(matches[i].length, 3);
-		EXPECT_STREQ(matches[i].lineText, "  foo = foo + foo;");
+		CPPUNIT_ASSERT_EQUAL(std::string("a.cpp"),
+			std::string(matches[i].path));
+		CPPUNIT_ASSERT_EQUAL(2, matches[i].line);
+		CPPUNIT_ASSERT_EQUAL(matches[i].column, columns[i]);
+		CPPUNIT_ASSERT_EQUAL(3, matches[i].length);
+		CPPUNIT_ASSERT_EQUAL(std::string("  foo = foo + foo;"),
+			std::string(matches[i].lineText));
 	}
 }
 
 
-TEST(ProjectSearchMatchCase)
+void
+ProjectSearchTest::TestMatchCase()
 {
 	const std::string text = "Foo\nfoo\nFOO bar fOo\n";
 
 	std::vector<SearchMatch> matches = SearchText(text, "foo", true, "a");
-	EXPECT_EQ(matches.size(), 1u);
-	if (matches.size() == 1)
-		EXPECT_EQ(matches[0].line, 2);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), matches.size());
+	CPPUNIT_ASSERT_EQUAL(2, matches[0].line);
 
 	matches = SearchText(text, "foo", false, "a");
-	EXPECT_EQ(matches.size(), 4u);
-	if (matches.size() == 4) {
-		EXPECT_EQ(matches[0].line, 1);
-		EXPECT_EQ(matches[1].line, 2);
-		EXPECT_EQ(matches[2].line, 3);
-		EXPECT_EQ(matches[2].column, 0);
-		EXPECT_EQ(matches[3].line, 3);
-		EXPECT_EQ(matches[3].column, 8);
-	}
+	CPPUNIT_ASSERT_EQUAL(size_t(4), matches.size());
+	CPPUNIT_ASSERT_EQUAL(1, matches[0].line);
+	CPPUNIT_ASSERT_EQUAL(2, matches[1].line);
+	CPPUNIT_ASSERT_EQUAL(3, matches[2].line);
+	CPPUNIT_ASSERT_EQUAL(0, matches[2].column);
+	CPPUNIT_ASSERT_EQUAL(3, matches[3].line);
+	CPPUNIT_ASSERT_EQUAL(8, matches[3].column);
 
 	// Only ASCII letters are folded.
-	EXPECT_EQ(SearchText("\xC3\x84", "\xC3\xA4", false, "a").size(), 0u);
+	CPPUNIT_ASSERT_EQUAL(size_t(0),
+		SearchText("\xC3\x84", "\xC3\xA4", false, "a").size());
 }
 
 
-TEST(ProjectSearchLastLineWithoutNewline)
+void
+ProjectSearchTest::TestLastLineWithoutNewline()
 {
 	std::vector<SearchMatch> matches = SearchText("one\ntwo\nend here",
 		"here", true, "a");
-	EXPECT_EQ(matches.size(), 1u);
-	if (matches.size() != 1)
-		return;
-	EXPECT_EQ(matches[0].line, 3);
-	EXPECT_EQ(matches[0].column, 4);
-	EXPECT_STREQ(matches[0].lineText, "end here");
+	CPPUNIT_ASSERT_EQUAL(size_t(1), matches.size());
+	CPPUNIT_ASSERT_EQUAL(3, matches[0].line);
+	CPPUNIT_ASSERT_EQUAL(4, matches[0].column);
+	CPPUNIT_ASSERT_EQUAL(std::string("end here"),
+		std::string(matches[0].lineText));
 }
 
 
-TEST(ProjectSearchCrlfLineText)
+void
+ProjectSearchTest::TestCrlfLineText()
 {
 	std::vector<SearchMatch> matches = SearchText("a\r\nb word\r\nc\r\n",
 		"word", true, "a");
-	EXPECT_EQ(matches.size(), 1u);
-	if (matches.size() != 1)
-		return;
-	EXPECT_EQ(matches[0].line, 2);
-	EXPECT_EQ(matches[0].column, 2);
-	EXPECT_STREQ(matches[0].lineText, "b word");
+	CPPUNIT_ASSERT_EQUAL(size_t(1), matches.size());
+	CPPUNIT_ASSERT_EQUAL(2, matches[0].line);
+	CPPUNIT_ASSERT_EQUAL(2, matches[0].column);
+	CPPUNIT_ASSERT_EQUAL(std::string("b word"),
+		std::string(matches[0].lineText));
 }
 
 
-TEST(ProjectSearchNoOverlap)
+void
+ProjectSearchTest::TestNoOverlap()
 {
 	std::vector<SearchMatch> matches = SearchText("aaaa", "aa", true, "a");
-	EXPECT_EQ(matches.size(), 2u);
-	if (matches.size() != 2)
-		return;
-	EXPECT_EQ(matches[0].column, 0);
-	EXPECT_EQ(matches[1].column, 2);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), matches.size());
+	CPPUNIT_ASSERT_EQUAL(0, matches[0].column);
+	CPPUNIT_ASSERT_EQUAL(2, matches[1].column);
 
-	EXPECT_EQ(SearchText("aaa", "aa", true, "a").size(), 1u);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), SearchText("aaa", "aa", true, "a").size());
 }
 
 
-TEST(ProjectSearchEmptyOrMultilineQuery)
+void
+ProjectSearchTest::TestEmptyOrMultilineQuery()
 {
-	EXPECT_EQ(SearchText("text\n", "", true, "a").size(), 0u);
-	EXPECT_EQ(SearchText("text\n", "", false, "a").size(), 0u);
-	EXPECT_EQ(SearchText("a\nb\n", "a\nb", true, "a").size(), 0u);
-	EXPECT_EQ(SearchText("a\nb\n", "\n", false, "a").size(), 0u);
-	EXPECT_EQ(SearchText("", "a", true, "a").size(), 0u);
+	CPPUNIT_ASSERT_EQUAL(size_t(0), SearchText("text\n", "", true, "a").size());
+	CPPUNIT_ASSERT_EQUAL(size_t(0),
+		SearchText("text\n", "", false, "a").size());
+	CPPUNIT_ASSERT_EQUAL(size_t(0),
+		SearchText("a\nb\n", "a\nb", true, "a").size());
+	CPPUNIT_ASSERT_EQUAL(size_t(0),
+		SearchText("a\nb\n", "\n", false, "a").size());
+	CPPUNIT_ASSERT_EQUAL(size_t(0), SearchText("", "a", true, "a").size());
 }
 
 
-TEST(ProjectSearchFiles)
+void
+ProjectSearchTest::TestFiles()
 {
 	const std::string directory = FreshDirectory("ProjectSearchFiles");
-	EXPECT_FALSE(directory.empty());
-	if (directory.empty())
-		return;
+	CPPUNIT_ASSERT(!directory.empty());
 
 	const std::string mkdirCommand = "mkdir -p '" + directory + "/src'";
-	EXPECT_EQ(std::system(mkdirCommand.c_str()), 0);
-	EXPECT_TRUE(WriteTextFile(directory + "/src/b.cpp",
+	CPPUNIT_ASSERT_EQUAL(0, std::system(mkdirCommand.c_str()));
+	CPPUNIT_ASSERT(WriteTextFile(directory + "/src/b.cpp",
 		"needle\nno\nneedle needle\n"));
-	EXPECT_TRUE(WriteTextFile(directory + "/a.h", "a needle"));
-	EXPECT_TRUE(WriteTextFile(directory + "/none.txt", "nothing\n"));
+	CPPUNIT_ASSERT(WriteTextFile(directory + "/a.h", "a needle"));
+	CPPUNIT_ASSERT(WriteTextFile(directory + "/none.txt", "nothing\n"));
 
 	const std::vector<std::string> files
 		= { "src/b.cpp", "missing.cpp", "none.txt", "a.h" };
 	std::vector<SearchMatch> matches = SearchFiles(directory, files,
 		"needle", true, TextProvider());
-	EXPECT_EQ(matches.size(), 4u);
-	if (matches.size() == 4) {
-		EXPECT_STREQ(matches[0].path, "src/b.cpp");
-		EXPECT_EQ(matches[0].line, 1);
-		EXPECT_STREQ(matches[1].path, "src/b.cpp");
-		EXPECT_EQ(matches[1].line, 3);
-		EXPECT_EQ(matches[1].column, 0);
-		EXPECT_STREQ(matches[2].path, "src/b.cpp");
-		EXPECT_EQ(matches[2].column, 7);
-		EXPECT_STREQ(matches[3].path, "a.h");
-		EXPECT_EQ(matches[3].column, 2);
-		EXPECT_STREQ(matches[3].lineText, "a needle");
-	}
+	CPPUNIT_ASSERT_EQUAL(size_t(4), matches.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("src/b.cpp"),
+		std::string(matches[0].path));
+	CPPUNIT_ASSERT_EQUAL(1, matches[0].line);
+	CPPUNIT_ASSERT_EQUAL(std::string("src/b.cpp"),
+		std::string(matches[1].path));
+	CPPUNIT_ASSERT_EQUAL(3, matches[1].line);
+	CPPUNIT_ASSERT_EQUAL(0, matches[1].column);
+	CPPUNIT_ASSERT_EQUAL(std::string("src/b.cpp"),
+		std::string(matches[2].path));
+	CPPUNIT_ASSERT_EQUAL(7, matches[2].column);
+	CPPUNIT_ASSERT_EQUAL(std::string("a.h"), std::string(matches[3].path));
+	CPPUNIT_ASSERT_EQUAL(2, matches[3].column);
+	CPPUNIT_ASSERT_EQUAL(std::string("a needle"),
+		std::string(matches[3].lineText));
 
 	// The provider's text replaces the disk text of the file it knows.
 	std::vector<std::string> asked;
@@ -162,16 +178,40 @@ TEST(ProjectSearchFiles)
 		return true;
 	};
 	matches = SearchFiles(directory, files, "needle", false, provider);
-	EXPECT_EQ(asked.size(), files.size());
-	if (asked.size() == files.size())
-		EXPECT_STREQ(asked[1], directory + "/missing.cpp");
-	EXPECT_EQ(matches.size(), 5u);
-	if (matches.size() == 5) {
-		EXPECT_STREQ(matches[3].path, "a.h");
-		EXPECT_EQ(matches[3].line, 2);
-		EXPECT_EQ(matches[3].column, 0);
-		EXPECT_EQ(matches[4].line, 2);
-		EXPECT_EQ(matches[4].column, 11);
-		EXPECT_STREQ(matches[4].lineText, "needle and NEEDLE");
-	}
+	CPPUNIT_ASSERT_EQUAL(asked.size(), files.size());
+	CPPUNIT_ASSERT_EQUAL(std::string(asked[1]),
+		std::string(directory + "/missing.cpp"));
+	CPPUNIT_ASSERT_EQUAL(size_t(5), matches.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("a.h"), std::string(matches[3].path));
+	CPPUNIT_ASSERT_EQUAL(2, matches[3].line);
+	CPPUNIT_ASSERT_EQUAL(0, matches[3].column);
+	CPPUNIT_ASSERT_EQUAL(2, matches[4].line);
+	CPPUNIT_ASSERT_EQUAL(11, matches[4].column);
+	CPPUNIT_ASSERT_EQUAL(std::string("needle and NEEDLE"),
+		std::string(matches[4].lineText));
+}
+
+
+CppUnit::Test*
+ProjectSearchTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("ProjectSearchTest");
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>(
+		"SeveralMatchesOnOneLine",
+		&ProjectSearchTest::TestSeveralMatchesOnOneLine));
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>("MatchCase",
+		&ProjectSearchTest::TestMatchCase));
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>(
+		"LastLineWithoutNewline",
+		&ProjectSearchTest::TestLastLineWithoutNewline));
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>("CrlfLineText",
+		&ProjectSearchTest::TestCrlfLineText));
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>("NoOverlap",
+		&ProjectSearchTest::TestNoOverlap));
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>(
+		"EmptyOrMultilineQuery",
+		&ProjectSearchTest::TestEmptyOrMultilineQuery));
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>("Files",
+		&ProjectSearchTest::TestFiles));
+	return suite;
 }

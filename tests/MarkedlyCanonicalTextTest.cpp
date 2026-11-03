@@ -10,15 +10,21 @@
  */
 
 
+#include "MarkedlyCanonicalTextTest.h"
+
 #include <string>
+
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
 
 #include <markedlykit/CanonicalText.h>
 
 #include "MarkedlyTestSupport.h"
-#include "TestHarness.h"
 
 
 using namespace markedlykit;
+using namespace MarkedlyTest;
 
 
 static RenderNode
@@ -30,46 +36,60 @@ Text(const std::string& literal)
 }
 
 
-TEST(MarkedlyCanonicalQuotesWithFourEscapes)
+MarkedlyCanonicalTextTest::MarkedlyCanonicalTextTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+MarkedlyCanonicalTextTest::TestQuotesWithFourEscapes()
 {
 	// The four escapes, and nothing else.
-	EXPECT_STREQ_MSG(quoteCanonical("a\\b"), std::string("\"a\\\\b\""),
-		"backslash is written \\\\");
-	EXPECT_STREQ_MSG(quoteCanonical("say \"hi\""),
-		std::string("\"say \\\"hi\\\"\""), "double quote is written \\\"");
-	EXPECT_STREQ_MSG(quoteCanonical("a\nb"), std::string("\"a\\nb\""),
-		"LF is written \\n");
-	EXPECT_STREQ_MSG(quoteCanonical("a\tb"), std::string("\"a\\tb\""),
-		"TAB is written \\t");
-	EXPECT_STREQ_MSG(quoteCanonical("a\rb"), std::string("\"a\rb\""),
-		"CR is written raw");
-	EXPECT_STREQ_MSG(quoteCanonical(std::string("a\x01" "b\x7F", 4)),
-		std::string("\"a\x01" "b\x7F\"", 6),
-		"other controls are written raw");
-	EXPECT_STREQ_MSG(quoteCanonical("caf\xC3\xA9 \xF0\x9F\x98\x80"),
-		std::string("\"caf\xC3\xA9 \xF0\x9F\x98\x80\""),
-		"non-ASCII is raw UTF-8, no \\u escapes");
-	EXPECT_STREQ_MSG(quoteCanonical(""), std::string("\"\""),
-		"empty value is \"\"");
-	EXPECT_STREQ_MSG(quoteCanonical("\\n"), std::string("\"\\\\n\""),
-		"a literal backslash-n is not confused with LF");
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("backslash is written \\\\",
+		Printable(std::string("\"a\\\\b\"")),
+		Printable(quoteCanonical("a\\b")));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("double quote is written \\\"",
+		Printable(std::string("\"say \\\"hi\\\"\"")),
+		Printable(quoteCanonical("say \"hi\"")));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("LF is written \\n",
+		Printable(std::string("\"a\\nb\"")), Printable(quoteCanonical("a\nb")));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("TAB is written \\t",
+		Printable(std::string("\"a\\tb\"")), Printable(quoteCanonical("a\tb")));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("CR is written raw",
+		Printable(std::string("\"a\rb\"")), Printable(quoteCanonical("a\rb")));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("other controls are written raw",
+		Printable(std::string("\"a\x01" "b\x7F\"", 6)),
+		Printable(quoteCanonical(std::string("a\x01" "b\x7F", 4))));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("non-ASCII is raw UTF-8, no \\u escapes",
+		Printable(std::string("\"caf\xC3\xA9 \xF0\x9F\x98\x80\"")),
+		Printable(quoteCanonical("caf\xC3\xA9 \xF0\x9F\x98\x80")));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("empty value is \"\"",
+		Printable(std::string("\"\"")), Printable(quoteCanonical("")));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(
+		"a literal backslash-n is not confused with LF",
+		Printable(std::string("\"\\\\n\"")), Printable(quoteCanonical("\\n")));
 }
 
 
-TEST(MarkedlyCanonicalQuotesOnlyTextAttributes)
+void
+MarkedlyCanonicalTextTest::TestQuotesOnlyTextAttributes()
 {
-	EXPECT_TRUE_MSG(attributeIsQuoted("info") && attributeIsQuoted("href")
-		&& attributeIsQuoted("src") && attributeIsQuoted("alt")
-		&& attributeIsQuoted("title"), "info/href/src/alt/title are quoted");
-	EXPECT_TRUE_MSG(!attributeIsQuoted("level") && !attributeIsQuoted("start")
-		&& !attributeIsQuoted("ordered") && !attributeIsQuoted("tight")
-		&& !attributeIsQuoted("safe") && !attributeIsQuoted("header")
-		&& !attributeIsQuoted("task") && !attributeIsQuoted("columns"),
-		"the other attributes are bare");
+	CPPUNIT_ASSERT_MESSAGE("info/href/src/alt/title are quoted",
+		attributeIsQuoted("info") && attributeIsQuoted("href")
+			&& attributeIsQuoted("src") && attributeIsQuoted("alt")
+			&& attributeIsQuoted("title"));
+	CPPUNIT_ASSERT_MESSAGE("the other attributes are bare",
+		!attributeIsQuoted("level") && !attributeIsQuoted("start")
+			&& !attributeIsQuoted("ordered") && !attributeIsQuoted("tight")
+			&& !attributeIsQuoted("safe") && !attributeIsQuoted("header")
+			&& !attributeIsQuoted("task") && !attributeIsQuoted("columns"));
 }
 
 
-TEST(MarkedlyCanonicalSpecExample)
+void
+MarkedlyCanonicalTextTest::TestSpecExample()
 {
 	// The example of §5.3, built by hand.
 	RenderNode document(NodeKind::kDocument);
@@ -93,48 +113,56 @@ TEST(MarkedlyCanonicalSpecExample)
 		list.children.push_back(item);
 		document.children.push_back(list);
 	}
-	EXPECT_STREQ_MSG(canonicalText(document), std::string(
-		"document\n"
-		"  heading level=1\n"
-		"    text \"Hi \"\n"
-		"    emphasis\n"
-		"      text \"you\"\n"
-		"  list ordered=false tight=true\n"
-		"    item task=checked\n"
-		"      paragraph\n"
-		"        text \"done\"\n"),
-		"the §5.3 example serialises exactly");
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("the §5.3 example serialises exactly",
+		Printable(std::string(
+			"document\n"
+			"  heading level=1\n"
+			"    text \"Hi \"\n"
+			"    emphasis\n"
+			"      text \"you\"\n"
+			"  list ordered=false tight=true\n"
+			"    item task=checked\n"
+			"      paragraph\n"
+			"        text \"done\"\n")),
+		Printable(canonicalText(document)));
 }
 
 
-TEST(MarkedlyCanonicalNodeLines)
+void
+MarkedlyCanonicalTextTest::TestNodeLines()
 {
 	// Attribute order, quoting and literal placement on one line each.
 	RenderNode code(NodeKind::kCodeBlock);
 	code.AddAttribute("info", "swift");
 	code.literal = "let s = \"\\n\"\n\tx\n";
-	EXPECT_STREQ_MSG(canonicalText(code), std::string(
-		"codeblock info=\"swift\" \"let s = \\\"\\\\n\\\"\\n\\tx\\n\"\n"),
-		"codeblock: info first, then the literal");
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("codeblock: info first, then the literal",
+		Printable(std::string(
+			"codeblock info=\"swift\" \"let s = \\\"\\\\n\\\"\\n\\tx\\n\"\n")),
+		Printable(canonicalText(code)));
 
 	RenderNode empty(NodeKind::kCodeBlock);
-	EXPECT_STREQ_MSG(canonicalText(empty), std::string("codeblock \"\"\n"),
-		"a kind with a literal writes it even when empty");
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(
+		"a kind with a literal writes it even when empty",
+		Printable(std::string("codeblock \"\"\n")),
+		Printable(canonicalText(empty)));
 
 	RenderNode link(NodeKind::kLink);
 	link.AddAttribute("href", "https://e.example/a\"b");
 	link.AddAttribute("safe", "true");
 	link.AddAttribute("title", "T\\");
-	EXPECT_STREQ_MSG(canonicalText(link), std::string(
-		"link href=\"https://e.example/a\\\"b\" safe=true title=\"T\\\\\"\n"),
-		"link: href quoted, safe bare, title quoted");
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("link: href quoted, safe bare, title quoted",
+		Printable(std::string(
+			"link href=\"https://e.example/a\\\"b\" safe=true "
+			"title=\"T\\\\\"\n")),
+		Printable(canonicalText(link)));
 
 	RenderNode image(NodeKind::kImage);
 	image.AddAttribute("src", "i.png");
 	image.AddAttribute("alt", "");
-	EXPECT_STREQ_MSG(canonicalText(image),
-		std::string("image src=\"i.png\" alt=\"\"\n"),
-		"image: empty alt is written, absent title leaves no trace");
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(
+		"image: empty alt is written, absent title leaves no trace",
+		Printable(std::string("image src=\"i.png\" alt=\"\"\n")),
+		Printable(canonicalText(image)));
 
 	RenderNode table(NodeKind::kTable);
 	table.AddAttribute("columns", "left,center,right,none");
@@ -142,10 +170,13 @@ TEST(MarkedlyCanonicalNodeLines)
 	row.AddAttribute("header", "true");
 	row.children.push_back(RenderNode(NodeKind::kCell));
 	table.children.push_back(row);
-	EXPECT_STREQ_MSG(canonicalText(table), std::string(
-		"table columns=left,center,right,none\n"
-		"  row header=true\n"
-		"    cell\n"), "columns and header are bare; depth indents by two");
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(
+		"columns and header are bare; depth indents by two",
+		Printable(std::string(
+			"table columns=left,center,right,none\n"
+			"  row header=true\n"
+			"    cell\n")),
+		Printable(canonicalText(table)));
 
 	RenderNode leaves(NodeKind::kParagraph);
 	leaves.children.push_back(RenderNode(NodeKind::kSoftBreak));
@@ -153,22 +184,44 @@ TEST(MarkedlyCanonicalNodeLines)
 	RenderNode inlineHtml(NodeKind::kInlineHtml);
 	inlineHtml.literal = "<br>";
 	leaves.children.push_back(inlineHtml);
-	EXPECT_STREQ_MSG(canonicalText(leaves), std::string(
-		"paragraph\n  softbreak\n  linebreak\n  inlinehtml \"<br>\"\n"),
-		"leaf kinds without literals are bare names");
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("leaf kinds without literals are bare names",
+		Printable(std::string(
+			"paragraph\n  softbreak\n  linebreak\n  inlinehtml \"<br>\"\n")),
+		Printable(canonicalText(leaves)));
 
 	std::string single = canonicalText(RenderNode(NodeKind::kDocument));
-	EXPECT_STREQ_MSG(single, std::string("document\n"),
-		"a tree always ends in a newline");
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("a tree always ends in a newline",
+		Printable(std::string("document\n")), Printable(single));
 }
 
 
-TEST(MarkedlyCanonicalKindNames)
+void
+MarkedlyCanonicalTextTest::TestKindNames()
 {
-	EXPECT_TRUE_MSG(
+	CPPUNIT_ASSERT_MESSAGE("kind names are the §5.2 spellings",
 		std::string(KindName(NodeKind::kThematicBreak)) == "thematicbreak"
 		&& std::string(KindName(NodeKind::kInlineHtml)) == "inlinehtml"
 		&& std::string(KindName(NodeKind::kStrikethrough)) == "strikethrough"
-		&& std::string(KindName(NodeKind::kCodeBlock)) == "codeblock",
-		"kind names are the §5.2 spellings");
+		&& std::string(KindName(NodeKind::kCodeBlock)) == "codeblock");
+}
+
+
+CppUnit::Test*
+MarkedlyCanonicalTextTest::suite()
+{
+	CppUnit::TestSuite* suite
+		= new CppUnit::TestSuite("MarkedlyCanonicalTextTest");
+	suite->addTest(new CppUnit::TestCaller<MarkedlyCanonicalTextTest>(
+		"QuotesWithFourEscapes",
+		&MarkedlyCanonicalTextTest::TestQuotesWithFourEscapes));
+	suite->addTest(new CppUnit::TestCaller<MarkedlyCanonicalTextTest>(
+		"QuotesOnlyTextAttributes",
+		&MarkedlyCanonicalTextTest::TestQuotesOnlyTextAttributes));
+	suite->addTest(new CppUnit::TestCaller<MarkedlyCanonicalTextTest>(
+		"SpecExample", &MarkedlyCanonicalTextTest::TestSpecExample));
+	suite->addTest(new CppUnit::TestCaller<MarkedlyCanonicalTextTest>(
+		"NodeLines", &MarkedlyCanonicalTextTest::TestNodeLines));
+	suite->addTest(new CppUnit::TestCaller<MarkedlyCanonicalTextTest>(
+		"KindNames", &MarkedlyCanonicalTextTest::TestKindNames));
+	return suite;
 }

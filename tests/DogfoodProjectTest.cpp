@@ -4,17 +4,23 @@
  */
 
 
+#include "DogfoodProjectTest.h"
+
 #include <dirent.h>
-#include <iostream>
 #include <set>
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "MakefileGenerator.h"
 #include "ProjectFile.h"
-#include "TestHarness.h"
+#include "ProjectTemplates.h"
+#include "TestPrinters.h"
 #include "TestUtilities.h"
 
 
@@ -24,7 +30,8 @@ using namespace HaikuCodeTest;
 
 static const char* kProjectFile = "HaikuCode.hcproj";
 static const char* kTargetName = "HaikuCode";
-static const char* kSourceDirectories[] = {
+static const char* kTestsTargetName = "CoreTests";
+static const std::vector<const char*> kSourceDirectories = {
 	"src/app",
 	"src/core",
 	"src/ui",
@@ -32,16 +39,22 @@ static const char* kSourceDirectories[] = {
 	"third_party/markedly/kit/src",
 	"third_party/markedly/kit/third_party/md4c"
 };
+// The sources of the CoreTests target: the tests and what tests/Makefile
+// builds them with.
+static const std::vector<const char*> kTestsSourceDirectories = {
+	"src/core",
+	"tests",
+	"third_party/markedly/kit/src",
+	"third_party/markedly/kit/third_party/md4c"
+};
 
 
-static bool
+static void
 LoadProject(Project& project)
 {
 	std::string error;
 	bool loaded = ProjectFile::Load(SourcePath(kProjectFile), project, error);
-	if (!loaded)
-		std::cout << "      error was: " << error << std::endl;
-	return loaded;
+	CPPUNIT_ASSERT_MESSAGE(error, loaded);
 }
 
 
@@ -62,17 +75,15 @@ HasSuffix(const std::string& text, const std::string& suffix)
 }
 
 
-// Returns the project-relative paths of the .cpp and .c files in the source
+// Returns the project-relative paths of the .cpp and .c files in the given
 // directories.
 static std::set<std::string>
-SourcesOnDisk()
+SourcesOnDisk(const std::vector<const char*>& directories)
 {
 	std::set<std::string> sources;
-	for (const char* directory : kSourceDirectories) {
+	for (const char* directory : directories) {
 		DIR* dir = opendir(SourcePath(directory).c_str());
-		EXPECT_TRUE(dir != nullptr);
-		if (dir == nullptr)
-			continue;
+		CPPUNIT_ASSERT_MESSAGE(directory, dir != nullptr);
 
 		while (dirent* entry = readdir(dir)) {
 			std::string name = entry->d_name;
@@ -84,6 +95,25 @@ SourcesOnDisk()
 		closedir(dir);
 	}
 	return sources;
+}
+
+
+// Describes how a listed set of files differs from the files on disk, for
+// a failure message.
+static std::string
+Differences(const std::set<std::string>& listed,
+	const std::set<std::string>& onDisk, const std::string& where)
+{
+	std::string text;
+	for (const std::string& path : onDisk) {
+		if (listed.count(path) == 0)
+			text += "not in " + where + ": " + path + "; ";
+	}
+	for (const std::string& path : listed) {
+		if (onDisk.count(path) == 0)
+			text += "not on disk: " + path + "; ";
+	}
+	return text;
 }
 
 
@@ -132,9 +162,7 @@ TestFilesOnDisk()
 {
 	std::set<std::string> files;
 	DIR* dir = opendir(SourcePath("tests").c_str());
-	EXPECT_TRUE(dir != nullptr);
-	if (dir == nullptr)
-		return files;
+	CPPUNIT_ASSERT(dir != nullptr);
 
 	while (dirent* entry = readdir(dir)) {
 		std::string name = entry->d_name;
@@ -148,101 +176,110 @@ TestFilesOnDisk()
 }
 
 
-TEST(DogfoodProjectSerializesByteForByte)
+DogfoodProjectTest::DogfoodProjectTest(std::string name)
+	:
+	CppUnit::TestCase(name)
 {
-	Project project;
-	EXPECT_TRUE(LoadProject(project));
-	EXPECT_STREQ(ProjectFile::Serialize(project),
-		ReadTextFile(SourcePath(kProjectFile)));
 }
 
 
-TEST(DogfoodProjectTargetValidates)
+void
+DogfoodProjectTest::TestSerializesByteForByte()
 {
 	Project project;
-	EXPECT_TRUE(LoadProject(project));
-
-	const Target* target = project.FindTarget(kTargetName);
-	EXPECT_TRUE(target != nullptr);
-	if (target == nullptr)
-		return;
-
-	std::string error;
-	EXPECT_TRUE(MakefileGenerator::Validate(*target, error));
-	EXPECT_STREQ(error, "");
+	LoadProject(project);
+	CPPUNIT_ASSERT_EQUAL(ReadTextFile(SourcePath(kProjectFile)),
+		ProjectFile::Serialize(project));
 }
 
 
-TEST(DogfoodProjectFilesExist)
+// Every target, the application and CoreTests.
+void
+DogfoodProjectTest::TestTargetValidates()
 {
 	Project project;
-	EXPECT_TRUE(LoadProject(project));
+	LoadProject(project);
+	CPPUNIT_ASSERT(project.FindTarget(kTargetName) != nullptr);
+	CPPUNIT_ASSERT(project.FindTarget(kTestsTargetName) != nullptr);
 
-	const Target* target = project.FindTarget(kTargetName);
-	EXPECT_TRUE(target != nullptr);
-	if (target == nullptr)
-		return;
+	for (const Target& target : project.targets) {
+		std::string error;
+		bool valid = MakefileGenerator::Validate(target, error);
+		CPPUNIT_ASSERT_MESSAGE(target.name + ": " + error, valid);
+		CPPUNIT_ASSERT_EQUAL(std::string(""), error);
+	}
+}
 
-	for (const std::vector<std::string>* list
-			: { &target->sources, &target->headers, &target->resources }) {
-		for (const std::string& path : *list) {
-			EXPECT_TRUE(IsRegularFile(SourcePath(path)));
-			if (!IsRegularFile(SourcePath(path)))
-				std::cout << "      missing: " << path << std::endl;
+
+void
+DogfoodProjectTest::TestFilesExist()
+{
+	Project project;
+	LoadProject(project);
+	CPPUNIT_ASSERT(project.FindTarget(kTargetName) != nullptr);
+	CPPUNIT_ASSERT(project.FindTarget(kTestsTargetName) != nullptr);
+
+	for (const Target& target : project.targets) {
+		for (const std::vector<std::string>* list
+				: { &target.sources, &target.headers, &target.resources }) {
+			for (const std::string& path : *list) {
+				CPPUNIT_ASSERT_MESSAGE(target.name + " lists a missing file: "
+					+ path, IsRegularFile(SourcePath(path)));
+			}
 		}
 	}
 }
 
 
-TEST(DogfoodProjectListsEverySource)
+// The application target lists exactly the sources in kSourceDirectories,
+// so no test file, and CoreTests exactly those in kTestsSourceDirectories,
+// so every test file.
+void
+DogfoodProjectTest::TestListsEverySource()
 {
 	Project project;
-	EXPECT_TRUE(LoadProject(project));
+	LoadProject(project);
 
 	const Target* target = project.FindTarget(kTargetName);
-	EXPECT_TRUE(target != nullptr);
-	if (target == nullptr)
-		return;
+	CPPUNIT_ASSERT(target != nullptr);
 
 	std::set<std::string> listed(target->sources.begin(),
 		target->sources.end());
-	std::set<std::string> onDisk = SourcesOnDisk();
-	EXPECT_EQ(listed.size(), target->sources.size());
-	EXPECT_TRUE(listed == onDisk);
+	std::set<std::string> onDisk = SourcesOnDisk(kSourceDirectories);
+	CPPUNIT_ASSERT_EQUAL(target->sources.size(), listed.size());
+	CPPUNIT_ASSERT_MESSAGE(Differences(listed, onDisk, "the project"),
+		listed == onDisk);
 
-	for (const std::string& path : onDisk) {
-		if (listed.count(path) == 0)
-			std::cout << "      not in the project: " << path << std::endl;
-	}
-	for (const std::string& path : listed) {
-		if (onDisk.count(path) == 0)
-			std::cout << "      not on disk: " << path << std::endl;
-	}
+	const Target* tests = project.FindTarget(kTestsTargetName);
+	CPPUNIT_ASSERT(tests != nullptr);
+	CPPUNIT_ASSERT_EQUAL(TargetType::UnitTest, tests->type);
+
+	listed = std::set<std::string>(tests->sources.begin(),
+		tests->sources.end());
+	onDisk = SourcesOnDisk(kTestsSourceDirectories);
+	CPPUNIT_ASSERT_EQUAL(tests->sources.size(), listed.size());
+	CPPUNIT_ASSERT_MESSAGE(Differences(listed, onDisk, kTestsTargetName),
+		listed == onDisk);
 }
 
 
-TEST(DogfoodMakefileListsEverySource)
+// No test file either: SRCS lists exactly the sources in kSourceDirectories.
+void
+DogfoodProjectTest::TestMakefileListsEverySource()
 {
 	std::set<std::string> listed = MakefileSources();
-	std::set<std::string> onDisk = SourcesOnDisk();
-	EXPECT_FALSE(listed.empty());
-	EXPECT_TRUE(listed == onDisk);
-
-	for (const std::string& path : onDisk) {
-		if (listed.count(path) == 0)
-			std::cout << "      not in Makefile SRCS: " << path << std::endl;
-	}
-	for (const std::string& path : listed) {
-		if (onDisk.count(path) == 0)
-			std::cout << "      not on disk: " << path << std::endl;
-	}
+	std::set<std::string> onDisk = SourcesOnDisk(kSourceDirectories);
+	CPPUNIT_ASSERT(!listed.empty());
+	CPPUNIT_ASSERT_MESSAGE(Differences(listed, onDisk, "Makefile SRCS"),
+		listed == onDisk);
 }
 
 
-TEST(DogfoodProjectTestsGroupListsEveryTestFile)
+void
+DogfoodProjectTest::TestTestsGroupListsEveryTestFile()
 {
 	Project project;
-	EXPECT_TRUE(LoadProject(project));
+	LoadProject(project);
 
 	std::set<std::string> listed;
 	for (const Group& group : project.rootGroup.groups) {
@@ -250,14 +287,52 @@ TEST(DogfoodProjectTestsGroupListsEveryTestFile)
 			listed.insert(group.files.begin(), group.files.end());
 	}
 	std::set<std::string> onDisk = TestFilesOnDisk();
-	EXPECT_TRUE(listed == onDisk);
+	CPPUNIT_ASSERT_MESSAGE(Differences(listed, onDisk, "the Tests group"),
+		listed == onDisk);
+}
 
-	for (const std::string& path : onDisk) {
-		if (listed.count(path) == 0)
-			std::cout << "      not in the Tests group: " << path << std::endl;
-	}
-	for (const std::string& path : listed) {
-		if (onDisk.count(path) == 0)
-			std::cout << "      not on disk: " << path << std::endl;
-	}
+
+// tests/TestRunner.cpp is the runner HaikuCode generates for every
+// unit-test target, not a fork of it.
+void
+DogfoodProjectTest::TestTestRunnerMatchesTemplate()
+{
+	std::string directory = FreshDirectory("dogfood-test-runner");
+	CPPUNIT_ASSERT(!directory.empty());
+
+	Project project;
+	project.name = "Runner";
+	project.directory = directory;
+	std::string error;
+	bool created = CreateUnitTestTarget(project, "Runner", error);
+	CPPUNIT_ASSERT_MESSAGE(error, created);
+	CPPUNIT_ASSERT_EQUAL(
+		ReadTextFile(directory + "/tests/Runner/TestRunner.cpp"),
+		ReadTextFile(SourcePath("tests/TestRunner.cpp")));
+}
+
+
+CppUnit::Test*
+DogfoodProjectTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("DogfoodProjectTest");
+	suite->addTest(new CppUnit::TestCaller<DogfoodProjectTest>(
+		"SerializesByteForByte",
+		&DogfoodProjectTest::TestSerializesByteForByte));
+	suite->addTest(new CppUnit::TestCaller<DogfoodProjectTest>(
+		"TargetValidates", &DogfoodProjectTest::TestTargetValidates));
+	suite->addTest(new CppUnit::TestCaller<DogfoodProjectTest>("FilesExist",
+		&DogfoodProjectTest::TestFilesExist));
+	suite->addTest(new CppUnit::TestCaller<DogfoodProjectTest>(
+		"ListsEverySource", &DogfoodProjectTest::TestListsEverySource));
+	suite->addTest(new CppUnit::TestCaller<DogfoodProjectTest>(
+		"MakefileListsEverySource",
+		&DogfoodProjectTest::TestMakefileListsEverySource));
+	suite->addTest(new CppUnit::TestCaller<DogfoodProjectTest>(
+		"TestsGroupListsEveryTestFile",
+		&DogfoodProjectTest::TestTestsGroupListsEveryTestFile));
+	suite->addTest(new CppUnit::TestCaller<DogfoodProjectTest>(
+		"TestRunnerMatchesTemplate",
+		&DogfoodProjectTest::TestTestRunnerMatchesTemplate));
+	return suite;
 }

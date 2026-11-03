@@ -4,11 +4,17 @@
  */
 
 
+#include "GitStatusTest.h"
+
 #include <string>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "GitStatus.h"
-#include "TestHarness.h"
+#include "TestPrinters.h"
 
 
 using namespace HaikuCode;
@@ -30,10 +36,8 @@ static ChangedFile
 ParseOne(const std::string& line)
 {
 	RepositoryStatus status;
-	EXPECT_TRUE(ParseGitStatus(line, status));
-	EXPECT_EQ(status.files.size(), 1u);
-	if (status.files.size() != 1)
-		return ChangedFile();
+	CPPUNIT_ASSERT(ParseGitStatus(line, status));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), status.files.size());
 	return status.files[0];
 }
 
@@ -52,7 +56,15 @@ KindOf(const std::string& xy)
 }
 
 
-TEST(GitStatusFullSample)
+GitStatusTest::GitStatusTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+GitStatusTest::TestFullSample()
 {
 	std::string output = std::string()
 		+ "# branch.oid 0a81e3a1234567890abcdef1234567890abcdef0\n"
@@ -65,243 +77,361 @@ TEST(GitStatusFullSample)
 		+ "? build/\n";
 
 	RepositoryStatus status;
-	EXPECT_TRUE(ParseGitStatus(output, status));
-	EXPECT_EQ(status.branch, "main");
-	EXPECT_EQ(status.upstream, "origin/main");
-	EXPECT_EQ(status.ahead, 2);
-	EXPECT_EQ(status.behind, 1);
-	EXPECT_EQ(status.files.size(), 4u);
-	if (status.files.size() != 4)
-		return;
+	CPPUNIT_ASSERT(ParseGitStatus(output, status));
+	CPPUNIT_ASSERT_EQUAL(std::string("main"), status.branch);
+	CPPUNIT_ASSERT_EQUAL(std::string("origin/main"), status.upstream);
+	CPPUNIT_ASSERT_EQUAL(2, status.ahead);
+	CPPUNIT_ASSERT_EQUAL(1, status.behind);
+	CPPUNIT_ASSERT_EQUAL(size_t(4), status.files.size());
 
-	EXPECT_EQ(status.files[0].path, "src/core/GitStatus.cpp");
-	EXPECT_EQ(status.files[0].indexStatus, '.');
-	EXPECT_EQ(status.files[0].workTreeStatus, 'M');
-	EXPECT_TRUE(IsKind(status.files[0], ChangeKind::Modified));
-	EXPECT_EQ(status.files[0].originalPath, "");
-	EXPECT_EQ(status.files[1].path, "src/core/New.h");
-	EXPECT_TRUE(IsKind(status.files[1], ChangeKind::Added));
-	EXPECT_EQ(status.files[2].path, "notes.txt");
-	EXPECT_TRUE(IsKind(status.files[2], ChangeKind::Untracked));
-	EXPECT_EQ(status.files[3].path, "build/");
-	EXPECT_TRUE(IsKind(status.files[3], ChangeKind::Untracked));
+	CPPUNIT_ASSERT_EQUAL(std::string("src/core/GitStatus.cpp"),
+		status.files[0].path);
+	CPPUNIT_ASSERT_EQUAL('.', status.files[0].indexStatus);
+	CPPUNIT_ASSERT_EQUAL('M', status.files[0].workTreeStatus);
+	CPPUNIT_ASSERT(IsKind(status.files[0], ChangeKind::Modified));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), status.files[0].originalPath);
+	CPPUNIT_ASSERT_EQUAL(std::string("src/core/New.h"), status.files[1].path);
+	CPPUNIT_ASSERT(IsKind(status.files[1], ChangeKind::Added));
+	CPPUNIT_ASSERT_EQUAL(std::string("notes.txt"), status.files[2].path);
+	CPPUNIT_ASSERT(IsKind(status.files[2], ChangeKind::Untracked));
+	CPPUNIT_ASSERT_EQUAL(std::string("build/"), status.files[3].path);
+	CPPUNIT_ASSERT(IsKind(status.files[3], ChangeKind::Untracked));
 }
 
 
-TEST(GitStatusInitialCommit)
+void
+GitStatusTest::TestInitialCommit()
 {
 	RepositoryStatus status;
-	EXPECT_TRUE(ParseGitStatus("# branch.oid (initial)\n# branch.head dev\n"
+	CPPUNIT_ASSERT(ParseGitStatus("# branch.oid (initial)\n# branch.head dev\n"
 		"? main.cpp\n", status));
-	EXPECT_EQ(status.branch, "dev");
-	EXPECT_EQ(status.upstream, "");
-	EXPECT_EQ(status.ahead, 0);
-	EXPECT_EQ(status.behind, 0);
-	EXPECT_EQ(status.files.size(), 1u);
+	CPPUNIT_ASSERT_EQUAL(std::string("dev"), status.branch);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), status.upstream);
+	CPPUNIT_ASSERT_EQUAL(0, status.ahead);
+	CPPUNIT_ASSERT_EQUAL(0, status.behind);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), status.files.size());
 }
 
 
-TEST(GitStatusDetachedHead)
+void
+GitStatusTest::TestDetachedHead()
 {
 	RepositoryStatus status;
-	EXPECT_TRUE(ParseGitStatus(std::string("# branch.oid ") + kSampleHash
+	CPPUNIT_ASSERT(ParseGitStatus(std::string("# branch.oid ") + kSampleHash
 		+ "\n# branch.head (detached)\n", status));
-	EXPECT_EQ(status.branch, "(detached)");
-	EXPECT_EQ(status.upstream, "");
-	EXPECT_TRUE(status.files.empty());
+	CPPUNIT_ASSERT_EQUAL(std::string("(detached)"), status.branch);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), status.upstream);
+	CPPUNIT_ASSERT(status.files.empty());
 }
 
 
-TEST(GitStatusEmptyOutput)
+void
+GitStatusTest::TestEmptyOutput()
 {
 	RepositoryStatus status;
 	status.branch = "stale";
-	EXPECT_TRUE(ParseGitStatus("", status));
-	EXPECT_EQ(status.branch, "");
-	EXPECT_TRUE(status.files.empty());
+	CPPUNIT_ASSERT(ParseGitStatus("", status));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), status.branch);
+	CPPUNIT_ASSERT(status.files.empty());
 }
 
 
-TEST(GitStatusPathWithSpaces)
+void
+GitStatusTest::TestPathWithSpaces()
 {
 	ChangedFile file = ParseOne(OrdinaryEntry("MM", "docs/read me  now.txt"));
-	EXPECT_EQ(file.path, "docs/read me  now.txt");
-	EXPECT_EQ(file.indexStatus, 'M');
-	EXPECT_EQ(file.workTreeStatus, 'M');
+	CPPUNIT_ASSERT_EQUAL(std::string("docs/read me  now.txt"), file.path);
+	CPPUNIT_ASSERT_EQUAL('M', file.indexStatus);
+	CPPUNIT_ASSERT_EQUAL('M', file.workTreeStatus);
 }
 
 
-TEST(GitStatusRenameEntry)
+void
+GitStatusTest::TestRenameEntry()
 {
 	ChangedFile file = ParseOne(std::string("2 R. N... 100644 100644 100644 ")
 		+ kSampleHash + " " + kSampleHash
 		+ " R100 src/new name.cpp\tsrc/old name.cpp\n");
-	EXPECT_TRUE(IsKind(file, ChangeKind::Renamed));
-	EXPECT_EQ(file.path, "src/new name.cpp");
-	EXPECT_EQ(file.originalPath, "src/old name.cpp");
-	EXPECT_EQ(file.indexStatus, 'R');
-	EXPECT_EQ(file.workTreeStatus, '.');
+	CPPUNIT_ASSERT(IsKind(file, ChangeKind::Renamed));
+	CPPUNIT_ASSERT_EQUAL(std::string("src/new name.cpp"), file.path);
+	CPPUNIT_ASSERT_EQUAL(std::string("src/old name.cpp"), file.originalPath);
+	CPPUNIT_ASSERT_EQUAL('R', file.indexStatus);
+	CPPUNIT_ASSERT_EQUAL('.', file.workTreeStatus);
 
 	ChangedFile copy = ParseOne(std::string("2 C. N... 100644 100644 100644 ")
 		+ kSampleHash + " " + kSampleHash + " C75 b.c\ta.c");
-	EXPECT_TRUE(IsKind(copy, ChangeKind::Copied));
-	EXPECT_EQ(copy.path, "b.c");
-	EXPECT_EQ(copy.originalPath, "a.c");
+	CPPUNIT_ASSERT(IsKind(copy, ChangeKind::Copied));
+	CPPUNIT_ASSERT_EQUAL(std::string("b.c"), copy.path);
+	CPPUNIT_ASSERT_EQUAL(std::string("a.c"), copy.originalPath);
 }
 
 
-TEST(GitStatusRenameWithoutTab)
+void
+GitStatusTest::TestRenameWithoutTab()
 {
 	RepositoryStatus status;
-	EXPECT_FALSE(ParseGitStatus(std::string("2 R. N... 100644 100644 100644 ")
-		+ kSampleHash + " " + kSampleHash + " R100 new.c old.c\n", status));
+	CPPUNIT_ASSERT(
+		!ParseGitStatus(std::string("2 R. N... 100644 100644 100644 ")
+			+ kSampleHash + " " + kSampleHash + " R100 new.c old.c\n", status));
 }
 
 
-TEST(GitStatusUnmergedEntry)
+void
+GitStatusTest::TestUnmergedEntry()
 {
 	ChangedFile file = ParseOne(std::string("u UU N... 100644 100644 100644 ")
 		+ "100644 " + kSampleHash + " " + kSampleHash + " " + kSampleHash
 		+ " src/conflict file.cpp\n");
-	EXPECT_TRUE(IsKind(file, ChangeKind::Unmerged));
-	EXPECT_EQ(file.path, "src/conflict file.cpp");
-	EXPECT_EQ(file.indexStatus, 'U');
-	EXPECT_EQ(file.workTreeStatus, 'U');
+	CPPUNIT_ASSERT(IsKind(file, ChangeKind::Unmerged));
+	CPPUNIT_ASSERT_EQUAL(std::string("src/conflict file.cpp"), file.path);
+	CPPUNIT_ASSERT_EQUAL('U', file.indexStatus);
+	CPPUNIT_ASSERT_EQUAL('U', file.workTreeStatus);
 }
 
 
-TEST(GitStatusUntrackedAndIgnored)
+void
+GitStatusTest::TestUntrackedAndIgnored()
 {
 	RepositoryStatus status;
-	EXPECT_TRUE(ParseGitStatus("? new file.c\n! objects.x86_64/\n", status));
-	EXPECT_EQ(status.files.size(), 2u);
-	if (status.files.size() != 2)
-		return;
-	EXPECT_EQ(status.files[0].path, "new file.c");
-	EXPECT_EQ(status.files[0].indexStatus, '?');
-	EXPECT_EQ(status.files[0].workTreeStatus, '?');
-	EXPECT_TRUE(IsKind(status.files[0], ChangeKind::Untracked));
-	EXPECT_EQ(status.files[1].path, "objects.x86_64/");
-	EXPECT_EQ(status.files[1].indexStatus, '!');
-	EXPECT_TRUE(IsKind(status.files[1], ChangeKind::Ignored));
+	CPPUNIT_ASSERT(ParseGitStatus("? new file.c\n! objects.x86_64/\n", status));
+	CPPUNIT_ASSERT_EQUAL(size_t(2), status.files.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("new file.c"), status.files[0].path);
+	CPPUNIT_ASSERT_EQUAL('?', status.files[0].indexStatus);
+	CPPUNIT_ASSERT_EQUAL('?', status.files[0].workTreeStatus);
+	CPPUNIT_ASSERT(IsKind(status.files[0], ChangeKind::Untracked));
+	CPPUNIT_ASSERT_EQUAL(std::string("objects.x86_64/"), status.files[1].path);
+	CPPUNIT_ASSERT_EQUAL('!', status.files[1].indexStatus);
+	CPPUNIT_ASSERT(IsKind(status.files[1], ChangeKind::Ignored));
 }
 
 
-TEST(GitStatusQuotedPath)
+void
+GitStatusTest::TestQuotedPath()
 {
 	ChangedFile file = ParseOne("? \"tab\\there \\\"q\\\" caf\\303\\251"
 		"\\\\x.c\"\n");
-	EXPECT_EQ(file.path, "tab\there \"q\" caf\xC3\xA9\\x.c");
+	CPPUNIT_ASSERT_EQUAL(std::string("tab\there \"q\" caf\xC3\xA9\\x.c"),
+		file.path);
 
 	ChangedFile renamed = ParseOne(std::string("2 R. N... 100644 100644 ")
 		+ "100644 " + kSampleHash + " " + kSampleHash
 		+ " R90 \"new\\nline.c\"\t\"old\\001.c\"\n");
-	EXPECT_EQ(renamed.path, "new\nline.c");
-	EXPECT_EQ(renamed.originalPath, "old\001.c");
+	CPPUNIT_ASSERT_EQUAL(std::string("new\nline.c"), renamed.path);
+	CPPUNIT_ASSERT_EQUAL(std::string("old\001.c"), renamed.originalPath);
 }
 
 
-TEST(GitStatusUnquoteGitPath)
+void
+GitStatusTest::TestUnquoteGitPath()
 {
-	EXPECT_EQ(UnquoteGitPath("plain.c"), "plain.c");
-	EXPECT_EQ(UnquoteGitPath("\"\""), "");
-	EXPECT_EQ(UnquoteGitPath("\""), "\"");
-	EXPECT_EQ(UnquoteGitPath("\"a\\tb.c\""), "a\tb.c");
-	EXPECT_EQ(UnquoteGitPath("\"\\\\\\\"\\r\""), "\\\"\r");
-	EXPECT_EQ(UnquoteGitPath("\"\\1011\""), "A1");
-	EXPECT_EQ(UnquoteGitPath("\"end\\\""), "end\\");
+	CPPUNIT_ASSERT_EQUAL(std::string("plain.c"), UnquoteGitPath("plain.c"));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), UnquoteGitPath("\"\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("\""), UnquoteGitPath("\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("a\tb.c"), UnquoteGitPath("\"a\\tb.c\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("\\\"\r"),
+		UnquoteGitPath("\"\\\\\\\"\\r\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("A1"), UnquoteGitPath("\"\\1011\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("end\\"), UnquoteGitPath("\"end\\\""));
 }
 
 
-TEST(GitStatusUnknownHeaderIgnored)
+void
+GitStatusTest::TestUnknownHeaderIgnored()
 {
 	RepositoryStatus status;
-	EXPECT_TRUE(ParseGitStatus("# branch.head main\n# stash 3\n"
+	CPPUNIT_ASSERT(ParseGitStatus("# branch.head main\n# stash 3\n"
 		"# future.header some value\n#\n" + OrdinaryEntry(".M", "a.c"),
 		status));
-	EXPECT_EQ(status.branch, "main");
-	EXPECT_EQ(status.files.size(), 1u);
+	CPPUNIT_ASSERT_EQUAL(std::string("main"), status.branch);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), status.files.size());
 }
 
 
-TEST(GitStatusMalformedLines)
+void
+GitStatusTest::TestMalformedLines()
 {
 	RepositoryStatus status;
-	EXPECT_FALSE(ParseGitStatus("1 .M N... 100644 100644\n", status));
-	EXPECT_FALSE(ParseGitStatus(std::string("1 .M N... 100644 100644 100644 ")
-		+ kSampleHash + " " + kSampleHash + "\n", status));
-	EXPECT_FALSE(ParseGitStatus(std::string("1 M N... 100644 100644 100644 ")
+	CPPUNIT_ASSERT(!ParseGitStatus("1 .M N... 100644 100644\n", status));
+	CPPUNIT_ASSERT(
+		!ParseGitStatus(std::string("1 .M N... 100644 100644 100644 ")
+			+ kSampleHash + " " + kSampleHash + "\n", status));
+	CPPUNIT_ASSERT(!ParseGitStatus(std::string("1 M N... 100644 100644 100644 ")
 		+ kSampleHash + " " + kSampleHash + " a.c\n", status));
-	EXPECT_FALSE(ParseGitStatus("?\n", status));
-	EXPECT_FALSE(ParseGitStatus("x something\n", status));
-	EXPECT_FALSE(ParseGitStatus("# branch.ab ahead behind\n", status));
+	CPPUNIT_ASSERT(!ParseGitStatus("?\n", status));
+	CPPUNIT_ASSERT(!ParseGitStatus("x something\n", status));
+	CPPUNIT_ASSERT(!ParseGitStatus("# branch.ab ahead behind\n", status));
 }
 
 
-TEST(GitStatusCarriageReturns)
+void
+GitStatusTest::TestCarriageReturns()
 {
 	RepositoryStatus status;
-	EXPECT_TRUE(ParseGitStatus("# branch.head main\r\n? a.c\r\n", status));
-	EXPECT_EQ(status.branch, "main");
-	EXPECT_EQ(status.files.size(), 1u);
-	if (status.files.size() == 1)
-		EXPECT_EQ(status.files[0].path, "a.c");
+	CPPUNIT_ASSERT(ParseGitStatus("# branch.head main\r\n? a.c\r\n", status));
+	CPPUNIT_ASSERT_EQUAL(std::string("main"), status.branch);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), status.files.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("a.c"), status.files[0].path);
 }
 
 
-TEST(GitStatusKindTable)
+void
+GitStatusTest::TestKindTable()
 {
-	EXPECT_TRUE(KindOf(".M") == ChangeKind::Modified);
-	EXPECT_TRUE(KindOf("M.") == ChangeKind::Modified);
-	EXPECT_TRUE(KindOf("MM") == ChangeKind::Modified);
-	EXPECT_TRUE(KindOf("A.") == ChangeKind::Added);
-	EXPECT_TRUE(KindOf("AM") == ChangeKind::Added);
-	EXPECT_TRUE(KindOf("AD") == ChangeKind::Deleted);
-	EXPECT_TRUE(KindOf(".D") == ChangeKind::Deleted);
-	EXPECT_TRUE(KindOf("D.") == ChangeKind::Deleted);
-	EXPECT_TRUE(KindOf("R.") == ChangeKind::Renamed);
-	EXPECT_TRUE(KindOf("RM") == ChangeKind::Renamed);
-	EXPECT_TRUE(KindOf("C.") == ChangeKind::Copied);
-	EXPECT_TRUE(KindOf("T.") == ChangeKind::TypeChanged);
-	EXPECT_TRUE(KindOf(".T") == ChangeKind::TypeChanged);
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Modified, KindOf(".M"));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Modified, KindOf("M."));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Modified, KindOf("MM"));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Added, KindOf("A."));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Added, KindOf("AM"));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Deleted, KindOf("AD"));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Deleted, KindOf(".D"));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Deleted, KindOf("D."));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Renamed, KindOf("R."));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Renamed, KindOf("RM"));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Copied, KindOf("C."));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::TypeChanged, KindOf("T."));
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::TypeChanged, KindOf(".T"));
 }
 
 
-TEST(GitStatusChangeBadge)
+void
+GitStatusTest::TestChangeBadge()
 {
-	EXPECT_EQ(ChangeBadge(ChangeKind::Modified), 'M');
-	EXPECT_EQ(ChangeBadge(ChangeKind::Added), 'A');
-	EXPECT_EQ(ChangeBadge(ChangeKind::Deleted), 'D');
-	EXPECT_EQ(ChangeBadge(ChangeKind::Renamed), 'R');
-	EXPECT_EQ(ChangeBadge(ChangeKind::Copied), 'C');
-	EXPECT_EQ(ChangeBadge(ChangeKind::TypeChanged), 'T');
-	EXPECT_EQ(ChangeBadge(ChangeKind::Untracked), '?');
-	EXPECT_EQ(ChangeBadge(ChangeKind::Ignored), '!');
-	EXPECT_EQ(ChangeBadge(ChangeKind::Unmerged), 'U');
+	CPPUNIT_ASSERT_EQUAL('M', ChangeBadge(ChangeKind::Modified));
+	CPPUNIT_ASSERT_EQUAL('A', ChangeBadge(ChangeKind::Added));
+	CPPUNIT_ASSERT_EQUAL('D', ChangeBadge(ChangeKind::Deleted));
+	CPPUNIT_ASSERT_EQUAL('R', ChangeBadge(ChangeKind::Renamed));
+	CPPUNIT_ASSERT_EQUAL('C', ChangeBadge(ChangeKind::Copied));
+	CPPUNIT_ASSERT_EQUAL('T', ChangeBadge(ChangeKind::TypeChanged));
+	CPPUNIT_ASSERT_EQUAL('?', ChangeBadge(ChangeKind::Untracked));
+	CPPUNIT_ASSERT_EQUAL('!', ChangeBadge(ChangeKind::Ignored));
+	CPPUNIT_ASSERT_EQUAL('U', ChangeBadge(ChangeKind::Unmerged));
 }
 
 
-TEST(GitStatusCommands)
+void
+GitStatusTest::TestCommands()
 {
 	Command root = GitRootCommand("/boot/home/project");
-	EXPECT_EQ(root.workingDirectory, "/boot/home/project");
-	EXPECT_TRUE(root.arguments == std::vector<std::string>(
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/project"),
+		root.workingDirectory);
+	CPPUNIT_ASSERT(root.arguments == std::vector<std::string>(
 		{"git", "rev-parse", "--show-toplevel"}));
 
 	Command status = GitStatusCommand("/boot/home/project/sub");
-	EXPECT_EQ(status.workingDirectory, "/boot/home/project/sub");
-	EXPECT_TRUE(status.arguments == std::vector<std::string>({"git", "-c",
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/project/sub"),
+		status.workingDirectory);
+	CPPUNIT_ASSERT(status.arguments == std::vector<std::string>({"git", "-c",
 		"core.quotepath=off", "status", "--porcelain=v2", "--branch",
 		"--untracked-files=normal"}));
 
 	Command add = GitAddCommand("/boot/home/repo", {"a b.c", "dir/"});
-	EXPECT_EQ(add.workingDirectory, "/boot/home/repo");
-	EXPECT_TRUE(add.arguments == std::vector<std::string>(
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/repo"), add.workingDirectory);
+	CPPUNIT_ASSERT(add.arguments == std::vector<std::string>(
 		{"git", "add", "-A", "--", "a b.c", "dir/"}));
 
 	Command commit = GitCommitCommand("/boot/home/repo",
 		"Fix \"quoted\" things", {"-dash.c", "x.c"});
-	EXPECT_EQ(commit.workingDirectory, "/boot/home/repo");
-	EXPECT_TRUE(commit.arguments == std::vector<std::string>({"git",
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/repo"),
+		commit.workingDirectory);
+	CPPUNIT_ASSERT(commit.arguments == std::vector<std::string>({"git",
 		"commit", "-m", "Fix \"quoted\" things", "--", "-dash.c", "x.c"}));
+}
+
+
+// git leaves branch.ab out when the upstream branch no longer exists.
+void
+GitStatusTest::TestUpstreamGone()
+{
+	RepositoryStatus status;
+	CPPUNIT_ASSERT(ParseGitStatus("# branch.head main\n"
+		"# branch.upstream origin/gone\n", status));
+	CPPUNIT_ASSERT_EQUAL(std::string("origin/gone"), status.upstream);
+	CPPUNIT_ASSERT(status.upstreamGone);
+	CPPUNIT_ASSERT_EQUAL(0, status.ahead);
+	CPPUNIT_ASSERT_EQUAL(0, status.behind);
+}
+
+
+void
+GitStatusTest::TestUpstreamWithCountsIsNotGone()
+{
+	RepositoryStatus status;
+	CPPUNIT_ASSERT(ParseGitStatus("# branch.head main\n"
+		"# branch.upstream origin/main\n# branch.ab +0 -0\n", status));
+	CPPUNIT_ASSERT(!status.upstreamGone);
+}
+
+
+void
+GitStatusTest::TestNoUpstreamIsNotGone()
+{
+	RepositoryStatus status;
+	CPPUNIT_ASSERT(ParseGitStatus("# branch.head main\n", status));
+	CPPUNIT_ASSERT(!status.upstreamGone);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), status.upstream);
+}
+
+
+// Porcelain v2 leaves spaces in a path unquoted.
+void
+GitStatusTest::TestUntrackedPathWithSpaces()
+{
+	RepositoryStatus status;
+	CPPUNIT_ASSERT(ParseGitStatus("? docs/my notes.txt\n", status));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), status.files.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("docs/my notes.txt"),
+		status.files[0].path);
+	CPPUNIT_ASSERT_EQUAL(ChangeKind::Untracked, status.files[0].kind);
+}
+
+
+CppUnit::Test*
+GitStatusTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("GitStatusTest");
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("FullSample",
+		&GitStatusTest::TestFullSample));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("InitialCommit",
+		&GitStatusTest::TestInitialCommit));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("DetachedHead",
+		&GitStatusTest::TestDetachedHead));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("EmptyOutput",
+		&GitStatusTest::TestEmptyOutput));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("PathWithSpaces",
+		&GitStatusTest::TestPathWithSpaces));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("RenameEntry",
+		&GitStatusTest::TestRenameEntry));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("RenameWithoutTab",
+		&GitStatusTest::TestRenameWithoutTab));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("UnmergedEntry",
+		&GitStatusTest::TestUnmergedEntry));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("UntrackedAndIgnored",
+		&GitStatusTest::TestUntrackedAndIgnored));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("QuotedPath",
+		&GitStatusTest::TestQuotedPath));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("UnquoteGitPath",
+		&GitStatusTest::TestUnquoteGitPath));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>(
+		"UnknownHeaderIgnored", &GitStatusTest::TestUnknownHeaderIgnored));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("MalformedLines",
+		&GitStatusTest::TestMalformedLines));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("CarriageReturns",
+		&GitStatusTest::TestCarriageReturns));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("KindTable",
+		&GitStatusTest::TestKindTable));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("ChangeBadge",
+		&GitStatusTest::TestChangeBadge));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("Commands",
+		&GitStatusTest::TestCommands));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("UpstreamGone",
+		&GitStatusTest::TestUpstreamGone));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>(
+		"UpstreamWithCountsIsNotGone",
+		&GitStatusTest::TestUpstreamWithCountsIsNotGone));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("NoUpstreamIsNotGone",
+		&GitStatusTest::TestNoUpstreamIsNotGone));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>(
+		"UntrackedPathWithSpaces",
+		&GitStatusTest::TestUntrackedPathWithSpaces));
+	return suite;
 }

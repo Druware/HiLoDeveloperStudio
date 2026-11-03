@@ -8,17 +8,58 @@
 
 #include <cstdlib>
 #include <fstream>
+#include <limits.h>
 #include <sstream>
 #include <string>
+#include <unistd.h>
+
+
+// HAIKUCODE_SOURCE_DIR (the HaikuCode checkout) and HAIKUCODE_TEST_DIR (the
+// scratch directory) are defined by tests/Makefile. Without them, as in the
+// CoreTests target of HaikuCode.hcproj, whose runner the Tests navigator
+// starts in the project directory, the checkout is the current working
+// directory and the scratch directory is build/test-scratch below it.
 
 
 namespace HaikuCodeTest {
 
 
 inline std::string
+CurrentDirectory()
+{
+	char path[PATH_MAX];
+	if (getcwd(path, sizeof(path)) == nullptr)
+		return ".";
+	return path;
+}
+
+
+inline std::string
+SourceDirectory()
+{
+#ifdef HAIKUCODE_SOURCE_DIR
+	return HAIKUCODE_SOURCE_DIR;
+#else
+	return CurrentDirectory();
+#endif
+}
+
+
+inline std::string
+TestDirectory()
+{
+#ifdef HAIKUCODE_TEST_DIR
+	return HAIKUCODE_TEST_DIR;
+#else
+	return CurrentDirectory() + "/build/test-scratch";
+#endif
+}
+
+
+inline std::string
 SourcePath(const std::string& relativePath)
 {
-	return std::string(HAIKUCODE_SOURCE_DIR) + "/" + relativePath;
+	return SourceDirectory() + "/" + relativePath;
 }
 
 
@@ -27,7 +68,7 @@ SourcePath(const std::string& relativePath)
 inline std::string
 FreshDirectory(const std::string& name)
 {
-	std::string path = std::string(HAIKUCODE_TEST_DIR) + "/" + name;
+	std::string path = TestDirectory() + "/" + name;
 	std::string command = "rm -rf '" + path + "' && mkdir -p '" + path + "'";
 	if (std::system(command.c_str()) != 0)
 		return std::string();

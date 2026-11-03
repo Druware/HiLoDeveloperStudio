@@ -4,6 +4,8 @@
  */
 
 
+#include "ProcessRunnerTest.h"
+
 #include <chrono>
 #include <cstdlib>
 #include <signal.h>
@@ -12,8 +14,11 @@
 #include <unistd.h>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "ProcessRunner.h"
-#include "TestHarness.h"
 #include "TestUtilities.h"
 
 
@@ -41,108 +46,117 @@ RunAndCollect(ProcessRunner& runner, std::vector<std::string>& lines)
 }
 
 
-TEST(ProcessRunnerMergesOutputAndReturnsExitCode)
+ProcessRunnerTest::ProcessRunnerTest(std::string name)
+	:
+	CppUnit::TestCase(name)
 {
-	ProcessRunner runner;
-	std::string error;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c",
-		"echo one; echo two 1>&2; printf three; exit 3" }), error));
-	EXPECT_TRUE(runner.IsRunning());
-	EXPECT_TRUE(runner.Pid() > 0);
-
-	std::vector<std::string> lines;
-	EXPECT_EQ(RunAndCollect(runner, lines), 3);
-	EXPECT_TRUE(lines == (std::vector<std::string>{ "one", "two", "three" }));
-	EXPECT_FALSE(runner.IsRunning());
 }
 
 
-TEST(ProcessRunnerKillTerminatesPromptly)
+void
+ProcessRunnerTest::TestMergesOutputAndReturnsExitCode()
 {
 	ProcessRunner runner;
 	std::string error;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "sleep", "30" }), error));
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c",
+		"echo one; echo two 1>&2; printf three; exit 3" }), error));
+	CPPUNIT_ASSERT(runner.IsRunning());
+	CPPUNIT_ASSERT(runner.Pid() > 0);
+
+	std::vector<std::string> lines;
+	CPPUNIT_ASSERT_EQUAL(3, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT(lines
+		== (std::vector<std::string>{ "one", "two", "three" }));
+	CPPUNIT_ASSERT(!runner.IsRunning());
+}
+
+
+void
+ProcessRunnerTest::TestKillTerminatesPromptly()
+{
+	ProcessRunner runner;
+	std::string error;
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "sleep", "30" }), error));
 
 	std::chrono::steady_clock::time_point start
 		= std::chrono::steady_clock::now();
 	runner.Kill();
 	std::vector<std::string> lines;
-	EXPECT_EQ(RunAndCollect(runner, lines), 128 + 15);
+	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + 15);
 	std::chrono::steady_clock::duration elapsed
 		= std::chrono::steady_clock::now() - start;
-	EXPECT_TRUE(elapsed < std::chrono::seconds(5));
-	EXPECT_FALSE(runner.IsRunning());
+	CPPUNIT_ASSERT(elapsed < std::chrono::seconds(5));
+	CPPUNIT_ASSERT(!runner.IsRunning());
 }
 
 
-TEST(ProcessRunnerUsesWorkingDirectory)
+void
+ProcessRunnerTest::TestUsesWorkingDirectory()
 {
 	std::string directory = FreshDirectory("ProcessRunnerDirectory");
 	char* resolved = realpath(directory.c_str(), nullptr);
-	EXPECT_TRUE(resolved != nullptr);
-	if (resolved == nullptr)
-		return;
+	CPPUNIT_ASSERT(resolved != nullptr);
 	std::string expected = resolved;
 	free(resolved);
 
 	ProcessRunner runner;
 	std::string error;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/pwd", "-P" }, directory),
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/pwd", "-P" }, directory),
 		error));
 	std::vector<std::string> lines;
-	EXPECT_EQ(RunAndCollect(runner, lines), 0);
-	EXPECT_TRUE(lines == std::vector<std::string>{ expected });
+	CPPUNIT_ASSERT_EQUAL(0, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT(lines == std::vector<std::string>{ expected });
 }
 
 
-TEST(ProcessRunnerReportsExecFailure)
+void
+ProcessRunnerTest::TestReportsExecFailure()
 {
 	ProcessRunner runner;
 	std::string error;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "/nonexistent/program" }),
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/nonexistent/program" }),
 		error));
 	std::vector<std::string> lines;
-	EXPECT_EQ(RunAndCollect(runner, lines), 127);
-	EXPECT_EQ(lines.size(), 1u);
-	if (lines.size() == 1) {
-		EXPECT_TRUE(Contains(lines[0], "cannot execute"));
-		EXPECT_TRUE(Contains(lines[0], "/nonexistent/program"));
-	}
+	CPPUNIT_ASSERT_EQUAL(127, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), lines.size());
+	CPPUNIT_ASSERT(Contains(lines[0], "cannot execute"));
+	CPPUNIT_ASSERT(Contains(lines[0], "/nonexistent/program"));
 
-	EXPECT_TRUE(runner.Start(MakeCommand({ "true" }, "/nonexistent/dir"),
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "true" }, "/nonexistent/dir"),
 		error));
 	lines.clear();
-	EXPECT_EQ(RunAndCollect(runner, lines), 127);
-	EXPECT_EQ(lines.size(), 1u);
-	if (lines.size() == 1)
-		EXPECT_TRUE(Contains(lines[0], "/nonexistent/dir"));
+	CPPUNIT_ASSERT_EQUAL(127, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), lines.size());
+	CPPUNIT_ASSERT(Contains(lines[0], "/nonexistent/dir"));
 }
 
 
-TEST(ProcessRunnerRejectsInvalidUse)
+void
+ProcessRunnerTest::TestRejectsInvalidUse()
 {
 	ProcessRunner runner;
 	std::string error;
 	std::vector<std::string> lines;
-	EXPECT_EQ(RunAndCollect(runner, lines), -1);
+	CPPUNIT_ASSERT_EQUAL(-1, RunAndCollect(runner, lines));
 
-	EXPECT_FALSE(runner.Start(MakeCommand({}), error));
-	EXPECT_FALSE(error.empty());
+	CPPUNIT_ASSERT(!runner.Start(MakeCommand({}), error));
+	CPPUNIT_ASSERT(!error.empty());
 
-	EXPECT_TRUE(runner.Start(MakeCommand({ "sleep", "30" }), error));
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "sleep", "30" }), error));
 	error.clear();
-	EXPECT_FALSE(runner.Start(MakeCommand({ "true" }), error));
-	EXPECT_FALSE(error.empty());
+	CPPUNIT_ASSERT(!runner.Start(MakeCommand({ "true" }), error));
+	CPPUNIT_ASSERT(!error.empty());
 	runner.Kill();
-	EXPECT_EQ(RunAndCollect(runner, lines), 128 + 15);
+	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + 15);
 }
 
 
-TEST(ProcessRunnerKillHardStopsChildIgnoringTerm)
+void
+ProcessRunnerTest::TestKillHardStopsChildIgnoringTerm()
 {
 	ProcessRunner runner;
 	std::string error;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c",
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c",
 		"trap '' TERM; sleep 30" }), error));
 
 	// Give the shell time to install the trap; the ignored disposition is
@@ -151,117 +165,122 @@ TEST(ProcessRunnerKillHardStopsChildIgnoringTerm)
 	std::vector<std::string> lines;
 	runner.Kill();
 	usleep(300 * 1000);
-	EXPECT_TRUE(runner.IsRunning());
-	EXPECT_EQ(waitpid(runner.Pid(), nullptr, WNOHANG), 0);
+	CPPUNIT_ASSERT(runner.IsRunning());
+	CPPUNIT_ASSERT_EQUAL(0, waitpid(runner.Pid(), nullptr, WNOHANG));
 
 	std::chrono::steady_clock::time_point start
 		= std::chrono::steady_clock::now();
 	runner.KillHard();
-	EXPECT_EQ(RunAndCollect(runner, lines), 128 + SIGKILL);
+	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + SIGKILL);
 	std::chrono::steady_clock::duration elapsed
 		= std::chrono::steady_clock::now() - start;
-	EXPECT_TRUE(elapsed < std::chrono::seconds(2));
-	EXPECT_FALSE(runner.IsRunning());
+	CPPUNIT_ASSERT(elapsed < std::chrono::seconds(2));
+	CPPUNIT_ASSERT(!runner.IsRunning());
 }
 
 
-TEST(ProcessRunnerKillHardWhenIdleDoesNothing)
+void
+ProcessRunnerTest::TestKillHardWhenIdleDoesNothing()
 {
 	ProcessRunner runner;
 	runner.KillHard();
 	runner.Kill();
-	EXPECT_FALSE(runner.IsRunning());
-	EXPECT_EQ(runner.Pid(), -1);
+	CPPUNIT_ASSERT(!runner.IsRunning());
+	CPPUNIT_ASSERT_EQUAL(-1, runner.Pid());
 
 	std::string error;
 	std::vector<std::string> lines;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "true" }), error));
-	EXPECT_EQ(RunAndCollect(runner, lines), 0);
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "true" }), error));
+	CPPUNIT_ASSERT_EQUAL(0, RunAndCollect(runner, lines));
 	runner.KillHard();
-	EXPECT_FALSE(runner.IsRunning());
+	CPPUNIT_ASSERT(!runner.IsRunning());
 }
 
 
-TEST(ProcessRunnerWritesToStdin)
+void
+ProcessRunnerTest::TestWritesToStdin()
 {
 	ProcessRunner runner;
 	std::string error;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c",
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c",
 		"while read l; do echo \"got $l\"; done; echo done" }), error,
 		true));
-	EXPECT_TRUE(runner.WriteLine("one"));
-	EXPECT_TRUE(runner.WriteLine("two words"));
+	CPPUNIT_ASSERT(runner.WriteLine("one"));
+	CPPUNIT_ASSERT(runner.WriteLine("two words"));
 	runner.CloseStdin();
-	EXPECT_FALSE(runner.WriteLine("three"));
+	CPPUNIT_ASSERT(!runner.WriteLine("three"));
 
 	std::vector<std::string> lines;
 	std::chrono::steady_clock::time_point start
 		= std::chrono::steady_clock::now();
-	EXPECT_EQ(RunAndCollect(runner, lines), 0);
-	EXPECT_TRUE(std::chrono::steady_clock::now() - start
+	CPPUNIT_ASSERT_EQUAL(0, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT(std::chrono::steady_clock::now() - start
 		< std::chrono::seconds(5));
-	EXPECT_TRUE(lines
+	CPPUNIT_ASSERT(lines
 		== (std::vector<std::string>{ "got one", "got two words", "done" }));
 }
 
 
-TEST(ProcessRunnerStdinIsOptional)
+void
+ProcessRunnerTest::TestStdinIsOptional()
 {
 	ProcessRunner runner;
-	EXPECT_FALSE(runner.WriteLine("before start"));
+	CPPUNIT_ASSERT(!runner.WriteLine("before start"));
 
 	// Without openStdin the child reads /dev/null and sees end of file.
 	std::string error;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c",
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c",
 		"read l || echo eof" }), error));
-	EXPECT_FALSE(runner.WriteLine("ignored"));
+	CPPUNIT_ASSERT(!runner.WriteLine("ignored"));
 	std::vector<std::string> lines;
-	EXPECT_EQ(RunAndCollect(runner, lines), 0);
-	EXPECT_TRUE(lines == std::vector<std::string>{ "eof" });
+	CPPUNIT_ASSERT_EQUAL(0, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT(lines == std::vector<std::string>{ "eof" });
 
 	// Writing to a child that has exited fails instead of raising SIGPIPE.
-	EXPECT_TRUE(runner.Start(MakeCommand({ "true" }), error, true));
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "true" }), error, true));
 	usleep(300 * 1000);
-	EXPECT_FALSE(runner.WriteLine("nobody reads this"));
+	CPPUNIT_ASSERT(!runner.WriteLine("nobody reads this"));
 	lines.clear();
-	EXPECT_EQ(RunAndCollect(runner, lines), 0);
-	EXPECT_FALSE(runner.WriteLine("after wait"));
+	CPPUNIT_ASSERT_EQUAL(0, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT(!runner.WriteLine("after wait"));
 }
 
 
-TEST(ProcessRunnerInterrupt)
+void
+ProcessRunnerTest::TestInterrupt()
 {
 	ProcessRunner idle;
 	idle.Interrupt();
-	EXPECT_FALSE(idle.IsRunning());
+	CPPUNIT_ASSERT(!idle.IsRunning());
 
 	ProcessRunner runner;
 	std::string error;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c", "sleep 30" }),
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c", "sleep 30" }),
 		error));
 	usleep(200 * 1000);
 	std::chrono::steady_clock::time_point start
 		= std::chrono::steady_clock::now();
 	runner.Interrupt();
 	std::vector<std::string> lines;
-	EXPECT_EQ(RunAndCollect(runner, lines), 128 + SIGINT);
-	EXPECT_TRUE(std::chrono::steady_clock::now() - start
+	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + SIGINT);
+	CPPUNIT_ASSERT(std::chrono::steady_clock::now() - start
 		< std::chrono::seconds(2));
 	runner.Interrupt();
-	EXPECT_FALSE(runner.IsRunning());
+	CPPUNIT_ASSERT(!runner.IsRunning());
 }
 
 
-TEST(ProcessRunnerInterruptChild)
+void
+ProcessRunnerTest::TestInterruptChild()
 {
 	ProcessRunner idle;
 	idle.InterruptChild(1);
 	idle.InterruptChild(0);
-	EXPECT_FALSE(idle.IsRunning());
+	CPPUNIT_ASSERT(!idle.IsRunning());
 
 	ProcessRunner runner;
 	std::string error;
-	EXPECT_TRUE(runner.Start(MakeCommand({ "/bin/sh", "-c", "sleep 30" }),
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c", "sleep 30" }),
 		error));
 	usleep(200 * 1000);
 	runner.InterruptChild(0);
@@ -269,9 +288,43 @@ TEST(ProcessRunnerInterruptChild)
 		= std::chrono::steady_clock::now();
 	runner.InterruptChild(runner.Pid());
 	std::vector<std::string> lines;
-	EXPECT_EQ(RunAndCollect(runner, lines), 128 + SIGINT);
-	EXPECT_TRUE(std::chrono::steady_clock::now() - start
+	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + SIGINT);
+	CPPUNIT_ASSERT(std::chrono::steady_clock::now() - start
 		< std::chrono::seconds(2));
 	runner.InterruptChild(1);
-	EXPECT_FALSE(runner.IsRunning());
+	CPPUNIT_ASSERT(!runner.IsRunning());
+}
+
+
+CppUnit::Test*
+ProcessRunnerTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("ProcessRunnerTest");
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"MergesOutputAndReturnsExitCode",
+		&ProcessRunnerTest::TestMergesOutputAndReturnsExitCode));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"KillTerminatesPromptly",
+		&ProcessRunnerTest::TestKillTerminatesPromptly));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"UsesWorkingDirectory", &ProcessRunnerTest::TestUsesWorkingDirectory));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"ReportsExecFailure", &ProcessRunnerTest::TestReportsExecFailure));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"RejectsInvalidUse", &ProcessRunnerTest::TestRejectsInvalidUse));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"KillHardStopsChildIgnoringTerm",
+		&ProcessRunnerTest::TestKillHardStopsChildIgnoringTerm));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"KillHardWhenIdleDoesNothing",
+		&ProcessRunnerTest::TestKillHardWhenIdleDoesNothing));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>("WritesToStdin",
+		&ProcessRunnerTest::TestWritesToStdin));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>("StdinIsOptional",
+		&ProcessRunnerTest::TestStdinIsOptional));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>("Interrupt",
+		&ProcessRunnerTest::TestInterrupt));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>("InterruptChild",
+		&ProcessRunnerTest::TestInterruptChild));
+	return suite;
 }

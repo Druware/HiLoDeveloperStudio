@@ -7,20 +7,34 @@
  */
 
 
+#include "MarkedlyLinkSafetyTest.h"
+
 #include <cstddef>
 #include <string>
+
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
 
 #include <markedlykit/LinkSafety.h>
 #include <markedlykit/MarkdownParser.h>
 
 #include "MarkedlyTestSupport.h"
-#include "TestHarness.h"
 
 
 using namespace markedlykit;
+using namespace MarkedlyTest;
 
 
-TEST(MarkedlyLinkSafetyTable)
+MarkedlyLinkSafetyTest::MarkedlyLinkSafetyTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+MarkedlyLinkSafetyTest::TestTable()
 {
 	const char* safe[] = {
 		"http://example.com/a",
@@ -29,7 +43,8 @@ TEST(MarkedlyLinkSafetyTable)
 		"mailto:a@b.example",
 	};
 	for (size_t i = 0; i < sizeof(safe) / sizeof(safe[0]); i++)
-		EXPECT_TRUE_MSG(isSafeHref(safe[i]), std::string("safe: ") + safe[i]);
+		CPPUNIT_ASSERT_MESSAGE(std::string("safe: ") + safe[i],
+			isSafeHref(safe[i]));
 
 	const char* unsafe[] = {
 		"javascript:alert(1)",
@@ -49,42 +64,63 @@ TEST(MarkedlyLinkSafetyTable)
 		" https://example.com",
 	};
 	for (size_t i = 0; i < sizeof(unsafe) / sizeof(unsafe[0]); i++) {
-		EXPECT_TRUE_MSG(!isSafeHref(unsafe[i]),
-			std::string("unsafe: \"") + unsafe[i] + "\"");
+		CPPUNIT_ASSERT_MESSAGE(std::string("unsafe: \"") + unsafe[i] + "\"",
+			!isSafeHref(unsafe[i]));
 	}
-	EXPECT_TRUE_MSG(!isSafeHref("\thttps://x"), "unsafe: leading TAB");
-	EXPECT_TRUE_MSG(!isSafeHref("java\nscript:x"), "unsafe: java\\nscript:x");
+	CPPUNIT_ASSERT_MESSAGE("unsafe: leading TAB", !isSafeHref("\thttps://x"));
+	CPPUNIT_ASSERT_MESSAGE("unsafe: java\\nscript:x",
+		!isSafeHref("java\nscript:x"));
 }
 
 
-TEST(MarkedlyLinkSafetyRunsOnTheDecodedHref)
+void
+MarkedlyLinkSafetyTest::TestRunsOnTheDecodedHref()
 {
 	// The rule runs on the decoded href: &colon; is decoded first.
 	RenderNode tree = parse("[x](javascript&colon;alert(1))\n");
 	const RenderNode* link = NULL;
 	if (!tree.children.empty() && !tree.children[0].children.empty())
 		link = &tree.children[0].children[0];
-	EXPECT_TRUE_MSG(link != NULL && link->kind == NodeKind::kLink,
-		"javascript&colon; source parses to a link");
-	if (link != NULL && link->kind == NodeKind::kLink) {
-		EXPECT_STREQ_MSG(link->AttributeOr("href", ""),
-			std::string("javascript:alert(1)"), "&colon; is decoded in href");
-		EXPECT_STREQ_MSG(link->AttributeOr("safe", ""), std::string("false"),
-			"javascript&colon;alert(1) is safe=false");
-	}
+	CPPUNIT_ASSERT_MESSAGE("javascript&colon; source parses to a link",
+		link != NULL && link->kind == NodeKind::kLink);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("&colon; is decoded in href",
+		Printable(std::string("javascript:alert(1)")),
+		Printable(link->AttributeOr("href", "")));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("javascript&colon;alert(1) is safe=false",
+		Printable(std::string("false")),
+		Printable(link->AttributeOr("safe", "")));
 }
 
 
-TEST(MarkedlyLinkSafetySchemeGrammar)
+void
+MarkedlyLinkSafetyTest::TestSchemeGrammar()
 {
-	EXPECT_TRUE_MSG(isSafeHref("Mailto:x") && isSafeHref("hTtP:"),
-		"scheme comparison is ASCII case-insensitive");
-	EXPECT_TRUE_MSG(!isSafeHref("http") && !isSafeHref(":http"),
-		"no colon, or no scheme before it, is unsafe");
-	EXPECT_TRUE_MSG(!isSafeHref("http+x://a") && !isSafeHref("1http://a"),
-		"a scheme must be exactly http/https/mailto and start with a letter");
-	EXPECT_TRUE_MSG(!isSafeHref("\xEF\xBC\xA8ttp://a"),
-		"a non-ASCII look-alike letter is not a scheme");
-	EXPECT_STREQ_MSG(hrefScheme("A+b-c.d:rest"), std::string("a+b-c.d"),
-		"scheme grammar: letters, digits, + - .");
+	CPPUNIT_ASSERT_MESSAGE("scheme comparison is ASCII case-insensitive",
+		isSafeHref("Mailto:x") && isSafeHref("hTtP:"));
+	CPPUNIT_ASSERT_MESSAGE("no colon, or no scheme before it, is unsafe",
+		!isSafeHref("http") && !isSafeHref(":http"));
+	CPPUNIT_ASSERT_MESSAGE(
+		"a scheme must be exactly http/https/mailto and start with a letter",
+		!isSafeHref("http+x://a") && !isSafeHref("1http://a"));
+	CPPUNIT_ASSERT_MESSAGE("a non-ASCII look-alike letter is not a scheme",
+		!isSafeHref("\xEF\xBC\xA8ttp://a"));
+	CPPUNIT_ASSERT_EQUAL_MESSAGE("scheme grammar: letters, digits, + - .",
+		Printable(std::string("a+b-c.d")),
+		Printable(hrefScheme("A+b-c.d:rest")));
+}
+
+
+CppUnit::Test*
+MarkedlyLinkSafetyTest::suite()
+{
+	CppUnit::TestSuite* suite
+		= new CppUnit::TestSuite("MarkedlyLinkSafetyTest");
+	suite->addTest(new CppUnit::TestCaller<MarkedlyLinkSafetyTest>("Table",
+		&MarkedlyLinkSafetyTest::TestTable));
+	suite->addTest(new CppUnit::TestCaller<MarkedlyLinkSafetyTest>(
+		"RunsOnTheDecodedHref",
+		&MarkedlyLinkSafetyTest::TestRunsOnTheDecodedHref));
+	suite->addTest(new CppUnit::TestCaller<MarkedlyLinkSafetyTest>(
+		"SchemeGrammar", &MarkedlyLinkSafetyTest::TestSchemeGrammar));
+	return suite;
 }

@@ -4,13 +4,18 @@
  */
 
 
+#include "MakefileGeneratorTest.h"
+
 #include <fstream>
 #include <string>
+
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
 
 #include "MakefileGenerator.h"
 #include "ProcessRunner.h"
 #include "ProjectFile.h"
-#include "TestHarness.h"
 #include "TestUtilities.h"
 
 
@@ -23,9 +28,9 @@ LoadFixture()
 {
 	Project project;
 	std::string error;
-	EXPECT_TRUE(ProjectFile::Load(
+	CPPUNIT_ASSERT(ProjectFile::Load(
 		SourcePath("examples/HelloHaiku/HelloHaiku.hcproj"), project, error));
-	EXPECT_EQ(error, "");
+	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
 	return project;
 }
 
@@ -61,7 +66,7 @@ DryRun(const std::string& directoryName, const std::string& makefile,
 	std::string& output)
 {
 	std::string directory = FreshDirectory(directoryName);
-	EXPECT_FALSE(directory.empty());
+	CPPUNIT_ASSERT(!directory.empty());
 	std::ofstream(directory + "/Makefile") << makefile;
 
 	Command command;
@@ -69,14 +74,22 @@ DryRun(const std::string& directoryName, const std::string& makefile,
 	command.arguments = { "make", "-n", "-f", "Makefile", "all" };
 	ProcessRunner runner;
 	std::string error;
-	EXPECT_TRUE(runner.Start(command, error));
+	CPPUNIT_ASSERT(runner.Start(command, error));
 	return runner.Wait([&output](const std::string& line) {
 		output += line + "\n";
 	});
 }
 
 
-TEST(MakefileGeneratorFlagsPerConfiguration)
+MakefileGeneratorTest::MakefileGeneratorTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+MakefileGeneratorTest::TestFlagsPerConfiguration()
 {
 	Project project = LoadFixture();
 	const Target& target = project.targets.at(0);
@@ -84,30 +97,31 @@ TEST(MakefileGeneratorFlagsPerConfiguration)
 
 	std::string debug = generator.Generate(project, target,
 		*project.FindConfiguration("Debug"));
-	EXPECT_TRUE(Contains(debug, "SRCDIR := " + project.directory + "\n"));
-	EXPECT_TRUE(Contains(debug, "CC := gcc\n"));
-	EXPECT_TRUE(Contains(debug, "CXX := g++\n"));
-	EXPECT_TRUE(Contains(debug,
+	CPPUNIT_ASSERT(Contains(debug, "SRCDIR := " + project.directory + "\n"));
+	CPPUNIT_ASSERT(Contains(debug, "CC := gcc\n"));
+	CPPUNIT_ASSERT(Contains(debug, "CXX := g++\n"));
+	CPPUNIT_ASSERT(Contains(debug,
 		"CXXFLAGS := -std=c++17 -O0 -g -I$(SRCDIR)/src -Wall -Wextra\n"));
-	EXPECT_TRUE(Contains(debug, "CFLAGS := -O0 -g -I$(SRCDIR)/src\n"));
-	EXPECT_TRUE(Contains(debug, "LDFLAGS := \n"));
-	EXPECT_TRUE(Contains(debug, "LIBS := -lbe -llocalestub\n"));
-	EXPECT_TRUE(Contains(debug, "PRODUCT := HelloHaiku\n"));
-	EXPECT_TRUE(Contains(debug,
+	CPPUNIT_ASSERT(Contains(debug, "CFLAGS := -O0 -g -I$(SRCDIR)/src\n"));
+	CPPUNIT_ASSERT(Contains(debug, "LDFLAGS := \n"));
+	CPPUNIT_ASSERT(Contains(debug, "LIBS := -lbe -llocalestub\n"));
+	CPPUNIT_ASSERT(Contains(debug, "PRODUCT := HelloHaiku\n"));
+	CPPUNIT_ASSERT(Contains(debug,
 		"objects/main.o: $(SRCDIR)/src/main.cpp $(MAKEFILE) | objects\n"
 		"\t$(CXX) $(CXXFLAGS) -MMD -MP -c -o $@ $<\n"));
-	EXPECT_TRUE(Contains(debug, "-include $(OBJECTS:.o=.d)\n"));
-	EXPECT_TRUE(Contains(debug, "clean:\n"));
+	CPPUNIT_ASSERT(Contains(debug, "-include $(OBJECTS:.o=.d)\n"));
+	CPPUNIT_ASSERT(Contains(debug, "clean:\n"));
 
 	std::string release = generator.Generate(project, target,
 		*project.FindConfiguration("Release"));
-	EXPECT_TRUE(Contains(release,
+	CPPUNIT_ASSERT(Contains(release,
 		"CXXFLAGS := -std=c++17 -O2 -I$(SRCDIR)/src -Wall\n"));
-	EXPECT_TRUE(Contains(release, "CFLAGS := -O2 -I$(SRCDIR)/src\n"));
+	CPPUNIT_ASSERT(Contains(release, "CFLAGS := -O2 -I$(SRCDIR)/src\n"));
 }
 
 
-TEST(MakefileGeneratorDefinesCompilersAndLinkerFlags)
+void
+MakefileGeneratorTest::TestDefinesCompilersAndLinkerFlags()
 {
 	Project project;
 	project.directory = "/boot/home/Project";
@@ -123,17 +137,19 @@ TEST(MakefileGeneratorDefinesCompilersAndLinkerFlags)
 
 	std::string makefile = MakefileGenerator().Generate(project, target,
 		configuration);
-	EXPECT_TRUE(Contains(makefile, "CC := clang\n"));
-	EXPECT_TRUE(Contains(makefile, "CXX := clang++\n"));
-	EXPECT_TRUE(Contains(makefile, "CFLAGS := -O0 -g -DA=1 -DB -DC -Wall\n"));
-	EXPECT_TRUE(Contains(makefile, "LDFLAGS := -L/boot/home/lib\n"));
-	EXPECT_TRUE(Contains(makefile,
+	CPPUNIT_ASSERT(Contains(makefile, "CC := clang\n"));
+	CPPUNIT_ASSERT(Contains(makefile, "CXX := clang++\n"));
+	CPPUNIT_ASSERT(Contains(makefile,
+		"CFLAGS := -O0 -g -DA=1 -DB -DC -Wall\n"));
+	CPPUNIT_ASSERT(Contains(makefile, "LDFLAGS := -L/boot/home/lib\n"));
+	CPPUNIT_ASSERT(Contains(makefile,
 		"objects/tool.o: $(SRCDIR)/src/tool.c $(MAKEFILE) | objects\n"
 		"\t$(CC) $(CFLAGS) -MMD -MP -c -o $@ $<\n"));
 }
 
 
-TEST(MakefileGeneratorProductRulePerTargetType)
+void
+MakefileGeneratorTest::TestProductRulePerTargetType()
 {
 	Project project;
 	project.directory = "/boot/home/Project";
@@ -143,12 +159,12 @@ TEST(MakefileGeneratorProductRulePerTargetType)
 	std::string application = generator.Generate(project,
 		MakeTarget("App", TargetType::Application, "app.cpp"),
 		configuration);
-	EXPECT_TRUE(Contains(application, "PRODUCT := App\n"));
-	EXPECT_TRUE(Contains(application,
+	CPPUNIT_ASSERT(Contains(application, "PRODUCT := App\n"));
+	CPPUNIT_ASSERT(Contains(application,
 		"\t$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) $(LIBS)\n"));
-	EXPECT_TRUE(Contains(application,
+	CPPUNIT_ASSERT(Contains(application,
 		"RDEFS := $(SRCDIR)/Resources.rdef\n"));
-	EXPECT_TRUE(Contains(application, "\trc -o App.rsrc $(RDEFS)\n"
+	CPPUNIT_ASSERT(Contains(application, "\trc -o App.rsrc $(RDEFS)\n"
 		"\txres -o $@ App.rsrc\n\tmimeset -f $@\n"));
 
 	Target bareApplication = MakeTarget("Bare", TargetType::Application,
@@ -156,39 +172,39 @@ TEST(MakefileGeneratorProductRulePerTargetType)
 	bareApplication.resources.clear();
 	std::string bare = generator.Generate(project, bareApplication,
 		configuration);
-	EXPECT_FALSE(Contains(bare, "rc -o"));
-	EXPECT_FALSE(Contains(bare, "xres"));
-	EXPECT_FALSE(Contains(bare, "mimeset"));
+	CPPUNIT_ASSERT(!Contains(bare, "rc -o"));
+	CPPUNIT_ASSERT(!Contains(bare, "xres"));
+	CPPUNIT_ASSERT(!Contains(bare, "mimeset"));
 
 	std::string tool = generator.Generate(project,
 		MakeTarget("tool", TargetType::CommandLineTool, "tool.cpp"),
 		configuration);
-	EXPECT_TRUE(Contains(tool, "PRODUCT := tool\n"));
-	EXPECT_TRUE(Contains(tool,
+	CPPUNIT_ASSERT(Contains(tool, "PRODUCT := tool\n"));
+	CPPUNIT_ASSERT(Contains(tool,
 		"\t$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) $(LIBS)\n"));
-	EXPECT_FALSE(Contains(tool, "rc -o"));
-	EXPECT_FALSE(Contains(tool, "xres"));
-	EXPECT_FALSE(Contains(tool, "mimeset"));
+	CPPUNIT_ASSERT(!Contains(tool, "rc -o"));
+	CPPUNIT_ASSERT(!Contains(tool, "xres"));
+	CPPUNIT_ASSERT(!Contains(tool, "mimeset"));
 
 	std::string shared = generator.Generate(project,
 		MakeTarget("shared", TargetType::SharedLibrary, "shared.cc"),
 		configuration);
-	EXPECT_TRUE(Contains(shared, "PRODUCT := libshared.so\n"));
-	EXPECT_TRUE(Contains(shared, " -fPIC"));
-	EXPECT_TRUE(Contains(shared,
+	CPPUNIT_ASSERT(Contains(shared, "PRODUCT := libshared.so\n"));
+	CPPUNIT_ASSERT(Contains(shared, " -fPIC"));
+	CPPUNIT_ASSERT(Contains(shared,
 		"\t$(CXX) $(LDFLAGS) -shared -o $@ $(OBJECTS) $(LIBS)\n"));
-	EXPECT_FALSE(Contains(shared, "rc -o"));
-	EXPECT_FALSE(Contains(shared, "xres"));
-	EXPECT_FALSE(Contains(shared, "mimeset"));
+	CPPUNIT_ASSERT(!Contains(shared, "rc -o"));
+	CPPUNIT_ASSERT(!Contains(shared, "xres"));
+	CPPUNIT_ASSERT(!Contains(shared, "mimeset"));
 
 	std::string archive = generator.Generate(project,
 		MakeTarget("archive", TargetType::StaticLibrary, "archive.cxx"),
 		configuration);
-	EXPECT_TRUE(Contains(archive, "PRODUCT := libarchive.a\n"));
-	EXPECT_TRUE(Contains(archive, "\tar rcs $@ $(OBJECTS)\n"));
-	EXPECT_FALSE(Contains(archive, "rc -o"));
-	EXPECT_FALSE(Contains(archive, "xres"));
-	EXPECT_FALSE(Contains(archive, "mimeset"));
+	CPPUNIT_ASSERT(Contains(archive, "PRODUCT := libarchive.a\n"));
+	CPPUNIT_ASSERT(Contains(archive, "\tar rcs $@ $(OBJECTS)\n"));
+	CPPUNIT_ASSERT(!Contains(archive, "rc -o"));
+	CPPUNIT_ASSERT(!Contains(archive, "xres"));
+	CPPUNIT_ASSERT(!Contains(archive, "mimeset"));
 
 	// Unit tests build like tools; the target lists cppunit as a library.
 	Target unitTest = MakeTarget("tests", TargetType::UnitTest,
@@ -196,45 +212,47 @@ TEST(MakefileGeneratorProductRulePerTargetType)
 	unitTest.libraries = { "cppunit" };
 	std::string tests = generator.Generate(project, unitTest,
 		configuration);
-	EXPECT_TRUE(Contains(tests, "PRODUCT := tests\n"));
-	EXPECT_TRUE(Contains(tests, "LIBS := -lcppunit\n"));
-	EXPECT_TRUE(Contains(tests,
+	CPPUNIT_ASSERT(Contains(tests, "PRODUCT := tests\n"));
+	CPPUNIT_ASSERT(Contains(tests, "LIBS := -lcppunit\n"));
+	CPPUNIT_ASSERT(Contains(tests,
 		"\t$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) $(LIBS)\n"));
-	EXPECT_FALSE(Contains(tests, " -fPIC"));
-	EXPECT_FALSE(Contains(tests, "-shared"));
-	EXPECT_FALSE(Contains(tests, "RDEFS"));
-	EXPECT_FALSE(Contains(tests, "rc -o"));
-	EXPECT_FALSE(Contains(tests, "xres"));
-	EXPECT_FALSE(Contains(tests, "mimeset"));
+	CPPUNIT_ASSERT(!Contains(tests, " -fPIC"));
+	CPPUNIT_ASSERT(!Contains(tests, "-shared"));
+	CPPUNIT_ASSERT(!Contains(tests, "RDEFS"));
+	CPPUNIT_ASSERT(!Contains(tests, "rc -o"));
+	CPPUNIT_ASSERT(!Contains(tests, "xres"));
+	CPPUNIT_ASSERT(!Contains(tests, "mimeset"));
 }
 
 
-TEST(MakefileGeneratorValidate)
+void
+MakefileGeneratorTest::TestValidate()
 {
 	Target target;
 	target.name = "T";
 	std::string error;
 	target.sources = { "src/a.c", "src/b.cpp", "src/c.cc", "src/d.cxx" };
-	EXPECT_TRUE(MakefileGenerator::Validate(target, error));
+	CPPUNIT_ASSERT(MakefileGenerator::Validate(target, error));
 
 	target.sources = { "one/main.cpp", "two/main.cpp" };
-	EXPECT_FALSE(MakefileGenerator::Validate(target, error));
-	EXPECT_TRUE(Contains(error, "one/main.cpp"));
-	EXPECT_TRUE(Contains(error, "two/main.cpp"));
+	CPPUNIT_ASSERT(!MakefileGenerator::Validate(target, error));
+	CPPUNIT_ASSERT(Contains(error, "one/main.cpp"));
+	CPPUNIT_ASSERT(Contains(error, "two/main.cpp"));
 
 	target.sources = { "main.c", "main.cpp" };
-	EXPECT_FALSE(MakefileGenerator::Validate(target, error));
+	CPPUNIT_ASSERT(!MakefileGenerator::Validate(target, error));
 
 	target.sources = { "src/a.cpp", "src/thing.foo" };
-	EXPECT_FALSE(MakefileGenerator::Validate(target, error));
-	EXPECT_TRUE(Contains(error, "src/thing.foo"));
+	CPPUNIT_ASSERT(!MakefileGenerator::Validate(target, error));
+	CPPUNIT_ASSERT(Contains(error, "src/thing.foo"));
 
 	target.sources = { "Makefile" };
-	EXPECT_FALSE(MakefileGenerator::Validate(target, error));
+	CPPUNIT_ASSERT(!MakefileGenerator::Validate(target, error));
 }
 
 
-TEST(MakefileGeneratorDryRunsWithMake)
+void
+MakefileGeneratorTest::TestDryRunsWithMake()
 {
 	Project project = LoadFixture();
 	const Target& target = project.targets.at(0);
@@ -242,12 +260,12 @@ TEST(MakefileGeneratorDryRunsWithMake)
 
 	for (const Configuration& configuration : project.configurations) {
 		std::string output;
-		EXPECT_EQ(DryRun("DryRun-" + configuration.name,
-			generator.Generate(project, target, configuration), output), 0);
-		EXPECT_TRUE(Contains(output, "src/main.cpp"));
-		EXPECT_TRUE(Contains(output, "rc -o HelloHaiku.rsrc"));
-		EXPECT_TRUE(Contains(output, "xres -o HelloHaiku HelloHaiku.rsrc"));
-		EXPECT_TRUE(Contains(output, "mimeset -f HelloHaiku"));
+		CPPUNIT_ASSERT_EQUAL(0, DryRun("DryRun-" + configuration.name,
+			generator.Generate(project, target, configuration), output));
+		CPPUNIT_ASSERT(Contains(output, "src/main.cpp"));
+		CPPUNIT_ASSERT(Contains(output, "rc -o HelloHaiku.rsrc"));
+		CPPUNIT_ASSERT(Contains(output, "xres -o HelloHaiku HelloHaiku.rsrc"));
+		CPPUNIT_ASSERT(Contains(output, "mimeset -f HelloHaiku"));
 	}
 
 	// The other target types, compiled from the fixture's real source.
@@ -259,8 +277,30 @@ TEST(MakefileGeneratorDryRunsWithMake)
 		Target other = MakeTarget(TargetTypeName(type), type,
 			"src/main.cpp");
 		std::string output;
-		EXPECT_EQ(DryRun(std::string("DryRun-") + TargetTypeName(type),
-			generator.Generate(project, other, debug), output), 0);
-		EXPECT_TRUE(Contains(output, other.ProductName()));
+		CPPUNIT_ASSERT_EQUAL(0,
+			DryRun(std::string("DryRun-") + TargetTypeName(type),
+				generator.Generate(project, other, debug), output));
+		CPPUNIT_ASSERT(Contains(output, other.ProductName()));
 	}
+}
+
+
+CppUnit::Test*
+MakefileGeneratorTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("MakefileGeneratorTest");
+	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
+		"FlagsPerConfiguration",
+		&MakefileGeneratorTest::TestFlagsPerConfiguration));
+	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
+		"DefinesCompilersAndLinkerFlags",
+		&MakefileGeneratorTest::TestDefinesCompilersAndLinkerFlags));
+	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
+		"ProductRulePerTargetType",
+		&MakefileGeneratorTest::TestProductRulePerTargetType));
+	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>("Validate",
+		&MakefileGeneratorTest::TestValidate));
+	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
+		"DryRunsWithMake", &MakefileGeneratorTest::TestDryRunsWithMake));
+	return suite;
 }

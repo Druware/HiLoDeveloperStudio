@@ -1,0 +1,28 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef MAKEFILE_GENERATOR_TEST_H
+#define MAKEFILE_GENERATOR_TEST_H
+
+
+#include <string>
+
+#include <cppunit/TestCase.h>
+
+
+class MakefileGeneratorTest : public CppUnit::TestCase {
+public:
+								MakefileGeneratorTest(std::string name = "");
+
+			void				TestFlagsPerConfiguration();
+			void				TestDefinesCompilersAndLinkerFlags();
+			void				TestProductRulePerTargetType();
+			void				TestValidate();
+			void				TestDryRunsWithMake();
+
+	static	CppUnit::Test*		suite();
+};
+
+
+#endif // MAKEFILE_GENERATOR_TEST_H

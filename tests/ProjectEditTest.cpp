@@ -4,13 +4,19 @@
  */
 
 
+#include "ProjectEditTest.h"
+
 #include <cstring>
 #include <string>
 #include <vector>
 
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
 #include "ProjectEdit.h"
 #include "ProjectFile.h"
-#include "TestHarness.h"
+#include "TestPrinters.h"
 #include "TestUtilities.h"
 
 
@@ -26,7 +32,7 @@ SampleProject()
 {
 	Project project;
 	std::string error;
-	EXPECT_TRUE(ProjectFile::Parse(
+	CPPUNIT_ASSERT(ProjectFile::Parse(
 		"project Sample\n"
 		"configuration Debug\n"
 		"end\n"
@@ -59,171 +65,189 @@ RoundTrips(const Project& project)
 }
 
 
-TEST(ProjectEditFileRoles)
+ProjectEditTest::ProjectEditTest(std::string name)
+	:
+	CppUnit::TestCase(name)
 {
-	EXPECT_TRUE(FileRoleForPath("a.c") == FileRole::Source);
-	EXPECT_TRUE(FileRoleForPath("src/a.cpp") == FileRole::Source);
-	EXPECT_TRUE(FileRoleForPath("a.cc") == FileRole::Source);
-	EXPECT_TRUE(FileRoleForPath("a.cxx") == FileRole::Source);
-	EXPECT_TRUE(FileRoleForPath("a.h") == FileRole::Header);
-	EXPECT_TRUE(FileRoleForPath("a.hpp") == FileRole::Header);
-	EXPECT_TRUE(FileRoleForPath("a.hh") == FileRole::Header);
-	EXPECT_TRUE(FileRoleForPath("App.rdef") == FileRole::Resource);
-	EXPECT_TRUE(FileRoleForPath("README") == FileRole::Other);
-	EXPECT_TRUE(FileRoleForPath("notes.txt") == FileRole::Other);
-	EXPECT_TRUE(FileRoleForPath("dir.cpp/README") == FileRole::Other);
 }
 
 
-TEST(ProjectEditRelativeProjectPath)
+void
+ProjectEditTest::TestFileRoles()
+{
+	CPPUNIT_ASSERT_EQUAL(FileRole::Source, FileRoleForPath("a.c"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Source, FileRoleForPath("src/a.cpp"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Source, FileRoleForPath("a.cc"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Source, FileRoleForPath("a.cxx"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Header, FileRoleForPath("a.h"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Header, FileRoleForPath("a.hpp"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Header, FileRoleForPath("a.hh"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Resource, FileRoleForPath("App.rdef"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Other, FileRoleForPath("README"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Other, FileRoleForPath("notes.txt"));
+	CPPUNIT_ASSERT_EQUAL(FileRole::Other, FileRoleForPath("dir.cpp/README"));
+}
+
+
+void
+ProjectEditTest::TestRelativeProjectPath()
 {
 	Project project = SampleProject();
 	std::string relative;
-	EXPECT_TRUE(RelativeProjectPath(project, "/boot/home/Sample/src/a.cpp",
+	CPPUNIT_ASSERT(RelativeProjectPath(project, "/boot/home/Sample/src/a.cpp",
 		relative));
-	EXPECT_EQ(relative, "src/a.cpp");
-	EXPECT_TRUE(RelativeProjectPath(project, "/boot/home/Sample/src/",
+	CPPUNIT_ASSERT_EQUAL(std::string("src/a.cpp"), relative);
+	CPPUNIT_ASSERT(RelativeProjectPath(project, "/boot/home/Sample/src/",
 		relative));
-	EXPECT_EQ(relative, "src");
+	CPPUNIT_ASSERT_EQUAL(std::string("src"), relative);
 
 	relative = "unchanged";
-	EXPECT_FALSE(RelativeProjectPath(project, "/boot/home/Sample",
+	CPPUNIT_ASSERT(!RelativeProjectPath(project, "/boot/home/Sample",
 		relative));
-	EXPECT_FALSE(RelativeProjectPath(project, "/boot/home/Sample/",
+	CPPUNIT_ASSERT(!RelativeProjectPath(project, "/boot/home/Sample/",
 		relative));
-	EXPECT_FALSE(RelativeProjectPath(project, "/boot/home/Sample/.",
+	CPPUNIT_ASSERT(!RelativeProjectPath(project, "/boot/home/Sample/.",
 		relative));
-	EXPECT_FALSE(RelativeProjectPath(project, "/boot/home/SampleX/a.cpp",
+	CPPUNIT_ASSERT(!RelativeProjectPath(project, "/boot/home/SampleX/a.cpp",
 		relative));
-	EXPECT_FALSE(RelativeProjectPath(project, "/boot/home/a.cpp", relative));
-	EXPECT_EQ(relative, "unchanged");
+	CPPUNIT_ASSERT(!RelativeProjectPath(project, "/boot/home/a.cpp", relative));
+	CPPUNIT_ASSERT_EQUAL(std::string("unchanged"), relative);
 
 	project.directory.clear();
-	EXPECT_FALSE(RelativeProjectPath(project, "/boot/home/Sample/a.cpp",
+	CPPUNIT_ASSERT(!RelativeProjectPath(project, "/boot/home/Sample/a.cpp",
 		relative));
 }
 
 
-TEST(ProjectEditAddFile)
+void
+ProjectEditTest::TestAddFile()
 {
 	Project project = SampleProject();
 	std::string error;
 
-	EXPECT_TRUE(AddFile(project, "src/util.cpp", "App",
+	CPPUNIT_ASSERT(AddFile(project, "src/util.cpp", "App",
 		{ "Sources", "Detail" }, error));
-	EXPECT_TRUE(AddFile(project, "src/util.cpp", "App",
+	CPPUNIT_ASSERT(AddFile(project, "src/util.cpp", "App",
 		{ "Sources", "Detail" }, error));
-	EXPECT_TRUE(AddFile(project, "src/util.h", "App", { "Sources" },
+	CPPUNIT_ASSERT(AddFile(project, "src/util.h", "App", { "Sources" },
 		error));
-	EXPECT_TRUE(AddFile(project, "App.rdef", "App", {}, error));
-	EXPECT_TRUE(AddFile(project, "README", "App", {}, error));
-	EXPECT_TRUE(AddFile(project, "src/free.cpp", "", { "Sources" }, error));
+	CPPUNIT_ASSERT(AddFile(project, "App.rdef", "App", {}, error));
+	CPPUNIT_ASSERT(AddFile(project, "README", "App", {}, error));
+	CPPUNIT_ASSERT(AddFile(project, "src/free.cpp", "", { "Sources" }, error));
 
 	const Target& app = project.targets[0];
-	EXPECT_TRUE(app.sources == (Strings{ "src/main.cpp", "src/util.cpp" }));
-	EXPECT_TRUE(app.headers == Strings{ "src/util.h" });
-	EXPECT_TRUE(app.resources == Strings{ "App.rdef" });
-	EXPECT_TRUE(project.rootGroup.files == (Strings{ "App.rdef", "README" }));
+	CPPUNIT_ASSERT(app.sources == (Strings{ "src/main.cpp", "src/util.cpp" }));
+	CPPUNIT_ASSERT(app.headers == Strings{ "src/util.h" });
+	CPPUNIT_ASSERT(app.resources == Strings{ "App.rdef" });
+	CPPUNIT_ASSERT(project.rootGroup.files
+		== (Strings{ "App.rdef", "README" }));
 	const Group& sources = project.rootGroup.groups[0];
-	EXPECT_TRUE(sources.files
+	CPPUNIT_ASSERT(sources.files
 		== (Strings{ "src/main.cpp", "src/util.h", "src/free.cpp" }));
-	EXPECT_TRUE(sources.groups[0].files == Strings{ "src/util.cpp" });
-	EXPECT_TRUE(TargetsContaining(project, "src/free.cpp").empty());
-	EXPECT_TRUE(RoundTrips(project));
+	CPPUNIT_ASSERT(sources.groups[0].files == Strings{ "src/util.cpp" });
+	CPPUNIT_ASSERT(TargetsContaining(project, "src/free.cpp").empty());
+	CPPUNIT_ASSERT(RoundTrips(project));
 
 	Project before = project;
-	EXPECT_FALSE(AddFile(project, "src/x.cpp", "Missing", {}, error));
-	EXPECT_TRUE(Contains(error, "Missing"));
-	EXPECT_FALSE(AddFile(project, "src/x.cpp", "App", { "Nope" }, error));
-	EXPECT_TRUE(Contains(error, "Nope"));
-	EXPECT_FALSE(AddFile(project, "", "App", {}, error));
-	EXPECT_TRUE(project == before);
+	CPPUNIT_ASSERT(!AddFile(project, "src/x.cpp", "Missing", {}, error));
+	CPPUNIT_ASSERT(Contains(error, "Missing"));
+	CPPUNIT_ASSERT(!AddFile(project, "src/x.cpp", "App", { "Nope" }, error));
+	CPPUNIT_ASSERT(Contains(error, "Nope"));
+	CPPUNIT_ASSERT(!AddFile(project, "", "App", {}, error));
+	CPPUNIT_ASSERT(project == before);
 }
 
 
-TEST(ProjectEditRemoveFile)
+void
+ProjectEditTest::TestRemoveFile()
 {
 	Project project = SampleProject();
 	std::string error;
-	EXPECT_TRUE(AddFile(project, "src/main.cpp", "", { "Sources", "Detail" },
+	CPPUNIT_ASSERT(AddFile(project, "src/main.cpp", "", { "Sources", "Detail" },
 		error));
-	EXPECT_TRUE(SetTargetMembership(project, "src/main.cpp", "Lib", true,
+	CPPUNIT_ASSERT(SetTargetMembership(project, "src/main.cpp", "Lib", true,
 		error));
 
-	EXPECT_TRUE(RemoveFile(project, "src/main.cpp"));
-	EXPECT_TRUE(TargetsContaining(project, "src/main.cpp").empty());
-	EXPECT_TRUE(project.rootGroup.groups[0].files.empty());
-	EXPECT_TRUE(project.rootGroup.groups[0].groups[0].files.empty());
-	EXPECT_FALSE(RemoveFile(project, "src/main.cpp"));
-	EXPECT_TRUE(RoundTrips(project));
+	CPPUNIT_ASSERT(RemoveFile(project, "src/main.cpp"));
+	CPPUNIT_ASSERT(TargetsContaining(project, "src/main.cpp").empty());
+	CPPUNIT_ASSERT(project.rootGroup.groups[0].files.empty());
+	CPPUNIT_ASSERT(project.rootGroup.groups[0].groups[0].files.empty());
+	CPPUNIT_ASSERT(!RemoveFile(project, "src/main.cpp"));
+	CPPUNIT_ASSERT(RoundTrips(project));
 }
 
 
-TEST(ProjectEditGroups)
-{
-	Project project = SampleProject();
-	std::string error;
-
-	EXPECT_TRUE(AddGroup(project, { "Sources" }, "New", error));
-	EXPECT_TRUE(AddGroup(project, {}, "Resources", error));
-	EXPECT_FALSE(AddGroup(project, { "Sources" }, "New", error));
-	EXPECT_FALSE(AddGroup(project, { "Sources" }, "", error));
-	EXPECT_FALSE(AddGroup(project, { "Nope" }, "X", error));
-	EXPECT_EQ(project.rootGroup.groups.size(), 2u);
-	EXPECT_EQ(project.rootGroup.groups[0].groups.size(), 2u);
-	EXPECT_TRUE(RoundTrips(project));
-
-	EXPECT_FALSE(RemoveGroup(project, { "Sources" }, error));
-	EXPECT_TRUE(Contains(error, "not empty"));
-	EXPECT_FALSE(RemoveGroup(project, {}, error));
-	EXPECT_FALSE(RemoveGroup(project, { "Sources", "Missing" }, error));
-	EXPECT_FALSE(RemoveGroup(project, { "Missing", "New" }, error));
-	EXPECT_TRUE(RemoveGroup(project, { "Sources", "New" }, error));
-	EXPECT_TRUE(RemoveGroup(project, { "Resources" }, error));
-	EXPECT_EQ(project.rootGroup.groups.size(), 1u);
-	EXPECT_EQ(project.rootGroup.groups[0].groups.size(), 1u);
-	EXPECT_EQ(project.rootGroup.groups[0].groups[0].name, "Detail");
-	EXPECT_TRUE(RoundTrips(project));
-}
-
-
-TEST(ProjectEditTargetMembership)
+void
+ProjectEditTest::TestGroups()
 {
 	Project project = SampleProject();
 	std::string error;
 
-	EXPECT_TRUE(TargetsContaining(project, "src/main.cpp") == Strings{ "App" });
-	EXPECT_TRUE(SetTargetMembership(project, "src/main.cpp", "Lib", true,
+	CPPUNIT_ASSERT(AddGroup(project, { "Sources" }, "New", error));
+	CPPUNIT_ASSERT(AddGroup(project, {}, "Resources", error));
+	CPPUNIT_ASSERT(!AddGroup(project, { "Sources" }, "New", error));
+	CPPUNIT_ASSERT(!AddGroup(project, { "Sources" }, "", error));
+	CPPUNIT_ASSERT(!AddGroup(project, { "Nope" }, "X", error));
+	CPPUNIT_ASSERT_EQUAL(size_t(2), project.rootGroup.groups.size());
+	CPPUNIT_ASSERT_EQUAL(size_t(2), project.rootGroup.groups[0].groups.size());
+	CPPUNIT_ASSERT(RoundTrips(project));
+
+	CPPUNIT_ASSERT(!RemoveGroup(project, { "Sources" }, error));
+	CPPUNIT_ASSERT(Contains(error, "not empty"));
+	CPPUNIT_ASSERT(!RemoveGroup(project, {}, error));
+	CPPUNIT_ASSERT(!RemoveGroup(project, { "Sources", "Missing" }, error));
+	CPPUNIT_ASSERT(!RemoveGroup(project, { "Missing", "New" }, error));
+	CPPUNIT_ASSERT(RemoveGroup(project, { "Sources", "New" }, error));
+	CPPUNIT_ASSERT(RemoveGroup(project, { "Resources" }, error));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), project.rootGroup.groups.size());
+	CPPUNIT_ASSERT_EQUAL(size_t(1), project.rootGroup.groups[0].groups.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Detail"),
+		project.rootGroup.groups[0].groups[0].name);
+	CPPUNIT_ASSERT(RoundTrips(project));
+}
+
+
+void
+ProjectEditTest::TestTargetMembership()
+{
+	Project project = SampleProject();
+	std::string error;
+
+	CPPUNIT_ASSERT(TargetsContaining(project, "src/main.cpp")
+		== Strings{ "App" });
+	CPPUNIT_ASSERT(SetTargetMembership(project, "src/main.cpp", "Lib", true,
 		error));
-	EXPECT_TRUE(SetTargetMembership(project, "src/main.cpp", "Lib", true,
+	CPPUNIT_ASSERT(SetTargetMembership(project, "src/main.cpp", "Lib", true,
 		error));
-	EXPECT_TRUE(TargetsContaining(project, "src/main.cpp")
+	CPPUNIT_ASSERT(TargetsContaining(project, "src/main.cpp")
 		== (Strings{ "App", "Lib" }));
-	EXPECT_TRUE(project.targets[1].sources == Strings{ "src/main.cpp" });
+	CPPUNIT_ASSERT(project.targets[1].sources == Strings{ "src/main.cpp" });
 
-	EXPECT_TRUE(SetTargetMembership(project, "src/main.cpp", "App", false,
+	CPPUNIT_ASSERT(SetTargetMembership(project, "src/main.cpp", "App", false,
 		error));
-	EXPECT_TRUE(TargetsContaining(project, "src/main.cpp") == Strings{ "Lib" });
-	EXPECT_TRUE(SetTargetMembership(project, "include/lib.h", "Lib", true,
+	CPPUNIT_ASSERT(TargetsContaining(project, "src/main.cpp")
+		== Strings{ "Lib" });
+	CPPUNIT_ASSERT(SetTargetMembership(project, "include/lib.h", "Lib", true,
 		error));
-	EXPECT_TRUE(project.targets[1].headers == Strings{ "include/lib.h" });
-	EXPECT_TRUE(RoundTrips(project));
+	CPPUNIT_ASSERT(project.targets[1].headers == Strings{ "include/lib.h" });
+	CPPUNIT_ASSERT(RoundTrips(project));
 
-	EXPECT_FALSE(SetTargetMembership(project, "README", "Lib", true, error));
-	EXPECT_FALSE(error.empty());
-	EXPECT_FALSE(SetTargetMembership(project, "a.cpp", "Missing", true,
+	CPPUNIT_ASSERT(!SetTargetMembership(project, "README", "Lib", true, error));
+	CPPUNIT_ASSERT(!error.empty());
+	CPPUNIT_ASSERT(!SetTargetMembership(project, "a.cpp", "Missing", true,
 		error));
-	EXPECT_TRUE(Contains(error, "Missing"));
+	CPPUNIT_ASSERT(Contains(error, "Missing"));
 }
 
 
-TEST(ProjectEditAllFiles)
+void
+ProjectEditTest::TestAllFiles()
 {
 	Project project;
-	EXPECT_TRUE(AllFiles(project).empty());
+	CPPUNIT_ASSERT(AllFiles(project).empty());
 
 	std::string error;
-	EXPECT_TRUE(ProjectFile::Parse(
+	CPPUNIT_ASSERT(ProjectFile::Parse(
 		"project Sample\n"
 		"group Sources\n"
 		"\tfile src/main.cpp\n"
@@ -245,24 +269,51 @@ TEST(ProjectEditAllFiles)
 
 	// A group's own files come before its subgroups, whatever the order of
 	// the lines in the project file; the root group's files come first.
-	EXPECT_TRUE(AllFiles(project) == (Strings{ "LICENSE", "src/main.cpp",
+	CPPUNIT_ASSERT(AllFiles(project) == (Strings{ "LICENSE", "src/main.cpp",
 		"src/util.cpp", "src/detail/a.cpp", "src/detail/c.cpp",
 		"src/detail/deeper/b.cpp", "README.md" }));
 
-	EXPECT_TRUE(AllFiles(SampleProject()) == Strings{ "src/main.cpp" });
+	CPPUNIT_ASSERT(AllFiles(SampleProject()) == Strings{ "src/main.cpp" });
 }
 
 
-TEST(ProjectEditKnownBuildSettings)
+void
+ProjectEditTest::TestKnownBuildSettings()
 {
 	const std::vector<BuildSettingInfo>& settings = KnownBuildSettings();
 	const char* names[] = { "OPTIMIZE", "DEBUG", "DEFINES", "CFLAGS",
 		"CXXFLAGS", "LDFLAGS", "CC", "CXX" };
 	const char* defaults[] = { "0", "0", "", "", "", "", "gcc", "g++" };
-	EXPECT_EQ(settings.size(), 8u);
-	for (size_t i = 0; i < settings.size() && i < 8; i++) {
-		EXPECT_STREQ(settings[i].name, names[i]);
-		EXPECT_STREQ(settings[i].defaultValue, defaults[i]);
-		EXPECT_TRUE(strlen(settings[i].description) > 0);
+	CPPUNIT_ASSERT_EQUAL(size_t(8), settings.size());
+	for (size_t i = 0; i < settings.size(); i++) {
+		CPPUNIT_ASSERT_EQUAL(std::string(settings[i].name),
+			std::string(names[i]));
+		CPPUNIT_ASSERT_EQUAL(std::string(settings[i].defaultValue),
+			std::string(defaults[i]));
+		CPPUNIT_ASSERT(strlen(settings[i].description) > 0);
 	}
+}
+
+
+CppUnit::Test*
+ProjectEditTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("ProjectEditTest");
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("FileRoles",
+		&ProjectEditTest::TestFileRoles));
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>(
+		"RelativeProjectPath", &ProjectEditTest::TestRelativeProjectPath));
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("AddFile",
+		&ProjectEditTest::TestAddFile));
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("RemoveFile",
+		&ProjectEditTest::TestRemoveFile));
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("Groups",
+		&ProjectEditTest::TestGroups));
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("TargetMembership",
+		&ProjectEditTest::TestTargetMembership));
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("AllFiles",
+		&ProjectEditTest::TestAllFiles));
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>(
+		"KnownBuildSettings", &ProjectEditTest::TestKnownBuildSettings));
+	return suite;
 }

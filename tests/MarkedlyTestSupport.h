@@ -3,24 +3,22 @@
 // Ported to HaikuCode's test harness from libs/markedlykit/tests/TestSupport.h
 // and TestMain.cpp.
 /*
- * MarkedlyTestSupport.h -- the parts of Markedly's test support that the
- * ported markedlykit tests need, on top of HaikuCode's TestHarness.h.
+ * MarkedlyTestSupport.h -- the part of Markedly's test support that the
+ * ported markedlykit tests need on top of CppUnit.
  *
  * Markedly's CHECK(run, condition, what) and CHECK_EQUAL(run, actual,
- * expected, what) become EXPECT_TRUE_MSG(condition, what) and
- * EXPECT_STREQ_MSG(actual, expected, what): each failure is counted by
- * HaikuCode's harness and printed with Markedly's description, and a string
- * comparison prints both values with control characters made visible.
+ * expected, what) become CPPUNIT_ASSERT_MESSAGE(what, condition) and
+ * CPPUNIT_ASSERT_EQUAL_MESSAGE(what, Printable(expected), Printable(actual)).
+ * Printable() is one to one, so the Printable() forms are equal exactly when
+ * the strings are, and a failure prints both values on one line with control
+ * characters made visible.
  */
 #ifndef MARKEDLY_TEST_SUPPORT_H
 #define MARKEDLY_TEST_SUPPORT_H
 
 
 #include <cstdio>
-#include <iostream>
 #include <string>
-
-#include "TestHarness.h"
 
 
 namespace MarkedlyTest {
@@ -54,36 +52,7 @@ Printable(const std::string& text)
 }
 
 
-inline void
-Check(bool passed, const std::string& what, const char* file, int line)
-{
-	if (!passed)
-		HaikuCodeTest::ReportFailure(file, line, "failed: " + what);
-}
-
-
-inline void
-CheckEqual(const std::string& actual, const std::string& expected,
-	const std::string& what, const char* file, int line)
-{
-	if (actual == expected)
-		return;
-
-	HaikuCodeTest::ReportFailure(file, line, "failed: " + what);
-	std::cout << "      expected: " << Printable(expected)
-		<< "\n      actual:   " << Printable(actual) << std::endl;
-}
-
-
 } // namespace MarkedlyTest
-
-
-#define EXPECT_TRUE_MSG(condition, what) \
-	MarkedlyTest::Check((condition), (what), __FILE__, __LINE__)
-
-#define EXPECT_STREQ_MSG(actual, expected, what) \
-	MarkedlyTest::CheckEqual((actual), (expected), (what), __FILE__, \
-		__LINE__)
 
 
 #endif // MARKEDLY_TEST_SUPPORT_H
