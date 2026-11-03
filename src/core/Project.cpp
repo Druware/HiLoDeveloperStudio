@@ -30,7 +30,7 @@ static bool
 IsConcatenatedSetting(const std::string& name)
 {
 	return name == "CFLAGS" || name == "CXXFLAGS" || name == "LDFLAGS"
-		|| name == "DEFINES";
+		|| name == "DEFINES" || name == "LIBPATHS";
 }
 
 

@@ -282,9 +282,9 @@ ProjectEditTest::TestKnownBuildSettings()
 {
 	const std::vector<BuildSettingInfo>& settings = KnownBuildSettings();
 	const char* names[] = { "OPTIMIZE", "DEBUG", "DEFINES", "CFLAGS",
-		"CXXFLAGS", "LDFLAGS", "CC", "CXX" };
-	const char* defaults[] = { "0", "0", "", "", "", "", "gcc", "g++" };
-	CPPUNIT_ASSERT_EQUAL(size_t(8), settings.size());
+		"CXXFLAGS", "LDFLAGS", "LIBPATHS", "CC", "CXX" };
+	const char* defaults[] = { "0", "0", "", "", "", "", "", "gcc", "g++" };
+	CPPUNIT_ASSERT_EQUAL(size_t(9), settings.size());
 	for (size_t i = 0; i < settings.size(); i++) {
 		CPPUNIT_ASSERT_EQUAL(std::string(settings[i].name),
 			std::string(names[i]));

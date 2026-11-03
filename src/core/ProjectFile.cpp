@@ -22,8 +22,8 @@ static const char* kWhitespace = " \t\r";
 // The writer emits the settings the generator knows about in this order,
 // followed by any other settings in alphabetical order.
 static const char* kSettingOrder[] = {
-	"OPTIMIZE", "DEBUG", "DEFINES", "CFLAGS", "CXXFLAGS", "LDFLAGS", "CC",
-	"CXX"
+	"OPTIMIZE", "DEBUG", "DEFINES", "CFLAGS", "CXXFLAGS", "LDFLAGS",
+	"LIBPATHS", "CC", "CXX"
 };
 
 

@@ -11,7 +11,7 @@ A HaikuCode project is described by a single UTF-8 text file named `<Name>.hcpro
 | Ignored lines | Blank lines, and lines whose first non-blank character is `#` |
 | Indentation | Leading whitespace is cosmetic and ignored by the parser. The writer emits one tab per nesting level |
 | Statement | `key value...`: the first whitespace-delimited word is the key; the remainder, trimmed of leading and trailing whitespace, is the value. The value may contain spaces and is not quoted (no escaping in v1) |
-| Paths | Relative to the project directory, forward slashes, no leading slash. Paths containing a newline cannot be represented |
+| Paths | Relative to the project directory, forward slashes, no leading slash, with two exceptions: an `include` directory and a word of the `LIBPATHS` setting MAY be absolute (a leading slash, as in `/boot/system/develop/headers/private/interface`). A relative path may leave the project directory with `..` (`../lib/src/Alpha.cpp`), as the import of a library from a sibling directory writes it. Paths containing a newline cannot be represented |
 | Names | Project, target, configuration, scheme and group names are the value of their statement, so they may contain spaces; they MUST NOT be empty. Names that contain spaces are legal but make `setting <ConfigurationName> ...` ambiguous (see below), so configuration names SHOULD be a single word (**proposal**; the generator uses configuration names in directory names) |
 | Comments | Whole-line only. A `#` later in a line is part of the value |
 
@@ -51,7 +51,7 @@ Configurations MUST precede targets in the file (see per-configuration settings)
 | `header` | yes | Header file path |
 | `resource` | yes | Resource file path, normally a `.rdef` |
 | `library` | yes | Library name, linked as `-l<library>` |
-| `include` | yes | Include directory, passed as `-I$(SRCDIR)/<include>` |
+| `include` | yes | Include directory, passed as `-I$(SRCDIR)/<include>`, or as `-I<include>` when it begins with `/` |
 | `setting NAME value...` | yes | Setting that applies to all configurations |
 | `setting <ConfigurationName> NAME value...` | yes | Setting for one configuration |
 
@@ -96,7 +96,9 @@ Groups are purely organisational, like Xcode groups: they do not affect the buil
 
 ## Build settings
 
-Keys understood by the Makefile generator: `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `CC`, `CXX`. Other setting names produce no warning; they are preserved on round trip and ignored by the generator.
+Keys understood by the Makefile generator: `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `LIBPATHS`, `CC`, `CXX`. Other setting names produce no warning; they are preserved on round trip and ignored by the generator.
+
+`LIBPATHS` is a list of library directories separated by spaces: each word is passed as `-L$(SRCDIR)/<word>`, or as `-L<word>` when it begins with `/`, at the start of the generated `LIBS` line, before the `-l` flags. It was added on 2026-11-03 without a change of the format version, because an additive setting needs none: a build that predates it keeps it on round trip and ignores it, so a link that needs the directories then fails.
 
 Effective settings for a (target, configuration) pair are computed in layers, lowest priority first:
 
@@ -104,7 +106,7 @@ Effective settings for a (target, configuration) pair are computed in layers, lo
 2. the target's all-configuration settings;
 3. the target's settings for that configuration.
 
-For `CFLAGS`, `CXXFLAGS`, `LDFLAGS` and `DEFINES` the layers concatenate (separated by a space, in layer order). For all other keys a higher layer replaces a lower one.
+For `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `DEFINES` and `LIBPATHS` the layers concatenate (separated by a space, in layer order). For all other keys a higher layer replaces a lower one.
 
 ## Diagnostics
 
@@ -142,7 +144,7 @@ Notes:
 7. root-level `file` lines
 8. root groups
 
-Blocks are separated by one blank line. Within a target the writer emits `type`, `signature`, `source`, `header`, `resource`, `library`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved. The IDE rewrites the file in this canonical form after every edit it makes (New Project, New Group, New File, Add/Remove file, target membership and Build Settings changes), so hand-written comments and any non-canonical ordering are lost the first time the IDE saves a project.
+Blocks are separated by one blank line. Within a target the writer emits `type`, `signature`, `source`, `header`, `resource`, `library`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `LIBPATHS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved. The IDE rewrites the file in this canonical form after every edit it makes (New Project, New Group, New File, Add/Remove file, target membership and Build Settings changes), so hand-written comments and any non-canonical ordering are lost the first time the IDE saves a project.
 
 ## Example
 
@@ -192,7 +194,7 @@ For the Debug configuration the effective `CXXFLAGS` is `-Wall -Wextra`, `OPTIMI
 | Limitation | Detail |
 |---|---|
 | Paths containing spaces | Not supported in generated Makefiles (a `make` limitation) |
-| Absolute include paths | Not supported |
+| Absolute source and resource paths | Not supported: `source` and `resource` paths are relative to the project directory (the importer drops an absolute one with a warning). An `include` directory and a `LIBPATHS` word may be absolute |
 | `$` in setting values | Passed to `make` unescaped |
 | Target-wide setting named like a configuration | Read back as a configuration selector, because the first word after `setting` is a selector when it matches a declared configuration |
 | Scheme `argument` whitespace | Leading and trailing whitespace is lost on round trip |

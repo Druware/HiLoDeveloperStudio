@@ -18,11 +18,13 @@ namespace HaikuCode {
 
 // Builds a Project from a Haiku makefile-engine Makefile or a Haiku Jamfile,
 // for File > Import. Nothing is run and no other file is read: variables
-// are expanded only from the build file's own text, and what cannot be
-// represented in a project file is left out with a warning
+// are expanded only from the build file's own text, except that
+// $(wildcard ...) lists directories through an ImportListDirectory, and
+// what cannot be represented in a project file is left out with a warning
 // ("line <n>: <message>", or just the message when no line applies).
 //
-// Every path in the project is relative to the build file's directory; the
+// Every path in the project is relative to the build file's directory,
+// except include and library directories, which may be absolute; the
 // caller writes the project file next to the build file and sets
 // project.directory (ProjectFile::Save and Load do the latter). The project
 // gets the configurations Debug (OPTIMIZE 0, DEBUG 1) and Release
@@ -51,6 +53,15 @@ enum class ImportKind {
 typedef std::function<bool(const std::string& relativePath)>
 	ImportFileExists;
 
+// Returns the names of the entries of a directory, without "." and "..", in
+// any order; an empty list when the directory does not exist or cannot be
+// read. relativeDirectory is relative to the build file's directory ("."
+// for that directory itself) unless it begins with '/', as in an absolute
+// $(wildcard ...) pattern. The Makefile importer evaluates $(wildcard ...)
+// with it.
+typedef std::function<std::vector<std::string>(
+	const std::string& relativeDirectory)> ImportListDirectory;
+
 
 // Makefile, makefile, GNUmakefile and *.mk are Makefiles, Jamfile is a
 // Jamfile; fileName may be a path.
@@ -61,7 +72,9 @@ ImportKind		ImportKindForFileName(const std::string& fileName);
 bool			ImportMakefile(const std::string& text,
 					const std::string& projectName, Project& project,
 					std::vector<std::string>& warnings, std::string& error,
-					const ImportFileExists& fileExists = ImportFileExists());
+					const ImportFileExists& fileExists = ImportFileExists(),
+					const ImportListDirectory& listDirectory
+						= ImportListDirectory());
 
 // The project is named after the first application target; projectName is
 // used when there is none.
@@ -71,10 +84,13 @@ bool			ImportJamfile(const std::string& text,
 					const ImportFileExists& fileExists = ImportFileExists());
 
 // Calls ImportMakefile() or ImportJamfile(); fails for ImportKind::Unknown.
+// Only the Makefile importer uses listDirectory.
 bool			ImportBuildFile(ImportKind kind, const std::string& text,
 					const std::string& projectName, Project& project,
 					std::vector<std::string>& warnings, std::string& error,
-					const ImportFileExists& fileExists = ImportFileExists());
+					const ImportFileExists& fileExists = ImportFileExists(),
+					const ImportListDirectory& listDirectory
+						= ImportListDirectory());
 
 
 } // namespace HaikuCode

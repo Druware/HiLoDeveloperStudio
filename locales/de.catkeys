@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	4223873618
+1	German	x-vnd.Druware-HaikuCode	4140341295
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Not built yet	TestsNavigatorView		Noch nicht erstellt
@@ -194,6 +194,7 @@ Select All	MainWindow		Alles auswählen
 Window	MainWindow		Fenster
 Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debuggen
 Name:	MainWindow		Name:
+Library directories, each word passed as -L<word>, relative to the project directory unless absolute.	ProjectEditorView		Bibliotheksverzeichnisse, jedes Wort als -L<Wort> übergeben, relativ zum Projektverzeichnis, wenn nicht absolut.
 Building…	ChatNavigatorView		Wird erstellt …
 Find	MainWindow	View > Navigators item: find in project	Suchen
 File Inspector	InspectorView		Datei-Inspektor

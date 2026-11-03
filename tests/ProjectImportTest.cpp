@@ -70,12 +70,13 @@ CheckValidates(const Project& project)
 
 static Project
 Import(ImportKind kind, const std::string& text, Strings& warnings,
-	const ImportFileExists& fileExists = ImportFileExists())
+	const ImportFileExists& fileExists = ImportFileExists(),
+	const ImportListDirectory& listDirectory = ImportListDirectory())
 {
 	Project project;
 	std::string error;
 	bool imported = ImportBuildFile(kind, text, "Fallback", project,
-		warnings, error, fileExists);
+		warnings, error, fileExists, listDirectory);
 	CPPUNIT_ASSERT_MESSAGE(error, imported);
 	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
 	CheckValidates(project);
@@ -96,6 +97,20 @@ IsRegularFile(const std::string& path)
 {
 	struct stat status;
 	return stat(path.c_str(), &status) == 0 && S_ISREG(status.st_mode);
+}
+
+
+// The value of CFLAGS as imported from a Makefile that sets it to value.
+static std::string
+ImportedFlags(const std::string& value, Strings& warnings,
+	const ImportListDirectory& listDirectory)
+{
+	Project project = Import(ImportKind::Makefile,
+		"SRCS = main.cpp\nCFLAGS = " + value + "\n", warnings,
+		ImportFileExists(), listDirectory);
+	const Settings& settings = OnlyTarget(project).settings;
+	Settings::const_iterator flags = settings.find("CFLAGS");
+	return flags == settings.end() ? std::string() : flags->second;
 }
 
 
@@ -226,7 +241,8 @@ ProjectImportTest::TestMakefileVariables()
 		"end\n"), ProjectFile::Serialize(project));
 
 	CPPUNIT_ASSERT_EQUAL(Describe({
-		"line 20: $(STDCPPLIBS) is not defined in this Makefile; dropped",
+		std::string("line 20: $(STDCPPLIBS) was dropped: ")
+			+ kCxxLibraryNote,
 		std::string("line 25: OPTIMIZE = FULL is not imported; ")
 			+ kConfigurationsNote,
 		"line 26: LOCALES = en de is not imported",
@@ -277,9 +293,12 @@ ProjectImportTest::TestMakefileWarnings()
 	CPPUNIT_ASSERT_EQUAL(TargetType::SharedLibrary, target.type);
 	CPPUNIT_ASSERT_EQUAL(Describe({ "a.cpp", "d.cc" }),
 		Describe(target.sources));
-	CPPUNIT_ASSERT_EQUAL(Describe({ "be", "z", "m" }),
+	CPPUNIT_ASSERT_EQUAL(Describe({ "be", "z", "m", "x" }),
 		Describe(target.libraries));
-	CPPUNIT_ASSERT_EQUAL(Describe({ "src" }), Describe(target.includePaths));
+	CPPUNIT_ASSERT_EQUAL(std::string("lib path"),
+		target.settings.at("LIBPATHS"));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "/usr/include", "src" }),
+		Describe(target.includePaths));
 
 	CPPUNIT_ASSERT_EQUAL(Describe({
 		"line 3: $(shell ...) is not evaluated; it expands to nothing",
@@ -292,10 +311,6 @@ ProjectImportTest::TestMakefileWarnings()
 		"line 22: 'strange line' is not understood; ignored",
 		"line 4: $(UNKNOWN) is not defined in this Makefile; dropped",
 		"line 4: $(wildcard ...) is not evaluated; it expands to nothing",
-		"line 12: the library 'path/libx.a' is not a library name; dropped "
-			"(the project file links libraries by name, as -l<name>)",
-		"line 13: LIBPATHS = lib is not imported (the project file has no "
-			"library directories; add -L flags to LDFLAGS if needed)",
 		std::string("line 18: OPTIMIZE = NONE is not imported; ")
 			+ kConfigurationsNote,
 		std::string("line 19: DEBUGGER = FALSE is not imported; ")
@@ -306,10 +321,7 @@ ProjectImportTest::TestMakefileWarnings()
 		"line 4: 'sub/a.cpp' was dropped: sources 'a.cpp' and 'sub/a.cpp' "
 			"would both be compiled to 'objects/a.o'",
 		"line 4: source '/abs/c.cpp' is an absolute path; dropped (the "
-			"project file stores paths relative to the project directory)",
-		"line 14: include directory '/usr/include' is an absolute path; "
-			"dropped (the project file stores paths relative to the project "
-			"directory)"
+			"project file stores paths relative to the project directory)"
 	}), Describe(warnings));
 
 	// += appends to a simply expanded variable at once and ?= keeps a
@@ -329,6 +341,176 @@ ProjectImportTest::TestMakefileWarnings()
 	CPPUNIT_ASSERT_EQUAL(Describe({
 		"line 1: $(LOOP) is nested too deeply (does it refer to itself?); "
 			"the value was not expanded"
+	}), Describe(warnings));
+}
+
+
+// An application that compiles the sources of a library in a sibling
+// directory, as the user's IHaveIssues Makefile does: $(wildcard ...) and
+// $(filter-out ...) find the library's sources, LIBPATHS and the directory
+// of the prebuilt archive become the LIBPATHS setting, and the absolute
+// include directory is kept. Before the fix for relative-path library
+// sources, all of these were dropped, the library's sources with no more
+// than a warning that $(filter-out ...) is not evaluated.
+void
+ProjectImportTest::TestMakefileSiblingLibrary()
+{
+	const std::string directory
+		= SourcePath("tests/fixtures/import/sibling/app/");
+	Strings warnings;
+	Project project = Import(ImportKind::Makefile,
+		Fixture("sibling/app/Makefile"), warnings,
+		[&directory](const std::string& path) {
+			return IsRegularFile(directory + path);
+		},
+		[&directory](const std::string& relativeDirectory) {
+			return DirectoryEntries(directory + relativeDirectory);
+		});
+
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"# HaikuCode project file\n"
+		"project SiblingApp\n"
+		"format 1\n"
+		"\n"
+		"configuration Debug\n"
+		"\tsetting OPTIMIZE 0\n"
+		"\tsetting DEBUG 1\n"
+		"end\n"
+		"\n"
+		"configuration Release\n"
+		"\tsetting OPTIMIZE 2\n"
+		"\tsetting DEBUG 0\n"
+		"end\n"
+		"\n"
+		"target SiblingApp\n"
+		"\ttype application\n"
+		"\tsignature application/x-vnd.HaikuCode-SiblingApp\n"
+		"\tsource ../lib/src/Alpha.cpp\n"
+		"\tsource ../lib/src/Beta.cpp\n"
+		"\tsource src/App.cpp\n"
+		"\theader src/App.h\n"
+		"\tresource SiblingApp.rdef\n"
+		"\tlibrary be\n"
+		"\tlibrary helper\n"
+		"\tinclude src\n"
+		"\tinclude ../lib/include\n"
+		"\tinclude /boot/system/develop/headers/private/interface\n"
+		"\tsetting CFLAGS -std=c++17\n"
+		"\tsetting CXXFLAGS -std=c++17\n"
+		"\tsetting LIBPATHS ../lib/build ../prebuilt\n"
+		"end\n"
+		"\n"
+		"scheme SiblingApp\n"
+		"\ttarget SiblingApp\n"
+		"\tconfiguration Debug\n"
+		"end\n"
+		"\n"
+		"file SiblingApp.rdef\n"
+		"\n"
+		"group lib\n"
+		"\tgroup src\n"
+		"\t\tfile ../lib/src/Alpha.cpp\n"
+		"\t\tfile ../lib/src/Beta.cpp\n"
+		"\tend\n"
+		"end\n"
+		"\n"
+		"group src\n"
+		"\tfile src/App.cpp\n"
+		"\tfile src/App.h\n"
+		"end\n"), ProjectFile::Serialize(project));
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 10: conditional 'ifeq ($(strip $(LIB_SRCS)),)' is not "
+			"evaluated; lines 10-13 were skipped",
+		std::string("line 20: $(STDCPPLIBS) was dropped: ")
+			+ kCxxLibraryNote,
+		std::string("line 26: OPTIMIZE = FULL is not imported; ")
+			+ kConfigurationsNote,
+		"line 27: WARNINGS = ALL is not imported"
+	}), Describe(warnings));
+}
+
+
+// The make functions the importer evaluates, on a fixed directory listing.
+void
+ProjectImportTest::TestMakefileFunctions()
+{
+	const ImportListDirectory listDirectory
+		= [](const std::string& directory) {
+			if (directory == ".") {
+				return Strings{ "main.cpp", ".hidden.cpp", "README",
+					"Zeta.cpp" };
+			}
+			if (directory == "src") {
+				return Strings{ "b.cpp", "a.cpp", "Z.cpp", "c1.c", "c22.c",
+					"cx.c", "notes.txt", ".dot.cpp" };
+			}
+			if (directory == "/opt/lib")
+				return Strings{ "libz.so" };
+			return Strings();
+		};
+
+	const struct {
+		const char*	value;
+		const char*	expansion;
+		const char*	warning;
+	} cases[] = {
+		// Sorted in byte order, without dot-files unless the pattern
+		// starts with a dot.
+		{ "$(wildcard src/*.cpp)", "src/Z.cpp src/a.cpp src/b.cpp", "" },
+		{ "$(wildcard *.cpp)", "Zeta.cpp main.cpp", "" },
+		{ "$(wildcard .*.cpp src/.*)", ".hidden.cpp src/.dot.cpp", "" },
+		{ "$(wildcard src/c?.c)", "src/c1.c src/cx.c", "" },
+		{ "$(wildcard src/[ab].cpp src/[A-Z]*)",
+			"src/a.cpp src/b.cpp src/Z.cpp", "" },
+		{ "$(wildcard src/[!a-c]* src/c[^0-9].c)",
+			"src/Z.cpp src/notes.txt src/cx.c", "" },
+		{ "$(wildcard /opt/lib/lib*.so)", "/opt/lib/libz.so", "" },
+		{ "$(wildcard src/a.cpp src/A.cpp)", "src/a.cpp",
+			"$(wildcard src/A.cpp) matched no file" },
+		{ "$(wildcard missing/*.cpp)", "",
+			"$(wildcard missing/*.cpp) matched no file" },
+		{ "$(wildcard */*.cpp)", "",
+			"$(wildcard */*.cpp) has a wildcard in a directory component, "
+				"which is not evaluated; it expands to nothing" },
+
+		{ "$(filter %.c %.h main.cpp,a.c b.cpp c.h main.cpp xmain.cpp)",
+			"a.c c.h main.cpp", "" },
+		{ "$(filter-out src/%.cpp b.c,src/a.cpp b.c lib/b.cpp src/c.c)",
+			"lib/b.cpp src/c.c", "" },
+		// A ':' in an argument is no substitution reference.
+		{ "$(filter a:b,a:b c)", "a:b", "" },
+		{ "[$(strip   a   b  c  )]", "[a b c]", "" },
+		{ "$(addprefix src/,a.cpp b.cpp)", "src/a.cpp src/b.cpp", "" },
+		{ "$(addsuffix .o,a b)", "a.o b.o", "" },
+		// Nested functions; the commas of a nested reference do not split
+		// the arguments.
+		{ "$(addprefix objects/,$(filter-out %/Z.cpp,$(wildcard src/*.cpp)))",
+			"objects/src/a.cpp objects/src/b.cpp", "" },
+		{ "$(filter %.cpp,$(addsuffix .cpp,a b) c.h)", "a.cpp b.cpp", "" },
+		{ "$(patsubst %.cpp,%.o,a.cpp)", "",
+			"$(patsubst ...) is not evaluated; it expands to nothing" }
+	};
+	for (const auto& testCase : cases) {
+		Strings warnings;
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(std::string(testCase.value),
+			std::string(testCase.expansion),
+			ImportedFlags(testCase.value, warnings, listDirectory));
+
+		Strings expected;
+		if (testCase.warning[0] != '\0')
+			expected.push_back(std::string("line 2: ") + testCase.warning);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(std::string(testCase.value),
+			Describe(expected), Describe(warnings));
+	}
+
+	// Without a directory listing, $(wildcard ...) is not evaluated.
+	Strings warnings;
+	CPPUNIT_ASSERT_EQUAL(std::string("main.cpp"),
+		ImportedFlags("$(wildcard *.cpp) main.cpp", warnings,
+			ImportListDirectory()));
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 2: $(wildcard ...) is not evaluated; it expands to nothing"
 	}), Describe(warnings));
 }
 
@@ -382,7 +564,7 @@ ProjectImportTest::TestHaikuCodeMakefile()
 
 	const Strings expectedWarnings = {
 		"the rule for 'test' has a recipe, which is not imported",
-		"$(STDCPPLIBS) is not defined in this Makefile; dropped",
+		std::string("$(STDCPPLIBS) was dropped: ") + kCxxLibraryNote,
 		"LOCALES = en de is not imported",
 		"WARNINGS = ALL is not imported"
 	};
@@ -674,7 +856,8 @@ ProjectImportTest::TestJamfileNothingUsable()
 		"SubDir TOP empty ;\n"
 		"UsePrivateHeaders shared ;\n"
 		"Application Empty : $(missing) ;\n"
-		"HaikuInstall install : Empty ;\n", "Empty", project, warnings,
+		"HaikuInstall install : Empty ;\n"
+		"UsePublicHeaders interface ;\n", "Empty", project, warnings,
 		error));
 	CPPUNIT_ASSERT_EQUAL(
 		std::string("no target with C or C++ sources was found in the "
@@ -684,6 +867,8 @@ ProjectImportTest::TestJamfileNothingUsable()
 			"available to a makefile build; not imported",
 		"line 3: $(missing) is not defined in this Jamfile; dropped",
 		"line 4: the rule 'HaikuInstall' is not imported",
+		"line 5: UsePublicHeaders interface: not imported; Haiku's gcc "
+			"searches the public headers by default",
 		"line 3: target 'Empty' has no C or C++ sources; not imported"
 	}), Describe(warnings));
 
@@ -766,6 +951,11 @@ ProjectImportTest::suite()
 		"MakefileVariables", &ProjectImportTest::TestMakefileVariables));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"MakefileWarnings", &ProjectImportTest::TestMakefileWarnings));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"MakefileSiblingLibrary",
+		&ProjectImportTest::TestMakefileSiblingLibrary));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"MakefileFunctions", &ProjectImportTest::TestMakefileFunctions));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"HaikuCodeMakefile", &ProjectImportTest::TestHaikuCodeMakefile));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(

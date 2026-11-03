@@ -362,11 +362,9 @@ BuildProject(const std::vector<ImportedTarget>& imported,
 			resources.push_back(path);
 		}
 
-		for (const ImportItem& item : source.includePaths) {
-			std::string path;
-			if (RelativePath(item, "include directory", warnings, path))
-				AddUnique(target.includePaths, path);
-		}
+		// The generator passes an absolute include directory as it is.
+		for (const ImportItem& item : source.includePaths)
+			AddUnique(target.includePaths, NormalizePath(item.text));
 
 		result.targets.push_back(target);
 		for (const std::string& path : sources) {
@@ -598,10 +596,126 @@ FindMakeOperator(const std::string& text, size_t& position, size_t& length)
 }
 
 
+// Splits the arguments of a make function at the commas outside variable
+// references into at most maxCount arguments, the last of which keeps any
+// further commas, as make does; the first loses its leading whitespace.
+static std::vector<std::string>
+SplitFunctionArguments(const std::string& text, size_t maxCount)
+{
+	std::vector<std::string> arguments;
+	size_t start = text.find_first_not_of(" \t");
+	if (start == std::string::npos)
+		start = text.size();
+
+	int depth = 0;
+	for (size_t i = start; i < text.size(); i++) {
+		if (text[i] == '(' || text[i] == '{')
+			depth++;
+		else if (text[i] == ')' || text[i] == '}')
+			depth--;
+		else if (text[i] == ',' && depth == 0
+			&& arguments.size() + 1 < maxCount) {
+			arguments.push_back(text.substr(start, i - start));
+			start = i + 1;
+		}
+	}
+	arguments.push_back(text.substr(start));
+	return arguments;
+}
+
+
+// Whether word matches a $(filter ...) pattern, in which the first '%'
+// matches any text and every other character itself.
+static bool
+FilterMatches(const std::string& pattern, const std::string& word)
+{
+	size_t percent = pattern.find('%');
+	if (percent == std::string::npos)
+		return pattern == word;
+
+	std::string prefix = pattern.substr(0, percent);
+	std::string suffix = pattern.substr(percent + 1);
+	return word.size() >= prefix.size() + suffix.size()
+		&& StartsWith(word, prefix) && EndsWith(word, suffix);
+}
+
+
+// Matches c against the bracket expression at pattern[open] ('['); returns
+// the index of the ']' that closes it, or npos when it is not closed.
+static size_t
+MatchBracket(const std::string& pattern, size_t open, unsigned char c,
+	bool& matched)
+{
+	size_t i = open + 1;
+	bool negated = i < pattern.size()
+		&& (pattern[i] == '!' || pattern[i] == '^');
+	if (negated)
+		i++;
+
+	// A ']' right after the '[' or the negation is a member of the set.
+	size_t first = i;
+	matched = false;
+	for (; i < pattern.size() && (pattern[i] != ']' || i == first); i++) {
+		unsigned char low = pattern[i];
+		unsigned char high = low;
+		if (i + 2 < pattern.size() && pattern[i + 1] == '-'
+			&& pattern[i + 2] != ']') {
+			high = pattern[i + 2];
+			i += 2;
+		}
+		if (c >= low && c <= high)
+			matched = true;
+	}
+	if (i >= pattern.size())
+		return std::string::npos;
+
+	matched = matched != negated;
+	return i;
+}
+
+
+// Matches name, from n on, against a file name pattern, from p on: '*'
+// matches any text, '?' any character, "[...]" a character of a set with
+// ranges and '!' or '^' negation, and anything else, an unclosed '['
+// included, itself.
+static bool
+GlobMatches(const std::string& pattern, size_t p, const std::string& name,
+	size_t n)
+{
+	for (; p < pattern.size(); p++, n++) {
+		if (pattern[p] == '*') {
+			for (size_t rest = n; rest <= name.size(); rest++) {
+				if (GlobMatches(pattern, p + 1, name, rest))
+					return true;
+			}
+			return false;
+		}
+		if (n >= name.size())
+			return false;
+		if (pattern[p] == '?')
+			continue;
+		if (pattern[p] == '[') {
+			bool matched;
+			size_t close = MatchBracket(pattern, p, name[n], matched);
+			if (close != std::string::npos) {
+				if (!matched)
+					return false;
+				p = close;
+				continue;
+			}
+		}
+		if (pattern[p] != name[n])
+			return false;
+	}
+	return n == name.size();
+}
+
+
 class MakefileReader {
 public:
 								MakefileReader(
-									std::vector<std::string>& warnings);
+									std::vector<std::string>& warnings,
+									const ImportListDirectory& listDirectory);
 
 			void				Read(const std::string& text);
 
@@ -625,11 +739,19 @@ private:
 			std::string			ExpandReference(
 									const std::string& reference, int line,
 									int depth);
+			// False for a function that is not evaluated.
+			bool				ExpandFunction(const std::string& function,
+									const std::string& arguments, int line,
+									int depth, std::string& result);
+			std::vector<std::string> Wildcard(
+									const std::vector<std::string>& patterns,
+									int line);
 			std::string			ExpandVariable(const std::string& name,
 									int line, int depth);
 			void				Warn(int line, const std::string& message);
 
 			std::vector<std::string>& fWarnings;
+			ImportListDirectory	fListDirectory;
 			std::map<std::string, MakeVariable> fVariables;
 			bool				fTooDeep;
 			int					fConditionalDepth;
@@ -643,9 +765,11 @@ private:
 };
 
 
-MakefileReader::MakefileReader(std::vector<std::string>& warnings)
+MakefileReader::MakefileReader(std::vector<std::string>& warnings,
+	const ImportListDirectory& listDirectory)
 	:
 	fWarnings(warnings),
+	fListDirectory(listDirectory),
 	fTooDeep(false),
 	fConditionalDepth(0),
 	fConditionalLine(0),
@@ -932,8 +1056,13 @@ MakefileReader::ExpandReference(const std::string& reference, int line,
 	size_t dollar = reference.find('$');
 	if (space != std::string::npos && space > 0
 		&& (dollar == std::string::npos || dollar > space)) {
-		Warn(line, "$(" + reference.substr(0, space) + " ...) is not "
-			"evaluated; it expands to nothing");
+		std::string function = reference.substr(0, space);
+		std::string result;
+		if (ExpandFunction(function, reference.substr(space + 1), line,
+				depth, result))
+			return result;
+		Warn(line, "$(" + function + " ...) is not evaluated; it expands to "
+			"nothing");
 		return std::string();
 	}
 
@@ -956,6 +1085,94 @@ MakefileReader::ExpandReference(const std::string& reference, int line,
 }
 
 
+// Evaluates wildcard (only with a directory-listing callback), filter,
+// filter-out, strip, addprefix and addsuffix.
+bool
+MakefileReader::ExpandFunction(const std::string& function,
+	const std::string& arguments, int line, int depth, std::string& result)
+{
+	if (function == "wildcard" && !fListDirectory)
+		return false;
+	bool single = function == "wildcard" || function == "strip";
+	if (!single && function != "filter" && function != "filter-out"
+		&& function != "addprefix" && function != "addsuffix")
+		return false;
+
+	// A missing argument is empty.
+	std::vector<std::string> expanded(2);
+	std::vector<std::string> split
+		= SplitFunctionArguments(arguments, single ? 1 : 2);
+	for (size_t i = 0; i < split.size(); i++)
+		expanded[i] = Expand(split[i], line, depth + 1);
+
+	std::vector<std::string> words = SplitWords(expanded[single ? 0 : 1]);
+	std::vector<std::string> results;
+	if (function == "wildcard")
+		results = Wildcard(words, line);
+	else if (function == "strip")
+		results = words;
+	else if (function == "filter" || function == "filter-out") {
+		std::vector<std::string> patterns = SplitWords(expanded[0]);
+		for (const std::string& word : words) {
+			bool matches = false;
+			for (const std::string& pattern : patterns)
+				matches = matches || FilterMatches(pattern, word);
+			if (matches == (function == "filter"))
+				results.push_back(word);
+		}
+	} else {
+		for (const std::string& word : words) {
+			results.push_back(function == "addprefix"
+				? expanded[0] + word : word + expanded[0]);
+		}
+	}
+
+	result = Join(results, " ");
+	return true;
+}
+
+
+// Lists the directory of each pattern as written; only the last component
+// of a pattern may contain wildcards. Make sorts the matches of each
+// pattern (since GNU make 4.3).
+std::vector<std::string>
+MakefileReader::Wildcard(const std::vector<std::string>& patterns, int line)
+{
+	std::vector<std::string> result;
+	for (const std::string& pattern : patterns) {
+		size_t slash = pattern.rfind('/');
+		std::string directory = ".";
+		std::string prefix;
+		if (slash != std::string::npos) {
+			directory = slash == 0 ? "/" : pattern.substr(0, slash);
+			prefix = pattern.substr(0, slash + 1);
+		}
+		if (directory.find_first_of("*?[") != std::string::npos) {
+			Warn(line, "$(wildcard " + pattern + ") has a wildcard in a "
+				"directory component, which is not evaluated; it expands to "
+				"nothing");
+			continue;
+		}
+
+		std::string namePattern = pattern.substr(prefix.size());
+		std::vector<std::string> matches;
+		for (const std::string& name : fListDirectory(directory)) {
+			bool hidden = StartsWith(name, ".")
+				&& !StartsWith(namePattern, ".");
+			if (!hidden && GlobMatches(namePattern, 0, name, 0))
+				matches.push_back(prefix + name);
+		}
+		if (matches.empty()) {
+			Warn(line, "$(wildcard " + pattern + ") matched no file");
+			continue;
+		}
+		std::sort(matches.begin(), matches.end());
+		result.insert(result.end(), matches.begin(), matches.end());
+	}
+	return result;
+}
+
+
 std::string
 MakefileReader::ExpandVariable(const std::string& name, int line, int depth)
 {
@@ -969,8 +1186,14 @@ MakefileReader::ExpandVariable(const std::string& name, int line, int depth)
 	std::map<std::string, MakeVariable>::const_iterator found
 		= fVariables.find(name);
 	if (found == fVariables.end()) {
-		Warn(line, "$(" + name + ") is not defined in this Makefile; "
-			"dropped");
+		// The makefile-engine's C++ standard library.
+		if (name == "STDCPPLIBS") {
+			Warn(line, std::string("$(STDCPPLIBS) was dropped: ")
+				+ kCxxLibraryNote);
+		} else {
+			Warn(line, "$(" + name + ") is not defined in this Makefile; "
+				"dropped");
+		}
 		return std::string();
 	}
 	if (found->second.simple)
@@ -997,18 +1220,27 @@ MakeItems(MakefileReader& reader, const std::string& name)
 }
 
 
-// Maps a word of LIBS to the library name linked as -l<name>.
+// Maps a word of LIBS to the library name linked as -l<name>; directory is
+// the directory of a library file named by its path (lib/libz.a), normalized,
+// and empty for any other word.
 static bool
 MakefileLibrary(const std::string& word, int line,
-	std::vector<std::string>& warnings, std::string& library)
+	std::vector<std::string>& warnings, std::string& library,
+	std::string& directory)
 {
+	directory.clear();
+	size_t slash = word.rfind('/');
+	std::string base = slash == std::string::npos
+		? word : word.substr(slash + 1);
 	std::string name = word;
 	if (StartsWith(name, "-l"))
 		name = name.substr(2);
-	else if (name.find('/') == std::string::npos && StartsWith(name, "lib")
-		&& (EndsWith(name, ".so") || EndsWith(name, ".a")))
-		name = name.substr(3, name.rfind('.') - 3);
-	else if (name.find('/') != std::string::npos || EndsWith(name, ".so")
+	else if (StartsWith(base, "lib")
+		&& (EndsWith(base, ".so") || EndsWith(base, ".a"))) {
+		name = base.substr(3, base.rfind('.') - 3);
+		if (slash != std::string::npos)
+			directory = NormalizePath(word.substr(0, slash + 1));
+	} else if (name.find('/') != std::string::npos || EndsWith(name, ".so")
 		|| EndsWith(name, ".a") || name == "_APP_" || name == "_KERNEL_") {
 		AddWarning(warnings, line, "the library " + Quoted(word) + " is "
 			"not a library name; dropped (the project file links libraries "
@@ -1026,12 +1258,13 @@ MakefileLibrary(const std::string& word, int line,
 bool
 ImportMakefile(const std::string& text, const std::string& projectName,
 	Project& project, std::vector<std::string>& warnings, std::string& error,
-	const ImportFileExists& fileExists)
+	const ImportFileExists& fileExists,
+	const ImportListDirectory& listDirectory)
 {
 	warnings.clear();
 	error.clear();
 
-	MakefileReader reader(warnings);
+	MakefileReader reader(warnings, listDirectory);
 	reader.Read(text);
 
 	ImportedTarget target;
@@ -1063,17 +1296,24 @@ ImportMakefile(const std::string& text, const std::string& projectName,
 	for (const ImportItem& item : MakeItems(reader, "RSRCS"))
 		target.resources.push_back(item);
 
+	// The LIBPATHS setting: the directories of LIBPATHS, then those of the
+	// libraries that LIBS names by a path (../prebuilt/libhelper.a).
+	std::vector<std::string> libraryDirectories;
 	for (const ImportItem& item : MakeItems(reader, "LIBS")) {
 		std::string library;
-		if (MakefileLibrary(item.text, item.line, warnings, library))
-			AddUnique(target.libraries, library);
+		std::string directory;
+		if (!MakefileLibrary(item.text, item.line, warnings, library,
+				directory))
+			continue;
+		AddUnique(target.libraries, library);
+		if (!directory.empty())
+			libraryDirectories.push_back(directory);
 	}
-	std::string libraryPaths = reader.Value("LIBPATHS");
-	if (!libraryPaths.empty()) {
-		AddWarning(warnings, reader.Line("LIBPATHS"), "LIBPATHS = "
-			+ libraryPaths + " is not imported (the project file has no "
-			"library directories; add -L flags to LDFLAGS if needed)");
-	}
+	std::vector<std::string> libraryPaths;
+	for (const std::string& word : SplitWords(reader.Value("LIBPATHS")))
+		AddUnique(libraryPaths, NormalizePath(word));
+	for (const std::string& directory : libraryDirectories)
+		AddUnique(libraryPaths, directory);
 
 	target.includePaths = MakeItems(reader, "LOCAL_INCLUDE_PATHS");
 	for (const ImportItem& item : MakeItems(reader, "SYSTEM_INCLUDE_PATHS"))
@@ -1086,7 +1326,8 @@ ImportMakefile(const std::string& text, const std::string& projectName,
 		{ "CFLAGS", JoinFlags(compilerFlags, reader.Value("CFLAGS")) },
 		{ "CXXFLAGS", JoinFlags(compilerFlags, reader.Value("CXXFLAGS")) },
 		{ "LDFLAGS", JoinFlags(reader.Value("LINKER_FLAGS"),
-			reader.Value("LDFLAGS")) }
+			reader.Value("LDFLAGS")) },
+		{ "LIBPATHS", Join(libraryPaths, " ") }
 	};
 	for (const auto& [name, value] : settings) {
 		if (!value.empty())
@@ -1639,10 +1880,8 @@ JamfileReader::Invoke(const JamToken& rule, const JamArguments& arguments)
 		Warn(line, name + " " + Join(words(0), " ") + ": Haiku's private "
 			"headers are not available to a makefile build; not imported");
 	} else if (name == "UsePublicHeaders") {
-		Warn(line, name + " " + Join(words(0), " ") + ": not imported; the "
-			"public headers are installed in "
-			"/boot/system/develop/headers/os, which the project file cannot "
-			"name (include directories are relative)");
+		Warn(line, name + " " + Join(words(0), " ") + ": not imported; "
+			"Haiku's gcc searches the public headers by default");
 	} else if (name == "UseHeaders") {
 		for (const ImportItem& item : Evaluate(arguments, 0))
 			AddInclude(item.text, item.line);
@@ -2025,12 +2264,13 @@ bool
 ImportBuildFile(ImportKind kind, const std::string& text,
 	const std::string& projectName, Project& project,
 	std::vector<std::string>& warnings, std::string& error,
-	const ImportFileExists& fileExists)
+	const ImportFileExists& fileExists,
+	const ImportListDirectory& listDirectory)
 {
 	switch (kind) {
 		case ImportKind::Makefile:
 			return ImportMakefile(text, projectName, project, warnings,
-				error, fileExists);
+				error, fileExists, listDirectory);
 		case ImportKind::Jamfile:
 			return ImportJamfile(text, projectName, project, warnings, error,
 				fileExists);
