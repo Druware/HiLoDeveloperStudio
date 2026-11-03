@@ -49,7 +49,7 @@ HaikuCode has one window with four areas:
 
 The toolbar holds, from the left: the Run, Stop and Debug icon buttons, the scheme pop-up, the activity text and three pane toggle buttons. Run builds the active scheme and then runs its product, Stop stops whatever is running (a build, a program, a test run or a debug session) and Debug builds and runs the product under gdb. The scheme pop-up shows "No Scheme" until a project is open. The activity text reports what HaikuCode is doing: Ready, Building, Build Succeeded, Build Failed (N errors), Running, Stopped, Debugging, Paused at file:line, Testing, Tests Passed or Tests Failed (N). The three toggle buttons at the right show and hide the Navigator (left), the Debug area (bottom) and the Inspector (right); a pane that is shown has its button drawn pressed. A real mouse click on these buttons, and their tooltips, are not yet verified on Haiku. When you collapse or restore a pane by dragging its splitter, the window is told when you let go of the mouse button and the pane's toggle button follows; dragging a splitter that far has not yet been tried on Haiku, so that is not yet verified.
 
-The View menu does the same with the keyboard. View > Navigators lists the eight navigators, with the current one marked. Hide Navigator, Hide Inspector and Hide Debug Area (the label changes to Show when the pane is hidden) toggle the panes, the three Markdown items (Markdown: Editor Only, Markdown: Editor and Preview and Markdown: Preview Only) set the layout of a Markdown tab (see "Markdown"), and View > Project Settings opens the Build Settings editor.
+The View menu does the same with the keyboard. View > Navigators lists the eight navigators, with the current one marked. Hide Navigator, Hide Inspector and Hide Debug Area (the label changes to Show when the pane is hidden) toggle the panes, the three layout items (Editor Only, Editor and Preview and Preview Only) set the layout of a Markdown or JSON tab (see "Markdown" and "JSON"), and View > Project Settings opens the Build Settings editor.
 
 ### Keyboard shortcuts
 
@@ -59,8 +59,8 @@ The View menu does the same with the keyboard. View > Navigators lists the eight
 | Hide or show the Navigator | View | Cmd+0 |
 | Hide or show the Inspector | View | Opt+Cmd+0 |
 | Hide or show the Debug area | View | Shift+Cmd+Y |
-| Switch a Markdown tab between Editor Only and Editor and Preview | View > Markdown: Editor and Preview | Shift+Cmd+P |
-| Show only the preview of a Markdown tab | View > Markdown: Preview Only | Opt+Shift+Cmd+P |
+| Switch a Markdown or JSON tab between Editor Only and Editor and Preview | View > Editor and Preview | Shift+Cmd+P |
+| Show only the preview of a Markdown or JSON tab | View > Preview Only | Opt+Shift+Cmd+P |
 | New Project | File | Shift+Cmd+N |
 | Open | File | Cmd+O |
 | Close File | File | Cmd+W |
@@ -87,7 +87,7 @@ The View menu does the same with the keyboard. View > Navigators lists the eight
 | Next Tab, Previous Tab | Window | Shift+Cmd+], Shift+Cmd+[ |
 | Minimize | Window | Cmd+M |
 
-The shortcuts Cmd+1 to Cmd+8, Cmd+U, Shift+Cmd+F, Shift+Cmd+P and Opt+Shift+Cmd+P are not yet verified as keystrokes on Haiku; the menu items and the messages they send were exercised. Markdown: Editor Only, Stop Debugging, Delete All Breakpoints, Project Settings, Close Project, Import Makefile or Jamfile, HaikuCode Help and the other menu items not listed here have no shortcut. Opening the Find menu with the mouse is not yet verified on Haiku. Two menu entries are placeholders that are disabled in this release: File > Open Recent and Navigate > Jump to Definition.
+The shortcuts Cmd+1 to Cmd+8, Cmd+U, Shift+Cmd+F, Shift+Cmd+P and Opt+Shift+Cmd+P are not yet verified as keystrokes on Haiku; the menu items and the messages they send were exercised. Editor Only, Stop Debugging, Delete All Breakpoints, Project Settings, Close Project, Import Makefile or Jamfile, HaikuCode Help and the other menu items not listed here have no shortcut. Opening the Find menu with the mouse is not yet verified on Haiku. Two menu entries are placeholders that are disabled in this release: File > Open Recent and Navigate > Jump to Definition.
 
 ## Open or create a project
 
@@ -372,13 +372,13 @@ A file ending in `.md` or `.markdown` opens in a Markdown tab: the editor on the
 
 ![A Markdown tab in HaikuCode showing this guide, user-guide.md, the fifth of five editor tabs. On the left the wrapped editor, with no gutter, shows the source: the heading line # HaikuCode user guide in blue, the opening paragraph, ## Getting started, ### Install and a fenced block holding the word make, with inline code in a different colour. On the right the preview shows the same text rendered, with the large heading HaikuCode user guide, the headings Getting started and Install, a monospace code block and monospace inline code. The jump bar reads HaikuCode user guide, and the Navigator on the left shows the Project tree.](screenshots/markdown-preview.png)
 
-A Markdown tab has three layouts, set from the View menu for the current tab (the items are enabled when the current tab is a Markdown tab):
+A Markdown tab has three layouts, set from the View menu for the current tab. The three items are enabled when the current tab has a preview, a Markdown or a JSON tab, and act on that tab; each kind remembers its own choice (see "JSON" for the other):
 
 | Item | Shortcut | Layout |
 |---|---|---|
-| Markdown: Editor Only | none | The editor has the whole width, and nothing is sent to the preview |
-| Markdown: Editor and Preview | Shift+Cmd+P | The editor and the preview side by side |
-| Markdown: Preview Only | Opt+Shift+Cmd+P | Only the rendered preview |
+| Editor Only | none | The editor has the whole width, and nothing is sent to the preview |
+| Editor and Preview | Shift+Cmd+P | The editor and the preview side by side |
+| Preview Only | Opt+Shift+Cmd+P | Only the rendered preview |
 
 Shift+Cmd+P switches between Editor Only and Editor and Preview; from Preview Only it brings the editor back. Find, Find Next, and opening an issue, a search result, a symbol or a breakpoint at its line also bring the editor back from Preview Only, because they need it. The layout you choose is kept in the settings and applies to the Markdown tabs you open afterwards, also after a restart; tabs that are already open keep their own layout until you change it. The Shift+Cmd+P and Opt+Shift+Cmd+P keystrokes are not yet verified on Haiku; the menu items and the messages they send were exercised, and so were the three layouts, Find bringing the editor back and the saved layout reaching a new tab after a restart.
 
@@ -390,6 +390,22 @@ The preview understands CommonMark plus GitHub-style tables, strikethrough, task
 
 The preview pads each table column to its widest cell, so a table with very long cells shows its rules and the text of its first column wrapped over many lines before the rest of its content; nothing is lost. Keep table cells short, or read that table in the editor. Because the editor's colouring is a simple line-based rule and the preview follows a full Markdown parser, the two can occasionally disagree about what is a heading or a list.
 
+## JSON
+
+A file ending in `.json` opens in a JSON tab: the editor on the left, with line numbers and unwrapped lines as in a C++ file, and on the right a tree of the document's values. The JSON viewer is new and has not been tried on Haiku yet: it has been written and its parts that do not draw anything have been tested on a Mac, but nobody has built it into HaikuCode on Haiku or looked at it there, so expect rough edges and tell us about them (see "Report a problem").
+
+The editor colours keys (a string followed by a colon on the same line) in teal green, other strings in the string colour, numbers, `true`, `false` and `null`, and the punctuation `{ } [ ] : ,` in grey. JSON has no comments, so a `//` or `/* */` is not coloured. A key whose colon is on the next line is coloured as an ordinary string. The jump bar's symbol pop-up is empty for JSON.
+
+The preview has one row per value. A member of an object reads `key: value` for a number, string, `true`, `false` or `null`, `key {3 members}` for an object and `key [2 items]` for an array. An element of an array reads `[0]: value`, `[0] {3 members}` or `[0] [2 items]`. The first row is the whole document: `{N members}`, `[N items]` or the bare value. Strings are shown in quotes, written as JSON writes them, and numbers as you wrote them (`1.50e2` stays `1.50e2`). Click the latch beside an object or an array to expand or collapse it. The document and its direct children start expanded and deeper levels collapsed. When you edit, a container that is still in the document keeps its state.
+
+The preview follows what you type. About a tenth of a second after you start typing, HaikuCode reads the text again and rebuilds the tree. If the text is not valid JSON, the preview shows only the message, such as `line 3, column 5 (offset 21): ...` with the reason, instead of a half tree, and the editor shows the same message at that line the way a build error is shown. Both go away when the text is valid again.
+
+Click a row, or walk the tree with the arrow keys, and the editor's caret moves to the first character of that value (the opening quote of a string) and the editor scrolls to it. Focus stays in the list, so the arrow keys keep walking the tree with the caret following. In Preview Only the editor is hidden and nothing moves.
+
+A JSON tab has the same three layouts as a Markdown tab, from the View menu: Editor Only, Editor and Preview (Shift+Cmd+P switches between these two) and Preview Only (Opt+Shift+Cmd+P). Find, Find Next and opening a line bring the editor back from Preview Only. The layout is remembered separately from the Markdown one (the field is `json_layout` in the settings), applies to the JSON tabs you open afterwards, also after a restart, and defaults to Editor and Preview; a tab that is already open keeps its layout.
+
+What it does not do: the preview is read-only, so you edit in the editor. It does not limit the size of the document, so a very large JSON file is read and listed in full and HaikuCode may stop answering for a moment while it does; a very long string is one long row, cut off at the width of the pane; and because the tree is rebuilt after each edit, the list may scroll to another place. Nothing of this, including the dark theme's key colour, the keystrokes and the German texts, has been checked on Haiku yet.
+
 ## Settings, files and troubleshooting
 
 ### Settings
@@ -399,6 +415,7 @@ HaikuCode keeps its settings in `~/config/settings/HaikuCode/settings` (`B_USER_
 - the window frame, restored exactly after a quit and restart;
 - whether the Navigator, the Inspector and the Debug area are shown (restoring these panes across a restart is not recorded as verified on Haiku);
 - the Markdown layout (Editor Only, Editor and Preview or Preview Only; the field is `markdown_layout`, and a settings file from before the layouts, which has only an on/off value for the preview, is still read);
+- the JSON layout, with the same three values and its own field, `json_layout`;
 - the path of the last project you opened and the name of the last scheme you selected, which are used to reopen the project at the next start;
 - your breakpoints, as file paths and line numbers.
 
@@ -417,6 +434,7 @@ Nothing else is remembered: open tabs, the selected navigator, the Console text 
 - Breakpoints are global, not per project, and the Breakpoints navigator shows file names only (see "Breakpoints").
 - The preview shows a table with very long cells wrapped over many lines, and its scroll sync follows the caret, not the editor's top line (see "Markdown"). Headings inside block quotes and list items are not coloured or listed.
 - In the Tests navigator the scheme pop-up offers no Release scheme for a unit-test target, a crashed runner makes Haiku show an alert that blocks the run, and a unit-test target that fails to build has not been tried (see "Tests").
+- The JSON viewer has not been tried on Haiku yet, the preview has no limit on the size of the document, a very long string is one clipped row, and the list may scroll after an edit (see "JSON").
 - The installed guide opens as an editable tab on a read-only file system (see "Help and About").
 - File > Import leaves out what a project file cannot represent, and a Jamfile whose sources are missing builds nothing and reads "Build Failed (0 errors)" (see "Import a Makefile or Jamfile").
 - Only English and German are translated. About 40 error messages from the portable core and the warnings of File > Import are English only whatever the language.

@@ -15,6 +15,7 @@
 #include "FileChange.h"
 #include "GdbMi.h"
 #include "GitStatus.h"
+#include "JsonOutline.h"
 #include "Project.h"
 #include "ProjectEdit.h"
 #include "ProjectImport.h"
@@ -121,6 +122,27 @@ EnumeratorName(HaikuCode::ImportKind kind)
 			return "ImportKind::Jamfile";
 		case HaikuCode::ImportKind::Unknown:
 			return "ImportKind::Unknown";
+	}
+	return nullptr;
+}
+
+
+inline const char*
+EnumeratorName(HaikuCode::JsonOutlineKind kind)
+{
+	switch (kind) {
+		case HaikuCode::JsonOutlineKind::Object:
+			return "JsonOutlineKind::Object";
+		case HaikuCode::JsonOutlineKind::Array:
+			return "JsonOutlineKind::Array";
+		case HaikuCode::JsonOutlineKind::String:
+			return "JsonOutlineKind::String";
+		case HaikuCode::JsonOutlineKind::Number:
+			return "JsonOutlineKind::Number";
+		case HaikuCode::JsonOutlineKind::Bool:
+			return "JsonOutlineKind::Bool";
+		case HaikuCode::JsonOutlineKind::Null:
+			return "JsonOutlineKind::Null";
 	}
 	return nullptr;
 }
@@ -261,6 +283,10 @@ struct assertion_traits<HaikuCode::FileRole>
 template<>
 struct assertion_traits<HaikuCode::ImportKind>
 	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::ImportKind> {};
+
+template<>
+struct assertion_traits<HaikuCode::JsonOutlineKind>
+	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::JsonOutlineKind> {};
 
 template<>
 struct assertion_traits<HaikuCode::MiValue::Type>

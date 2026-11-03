@@ -26,13 +26,15 @@ class BPopUpMenu;
 class BSplitView;
 class BString;
 class BStringView;
+class JsonPreviewView;
 class MarkdownPreviewView;
 
 
 // One open file in an editor tab: the jump bar (path and symbols), the
 // gutter and the source text view. A Markdown document has no gutter, wraps
-// its lines and shows its rendered preview beside the text in a split; its
-// pane layout shows the text, the preview or both.
+// its lines and shows its rendered preview beside the text in a split; a
+// JSON document shows the structured preview of its value tree beside the
+// text. The pane layout of either shows the text, the preview or both.
 class DocumentView : public BGroupView {
 public:
 								DocumentView(HaikuCode::SourceLanguage language
@@ -79,7 +81,8 @@ public:
 									// Of the file, by its extension.
 
 			bool				HasPreview() const;
-									// True for a Markdown document.
+									// True for a Markdown or a JSON
+									// document.
 			void				SetPaneLayout(MarkdownLayout layout);
 									// Does nothing without a preview.
 			MarkdownLayout		PaneLayout() const;
@@ -106,6 +109,10 @@ private:
 			void				_RenderPreview();
 			void				_SchedulePreviewSync();
 			void				_SyncPreview();
+			void				_ScheduleJsonUpdate();
+			void				_UpdateJsonPreview();
+			void				_ShowParseAnnotation();
+			void				_JumpToSelectedRow();
 			bool				_IsSplitItemVisible(int32 index) const;
 			status_t			_ReadDiskStamp(
 									HaikuCode::FileStamp& stamp) const;
@@ -120,8 +127,11 @@ private:
 			BMenuField*			fSymbolField;
 			SourceTextView*		fTextView;
 			BSplitView*			fPreviewSplit;
+									// NULL unless Markdown or JSON.
 			MarkdownPreviewView* fPreview;
-									// Both NULL unless Markdown.
+									// NULL unless Markdown.
+			JsonPreviewView*	fJsonPreview;
+									// NULL unless JSON.
 			entry_ref			fRef;
 			BPath				fPath;
 			HaikuCode::SourceLanguage fLanguage;
@@ -129,6 +139,12 @@ private:
 			BMessageRunner*		fRescanRunner;
 			BMessageRunner*		fPreviewSyncRunner;
 									// Pending while a preview sync waits.
+			BMessageRunner*		fJsonUpdateRunner;
+									// Pending while a JSON update waits.
+			bool				fHasParseError;
+			SourceTextView::Annotation fParseAnnotation;
+									// Of the last JSON parse, when it
+									// failed.
 			bool				fReportedModified;
 			HaikuCode::FileStamp fDiskStamp;
 									// Of the file as loaded or saved last,

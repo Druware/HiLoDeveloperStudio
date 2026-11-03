@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	2267291911
+1	German	x-vnd.Druware-HaikuCode	448405499
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Libraries:	ProjectEditorView		Bibliotheken:
@@ -330,3 +330,5 @@ Step Out	MainWindow		Herausspringen
 Find:	FindBar		Suche:
 Show Inspector	MainWindow		Inspektor einblenden
 Open…	MainWindow		Öffnen …
+{0, plural, one{# member} other{# members}}	JsonPreviewView		{0, plural, one{# Mitglied} other{# Mitglieder}}
+{0, plural, one{# item} other{# items}}	JsonPreviewView		{0, plural, one{# Element} other{# Elemente}}

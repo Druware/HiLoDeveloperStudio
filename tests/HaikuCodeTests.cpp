@@ -20,6 +20,7 @@
 #include "HelpPathsTest.h"
 #include "HvifSvgTest.h"
 #include "HvifWriterTest.h"
+#include "JsonOutlineTest.h"
 #include "MakefileGeneratorTest.h"
 #include "MarkedlyAdapterTest.h"
 #include "MarkedlyCanonicalTextTest.h"
@@ -58,6 +59,7 @@ addonTestFunc()
 	suite->addTest(HelpPathsTest::suite());
 	suite->addTest(HvifSvgTest::suite());
 	suite->addTest(HvifWriterTest::suite());
+	suite->addTest(JsonOutlineTest::suite());
 	suite->addTest(MakefileGeneratorTest::suite());
 	suite->addTest(MarkedlyAdapterTest::suite());
 	suite->addTest(MarkedlyCanonicalTextTest::suite());

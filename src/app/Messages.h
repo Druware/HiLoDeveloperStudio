@@ -69,6 +69,11 @@ enum {
 	kMsgRescanSymbols			= 'rSym',
 	kMsgSyncPreview				= 'pSyn',
 		// To a Markdown document: scroll its preview to the caret line
+	kMsgJsonRowSelected			= 'jRow',
+		// The JSON preview's selection changed (to its document)
+	kMsgUpdateJsonPreview		= 'jUpd',
+		// To a JSON document: parse the text, refresh the preview and the
+		// parse annotation
 	kMsgStopTimeout				= 'sTmo',
 	kMsgNavigatorSelectionChanged = 'nSel',
 	kMsgNewFile					= 'nFil',

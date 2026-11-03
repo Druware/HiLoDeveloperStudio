@@ -27,6 +27,7 @@ SRCS = \
 	src/core/HelpPaths.cpp \
 	src/core/HvifSvg.cpp \
 	src/core/HvifWriter.cpp \
+	src/core/JsonOutline.cpp \
 	src/core/MakefileGenerator.cpp \
 	src/core/NavigatorIcons.cpp \
 	src/core/PreviewSync.cpp \
@@ -57,6 +58,7 @@ SRCS = \
 	src/ui/InspectorView.cpp \
 	src/ui/IssueItem.cpp \
 	src/ui/IssuesNavigatorView.cpp \
+	src/ui/JsonPreviewView.cpp \
 	src/ui/MainWindow.cpp \
 	src/ui/MarkdownPreviewView.cpp \
 	src/ui/NamePromptWindow.cpp \
