@@ -7,16 +7,19 @@
 
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
 #include "BuildPlanner.h"
+#include "VariableTree.h"
 
 
 namespace HaikuCode {
 
 
 struct MiRecord;
+struct MiValue;
 
 
 struct Breakpoint {
@@ -33,13 +36,6 @@ struct StackFrame {
 	std::string		file;
 	int32_t			line = 0;
 	std::string		address;
-};
-
-
-struct Variable {
-	std::string		name;
-	std::string		type;
-	std::string		value;
 };
 
 
@@ -60,6 +56,7 @@ struct DebugEvent {
 		BreakpointDeleted,
 		Frames,
 		Variables,
+		Command,
 		Console,
 		TargetOutput,
 		Error,
@@ -75,12 +72,13 @@ struct DebugEvent {
 	StackFrame		frame;
 	// Frames.
 	std::vector<StackFrame> frames;
-	// Variables.
+	// Variables: the rows of the Variables pane.
 	std::vector<Variable> variables;
 	// BreakpointSet and BreakpointDeleted.
 	Breakpoint		breakpoint;
 	// Console, TargetOutput and Error; StoppedAt and Exited: the signal
-	// name, when a signal stopped or ended the program.
+	// name, when a signal stopped or ended the program; Command: an MI
+	// command to send to gdb.
 	std::string		text;
 	// Exited: the program's exit code, or -1 when it was ended by a signal.
 	int32_t			exitCode = 0;
@@ -100,6 +98,13 @@ struct DebugEvent {
 // stops; -exec-interrupt does not work in this mode, so a running program is
 // paused by sending SIGINT to gdb or to InferiorPid() instead, which gdb
 // reports as a signal-received stop.
+//
+// The locals that VariablesCommand() lists become gdb variable objects (see
+// VariableTree), whose members are fetched when a row is expanded: the
+// session asks for the MI commands it needs through Command events, with a
+// token of its own, and sends Variables once gdb answered them all. A stop
+// in the same frame updates the objects (-var-update), another frame
+// deletes them and creates its own, and so does the end of the program.
 class DebugSession {
 public:
 								DebugSession();
@@ -126,12 +131,22 @@ public:
 
 			std::vector<DebugEvent> HandleLine(const std::string& line);
 
+			// The user expanded or collapsed the row of that variable
+			// object: the commands to send to gdb, none when nothing is to
+			// be fetched. Variables follows when the members arrived.
+			std::vector<std::string> ExpandVariable(const std::string& object,
+									bool expanded);
+			// The frame whose locals the next VariablesCommand() lists, as
+			// sent with SelectFrameCommand(); a stop selects frame 0.
+			void				SelectFrame(int32_t level);
+
 			DebugState			State() const;
 			// The program's process ID from "=thread-group-started", or 0
 			// while it is unknown or after the program exited.
 			int32_t				InferiorPid() const;
 			const std::vector<Breakpoint>& Breakpoints() const;
 			const std::vector<StackFrame>& Frames() const;
+			// The rows of the last Variables event.
 			const std::vector<Variable>& Variables() const;
 
 private:
@@ -147,12 +162,46 @@ private:
 									std::vector<DebugEvent>& events);
 			Breakpoint			_RecordBreakpoint(const MiRecord& record);
 
+			struct VarRequest {
+				enum class Kind {
+					Create,
+					List,
+					Update,
+					Delete
+				};
+
+				Kind			kind = Kind::Delete;
+				// Create: the tree's id of the root.
+				int32_t			root = 0;
+				// List: the object whose children are listed.
+				std::string		object;
+			};
+
+			void				_HandleLocals(const MiValue& list,
+									std::vector<DebugEvent>& events);
+			void				_HandleVarReply(const MiRecord& record,
+									const VarRequest& request,
+									std::vector<DebugEvent>& events);
+			void				_Send(const std::string& command,
+									const VarRequest& request,
+									std::vector<DebugEvent>& events);
+			void				_SendRequests(const VarRequests& requests,
+									std::vector<DebugEvent>& events);
+			void				_VariablesIfDone(
+									std::vector<DebugEvent>& events);
+			std::string			_FrameKey() const;
+
 			DebugState			fState;
 			bool				fExitReported;
 			int32_t				fInferiorPid;
 			std::vector<Breakpoint> fBreakpoints;
 			std::vector<StackFrame> fFrames;
 			std::vector<Variable> fVariables;
+			VariableTree		fVariableTree;
+			// The requests gdb has not answered yet, by token.
+			std::map<std::string, VarRequest> fPending;
+			int32_t				fNextToken;
+			int32_t				fSelectedLevel;
 };
 
 

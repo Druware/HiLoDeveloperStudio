@@ -55,6 +55,7 @@ SRCS = \
 	src/core/TestOutput.cpp \
 	src/core/TextDiff.cpp \
 	src/core/ToolBarIcons.cpp \
+	src/core/VariableTree.cpp \
 	src/core/Version.cpp \
 	src/ui/BreakpointItem.cpp \
 	src/ui/BreakpointsNavigatorView.cpp \

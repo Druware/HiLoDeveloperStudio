@@ -15,6 +15,8 @@
 #include <unistd.h>
 #include <vector>
 
+#include "VariableTree.h"
+
 
 // HAIKUCODE_SOURCE_DIR (the HaikuCode checkout) and HAIKUCODE_TEST_DIR (the
 // scratch directory) are defined by tests/Makefile. Without them, as in the
@@ -112,6 +114,25 @@ DirectoryEntries(const std::string& path)
 	}
 	closedir(dir);
 	return names;
+}
+
+
+// The rows of the Variables pane, one line each: indented by depth, then
+// "name = value", " +" for a collapsed and " -" for an expanded row with
+// members, and "?" while its members are not known.
+inline std::string
+VariableRows(const std::vector<HaikuCode::Variable>& rows)
+{
+	std::string text;
+	for (const HaikuCode::Variable& row : rows) {
+		text += std::string(row.depth * 2, ' ') + row.name + " = " + row.value;
+		if (row.expandable)
+			text += row.expanded ? " -" : " +";
+		if (row.expandable && !row.loaded)
+			text += "?";
+		text += "\n";
+	}
+	return text;
 }
 
 

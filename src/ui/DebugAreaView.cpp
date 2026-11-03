@@ -10,8 +10,9 @@
 #include <Catalog.h>
 #include <Font.h>
 #include <LayoutBuilder.h>
-#include <ListView.h>
 #include <MessageFilter.h>
+#include <OutlineListView.h>
+#include <ScrollBar.h>
 #include <ScrollView.h>
 #include <SplitView.h>
 #include <String.h>
@@ -30,6 +31,73 @@
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "DebugAreaView"
+
+
+// A row of the Variables pane and the gdb variable object behind it.
+class VariableItem : public BStringItem {
+public:
+								VariableItem(const char* text, uint32 level,
+									bool expanded, const char* object);
+
+			const BString&		Object() const;
+
+private:
+			BString				fObject;
+};
+
+
+// The Variables pane: tells the window when a row is expanded or
+// collapsed, so that the members are fetched from gdb.
+class VariablesView : public BOutlineListView {
+public:
+								VariablesView();
+
+protected:
+	virtual	void				ExpandOrCollapse(BListItem* item,
+									bool expand);
+};
+
+
+VariableItem::VariableItem(const char* text, uint32 level, bool expanded,
+	const char* object)
+	:
+	BStringItem(text, level, expanded),
+	fObject(object)
+{
+}
+
+
+const BString&
+VariableItem::Object() const
+{
+	return fObject;
+}
+
+
+VariablesView::VariablesView()
+	:
+	BOutlineListView("variables")
+{
+}
+
+
+// Mouse clicks on the latch and the arrow keys both end up here.
+void
+VariablesView::ExpandOrCollapse(BListItem* item, bool expand)
+{
+	const bool changed = item->IsExpanded() != expand;
+	BOutlineListView::ExpandOrCollapse(item, expand);
+
+	VariableItem* row = dynamic_cast<VariableItem*>(item);
+	if (!changed || row == NULL || row->Object().IsEmpty()
+		|| Window() == NULL)
+		return;
+
+	BMessage message(kMsgDebugExpandVariable);
+	message.AddString("object", row->Object());
+	message.AddBool("expanded", expand);
+	Window()->PostMessage(&message);
+}
 
 
 // Enter in the input field sends its text and clears it. BTextControl only
@@ -99,7 +167,7 @@ DebugAreaView::DebugAreaView()
 	BStringView* variablesTitle = new (std::nothrow) BStringView(
 		"variablesTitle", B_TRANSLATE("Variables"));
 	variablesTitle->SetFont(be_bold_font);
-	fVariablesView = new (std::nothrow) BListView("variables");
+	fVariablesView = new (std::nothrow) VariablesView();
 	fVariablesView->SetExplicitMinSize(BSize(120, 60));
 	fVariablesView->SetExplicitMaxSize(
 		BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
@@ -215,23 +283,56 @@ DebugAreaView::ConsoleText() const
 void
 DebugAreaView::SetVariables(const std::vector<HaikuCode::Variable>& variables)
 {
+	BScrollBar* scrollBar = fVariablesView->ScrollBar(B_VERTICAL);
+	const float scroll = scrollBar != NULL ? scrollBar->Value() : 0;
+	BString selected;
+	VariableItem* current = dynamic_cast<VariableItem*>(
+		fVariablesView->ItemAt(fVariablesView->CurrentSelection()));
+	if (current != NULL)
+		selected = current->Object();
+
 	ClearVariables();
+	VariableItem* select = NULL;
 	for (const HaikuCode::Variable& variable : variables) {
 		BString label;
 		label << variable.name.c_str() << " = " << variable.value.c_str();
 		if (!variable.type.empty())
 			label << "  (" << variable.type.c_str() << ")";
-		BStringItem* item = new (std::nothrow) BStringItem(label.String());
-		if (item != NULL && !fVariablesView->AddItem(item))
+		// Rows are added in display order: AddItem() places each under the
+		// row before it of a lower level.
+		VariableItem* item = new (std::nothrow) VariableItem(label.String(),
+			variable.depth, variable.expandable && variable.expanded,
+			variable.object.c_str());
+		if (item == NULL || !fVariablesView->AddItem(item)) {
 			delete item;
+			continue;
+		}
+		if (!selected.IsEmpty() && selected == variable.object.c_str())
+			select = item;
+
+		// Until its members are fetched, a placeholder gives the row its
+		// latch.
+		if (variable.expandable && !variable.loaded) {
+			BStringItem* loading = new (std::nothrow) BStringItem(
+				B_TRANSLATE("Loading…"), variable.depth + 1);
+			if (loading != NULL && !fVariablesView->AddItem(loading))
+				delete loading;
+		}
 	}
+
+	if (select != NULL && fVariablesView->IndexOf(select) >= 0)
+		fVariablesView->Select(fVariablesView->IndexOf(select));
+	if (scrollBar != NULL)
+		scrollBar->SetValue(scroll);
 }
 
 
 void
 DebugAreaView::ClearVariables()
 {
-	for (int32 i = fVariablesView->CountItems() - 1; i >= 0; i--)
+	// From the last row of the full list: removing a row also deletes the
+	// rows below it.
+	for (int32 i = fVariablesView->FullListCountItems() - 1; i >= 0; i--)
 		delete fVariablesView->RemoveItem(i);
 }
 

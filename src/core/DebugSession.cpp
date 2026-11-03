@@ -76,7 +76,9 @@ DebugSession::DebugSession()
 	:
 	fState(DebugState::Idle),
 	fExitReported(false),
-	fInferiorPid(0)
+	fInferiorPid(0),
+	fNextToken(1),
+	fSelectedLevel(0)
 {
 }
 
@@ -265,6 +267,28 @@ DebugSession::Frames() const
 }
 
 
+std::vector<std::string>
+DebugSession::ExpandVariable(const std::string& object, bool expanded)
+{
+	VarRequests requests;
+	fVariableTree.SetExpanded(object, expanded, requests);
+	std::vector<DebugEvent> events;
+	_SendRequests(requests, events);
+
+	std::vector<std::string> commands;
+	for (const DebugEvent& event : events)
+		commands.push_back(event.text);
+	return commands;
+}
+
+
+void
+DebugSession::SelectFrame(int32_t level)
+{
+	fSelectedLevel = level;
+}
+
+
 const std::vector<Variable>&
 DebugSession::Variables() const
 {
@@ -276,6 +300,14 @@ void
 DebugSession::_HandleResult(const MiRecord& record,
 	std::vector<DebugEvent>& events)
 {
+	auto pending = fPending.find(record.token);
+	if (!record.token.empty() && pending != fPending.end()) {
+		VarRequest request = pending->second;
+		fPending.erase(pending);
+		_HandleVarReply(record, request, events);
+		return;
+	}
+
 	const MiValue& results = record.results;
 	if (record.className == "running") {
 		_SetRunning(events);
@@ -284,6 +316,9 @@ DebugSession::_HandleResult(const MiRecord& record,
 		event.text = results.String("msg");
 		events.push_back(event);
 	} else if (record.className == "exit") {
+		// gdb is gone, and its variable objects with it.
+		fVariableTree = VariableTree();
+		fPending.clear();
 		_SetExited(0, "", events);
 	} else if (record.className == "done") {
 		if (results.Find("bkpt") != nullptr) {
@@ -305,19 +340,8 @@ DebugSession::_HandleResult(const MiRecord& record,
 		}
 
 		const MiValue* variables = results.Find("variables");
-		if (variables != nullptr) {
-			fVariables.clear();
-			for (const MiValue& item : variables->values) {
-				Variable variable;
-				variable.name = item.String("name");
-				variable.type = item.String("type");
-				variable.value = item.String("value");
-				fVariables.push_back(variable);
-			}
-			DebugEvent event = MakeEvent(DebugEvent::Kind::Variables);
-			event.variables = fVariables;
-			events.push_back(event);
-		}
+		if (variables != nullptr)
+			_HandleLocals(*variables, events);
 	}
 }
 
@@ -338,6 +362,7 @@ DebugSession::_HandleStopped(const MiRecord& record,
 	}
 
 	fState = DebugState::Stopped;
+	fSelectedLevel = 0;
 	DebugEvent event = MakeEvent(DebugEvent::Kind::StoppedAt);
 	event.reason = reason;
 	event.text = results.String("signal-name");
@@ -407,6 +432,11 @@ DebugSession::_SetExited(int32_t exitCode, const std::string& signal,
 	event.exitCode = exitCode;
 	event.text = signal;
 	events.push_back(event);
+
+	// The objects of a program that ended are deleted.
+	VarRequests requests;
+	fVariableTree.Reset("", requests);
+	_SendRequests(requests, events);
 }
 
 
@@ -427,6 +457,150 @@ DebugSession::_RecordBreakpoint(const MiRecord& record)
 	}
 	fBreakpoints.push_back(breakpoint);
 	return breakpoint;
+}
+
+
+// The locals of the selected frame: their objects are updated when the frame
+// is the one they were made in, else made anew.
+void
+DebugSession::_HandleLocals(const MiValue& list,
+	std::vector<DebugEvent>& events)
+{
+	std::vector<Variable> locals;
+	for (const MiValue& item : list.values) {
+		Variable local;
+		local.name = item.String("name");
+		local.type = item.String("type");
+		local.value = item.String("value");
+		locals.push_back(local);
+	}
+
+	VarRequests requests;
+	const std::string frame = _FrameKey();
+	if (frame != fVariableTree.Frame())
+		fVariableTree.Reset(frame, requests);
+	else if (!fVariableTree.RootObjects().empty()) {
+		VarRequest update;
+		update.kind = VarRequest::Kind::Update;
+		_Send("-var-update --all-values *", update, events);
+	}
+	fVariableTree.SetLocals(locals, requests);
+	_SendRequests(requests, events);
+	_VariablesIfDone(events);
+}
+
+
+void
+DebugSession::_HandleVarReply(const MiRecord& record,
+	const VarRequest& request, std::vector<DebugEvent>& events)
+{
+	const bool failed = record.className != "done";
+	if (failed) {
+		DebugEvent event = MakeEvent(DebugEvent::Kind::Error);
+		event.text = record.results.String("msg");
+		events.push_back(event);
+	}
+
+	VarRequests requests;
+	switch (request.kind) {
+		case VarRequest::Kind::Create:
+		{
+			VarObject object;
+			if (!failed && ParseVarCreate(record.results, object))
+				fVariableTree.RootCreated(request.root, object, requests);
+			else
+				fVariableTree.RootFailed(request.root);
+			break;
+		}
+
+		case VarRequest::Kind::List:
+			if (failed)
+				fVariableTree.ChildrenFailed(request.object);
+			else {
+				fVariableTree.SetChildren(request.object,
+					ParseVarChildren(record.results), requests);
+			}
+			break;
+
+		case VarRequest::Kind::Update:
+			if (!failed) {
+				fVariableTree.ApplyChanges(ParseVarUpdate(record.results),
+					requests);
+			}
+			break;
+
+		case VarRequest::Kind::Delete:
+			break;
+	}
+	_SendRequests(requests, events);
+	_VariablesIfDone(events);
+}
+
+
+void
+DebugSession::_Send(const std::string& command, const VarRequest& request,
+	std::vector<DebugEvent>& events)
+{
+	const std::string token = std::to_string(fNextToken++);
+	fPending[token] = request;
+	DebugEvent event = MakeEvent(DebugEvent::Kind::Command);
+	event.text = token + command;
+	events.push_back(event);
+}
+
+
+void
+DebugSession::_SendRequests(const VarRequests& requests,
+	std::vector<DebugEvent>& events)
+{
+	for (const std::string& object : requests.remove) {
+		VarRequest request;
+		request.kind = VarRequest::Kind::Delete;
+		_Send("-var-delete " + QuoteParameter(object), request, events);
+	}
+	for (const auto& create : requests.create) {
+		VarRequest request;
+		request.kind = VarRequest::Kind::Create;
+		request.root = create.first;
+		_Send("-var-create - * " + QuoteParameter(create.second), request,
+			events);
+	}
+	for (const std::string& object : requests.list) {
+		VarRequest request;
+		request.kind = VarRequest::Kind::List;
+		request.object = object;
+		_Send("-var-list-children --all-values " + QuoteParameter(object),
+			request, events);
+	}
+}
+
+
+// Variables is sent once gdb answered every request, so that the pane is
+// filled once per stop and per expansion.
+void
+DebugSession::_VariablesIfDone(std::vector<DebugEvent>& events)
+{
+	if (!fPending.empty())
+		return;
+
+	fVariables = fVariableTree.Rows();
+	DebugEvent event = MakeEvent(DebugEvent::Kind::Variables);
+	event.variables = fVariables;
+	events.push_back(event);
+}
+
+
+// The selected frame's function and its depth from the bottom of the stack,
+// which stay the same while the program runs in that call: "main@1".
+std::string
+DebugSession::_FrameKey() const
+{
+	if (fSelectedLevel < 0 || (size_t)fSelectedLevel >= fFrames.size())
+		return std::string();
+
+	const StackFrame& frame = fFrames[fSelectedLevel];
+	return frame.function + "@"
+		+ std::to_string(fFrames.size() - fSelectedLevel);
 }
 
 

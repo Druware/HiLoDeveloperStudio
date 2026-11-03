@@ -119,6 +119,8 @@ enum {
 	kMsgDebugStop				= 'dStp',
 	kMsgDebugFrameSelected		= 'dFrm',
 		// int32 "index"
+	kMsgDebugExpandVariable		= 'dVar',
+		// string "object" (gdb variable object), bool "expanded"
 	kMsgDebugStopTimeout		= 'dTmo',
 	kMsgOpenFileAtLine			= 'oFaL',
 		// string "path" (absolute), int32 "line" (1-based), optional int32
