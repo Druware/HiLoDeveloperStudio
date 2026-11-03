@@ -693,6 +693,72 @@ ChatSessionTest::TestClear()
 }
 
 
+void
+ChatSessionTest::TestContext()
+{
+	ChatSession session;
+	session.AddUserMessage("Read main.cpp.", "Mode: Plan.");
+	CPPUNIT_ASSERT_EQUAL(std::string("user:text,text "),
+		Describe(session.Messages()));
+
+	// The context goes to the model before the text, and the transcript
+	// does not show it.
+	JsonValue request = Parsed(session.BuildRequest());
+	CPPUNIT_ASSERT_EQUAL(std::string("[{\"role\":\"user\",\"content\":"
+		"[{\"type\":\"text\",\"text\":\"Mode: Plan.\"},"
+		"{\"type\":\"text\",\"text\":\"Read main.cpp.\"}]}]"),
+		request.Find("messages")->Serialize());
+	CPPUNIT_ASSERT_EQUAL(std::string("### You\n\nRead main.cpp.\n\n"),
+		session.TranscriptMarkdown("", Labels()));
+
+	// The same context again is not repeated.
+	session.AddAssistantMessage(ChatFixtureMessage("tool-use-reply.sse"));
+	session.AddToolResult(kReadId, "int main() {}", false);
+	session.AddAssistantMessage(ChatFixtureMessage("text-reply.sse"));
+	session.AddUserMessage("And App.cpp?", "Mode: Plan.");
+	CPPUNIT_ASSERT_EQUAL(std::string("user:text,text "
+		"assistant:thinking,text,tool_use user:tool_result assistant:text "
+		"user:text "),
+		Describe(session.Messages()));
+
+	// A changed context is added, after the tool results of a user
+	// message that waits; a failure note stays after the text it
+	// followed.
+	session.AddAssistantMessage(ChatFixtureMessage("tool-use-reply.sse"));
+	session.AddToolResult(kReadId, "int main() {}", false);
+	session.AddFailure("overloaded_error: Overloaded");
+	session.AddUserMessage("Go on.", "Mode: Auto.");
+	CPPUNIT_ASSERT_EQUAL(std::string("user:text,text "
+		"assistant:thinking,text,tool_use user:tool_result assistant:text "
+		"user:text assistant:thinking,text,tool_use "
+		"user:tool_result,text,text "), Describe(session.Messages()));
+	const ChatMessage& last = session.Messages().back();
+	CPPUNIT_ASSERT_EQUAL(std::string("Mode: Auto."), last.blocks[1].text);
+	CPPUNIT_ASSERT_EQUAL(std::string("Go on."), last.blocks[2].text);
+	CheckConversation(session.BuildRequest());
+	const std::string transcript = session.TranscriptMarkdown("", Labels());
+	CPPUNIT_ASSERT(transcript.find("Mode:") == std::string::npos);
+	const std::string end = "_The request failed: overloaded_error: "
+		"Overloaded_\n\n### You\n\nGo on.\n\n";
+	CPPUNIT_ASSERT(transcript.size() >= end.size());
+	CPPUNIT_ASSERT_EQUAL(end, transcript.substr(transcript.size()
+		- end.size()));
+
+	// An empty context adds nothing and forgets nothing.
+	session.AddAssistantMessage(ChatFixtureMessage("text-reply.sse"));
+	session.AddUserMessage("Thanks.");
+	session.AddAssistantMessage(ChatFixtureMessage("text-reply.sse"));
+	session.AddUserMessage("Bye.", "Mode: Auto.");
+	CPPUNIT_ASSERT_EQUAL((size_t)1, session.Messages().back().blocks.size());
+
+	// A new conversation starts with the context again.
+	session.Clear();
+	session.AddUserMessage("Hi", "Mode: Auto.");
+	CPPUNIT_ASSERT_EQUAL(std::string("user:text,text "),
+		Describe(session.Messages()));
+}
+
+
 CppUnit::Test*
 ChatSessionTest::suite()
 {
@@ -727,5 +793,7 @@ ChatSessionTest::suite()
 		&ChatSessionTest::TestTranscriptOneHeadingPerTurn));
 	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Clear",
 		&ChatSessionTest::TestClear));
+	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Context",
+		&ChatSessionTest::TestContext));
 	return suite;
 }

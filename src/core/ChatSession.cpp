@@ -136,22 +136,32 @@ ChatSession::Messages() const
 
 
 void
-ChatSession::AddUserMessage(const std::string& text)
+ChatSession::AddUserMessage(const std::string& text,
+	const std::string& context)
 {
 	if (HasPendingToolCalls())
 		CancelPendingToolCalls(kInterruptedReason);
 
+	if (fMessages.empty() || fMessages.back().role != "user") {
+		ChatMessage message;
+		message.role = "user";
+		fMessages.push_back(message);
+	}
+	std::vector<ChatContentBlock>& blocks = fMessages.back().blocks;
+
+	if (!context.empty() && context != fLastContext) {
+		ChatContentBlock note;
+		note.type = "text";
+		note.text = context;
+		note.context = true;
+		blocks.push_back(note);
+		fLastContext = context;
+	}
+
 	ChatContentBlock block;
 	block.type = "text";
 	block.text = text;
-	if (!fMessages.empty() && fMessages.back().role == "user")
-		fMessages.back().blocks.push_back(block);
-	else {
-		ChatMessage message;
-		message.role = "user";
-		message.blocks.push_back(block);
-		fMessages.push_back(message);
-	}
+	blocks.push_back(block);
 	fNeedsRequest = true;
 }
 
@@ -296,6 +306,7 @@ ChatSession::Clear()
 	fPendingCalls.clear();
 	fToolNotes.clear();
 	fNotes.clear();
+	fLastContext.clear();
 	fNeedsRequest = false;
 }
 
@@ -366,8 +377,10 @@ ChatSession::_AppendMessage(std::string& markdown, size_t index,
 		bool headed = false;
 		for (size_t i = 0; i < message.blocks.size(); i++) {
 			std::string text;
-			if (message.blocks[i].type == "text")
+			if (message.blocks[i].type == "text"
+				&& !message.blocks[i].context) {
 				AppendParagraph(text, message.blocks[i].text);
+			}
 			if (!text.empty()) {
 				if (!headed) {
 					AppendParagraph(markdown, "### " + labels.user);

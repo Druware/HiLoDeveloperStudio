@@ -28,6 +28,9 @@ struct ChatContentBlock {
 	std::string		type;
 	// text: the text; thinking: the thinking text, which is usually empty.
 	std::string		text;
+	// text: a text the IDE added for the model, such as the note of the
+	// chat's mode, which the transcript does not show. Not serialized.
+	bool			context = false;
 	// thinking: the signature, which the API checks when the block is
 	// replayed.
 	std::string		signature;

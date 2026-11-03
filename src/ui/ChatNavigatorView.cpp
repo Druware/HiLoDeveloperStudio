@@ -12,7 +12,10 @@
 #include <InterfaceDefs.h>
 #include <LayoutBuilder.h>
 #include <Looper.h>
+#include <MenuField.h>
+#include <MenuItem.h>
 #include <MessageRunner.h>
+#include <PopUpMenu.h>
 #include <ScrollView.h>
 #include <StringView.h>
 #include <TextView.h>
@@ -42,7 +45,21 @@ enum {
 	kMsgChatNew				= 'chNw',
 	kMsgChatApply			= 'chAp',
 	kMsgChatReject			= 'chRj',
-	kMsgChatInputChanged	= 'chIc'
+	kMsgChatInputChanged	= 'chIc',
+	kMsgChatMode			= 'chMd',
+		// int32 "mode", a HaikuCode::ChatMode
+	kMsgChatRunAction		= 'chRa',
+	kMsgChatDenyAction		= 'chDa'
+};
+
+
+// The modes in the order of the Mode menu, which is the order of rising
+// autonomy.
+static const HaikuCode::ChatMode kModes[] = {
+	HaikuCode::ChatMode::Plan,
+	HaikuCode::ChatMode::Ask,
+	HaikuCode::ChatMode::Allow,
+	HaikuCode::ChatMode::Auto
 };
 
 
@@ -156,6 +173,48 @@ StoppedText()
 {
 	return B_TRANSLATE_COMMENT("Stopped",
 		"Chat status: the user stopped the turn");
+}
+
+
+static const char*
+ModeLabel(HaikuCode::ChatMode mode)
+{
+	switch (mode) {
+		case HaikuCode::ChatMode::Plan:
+			return B_TRANSLATE_COMMENT("Plan", "Chat mode: Claude only reads "
+				"and answers with a plan");
+		case HaikuCode::ChatMode::Ask:
+			return B_TRANSLATE_COMMENT("Ask", "Chat mode: builds, test runs "
+				"and changes are approved first");
+		case HaikuCode::ChatMode::Allow:
+			return B_TRANSLATE_COMMENT("Allow", "Chat mode: builds and tests "
+				"run, changes are reviewed");
+		case HaikuCode::ChatMode::Auto:
+			return B_TRANSLATE_COMMENT("Auto", "Chat mode: nothing asks");
+	}
+	return "";
+}
+
+
+static const char*
+ModeToolTip(HaikuCode::ChatMode mode)
+{
+	switch (mode) {
+		case HaikuCode::ChatMode::Plan:
+			return B_TRANSLATE("Plan: Claude reads and searches the project "
+				"and answers with a plan; it cannot build, run the tests or "
+				"propose changes.");
+		case HaikuCode::ChatMode::Ask:
+			return B_TRANSLATE("Ask: Claude asks before each build and test "
+				"run; you review each proposed change.");
+		case HaikuCode::ChatMode::Allow:
+			return B_TRANSLATE("Allow: builds and test runs start without "
+				"asking; you review each proposed change.");
+		case HaikuCode::ChatMode::Auto:
+			return B_TRANSLATE("Auto: nothing asks; each proposed change is "
+				"applied at once, and Undo reverts it in an open tab.");
+	}
+	return "";
 }
 
 
@@ -318,7 +377,9 @@ ChatNavigatorView::ChatNavigatorView()
 	fRequestRunning(false),
 	fRequestDeferred(false),
 	fHttpStatus(0),
-	fProposalShown(false)
+	fProposalShown(false),
+	fApprovalShown(false),
+	fMode(HaikuCode::kDefaultChatMode)
 {
 	fTranscript = new (std::nothrow) MarkdownPreviewView();
 
@@ -382,6 +443,54 @@ ChatNavigatorView::ChatNavigatorView()
 		.End();
 	fProposalPanel = proposalPanel;
 
+	// A build or test run that waits for the user in Ask mode.
+	fApprovalTitleView = new (std::nothrow) BStringView("approvalTitle", "");
+	fApprovalTitleView->SetFont(be_bold_font);
+	fApprovalTitleView->SetTruncation(B_TRUNCATE_END);
+	fApprovalTitleView->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
+	fApprovalTitleView->SetExplicitMaxSize(
+		BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+	fRunButton = new (std::nothrow) BButton("runAction",
+		B_TRANSLATE_COMMENT("Run", "Button: run the build or tests Claude "
+			"asked for"),
+		new (std::nothrow) BMessage(kMsgChatRunAction));
+	fDenyButton = new (std::nothrow) BButton("denyAction",
+		B_TRANSLATE_COMMENT("Deny", "Button: do not run the build or tests "
+			"Claude asked for"),
+		new (std::nothrow) BMessage(kMsgChatDenyAction));
+
+	BGroupView* approvalPanel = new (std::nothrow) BGroupView(
+		"approvalPanel", B_VERTICAL, B_USE_HALF_ITEM_SPACING);
+	BLayoutBuilder::Group<>(approvalPanel)
+		.SetInsets(B_USE_HALF_ITEM_INSETS)
+		.Add(fApprovalTitleView)
+		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
+			.AddGlue()
+			.Add(fDenyButton)
+			.Add(fRunButton)
+		.End();
+	fApprovalPanel = approvalPanel;
+
+	BPopUpMenu* modeMenu = new (std::nothrow) BPopUpMenu("mode");
+	for (HaikuCode::ChatMode mode : kModes) {
+		BMessage* message = new (std::nothrow) BMessage(kMsgChatMode);
+		if (message == NULL)
+			continue;
+		message->AddInt32("mode", (int32)mode);
+		BMenuItem* item = new (std::nothrow) BMenuItem(ModeLabel(mode),
+			message);
+		if (item == NULL) {
+			delete message;
+			continue;
+		}
+		item->SetMarked(mode == fMode);
+		modeMenu->AddItem(item);
+	}
+	fModeField = new (std::nothrow) BMenuField("chatMode",
+		B_TRANSLATE_COMMENT("Mode:", "Chat: label of the mode menu"),
+		modeMenu);
+	fModeField->SetToolTip(ModeToolTip(fMode));
+
 	// About three lines, with the text view's insets.
 	const float plainLine = LineHeight(be_plain_font);
 	fInputView = new (std::nothrow) ChatInputView(this);
@@ -417,6 +526,7 @@ ChatNavigatorView::ChatNavigatorView()
 	BLayoutBuilder::Group<>(this)
 		.Add(fTranscript, 1.0f)
 		.Add(fProposalPanel, 0.0f)
+		.Add(fApprovalPanel, 0.0f)
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING, 0.0f)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
 			.Add(inputScroll, 1.0f)
@@ -427,12 +537,14 @@ ChatNavigatorView::ChatNavigatorView()
 				.AddGlue()
 			.End()
 		.End()
-		.AddGroup(B_HORIZONTAL, 0, 0.0f)
+		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING, 0.0f)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
-			.Add(fStatusView)
+			.Add(fModeField, 0.0f)
+			.Add(fStatusView, 1.0f)
 		.End();
 
 	fProposalPanel->Hide();
+	fApprovalPanel->Hide();
 	_SetStatus(B_TRANSLATE("No project"));
 	_UpdateControls();
 }
@@ -453,6 +565,9 @@ ChatNavigatorView::AttachedToWindow()
 	BGroupView::AttachedToWindow();
 	fApplyButton->SetTarget(this);
 	fRejectButton->SetTarget(this);
+	fRunButton->SetTarget(this);
+	fDenyButton->SetTarget(this);
+	fModeField->Menu()->SetTargetForItems(this);
 	fSendButton->SetTarget(this);
 	fStopButton->SetTarget(this);
 	fNewButton->SetTarget(this);
@@ -512,6 +627,22 @@ ChatNavigatorView::MessageReceived(BMessage* message)
 			_UpdateControls();
 			break;
 
+		case kMsgChatMode:
+		{
+			int32 mode;
+			if (message->FindInt32("mode", &mode) == B_OK)
+				_SetMode((HaikuCode::ChatMode)mode);
+			break;
+		}
+
+		case kMsgChatRunAction:
+			_Approve(true);
+			break;
+
+		case kMsgChatDenyAction:
+			_Approve(false);
+			break;
+
 		default:
 			BGroupView::MessageReceived(message);
 			break;
@@ -523,6 +654,16 @@ void
 ChatNavigatorView::SetHost(ChatHost* host)
 {
 	fHost = host;
+	if (fHost == NULL)
+		return;
+
+	fMode = fHost->ChatMode();
+	for (int32 i = 0; i < fModeField->Menu()->CountItems(); i++) {
+		BMenuItem* item = fModeField->Menu()->ItemAt(i);
+		item->SetMarked(item->Message() != NULL
+			&& item->Message()->GetInt32("mode", -1) == (int32)fMode);
+	}
+	fModeField->SetToolTip(ModeToolTip(fMode));
 }
 
 
@@ -665,6 +806,7 @@ ChatNavigatorView::_ResetConversation()
 	fActionCallId.clear();
 	fAction.clear();
 	_HideProposal();
+	_HideApproval();
 	fSession.Clear();
 	fParser = HaikuCode::SseParser();
 	fAssembler = HaikuCode::ChatStreamAssembler();
@@ -686,8 +828,10 @@ ChatNavigatorView::_Send()
 	// a conversation stays with the model it started with.
 	if (fSession.Messages().empty())
 		fSession.SetModel(fHost->ChatModel().String());
+	// The mode's note goes to Claude with the first text of a conversation
+	// and again after the mode changed.
 	fSession.AddUserMessage(ValidUtf8(std::string(fInputView->Text(),
-		fInputView->TextLength())));
+		fInputView->TextLength())), HaikuCode::ChatModeNote(fMode));
 	fInputView->SetText("");
 	fStopRequested = false;
 	_Render();
@@ -735,6 +879,13 @@ ChatNavigatorView::_Stop()
 			_Render();
 			return;
 		}
+
+		case kAwaitingApproval:
+			// The waiting build or test run is answered as not run.
+			_StopPendingCalls();
+			_EndTurn(StoppedText());
+			_Render();
+			return;
 	}
 	_UpdateControls();
 }
@@ -958,6 +1109,16 @@ bool
 ChatNavigatorView::_RunTool(const HaikuCode::ChatToolCall& call)
 {
 	const HaikuCode::ChatTool tool = HaikuCode::ChatToolForName(call.name);
+	const HaikuCode::ChatCallAction action
+		= HaikuCode::ChatCallActionFor(fMode, tool);
+	if (action == HaikuCode::ChatCallAction::Refuse) {
+		BString note(B_TRANSLATE("%tool% was refused: the chat is in Plan "
+			"mode"));
+		note.ReplaceFirst("%tool%", MarkdownEscaped(call.name).String());
+		_Answer(call.id, HaikuCode::ChatModeRefusal(tool), true, note);
+		return true;
+	}
+
 	std::string error;
 	bool valid = !call.inputInvalid;
 	if (!valid)
@@ -1018,43 +1179,56 @@ ChatNavigatorView::_RunTool(const HaikuCode::ChatToolCall& call)
 
 		case HaikuCode::ChatTool::Build:
 		case HaikuCode::ChatTool::RunTests:
-		{
-			const bool tests = tool == HaikuCode::ChatTool::RunTests;
-			const std::string action = tests
-				? "tests" : call.input.StringAt("action");
-			const bool started = tests ? fHost->StartChatTests(error)
-				: fHost->StartChatBuild(action, error);
-			if (!started) {
-				if (error.empty())
-					error = "It could not start.";
-				BString note(tests
-					? B_TRANSLATE("The tests could not start: %error%")
-					: B_TRANSLATE("The build could not start: %error%"));
-				note.ReplaceFirst("%error%", MarkdownEscaped(error).String());
-				_Answer(call.id, error, true, note);
-				return true;
+			if (action == HaikuCode::ChatCallAction::AskFirst) {
+				_ShowApproval(call);
+				return false;
 			}
-
-			fState = kRunningAction;
-			fActionCallId = call.id;
-			fAction = action;
-			if (tests)
-				_SetStatus(B_TRANSLATE("Running tests" B_UTF8_ELLIPSIS));
-			else if (action == "clean")
-				_SetStatus(B_TRANSLATE("Cleaning" B_UTF8_ELLIPSIS));
-			else
-				_SetStatus(B_TRANSLATE("Building" B_UTF8_ELLIPSIS));
-			return false;
-		}
+			return _StartAction(call);
 
 		case HaikuCode::ChatTool::ProposeChange:
-			return _ProposeChange(call);
+			return _ProposeChange(call,
+				action == HaikuCode::ChatCallAction::Apply);
 
 		case HaikuCode::ChatTool::Unknown:
 			// ValidateToolInput() refuses an unknown tool.
 			break;
 	}
 	return true;
+}
+
+
+// Starts the build, clean or test run of a checked call and returns false;
+// answers it at once and returns true when it cannot start.
+bool
+ChatNavigatorView::_StartAction(const HaikuCode::ChatToolCall& call)
+{
+	const bool tests = HaikuCode::ChatToolForName(call.name)
+		== HaikuCode::ChatTool::RunTests;
+	const std::string action = tests ? "tests" : call.input.StringAt("action");
+	std::string error;
+	const bool started = tests ? fHost->StartChatTests(error)
+		: fHost->StartChatBuild(action, error);
+	if (!started) {
+		if (error.empty())
+			error = "It could not start.";
+		BString note(tests
+			? B_TRANSLATE("The tests could not start: %error%")
+			: B_TRANSLATE("The build could not start: %error%"));
+		note.ReplaceFirst("%error%", MarkdownEscaped(error).String());
+		_Answer(call.id, error, true, note);
+		return true;
+	}
+
+	fState = kRunningAction;
+	fActionCallId = call.id;
+	fAction = action;
+	if (tests)
+		_SetStatus(B_TRANSLATE("Running tests" B_UTF8_ELLIPSIS));
+	else if (action == "clean")
+		_SetStatus(B_TRANSLATE("Cleaning" B_UTF8_ELLIPSIS));
+	else
+		_SetStatus(B_TRANSLATE("Building" B_UTF8_ELLIPSIS));
+	return false;
 }
 
 
@@ -1101,9 +1275,12 @@ ChatNavigatorView::_ReadFile(const HaikuCode::ChatToolCall& call)
 
 
 // The proposal is made against the file's current text, the open tab's
-// when there is one; an invalid proposal is answered at once.
+// when there is one; an invalid proposal is answered at once, and so is a
+// valid one when apply is set (Auto mode), which is applied as if Apply had
+// been pressed. Otherwise it waits in the proposal panel.
 bool
-ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call)
+ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call,
+	bool apply)
 {
 	const std::string path = call.input.StringAt("path");
 	BString note(B_TRANSLATE("Change to %path%: invalid"));
@@ -1132,6 +1309,10 @@ ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call)
 		return true;
 	}
 
+	if (apply) {
+		_ApplyChange(call.id, proposal, true);
+		return true;
+	}
 	_ShowProposal(call.id, proposal);
 	return false;
 }
@@ -1179,30 +1360,119 @@ ChatNavigatorView::_Decide(bool apply)
 	const HaikuCode::ChangeProposal proposal = fProposal;
 	_HideProposal();
 
+	if (!apply) {
+		BString note(B_TRANSLATE("Change to %path%: rejected"));
+		note.ReplaceFirst("%path%", MarkdownEscaped(proposal.path).String());
+		_Answer(id, kRejectedResult, false, note);
+	} else
+		_ApplyChange(id, proposal, false);
+	_RunPendingTools();
+}
+
+
+// Applies the change through the window, after Apply or at once in Auto
+// mode (automatic), and answers the call; a refusal goes to Claude and the
+// Console.
+void
+ChatNavigatorView::_ApplyChange(const std::string& id,
+	const HaikuCode::ChangeProposal& proposal, bool automatic)
+{
 	const BString path = MarkdownEscaped(proposal.path);
 	BString note;
-	if (!apply) {
-		note = B_TRANSLATE("Change to %path%: rejected");
-		note.ReplaceFirst("%path%", path.String());
-		_Answer(id, kRejectedResult, false, note);
-	} else {
-		std::string error;
-		if (fHost != NULL && fHost->ApplyChange(proposal, error)) {
+	std::string error;
+	if (fHost != NULL && fHost->ApplyChange(proposal, error)) {
+		if (automatic) {
+			note = B_TRANSLATE("Change to %path% (+%added% "
+				"\xE2\x88\x92%removed%): applied automatically");
+			note.ReplaceFirst("%added%", NumberText(proposal.added).String());
+			note.ReplaceFirst("%removed%",
+				NumberText(proposal.removed).String());
+		} else
 			note = B_TRANSLATE("Change to %path%: applied");
-			note.ReplaceFirst("%path%", path.String());
-			_Answer(id, "The change was applied to " + proposal.path + ".",
-				false, note);
-		} else {
-			BString line(B_TRANSLATE("Could not apply the change to %path%: "
-				"%error%"));
-			line.ReplaceFirst("%path%", proposal.path.c_str());
-			line.ReplaceFirst("%error%", error.c_str());
-			_Log(line.String());
-			note = B_TRANSLATE("Change to %path%: failed");
-			note.ReplaceFirst("%path%", path.String());
-			_Answer(id, "The change was not applied: " + error, true, note);
-		}
+		note.ReplaceFirst("%path%", path.String());
+		_Answer(id, "The change was applied to " + proposal.path
+			+ (automatic ? " without review (Auto mode)." : "."), false,
+			note);
+		return;
 	}
+
+	BString line(B_TRANSLATE("Could not apply the change to %path%: "
+		"%error%"));
+	line.ReplaceFirst("%path%", proposal.path.c_str());
+	line.ReplaceFirst("%error%", error.c_str());
+	_Log(line.String());
+	note = B_TRANSLATE("Change to %path%: failed");
+	note.ReplaceFirst("%path%", path.String());
+	_Answer(id, "The change was not applied: " + error, true, note);
+}
+
+
+// Run or Deny in the approval panel; then the calls after it run.
+void
+ChatNavigatorView::_Approve(bool run)
+{
+	if (fState != kAwaitingApproval || fApprovalCall.id.empty())
+		return;
+
+	const HaikuCode::ChatToolCall call = fApprovalCall;
+	_HideApproval();
+
+	if (run) {
+		if (!_StartAction(call)) {
+			_Render();
+			_UpdateControls();
+			return;
+		}
+	} else {
+		const HaikuCode::ChatTool tool = HaikuCode::ChatToolForName(call.name);
+		const std::string action = call.input.StringAt("action");
+		BString note;
+		if (tool == HaikuCode::ChatTool::RunTests)
+			note = B_TRANSLATE("You denied the test run");
+		else if (action == "clean")
+			note = B_TRANSLATE("You denied the clean");
+		else
+			note = B_TRANSLATE("You denied the build");
+		_Answer(call.id, HaikuCode::ChatDeniedResult(tool, action), false,
+			note);
+	}
+	_RunPendingTools();
+}
+
+
+// The new mode decides the calls that are not decided yet: those still to
+// run, and the one that waits in the approval or the proposal panel when
+// the new mode would treat it otherwise (a build waiting in Ask mode runs
+// in Allow, a waiting change is applied in Auto, either is refused in
+// Plan); the panel is then hidden and the call runs again under the new
+// mode. A build or test run that already runs goes on.
+void
+ChatNavigatorView::_SetMode(HaikuCode::ChatMode mode)
+{
+	if (mode == fMode)
+		return;
+
+	const HaikuCode::ChatMode previous = fMode;
+	fMode = mode;
+	fModeField->SetToolTip(ModeToolTip(fMode));
+	if (fHost != NULL)
+		fHost->SetChatMode(fMode);
+
+	HaikuCode::ChatTool waiting = HaikuCode::ChatTool::Unknown;
+	if (fState == kAwaitingApproval)
+		waiting = HaikuCode::ChatToolForName(fApprovalCall.name);
+	else if (fState == kAwaitingDecision)
+		waiting = HaikuCode::ChatTool::ProposeChange;
+	else
+		return;
+	if (HaikuCode::ChatCallActionFor(previous, waiting)
+			== HaikuCode::ChatCallActionFor(fMode, waiting)) {
+		return;
+	}
+
+	// The waiting call is still the first one without a result.
+	_HideApproval();
+	_HideProposal();
 	_RunPendingTools();
 }
 
@@ -1264,6 +1534,7 @@ ChatNavigatorView::_EndTurn(const char* status)
 	fActionCallId.clear();
 	fAction.clear();
 	_HideProposal();
+	_HideApproval();
 	_SetStatus(status);
 	_UpdateControls();
 }
@@ -1311,6 +1582,46 @@ ChatNavigatorView::_HideProposal()
 	fProposal = HaikuCode::ChangeProposal();
 	fProposalDescriptionView->SetText("");
 	fDiffView->SetText("");
+}
+
+
+// The approval panel asks whether the build, clean or test run of call may
+// run.
+void
+ChatNavigatorView::_ShowApproval(const HaikuCode::ChatToolCall& call)
+{
+	fState = kAwaitingApproval;
+	fApprovalCall = call;
+
+	const char* title;
+	if (HaikuCode::ChatToolForName(call.name) == HaikuCode::ChatTool::RunTests)
+		title = B_TRANSLATE("Claude wants to run the tests");
+	else if (call.input.StringAt("action") == "clean")
+		title = B_TRANSLATE("Claude wants to clean the project");
+	else
+		title = B_TRANSLATE("Claude wants to build the project");
+	fApprovalTitleView->SetText(title);
+	fApprovalTitleView->SetToolTip(title);
+	if (!fApprovalShown) {
+		_FollowEndAfterLayout();
+		fApprovalPanel->Show();
+		fApprovalShown = true;
+	}
+
+	_SetStatus(B_TRANSLATE("Waiting for your approval"));
+	_UpdateControls();
+}
+
+
+void
+ChatNavigatorView::_HideApproval()
+{
+	if (fApprovalShown) {
+		_FollowEndAfterLayout();
+		fApprovalPanel->Hide();
+		fApprovalShown = false;
+	}
+	fApprovalCall = HaikuCode::ChatToolCall();
 }
 
 
@@ -1441,6 +1752,8 @@ ChatNavigatorView::_UpdateControls()
 	fInputView->MakeEditable(fHasProject);
 	fApplyButton->SetEnabled(fState == kAwaitingDecision);
 	fRejectButton->SetEnabled(fState == kAwaitingDecision);
+	fRunButton->SetEnabled(fState == kAwaitingApproval);
+	fDenyButton->SetEnabled(fState == kAwaitingApproval);
 }
 
 

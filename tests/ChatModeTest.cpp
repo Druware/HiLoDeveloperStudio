@@ -1,0 +1,206 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "ChatModeTest.h"
+
+#include <set>
+#include <string>
+#include <vector>
+
+#include <cppunit/TestAssert.h>
+#include <cppunit/TestCaller.h>
+#include <cppunit/TestSuite.h>
+
+#include "ChatMode.h"
+#include "ChatTools.h"
+#include "TestUtilities.h"
+
+
+using namespace HaikuCode;
+using namespace HaikuCodeTest;
+
+
+static const ChatMode kModes[] = {
+	ChatMode::Plan, ChatMode::Ask, ChatMode::Allow, ChatMode::Auto
+};
+
+static const ChatTool kReadOnlyTools[] = {
+	ChatTool::ListFiles, ChatTool::ReadFile, ChatTool::SearchProject,
+	ChatTool::BuildIssues, ChatTool::BuildOutput
+};
+
+
+ChatModeTest::ChatModeTest(std::string name)
+	:
+	CppUnit::TestCase(name)
+{
+}
+
+
+void
+ChatModeTest::TestNames()
+{
+	CPPUNIT_ASSERT_EQUAL(std::string("plan"),
+		std::string(ChatModeName(ChatMode::Plan)));
+	CPPUNIT_ASSERT_EQUAL(std::string("ask"),
+		std::string(ChatModeName(ChatMode::Ask)));
+	CPPUNIT_ASSERT_EQUAL(std::string("allow"),
+		std::string(ChatModeName(ChatMode::Allow)));
+	CPPUNIT_ASSERT_EQUAL(std::string("auto"),
+		std::string(ChatModeName(ChatMode::Auto)));
+
+	for (ChatMode mode : kModes) {
+		ChatMode parsed = mode == ChatMode::Plan ? ChatMode::Auto
+			: ChatMode::Plan;
+		CPPUNIT_ASSERT(ChatModeForName(ChatModeName(mode), parsed));
+		CPPUNIT_ASSERT(parsed == mode);
+	}
+
+	// An unknown name leaves the mode as it was.
+	ChatMode mode = ChatMode::Ask;
+	CPPUNIT_ASSERT(!ChatModeForName("", mode));
+	CPPUNIT_ASSERT(!ChatModeForName("Plan", mode));
+	CPPUNIT_ASSERT(!ChatModeForName("yolo", mode));
+	CPPUNIT_ASSERT(mode == ChatMode::Ask);
+
+	// Today's behaviour is the default.
+	CPPUNIT_ASSERT(kDefaultChatMode == ChatMode::Allow);
+}
+
+
+void
+ChatModeTest::TestReadOnlyTools()
+{
+	for (ChatTool tool : kReadOnlyTools)
+		CPPUNIT_ASSERT(IsReadOnlyChatTool(tool));
+	CPPUNIT_ASSERT(!IsReadOnlyChatTool(ChatTool::Build));
+	CPPUNIT_ASSERT(!IsReadOnlyChatTool(ChatTool::RunTests));
+	CPPUNIT_ASSERT(!IsReadOnlyChatTool(ChatTool::ProposeChange));
+	CPPUNIT_ASSERT(!IsReadOnlyChatTool(ChatTool::Unknown));
+}
+
+
+void
+ChatModeTest::TestActions()
+{
+	// The read-only tools run at once in every mode.
+	for (ChatMode mode : kModes) {
+		for (ChatTool tool : kReadOnlyTools) {
+			CPPUNIT_ASSERT(ChatCallActionFor(mode, tool)
+				== ChatCallAction::Run);
+		}
+		// An unknown tool goes to the input check, which refuses it.
+		CPPUNIT_ASSERT(ChatCallActionFor(mode, ChatTool::Unknown)
+			== ChatCallAction::Run);
+	}
+
+	// Plan: nothing that builds or changes.
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Plan, ChatTool::Build)
+		== ChatCallAction::Refuse);
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Plan, ChatTool::RunTests)
+		== ChatCallAction::Refuse);
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Plan, ChatTool::ProposeChange)
+		== ChatCallAction::Refuse);
+
+	// Ask: every build, test run and change asks first.
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Ask, ChatTool::Build)
+		== ChatCallAction::AskFirst);
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Ask, ChatTool::RunTests)
+		== ChatCallAction::AskFirst);
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Ask, ChatTool::ProposeChange)
+		== ChatCallAction::Review);
+
+	// Allow: builds and tests run, changes are reviewed.
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Allow, ChatTool::Build)
+		== ChatCallAction::Run);
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Allow, ChatTool::RunTests)
+		== ChatCallAction::Run);
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Allow,
+		ChatTool::ProposeChange) == ChatCallAction::Review);
+
+	// Auto: nothing asks.
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Auto, ChatTool::Build)
+		== ChatCallAction::Run);
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Auto, ChatTool::RunTests)
+		== ChatCallAction::Run);
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Auto, ChatTool::ProposeChange)
+		== ChatCallAction::Apply);
+}
+
+
+void
+ChatModeTest::TestNotes()
+{
+	std::set<std::string> notes;
+	for (ChatMode mode : kModes) {
+		const std::string note = ChatModeNote(mode);
+		CPPUNIT_ASSERT(Contains(note, "HaikuCode"));
+		notes.insert(note);
+	}
+	CPPUNIT_ASSERT_EQUAL((size_t)4, notes.size());
+
+	// Each note names its mode.
+	CPPUNIT_ASSERT(Contains(ChatModeNote(ChatMode::Plan), "Plan mode"));
+	CPPUNIT_ASSERT(Contains(ChatModeNote(ChatMode::Ask), "Ask mode"));
+	CPPUNIT_ASSERT(Contains(ChatModeNote(ChatMode::Allow), "Allow mode"));
+	CPPUNIT_ASSERT(Contains(ChatModeNote(ChatMode::Auto), "Auto mode"));
+
+	// Plan names the tools it offers and those it refuses, and asks for a
+	// plan.
+	const std::string plan = ChatModeNote(ChatMode::Plan);
+	for (ChatTool tool : kReadOnlyTools)
+		CPPUNIT_ASSERT(Contains(plan, ChatToolName(tool)));
+	CPPUNIT_ASSERT(Contains(plan, "build"));
+	CPPUNIT_ASSERT(Contains(plan, "run_tests"));
+	CPPUNIT_ASSERT(Contains(plan, "propose_change"));
+	CPPUNIT_ASSERT(Contains(plan, "plan"));
+
+	// Ask says that builds and tests are approved first; Auto that changes
+	// are applied without review.
+	CPPUNIT_ASSERT(Contains(ChatModeNote(ChatMode::Ask), "approve"));
+	CPPUNIT_ASSERT(Contains(ChatModeNote(ChatMode::Auto), "without"));
+}
+
+
+void
+ChatModeTest::TestRefusalAndDenial()
+{
+	// The refusal names the tool and the mode, and what is offered
+	// instead.
+	for (ChatTool tool : { ChatTool::Build, ChatTool::RunTests,
+			ChatTool::ProposeChange }) {
+		const std::string refusal = ChatModeRefusal(tool);
+		CPPUNIT_ASSERT(Contains(refusal, ChatToolName(tool)));
+		CPPUNIT_ASSERT(Contains(refusal, "Plan mode"));
+		CPPUNIT_ASSERT(Contains(refusal, "read_file"));
+		CPPUNIT_ASSERT(Contains(refusal, "not run"));
+	}
+
+	CPPUNIT_ASSERT_EQUAL(std::string("The user denied this build."),
+		ChatDeniedResult(ChatTool::Build, "build"));
+	CPPUNIT_ASSERT_EQUAL(std::string("The user denied this clean."),
+		ChatDeniedResult(ChatTool::Build, "clean"));
+	CPPUNIT_ASSERT_EQUAL(std::string("The user denied this test run."),
+		ChatDeniedResult(ChatTool::RunTests, ""));
+}
+
+
+CppUnit::Test*
+ChatModeTest::suite()
+{
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("ChatModeTest");
+	suite->addTest(new CppUnit::TestCaller<ChatModeTest>("Names",
+		&ChatModeTest::TestNames));
+	suite->addTest(new CppUnit::TestCaller<ChatModeTest>("ReadOnlyTools",
+		&ChatModeTest::TestReadOnlyTools));
+	suite->addTest(new CppUnit::TestCaller<ChatModeTest>("Actions",
+		&ChatModeTest::TestActions));
+	suite->addTest(new CppUnit::TestCaller<ChatModeTest>("Notes",
+		&ChatModeTest::TestNotes));
+	suite->addTest(new CppUnit::TestCaller<ChatModeTest>(
+		"RefusalAndDenial", &ChatModeTest::TestRefusalAndDenial));
+	return suite;
+}

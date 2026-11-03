@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HaikuCode	4140341295
+1	English	x-vnd.Druware-HaikuCode	2554833702
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 Not built yet	TestsNavigatorView		Not built yet
@@ -236,6 +236,26 @@ Branch: %branch%, %behind% behind %upstream%	SourceControlNavigatorView		Branch:
 Shared Library	NewProjectWindow		Shared Library
 git is not installed	SourceControlNavigatorView		git is not installed
 Change to %path%: applied	ChatNavigatorView		Change to %path%: applied
+Plan	ChatNavigatorView	Chat mode: Claude only reads and answers with a plan	Plan
+Ask	ChatNavigatorView	Chat mode: builds, test runs and changes are approved first	Ask
+Allow	ChatNavigatorView	Chat mode: builds and tests run, changes are reviewed	Allow
+Auto	ChatNavigatorView	Chat mode: nothing asks	Auto
+Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.	ChatNavigatorView		Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.
+Ask: Claude asks before each build and test run; you review each proposed change.	ChatNavigatorView		Ask: Claude asks before each build and test run; you review each proposed change.
+Allow: builds and test runs start without asking; you review each proposed change.	ChatNavigatorView		Allow: builds and test runs start without asking; you review each proposed change.
+Auto: nothing asks; each proposed change is applied at once, and Undo reverts it in an open tab.	ChatNavigatorView		Auto: nothing asks; each proposed change is applied at once, and Undo reverts it in an open tab.
+Run	ChatNavigatorView	Button: run the build or tests Claude asked for	Run
+Deny	ChatNavigatorView	Button: do not run the build or tests Claude asked for	Deny
+Mode:	ChatNavigatorView	Chat: label of the mode menu	Mode:
+%tool% was refused: the chat is in Plan mode	ChatNavigatorView		%tool% was refused: the chat is in Plan mode
+Change to %path% (+%added% −%removed%): applied automatically	ChatNavigatorView		Change to %path% (+%added% −%removed%): applied automatically
+You denied the test run	ChatNavigatorView		You denied the test run
+You denied the clean	ChatNavigatorView		You denied the clean
+You denied the build	ChatNavigatorView		You denied the build
+Claude wants to run the tests	ChatNavigatorView		Claude wants to run the tests
+Claude wants to clean the project	ChatNavigatorView		Claude wants to clean the project
+Claude wants to build the project	ChatNavigatorView		Claude wants to build the project
+Waiting for your approval	ChatNavigatorView		Waiting for your approval
 Add Files to Project…	ProjectNavigatorView		Add Files to Project…
 Unknown	InspectorView		Unknown
 Undo	MainWindow		Undo

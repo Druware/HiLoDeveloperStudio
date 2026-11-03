@@ -11,6 +11,7 @@
 #include <String.h>
 #include <SupportDefs.h>
 
+#include "ChatMode.h"
 #include "MarkdownLayout.h"
 
 
@@ -54,6 +55,10 @@ public:
 									// The model id of new chat
 									// conversations; an id the chat does
 									// not list is kept as it is.
+			HaikuCode::ChatMode	ChatMode() const;
+			void				SetChatMode(HaikuCode::ChatMode mode);
+									// What the chat lets Claude do without
+									// asking; Allow unless set.
 
 	static	BRect				DefaultWindowFrame();
 
@@ -72,6 +77,7 @@ private:
 			BString				fLastScheme;
 			BMessage			fBreakpoints;
 			BString				fChatModel;
+			HaikuCode::ChatMode	fChatMode;
 };
 
 

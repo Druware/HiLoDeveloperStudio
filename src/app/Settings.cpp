@@ -32,6 +32,7 @@ static const char* const kFieldLastProject = "last_project";
 static const char* const kFieldLastScheme = "last_scheme";
 static const char* const kFieldBreakpoints = "breakpoints";
 static const char* const kFieldChatModel = "chat_model";
+static const char* const kFieldChatMode = "chat_mode";
 
 
 // The int32 field when it holds a known layout.
@@ -58,7 +59,8 @@ Settings::Settings()
 	fDebugAreaVisible(true),
 	fMarkdownPaneLayout(kEditorAndPreview),
 	fJsonPaneLayout(kEditorAndPreview),
-	fChatModel(HaikuCode::kDefaultChatModel)
+	fChatModel(HaikuCode::kDefaultChatModel),
+	fChatMode(HaikuCode::kDefaultChatMode)
 {
 }
 
@@ -99,6 +101,9 @@ Settings::Load()
 	const char* chatModel = archive.GetString(kFieldChatModel, "");
 	if (chatModel[0] != '\0')
 		fChatModel = chatModel;
+	// An unknown name leaves the default.
+	HaikuCode::ChatModeForName(archive.GetString(kFieldChatMode, ""),
+		fChatMode);
 	return B_OK;
 }
 
@@ -131,6 +136,10 @@ Settings::Save() const
 		status = archive.AddMessage(kFieldBreakpoints, &fBreakpoints);
 	if (status == B_OK)
 		status = archive.AddString(kFieldChatModel, fChatModel);
+	if (status == B_OK) {
+		status = archive.AddString(kFieldChatMode,
+			HaikuCode::ChatModeName(fChatMode));
+	}
 	if (status != B_OK)
 		return status;
 
@@ -281,6 +290,20 @@ Settings::SetChatModel(const char* model)
 {
 	if (model != NULL && model[0] != '\0')
 		fChatModel = model;
+}
+
+
+HaikuCode::ChatMode
+Settings::ChatMode() const
+{
+	return fChatMode;
+}
+
+
+void
+Settings::SetChatMode(HaikuCode::ChatMode mode)
+{
+	fChatMode = mode;
 }
 
 
