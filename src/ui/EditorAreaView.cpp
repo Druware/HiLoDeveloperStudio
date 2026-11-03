@@ -49,14 +49,18 @@ public:
 
 
 // Tells the window whenever another document becomes the current one, and
-// when the close box of a tab is clicked.
+// when the close box of a tab is clicked; has the editor area check the
+// selected document for changes on disk.
 class DocumentTabView : public BTabView {
 public:
-								DocumentTabView();
+								DocumentTabView(BHandler* diskCheckTarget);
 
 	virtual	void				Select(int32 index);
 	virtual	BRect				TabFrame(int32 index) const;
 	virtual	void				MouseDown(BPoint where);
+
+private:
+			BHandler*			fDiskCheckTarget;
 };
 
 
@@ -133,9 +137,10 @@ DocumentTab::DrawLabel(BView* owner, BRect frame)
 }
 
 
-DocumentTabView::DocumentTabView()
+DocumentTabView::DocumentTabView(BHandler* diskCheckTarget)
 	:
-	BTabView("documentTabs", B_WIDTH_FROM_LABEL)
+	BTabView("documentTabs", B_WIDTH_FROM_LABEL),
+	fDiskCheckTarget(diskCheckTarget)
 {
 }
 
@@ -144,8 +149,10 @@ void
 DocumentTabView::Select(int32 index)
 {
 	BTabView::Select(index);
-	if (Window() != NULL)
+	if (Window() != NULL) {
 		Window()->PostMessage(kMsgDocumentSelected);
+		Window()->PostMessage(kMsgCheckDiskChanges, fDiskCheckTarget);
+	}
 }
 
 
@@ -209,7 +216,7 @@ EditorAreaView::EditorAreaView()
 	placeholder->SetAlignment(B_ALIGN_CENTER);
 	placeholder->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 
-	fTabView = new (std::nothrow) DocumentTabView();
+	fTabView = new (std::nothrow) DocumentTabView(this);
 	fTabView->SetBorder(B_NO_BORDER);
 	fTabView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 
@@ -232,6 +239,36 @@ EditorAreaView::EditorAreaView()
 		.End()
 		.Add(fTabView)
 		.SetVisibleItem(kPlaceholderCard);
+}
+
+
+void
+EditorAreaView::MessageReceived(BMessage* message)
+{
+	switch (message->what) {
+		case kMsgCheckDiskChanges:
+			_CheckDiskChanges(message->GetBool("all", false));
+			break;
+
+		default:
+			BGroupView::MessageReceived(message);
+			break;
+	}
+}
+
+
+// Checked from the message loop rather than here: an alert shown while the
+// window is still being activated would take the activation away from it.
+void
+EditorAreaView::WindowActivated(bool active)
+{
+	BGroupView::WindowActivated(active);
+	if (!active || Window() == NULL)
+		return;
+
+	BMessage message(kMsgCheckDiskChanges);
+	message.AddBool("all", true);
+	Window()->PostMessage(&message, this);
 }
 
 
@@ -595,6 +632,34 @@ EditorAreaView::_UpdateCard()
 {
 	fCardView->CardLayout()->SetVisibleItem(
 		fTabView->CountTabs() > 0 ? kTabsCard : kPlaceholderCard);
+}
+
+
+// The documents in the back are not attached, so their console lines are
+// sent from here. An alert blocks the window's thread, so no tab closes
+// while this runs.
+void
+EditorAreaView::_CheckDiskChanges(bool all)
+{
+	DocumentView* current = CurrentDocument();
+	bool reloaded = false;
+	for (int32 i = 0; i < CountDocuments(); i++) {
+		DocumentView* document = DocumentAt(i);
+		if (!all && document != current)
+			continue;
+
+		BString logLine;
+		if (document->CheckDiskChange(logLine))
+			reloaded = true;
+		if (logLine.Length() > 0 && Window() != NULL) {
+			BMessage message(kMsgLogLine);
+			message.AddString("line", logLine.String());
+			Window()->PostMessage(&message);
+		}
+	}
+	// A reload drops the modified mark of a tab.
+	if (reloaded)
+		UpdateTabLabels();
 }
 
 

@@ -13,6 +13,7 @@
 #include "DebuggerIntegrationTest.h"
 #include "DiagnosticParserTest.h"
 #include "DogfoodProjectTest.h"
+#include "FileChangeTest.h"
 #include "GdbMiTest.h"
 #include "GitStatusTest.h"
 #include "HelpPathsTest.h"
@@ -49,6 +50,7 @@ addonTestFunc()
 	suite->addTest(DebuggerIntegrationTest::suite());
 	suite->addTest(DiagnosticParserTest::suite());
 	suite->addTest(DogfoodProjectTest::suite());
+	suite->addTest(FileChangeTest::suite());
 	suite->addTest(GdbMiTest::suite());
 	suite->addTest(GitStatusTest::suite());
 	suite->addTest(HelpPathsTest::suite());

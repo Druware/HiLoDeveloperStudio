@@ -23,6 +23,7 @@ target HaikuCode
 	source src/core/BuildPlanner.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
+	source src/core/FileChange.cpp
 	source src/core/GdbMi.cpp
 	source src/core/GitStatus.cpp
 	source src/core/HaikuCodeIcon.cpp
@@ -94,6 +95,7 @@ target HaikuCode
 	header src/core/BuildPlanner.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
+	header src/core/FileChange.h
 	header src/core/GdbMi.h
 	header src/core/GitStatus.h
 	header src/core/HaikuCodeIcon.h
@@ -176,6 +178,7 @@ target CoreTests
 	source src/core/BuildPlanner.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
+	source src/core/FileChange.cpp
 	source src/core/GdbMi.cpp
 	source src/core/GitStatus.cpp
 	source src/core/HaikuCodeIcon.cpp
@@ -203,6 +206,7 @@ target CoreTests
 	source tests/DebuggerIntegrationTest.cpp
 	source tests/DiagnosticParserTest.cpp
 	source tests/DogfoodProjectTest.cpp
+	source tests/FileChangeTest.cpp
 	source tests/GdbMiTest.cpp
 	source tests/GitStatusTest.cpp
 	source tests/HaikuCodeTests.cpp
@@ -241,6 +245,7 @@ target CoreTests
 	header src/core/BuildPlanner.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
+	header src/core/FileChange.h
 	header src/core/GdbMi.h
 	header src/core/GitStatus.h
 	header src/core/HaikuCodeIcon.h
@@ -268,6 +273,7 @@ target CoreTests
 	header tests/DebuggerIntegrationTest.h
 	header tests/DiagnosticParserTest.h
 	header tests/DogfoodProjectTest.h
+	header tests/FileChangeTest.h
 	header tests/GdbMiTest.h
 	header tests/GitStatusTest.h
 	header tests/HaikuCodeTests.h
@@ -336,6 +342,8 @@ group Core
 	file src/core/DebugSession.h
 	file src/core/Diagnostic.cpp
 	file src/core/Diagnostic.h
+	file src/core/FileChange.cpp
+	file src/core/FileChange.h
 	file src/core/GdbMi.cpp
 	file src/core/GdbMi.h
 	file src/core/GitStatus.cpp
@@ -460,6 +468,8 @@ group Tests
 	file tests/DiagnosticParserTest.h
 	file tests/DogfoodProjectTest.cpp
 	file tests/DogfoodProjectTest.h
+	file tests/FileChangeTest.cpp
+	file tests/FileChangeTest.h
 	file tests/GdbMiTest.cpp
 	file tests/GdbMiTest.h
 	file tests/GitStatusTest.cpp

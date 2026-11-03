@@ -45,7 +45,8 @@ public:
 
 			void				SetGutter(GutterView* gutter);
 			void				SetDocument(DocumentView* document);
-									// Told about edits and caret moves.
+									// Told about edits, caret moves and
+									// vertical scrolling.
 			int32				CurrentLine() const;
 									// The visual line of the selection end.
 			int32				NumberedLineCount() const;

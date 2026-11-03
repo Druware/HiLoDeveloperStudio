@@ -20,6 +20,7 @@ SRCS = \
 	src/core/BuildPlanner.cpp \
 	src/core/DebugSession.cpp \
 	src/core/Diagnostic.cpp \
+	src/core/FileChange.cpp \
 	src/core/GdbMi.cpp \
 	src/core/GitStatus.cpp \
 	src/core/HaikuCodeIcon.cpp \

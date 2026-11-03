@@ -57,9 +57,14 @@ enum {
 	kMsgPreviousTab				= 'pTab',
 	kMsgDocumentSelected		= 'dSel',
 	kMsgDocumentModified		= 'dMod',
+	kMsgCheckDiskChanges		= 'dChk',
+		// To the editor area; optional bool "all": every open document,
+		// not only the current one
 	kMsgJumpToSymbol			= 'jSym',
 		// int32 "line" (0-based)
 	kMsgRescanSymbols			= 'rSym',
+	kMsgSyncPreview				= 'pSyn',
+		// To a Markdown document: scroll its preview to the caret line
 	kMsgStopTimeout				= 'sTmo',
 	kMsgNavigatorSelectionChanged = 'nSel',
 	kMsgNewFile					= 'nFil',

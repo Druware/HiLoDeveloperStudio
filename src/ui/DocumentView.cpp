@@ -6,6 +6,7 @@
 
 #include "DocumentView.h"
 
+#include <Alert.h>
 #include <Catalog.h>
 #include <ControlLook.h>
 #include <Directory.h>
@@ -17,6 +18,7 @@
 #include <MenuField.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
+#include <Node.h>
 #include <PopUpMenu.h>
 #include <ScrollView.h>
 #include <SplitView.h>
@@ -29,6 +31,8 @@
 #include <new>
 #include <stdint.h>
 #include <string>
+#include <string.h>
+#include <sys/stat.h>
 #include <vector>
 
 #include "GutterView.h"
@@ -42,6 +46,8 @@
 
 static const int32 kTabColumns = 4;
 static const bigtime_t kRescanDelay = 400000;
+// Caret moves and scrolling within this time make one preview sync.
+static const bigtime_t kPreviewSyncDelay = 100000;
 
 // The items of a Markdown document's split.
 enum {
@@ -73,6 +79,19 @@ KindPrefix(HaikuCode::SymbolKind kind)
 }
 
 
+// Whole seconds: two changes within the same second that keep the size are
+// not told apart.
+static HaikuCode::FileStamp
+StampFor(const struct stat& info)
+{
+	HaikuCode::FileStamp stamp;
+	stamp.exists = true;
+	stamp.modificationTime = (int64)info.st_mtime;
+	stamp.size = info.st_size;
+	return stamp;
+}
+
+
 DocumentView::DocumentView(bool markdown)
 	:
 	BGroupView("document", B_VERTICAL, 0),
@@ -80,7 +99,10 @@ DocumentView::DocumentView(bool markdown)
 	fPreview(NULL),
 	fLanguage(HaikuCode::SourceLanguage::None),
 	fRescanRunner(NULL),
-	fReportedModified(false)
+	fPreviewSyncRunner(NULL),
+	fReportedModified(false),
+	fDiskChangedSinceLoad(false),
+	fReportedDeleted(false)
 {
 	// A tab must not cap the editor: its size comes from the split weights
 	// and the window frame, not from its content.
@@ -169,6 +191,7 @@ DocumentView::DocumentView(bool markdown)
 DocumentView::~DocumentView()
 {
 	delete fRescanRunner;
+	delete fPreviewSyncRunner;
 }
 
 
@@ -199,6 +222,12 @@ DocumentView::MessageReceived(BMessage* message)
 			_RescanSymbols();
 			break;
 
+		case kMsgSyncPreview:
+			delete fPreviewSyncRunner;
+			fPreviewSyncRunner = NULL;
+			_SyncPreview();
+			break;
+
 		default:
 			BGroupView::MessageReceived(message);
 			break;
@@ -211,6 +240,12 @@ DocumentView::OpenFile(const entry_ref& ref)
 {
 	BFile file(&ref, B_READ_ONLY);
 	status_t status = file.InitCheck();
+	if (status != B_OK)
+		return status;
+
+	// Taken before reading: a change while reading is then noticed later.
+	struct stat info;
+	status = file.GetStat(&info);
 	if (status != B_OK)
 		return status;
 
@@ -242,6 +277,9 @@ DocumentView::OpenFile(const entry_ref& ref)
 
 	fRef = ref;
 	fPath = path;
+	fDiskStamp = StampFor(info);
+	fDiskChangedSinceLoad = false;
+	fReportedDeleted = false;
 	fLanguage = HaikuCode::SourceLanguageForPath(fPath.Path());
 	fTextView->SetLanguage(fLanguage);
 	// Toggling undo drops the undo history of the previous file.
@@ -271,6 +309,8 @@ DocumentView::Save()
 {
 	if (CurrentPath() == NULL)
 		return B_NO_INIT;
+	if (!_ConfirmOverwrite())
+		return B_CANCELED;
 
 	BDirectory directory;
 	status_t status = BEntry(&fRef).GetParent(&directory);
@@ -302,6 +342,12 @@ DocumentView::Save()
 
 	fTextView->SetModified(false);
 	fReportedModified = false;
+	// After the rename the file is a new node with a new modification time.
+	// Without a stamp no change is noticed until the next load.
+	if (_ReadDiskStamp(fDiskStamp) != B_OK)
+		fDiskStamp = HaikuCode::FileStamp();
+	fDiskChangedSinceLoad = false;
+	fReportedDeleted = false;
 	return B_OK;
 }
 
@@ -387,6 +433,169 @@ const entry_ref&
 DocumentView::Ref() const
 {
 	return fRef;
+}
+
+
+bool
+DocumentView::CheckDiskChange(BString& logLine)
+{
+	logLine = "";
+	HaikuCode::FileStamp current;
+	if (CurrentPath() == NULL || _ReadDiskStamp(current) != B_OK)
+		return false;
+
+	switch (HaikuCode::ClassifyDiskChange(fDiskStamp, current,
+			IsModified())) {
+		case HaikuCode::DiskChange::None:
+			if (current.exists)
+				fReportedDeleted = false;
+			return false;
+
+		case HaikuCode::DiskChange::Deleted:
+			if (!fReportedDeleted) {
+				fReportedDeleted = true;
+				logLine = B_TRANSLATE(
+					"%path% was deleted on disk; Save recreates it.");
+				logLine.ReplaceFirst("%path%", CurrentPath());
+			}
+			return false;
+
+		case HaikuCode::DiskChange::AskToReload:
+			fReportedDeleted = false;
+			if (!_AskToReload()) {
+				// Keep Mine: this version is not asked about again, and
+				// the next Save warns.
+				fDiskStamp = current;
+				fDiskChangedSinceLoad = true;
+				return false;
+			}
+			break;
+
+		case HaikuCode::DiskChange::ReloadSilently:
+			fReportedDeleted = false;
+			break;
+	}
+
+	const status_t status = _Reload();
+	if (status == B_OK)
+		return true;
+
+	// The text stays; this version is not tried again, and the next Save
+	// warns.
+	fDiskStamp = current;
+	fDiskChangedSinceLoad = true;
+	logLine = B_TRANSLATE("Could not reload \"%path%\": %error%");
+	logLine.ReplaceFirst("%path%", CurrentPath());
+	logLine.ReplaceFirst("%error%", strerror(status));
+	return false;
+}
+
+
+status_t
+DocumentView::_ReadDiskStamp(HaikuCode::FileStamp& stamp) const
+{
+	stamp = HaikuCode::FileStamp();
+	BNode node(fPath.Path());
+	status_t status = node.InitCheck();
+	if (status == B_ENTRY_NOT_FOUND)
+		return B_OK;
+	if (status != B_OK)
+		return status;
+
+	struct stat info;
+	status = node.GetStat(&info);
+	if (status != B_OK)
+		return status;
+	stamp = StampFor(info);
+	return B_OK;
+}
+
+
+// Keep Mine is the default and the escape button.
+bool
+DocumentView::_AskToReload()
+{
+	BString text(B_TRANSLATE("%name% was changed on disk. Reload it and "
+		"discard your edits?"));
+	text.ReplaceFirst("%name%", fRef.name);
+	BAlert* alert = new (std::nothrow) BAlert(
+		B_TRANSLATE("File Changed on Disk"), text.String(),
+		B_TRANSLATE("Reload"), B_TRANSLATE("Keep Mine"), NULL,
+		B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	if (alert == NULL)
+		return false;
+	alert->SetShortcut(1, B_ESCAPE);
+	return alert->Go() == 0;
+}
+
+
+// Asks when the file changed on disk since it was loaded or saved last, or
+// after Keep Mine; a deleted file is recreated without a question. Cancel
+// is the default and the escape button.
+bool
+DocumentView::_ConfirmOverwrite()
+{
+	HaikuCode::FileStamp current;
+	if (_ReadDiskStamp(current) != B_OK || !current.exists)
+		return true;
+	if (!fDiskChangedSinceLoad
+		&& HaikuCode::ClassifyDiskChange(fDiskStamp, current, true)
+			!= HaikuCode::DiskChange::AskToReload) {
+		return true;
+	}
+
+	BString text(B_TRANSLATE("%name% was changed on disk since you opened "
+		"it. Overwrite it?"));
+	text.ReplaceFirst("%name%", fRef.name);
+	BAlert* alert = new (std::nothrow) BAlert(
+		B_TRANSLATE("File Changed on Disk"), text.String(),
+		B_TRANSLATE("Overwrite"), B_TRANSLATE("Cancel"), NULL,
+		B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	if (alert == NULL)
+		return false;
+	alert->SetShortcut(1, B_ESCAPE);
+	if (alert->Go() != 0)
+		return false;
+
+	// A save that then fails does not ask again about this version.
+	fDiskStamp = current;
+	fDiskChangedSinceLoad = false;
+	return true;
+}
+
+
+// Through OpenFile(), as the first load, keeping the selection and the
+// scroll position as far as the new text reaches. The path is resolved
+// again, since a checkout may have recreated the file's directory.
+status_t
+DocumentView::_Reload()
+{
+	int32 selectionStart;
+	int32 selectionEnd;
+	fTextView->GetSelection(&selectionStart, &selectionEnd);
+	const BPoint scrollPosition = fTextView->Bounds().LeftTop();
+
+	entry_ref ref;
+	if (get_ref_for_path(fPath.Path(), &ref) != B_OK)
+		ref = fRef;
+	status_t status = OpenFile(ref);
+	if (status != B_OK)
+		return status;
+
+	const int32 length = fTextView->TextLength();
+	fTextView->Select(std::min(selectionStart, length),
+		std::min(selectionEnd, length));
+
+	// The bottom of the last row, as in _ScrollToLine(). The view clamps
+	// the horizontal position to its scroll bar's range.
+	float lastHeight;
+	const float textBottom = fTextView->PointAt(length, &lastHeight).y
+		+ lastHeight - 1;
+	const float maxTop = std::max(0.0f,
+		textBottom - fTextView->Bounds().Height());
+	fTextView->ScrollTo(BPoint(std::max(0.0f, scrollPosition.x),
+		std::min(maxTop, std::max(0.0f, scrollPosition.y))));
+	return B_OK;
 }
 
 
@@ -509,8 +718,11 @@ DocumentView::SetPaneLayout(MarkdownLayout layout)
 	fPreviewSplit->SetItemCollapsed(kTextItem, layout == kPreviewOnly);
 	fPreviewSplit->SetItemCollapsed(kPreviewItem, layout == kEditorOnly);
 
-	if (!previewWasVisible)
+	if (!previewWasVisible) {
 		_RenderPreview();
+		// The caret may have moved while the preview was hidden.
+		_SchedulePreviewSync();
+	}
 	if (layout == kPreviewOnly) {
 		if (fTextView->IsFocus())
 			fTextView->MakeFocus(false);
@@ -585,6 +797,14 @@ void
 DocumentView::CaretMoved()
 {
 	_MarkSymbol();
+	_SchedulePreviewSync();
+}
+
+
+void
+DocumentView::EditorScrolled()
+{
+	_SchedulePreviewSync();
 }
 
 
@@ -625,6 +845,7 @@ DocumentView::_RescanSymbols()
 			fSymbolMenu->AddItem(item);
 		}
 		_RenderPreview();
+		_SchedulePreviewSync();
 		return;
 	}
 
@@ -644,6 +865,7 @@ DocumentView::_RescanSymbols()
 		fSymbolMenu->SetTargetForItems(this);
 	_MarkSymbol();
 	_RenderPreview();
+	_SchedulePreviewSync();
 }
 
 
@@ -689,4 +911,51 @@ DocumentView::_RenderPreview()
 		return;
 
 	fPreview->SetMarkdown(fTextView->Text(), fTextView->TextLength());
+}
+
+
+// One sync per burst of caret moves and scrolling: a pending sync takes
+// the later changes along, since it reads the caret when it runs. A tab in
+// the back has no window and is synced when it is shown and its caret or
+// scroll position changes; without a runner the sync is immediate.
+void
+DocumentView::_SchedulePreviewSync()
+{
+	if (fPreview == NULL || PaneLayout() == kEditorOnly
+		|| fPreviewSyncRunner != NULL || Window() == NULL) {
+		return;
+	}
+
+	BMessage message(kMsgSyncPreview);
+	fPreviewSyncRunner = new (std::nothrow) BMessageRunner(BMessenger(this),
+		&message, kPreviewSyncDelay, 1);
+	if (fPreviewSyncRunner != NULL && fPreviewSyncRunner->InitCheck() != B_OK) {
+		delete fPreviewSyncRunner;
+		fPreviewSyncRunner = NULL;
+		_SyncPreview();
+	}
+}
+
+
+// Scrolls the preview to the caret's line, by the headings of the last
+// symbol scan. Lines end at newlines, so wrapped rows do not count.
+void
+DocumentView::_SyncPreview()
+{
+	if (fPreview == NULL || PaneLayout() == kEditorOnly)
+		return;
+
+	int32 selectionStart;
+	int32 selectionEnd;
+	fTextView->GetSelection(&selectionStart, &selectionEnd);
+	std::vector<std::string> headingTexts;
+	std::vector<int32> headingLines;
+	for (const HaikuCode::Symbol& symbol : fSymbols) {
+		if (symbol.kind != HaikuCode::SymbolKind::Heading)
+			continue;
+		headingTexts.push_back(symbol.name);
+		headingLines.push_back(symbol.line);
+	}
+	fPreview->SyncToEditorLine(fTextView->LogicalLineAt(selectionStart),
+		fTextView->NumberedLineCount(), headingTexts, headingLines);
 }

@@ -26,6 +26,11 @@ class EditorAreaView : public BGroupView {
 public:
 								EditorAreaView();
 
+	virtual	void				MessageReceived(BMessage* message);
+	virtual	void				WindowActivated(bool active);
+									// Checks every open document for
+									// changes on disk.
+
 			status_t			OpenFile(const entry_ref& ref);
 									// Selects the tab of the file, opening
 									// it in a new tab if needed.
@@ -89,6 +94,7 @@ private:
 			int32				_IndexOf(const char* path) const;
 									// The tab index of the document.
 			void				_UpdateCard();
+			void				_CheckDiskChanges(bool all);
 			void				_Find(bool forward);
 
 			BCardView*			fCardView;

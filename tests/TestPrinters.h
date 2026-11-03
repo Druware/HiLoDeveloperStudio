@@ -12,6 +12,7 @@
 
 #include "DebugSession.h"
 #include "Diagnostic.h"
+#include "FileChange.h"
 #include "GdbMi.h"
 #include "GitStatus.h"
 #include "Project.h"
@@ -71,6 +72,23 @@ EnumeratorName(HaikuCode::DebugState state)
 			return "DebugState::Stopped";
 		case HaikuCode::DebugState::Exited:
 			return "DebugState::Exited";
+	}
+	return nullptr;
+}
+
+
+inline const char*
+EnumeratorName(HaikuCode::DiskChange change)
+{
+	switch (change) {
+		case HaikuCode::DiskChange::None:
+			return "DiskChange::None";
+		case HaikuCode::DiskChange::ReloadSilently:
+			return "DiskChange::ReloadSilently";
+		case HaikuCode::DiskChange::AskToReload:
+			return "DiskChange::AskToReload";
+		case HaikuCode::DiskChange::Deleted:
+			return "DiskChange::Deleted";
 	}
 	return nullptr;
 }
@@ -229,6 +247,10 @@ struct assertion_traits<HaikuCode::ChangeKind>
 template<>
 struct assertion_traits<HaikuCode::DebugState>
 	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::DebugState> {};
+
+template<>
+struct assertion_traits<HaikuCode::DiskChange>
+	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::DiskChange> {};
 
 template<>
 struct assertion_traits<HaikuCode::FileRole>

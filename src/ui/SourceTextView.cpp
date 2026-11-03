@@ -155,6 +155,7 @@ void
 SourceTextView::ScrollTo(BPoint where)
 {
 	const float oldLeft = Bounds().left;
+	const float oldTop = Bounds().top;
 	BTextView::ScrollTo(where);
 
 	// The badges are anchored to the right edge of the bounds, so scrolled
@@ -163,6 +164,8 @@ SourceTextView::ScrollTo(BPoint where)
 		Invalidate();
 	if (fGutter != NULL)
 		fGutter->Invalidate();
+	if (Bounds().top != oldTop && fDocument != NULL)
+		fDocument->EditorScrolled();
 }
 
 

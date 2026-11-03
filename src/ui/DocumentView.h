@@ -13,6 +13,7 @@
 #include <set>
 #include <vector>
 
+#include "FileChange.h"
 #include "MarkdownLayout.h"
 #include "SourceTextView.h"
 #include "SymbolScanner.h"
@@ -23,6 +24,7 @@ class BMenuField;
 class BMessageRunner;
 class BPopUpMenu;
 class BSplitView;
+class BString;
 class BStringView;
 class MarkdownPreviewView;
 
@@ -41,10 +43,20 @@ public:
 
 			status_t			OpenFile(const entry_ref& ref);
 			status_t			Save();
+									// Asks first when the file changed on
+									// disk since it was loaded or saved;
+									// B_CANCELED when the user cancels.
 			bool				IsModified() const;
 			const char*			CurrentPath() const;
 									// NULL until a file is open.
 			const entry_ref&	Ref() const;
+			bool				CheckDiskChange(BString& logLine);
+									// Compares the file on disk with the
+									// one loaded or saved last: reloads an
+									// unmodified document, asks before
+									// reloading a modified one. True when
+									// the text was reloaded; logLine gets
+									// a line for the console, or "".
 			void				GoToLine(int32 line);
 									// Lines are numbered from 1; selects
 									// the line without its newline.
@@ -77,6 +89,7 @@ public:
 
 			void				TextChanged();
 			void				CaretMoved();
+			void				EditorScrolled();
 			void				BreakpointsMoved();
 									// All called by the text view.
 
@@ -88,7 +101,16 @@ private:
 			void				_RescanSymbols();
 			void				_MarkSymbol();
 			void				_RenderPreview();
+			void				_SchedulePreviewSync();
+			void				_SyncPreview();
 			bool				_IsSplitItemVisible(int32 index) const;
+			status_t			_ReadDiskStamp(
+									HaikuCode::FileStamp& stamp) const;
+									// A missing file is B_OK with a stamp
+									// that does not exist.
+			bool				_AskToReload();
+			bool				_ConfirmOverwrite();
+			status_t			_Reload();
 
 			BStringView*		fPathView;
 			BPopUpMenu*			fSymbolMenu;
@@ -102,7 +124,15 @@ private:
 			HaikuCode::SourceLanguage fLanguage;
 			std::vector<HaikuCode::Symbol> fSymbols;
 			BMessageRunner*		fRescanRunner;
+			BMessageRunner*		fPreviewSyncRunner;
+									// Pending while a preview sync waits.
 			bool				fReportedModified;
+			HaikuCode::FileStamp fDiskStamp;
+									// Of the file as loaded or saved last,
+									// or as last seen after Keep Mine.
+			bool				fDiskChangedSinceLoad;
+									// Keep Mine: the next Save warns.
+			bool				fReportedDeleted;
 };
 
 
