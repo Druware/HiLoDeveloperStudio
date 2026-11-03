@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	2837858702
+1	German	x-vnd.Druware-HaikuCode	2267291911
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Libraries:	ProjectEditorView		Bibliotheken:
@@ -69,7 +69,7 @@ Next	FindBar		Nächster
 Help	MainWindow		Hilfe
 Branch: %branch%, up to date with %upstream%	SourceControlNavigatorView		Zweig: %branch%, auf dem Stand von %upstream%
 %name% was changed on disk. Reload it and discard your edits?	DocumentView		%name% wurde auf dem Datenträger geändert. Neu laden und deine Änderungen verwerfen?
-Markdown: Editor and Preview	MainWindow		Markdown: Editor und Vorschau
+Editor and Preview	MainWindow		Editor und Vorschau
 Hide Debug Area	MainWindow		Debug-Bereich ausblenden
 Debugging %target%	MainWindow		%target% wird debuggt
 Stop	ToolBarView	Tool bar button: stop the program, build or tests	Stopp
@@ -170,7 +170,7 @@ Clean failed with exit code %code%.	MainWindow		Bereinigen mit Exit-Code %code% 
 Previous Tab	MainWindow		Vorheriger Reiter
 Could not add \"%path%\" to the project: %error%	MainWindow		\"%path%\" konnte nicht zum Projekt hinzugefügt werden: %error%
 Running %target%	MainWindow		%target% läuft
-Markdown: Editor Only	MainWindow		Markdown: Nur Editor
+Editor Only	MainWindow		Nur Editor
 Tests Failed	MainWindow		Tests fehlgeschlagen
 {0, plural, one{# file} other{# files}}	FindNavigatorView		{0, plural, one{# Datei} other{# Dateien}}
 New File…	MainWindow		Neue Datei …
@@ -244,7 +244,7 @@ unknown target	MainWindow		unbekanntes Ziel
 Build failed: %error%	MainWindow		Erstellen fehlgeschlagen: %error%
 The C compiler.	ProjectEditorView		Der C-Compiler.
 Paste	MainWindow		Einfügen
-Markdown: Preview Only	MainWindow		Markdown: Nur Vorschau
+Preview Only	MainWindow		Nur Vorschau
 Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Es laufen bereits Tests; die Tests von %target% wurden nicht ausgeführt.
 Location:	NewProjectWindow		Ort:
 Create	NewProjectWindow		Anlegen

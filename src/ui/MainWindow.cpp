@@ -209,6 +209,7 @@ MainWindow::MainWindow(Settings* settings)
 	fNavigator = new (std::nothrow) NavigatorView();
 	fEditor = new (std::nothrow) EditorAreaView();
 	fEditor->SetMarkdownPaneLayout(fSettings->MarkdownPaneLayout());
+	fEditor->SetJsonPaneLayout(fSettings->JsonPaneLayout());
 	fInspector = new (std::nothrow) InspectorView();
 	fDebugArea = new (std::nothrow) DebugAreaView();
 
@@ -720,7 +721,7 @@ MainWindow::MessageReceived(BMessage* message)
 			DocumentView* document = fEditor->CurrentDocument();
 			if (document == NULL || !document->HasPreview())
 				break;
-			_SetMarkdownLayout(document->PaneLayout() == kEditorAndPreview
+			_SetPaneLayout(document->PaneLayout() == kEditorAndPreview
 				? kEditorOnly : kEditorAndPreview);
 			break;
 		}
@@ -731,7 +732,7 @@ MainWindow::MessageReceived(BMessage* message)
 			if (message->FindInt32("layout", &layout) == B_OK
 				&& (layout == kEditorOnly || layout == kEditorAndPreview
 					|| layout == kPreviewOnly)) {
-				_SetMarkdownLayout((MarkdownLayout)layout);
+				_SetPaneLayout((MarkdownLayout)layout);
 			}
 			break;
 		}
@@ -833,17 +834,17 @@ MainWindow::MenusBeginning()
 			? B_TRANSLATE("Show Debug Area")
 			: B_TRANSLATE("Hide Debug Area"));
 
-	// Without a Markdown document the mark shows what new Markdown tabs
-	// get.
+	// Without a document with a preview the mark shows what new Markdown
+	// tabs get.
 	const bool hasPreview = document != NULL && document->HasPreview();
 	const MarkdownLayout layout = hasPreview
 		? document->PaneLayout() : fSettings->MarkdownPaneLayout();
-	fMarkdownEditorOnlyItem->SetEnabled(hasPreview);
-	fMarkdownEditorOnlyItem->SetMarked(layout == kEditorOnly);
-	fMarkdownEditorAndPreviewItem->SetEnabled(hasPreview);
-	fMarkdownEditorAndPreviewItem->SetMarked(layout == kEditorAndPreview);
-	fMarkdownPreviewOnlyItem->SetEnabled(hasPreview);
-	fMarkdownPreviewOnlyItem->SetMarked(layout == kPreviewOnly);
+	fEditorOnlyItem->SetEnabled(hasPreview);
+	fEditorOnlyItem->SetMarked(layout == kEditorOnly);
+	fEditorAndPreviewItem->SetEnabled(hasPreview);
+	fEditorAndPreviewItem->SetMarked(layout == kEditorAndPreview);
+	fPreviewOnlyItem->SetEnabled(hasPreview);
+	fPreviewOnlyItem->SetMarked(layout == kPreviewOnly);
 }
 
 
@@ -969,17 +970,16 @@ MainWindow::_BuildMenuBar()
 	menu->AddSeparatorItem();
 	BMessage* editorOnly = new (std::nothrow) BMessage(kMsgSetMarkdownLayout);
 	editorOnly->AddInt32("layout", kEditorOnly);
-	fMarkdownEditorOnlyItem = AddMenuItem(menu,
-		B_TRANSLATE("Markdown: Editor Only"), editorOnly);
+	fEditorOnlyItem = AddMenuItem(menu, B_TRANSLATE("Editor Only"),
+		editorOnly);
 	// Its shortcut toggles, so chosen while marked it gives Editor Only.
-	fMarkdownEditorAndPreviewItem = AddMenuItem(menu,
-		B_TRANSLATE("Markdown: Editor and Preview"),
-		kMsgToggleMarkdownPreview, 'P', B_SHIFT_KEY);
+	fEditorAndPreviewItem = AddMenuItem(menu,
+		B_TRANSLATE("Editor and Preview"), kMsgToggleMarkdownPreview, 'P',
+		B_SHIFT_KEY);
 	BMessage* previewOnly = new (std::nothrow) BMessage(kMsgSetMarkdownLayout);
 	previewOnly->AddInt32("layout", kPreviewOnly);
-	fMarkdownPreviewOnlyItem = AddMenuItem(menu,
-		B_TRANSLATE("Markdown: Preview Only"), previewOnly, 'P',
-		B_SHIFT_KEY | B_OPTION_KEY);
+	fPreviewOnlyItem = AddMenuItem(menu, B_TRANSLATE("Preview Only"),
+		previewOnly, 'P', B_SHIFT_KEY | B_OPTION_KEY);
 	menu->AddSeparatorItem();
 	fProjectSettingsItem = AddMenuItem(menu, B_TRANSLATE("Project Settings"),
 		kMsgShowProjectEditor);
@@ -1383,18 +1383,23 @@ MainWindow::_UpdatePaneButtons()
 }
 
 
-// For the current Markdown document, and remembered for the Markdown
-// documents opened later.
+// For the current document with a preview, and remembered for the
+// documents of its kind, Markdown or JSON, opened later.
 void
-MainWindow::_SetMarkdownLayout(MarkdownLayout layout)
+MainWindow::_SetPaneLayout(MarkdownLayout layout)
 {
 	DocumentView* document = fEditor->CurrentDocument();
 	if (document == NULL || !document->HasPreview())
 		return;
 
 	document->SetPaneLayout(layout);
-	fSettings->SetMarkdownPaneLayout(layout);
-	fEditor->SetMarkdownPaneLayout(layout);
+	if (document->Language() == HaikuCode::SourceLanguage::Json) {
+		fSettings->SetJsonPaneLayout(layout);
+		fEditor->SetJsonPaneLayout(layout);
+	} else {
+		fSettings->SetMarkdownPaneLayout(layout);
+		fEditor->SetMarkdownPaneLayout(layout);
+	}
 }
 
 

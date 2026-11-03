@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HaikuCode	2837858702
+1	English	x-vnd.Druware-HaikuCode	2267291911
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 Libraries:	ProjectEditorView		Libraries:
@@ -69,7 +69,7 @@ Next	FindBar		Next
 Help	MainWindow		Help
 Branch: %branch%, up to date with %upstream%	SourceControlNavigatorView		Branch: %branch%, up to date with %upstream%
 %name% was changed on disk. Reload it and discard your edits?	DocumentView		%name% was changed on disk. Reload it and discard your edits?
-Markdown: Editor and Preview	MainWindow		Markdown: Editor and Preview
+Editor and Preview	MainWindow		Editor and Preview
 Hide Debug Area	MainWindow		Hide Debug Area
 Debugging %target%	MainWindow		Debugging %target%
 Stop	ToolBarView	Tool bar button: stop the program, build or tests	Stop
@@ -170,7 +170,7 @@ Clean failed with exit code %code%.	MainWindow		Clean failed with exit code %cod
 Previous Tab	MainWindow		Previous Tab
 Could not add \"%path%\" to the project: %error%	MainWindow		Could not add \"%path%\" to the project: %error%
 Running %target%	MainWindow		Running %target%
-Markdown: Editor Only	MainWindow		Markdown: Editor Only
+Editor Only	MainWindow		Editor Only
 Tests Failed	MainWindow		Tests Failed
 {0, plural, one{# file} other{# files}}	FindNavigatorView		{0, plural, one{# file} other{# files}}
 New File…	MainWindow		New File…
@@ -244,7 +244,7 @@ unknown target	MainWindow		unknown target
 Build failed: %error%	MainWindow		Build failed: %error%
 The C compiler.	ProjectEditorView		The C compiler.
 Paste	MainWindow		Paste
-Markdown: Preview Only	MainWindow		Markdown: Preview Only
+Preview Only	MainWindow		Preview Only
 Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Tests are already running; the tests of %target% were not run.
 Location:	NewProjectWindow		Location:
 Create	NewProjectWindow		Create

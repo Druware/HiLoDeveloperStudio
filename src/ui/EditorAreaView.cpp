@@ -205,7 +205,8 @@ EditorAreaView::EditorAreaView()
 	BGroupView("editorArea", B_VERTICAL, 0),
 	fProjectEditor(NULL),
 	fFindBarVisible(false),
-	fMarkdownPaneLayout(kEditorAndPreview)
+	fMarkdownPaneLayout(kEditorAndPreview),
+	fJsonPaneLayout(kEditorAndPreview)
 {
 	// The pane must not cap the split view: its width comes from the split
 	// weights and the window frame, not from its content.
@@ -286,9 +287,9 @@ EditorAreaView::OpenFile(const entry_ref& ref)
 		return B_OK;
 	}
 
-	const bool markdown = HaikuCode::SourceLanguageForPath(path.Path())
-		== HaikuCode::SourceLanguage::Markdown;
-	DocumentView* document = new (std::nothrow) DocumentView(markdown);
+	const HaikuCode::SourceLanguage language
+		= HaikuCode::SourceLanguageForPath(path.Path());
+	DocumentView* document = new (std::nothrow) DocumentView(language);
 	BTab* tab = new (std::nothrow) DocumentTab(document);
 	if (document == NULL || tab == NULL) {
 		delete tab;
@@ -299,7 +300,9 @@ EditorAreaView::OpenFile(const entry_ref& ref)
 	// Added first, so that the document is attached while it loads.
 	fTabView->AddTab(document, tab);
 	// Before the text is loaded, so that a hidden preview is not rendered.
-	document->SetPaneLayout(fMarkdownPaneLayout);
+	// Does nothing without a preview.
+	document->SetPaneLayout(language == HaikuCode::SourceLanguage::Json
+		? fJsonPaneLayout : fMarkdownPaneLayout);
 	const int32 tabIndex = fTabView->CountTabs() - 1;
 	status = document->OpenFile(ref);
 	if (status != B_OK) {
@@ -417,6 +420,13 @@ void
 EditorAreaView::SetMarkdownPaneLayout(MarkdownLayout layout)
 {
 	fMarkdownPaneLayout = layout;
+}
+
+
+void
+EditorAreaView::SetJsonPaneLayout(MarkdownLayout layout)
+{
+	fJsonPaneLayout = layout;
 }
 
 

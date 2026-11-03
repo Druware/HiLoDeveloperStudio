@@ -32,10 +32,11 @@ enum {
 		// A pane split view's splitter was released; panes may have
 		// collapsed or expanded.
 	kMsgToggleMarkdownPreview	= 'tMdP',
-		// Editor and Preview, or Editor Only when the current tab shows
-		// Editor and Preview.
+		// For the current tab's preview, Markdown or JSON: Editor and
+		// Preview, or Editor Only when the tab shows Editor and Preview.
 	kMsgSetMarkdownLayout		= 'sMdL',
-		// int32 "layout" (a MarkdownLayout)
+		// int32 "layout" (a MarkdownLayout), for the current tab's
+		// preview, Markdown or JSON
 	kMsgShowHelp				= 'sHlp',
 	kMsgShowNavigator			= 'sNav',
 		// int32 "index"

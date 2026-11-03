@@ -25,9 +25,26 @@ static const char* const kFieldMarkdownPreviewVisible
 	= "markdown_preview_visible";
 		// Read only: before "markdown_layout", true for Editor and Preview
 		// and false for Editor Only.
+static const char* const kFieldJsonLayout = "json_layout";
 static const char* const kFieldLastProject = "last_project";
 static const char* const kFieldLastScheme = "last_scheme";
 static const char* const kFieldBreakpoints = "breakpoints";
+
+
+// The int32 field when it holds a known layout.
+static bool
+FindLayout(const BMessage& archive, const char* field, MarkdownLayout& layout)
+{
+	int32 value;
+	if (archive.FindInt32(field, &value) != B_OK
+		|| (value != kEditorOnly && value != kEditorAndPreview
+			&& value != kPreviewOnly)) {
+		return false;
+	}
+
+	layout = (MarkdownLayout)value;
+	return true;
+}
 
 
 Settings::Settings()
@@ -36,7 +53,8 @@ Settings::Settings()
 	fNavigatorVisible(true),
 	fInspectorVisible(true),
 	fDebugAreaVisible(true),
-	fMarkdownPaneLayout(kEditorAndPreview)
+	fMarkdownPaneLayout(kEditorAndPreview),
+	fJsonPaneLayout(kEditorAndPreview)
 {
 }
 
@@ -67,6 +85,8 @@ Settings::Load()
 	fDebugAreaVisible = archive.GetBool(kFieldDebugAreaVisible,
 		fDebugAreaVisible);
 	fMarkdownPaneLayout = _MarkdownLayoutFrom(archive, fMarkdownPaneLayout);
+	// Left as it is without a known layout.
+	FindLayout(archive, kFieldJsonLayout, fJsonPaneLayout);
 	fLastProject = archive.GetString(kFieldLastProject, fLastProject.String());
 	fLastScheme = archive.GetString(kFieldLastScheme, fLastScheme.String());
 	BMessage breakpoints;
@@ -94,6 +114,8 @@ Settings::Save() const
 		status = archive.AddBool(kFieldDebugAreaVisible, fDebugAreaVisible);
 	if (status == B_OK)
 		status = archive.AddInt32(kFieldMarkdownLayout, fMarkdownPaneLayout);
+	if (status == B_OK)
+		status = archive.AddInt32(kFieldJsonLayout, fJsonPaneLayout);
 	if (status == B_OK)
 		status = archive.AddString(kFieldLastProject, fLastProject);
 	if (status == B_OK)
@@ -182,6 +204,20 @@ Settings::SetMarkdownPaneLayout(MarkdownLayout layout)
 }
 
 
+MarkdownLayout
+Settings::JsonPaneLayout() const
+{
+	return fJsonPaneLayout;
+}
+
+
+void
+Settings::SetJsonPaneLayout(MarkdownLayout layout)
+{
+	fJsonPaneLayout = layout;
+}
+
+
 const char*
 Settings::LastProject() const
 {
@@ -237,12 +273,9 @@ Settings::DefaultWindowFrame()
 Settings::_MarkdownLayoutFrom(const BMessage& archive,
 	MarkdownLayout defaultLayout)
 {
-	int32 layout;
-	if (archive.FindInt32(kFieldMarkdownLayout, &layout) == B_OK
-		&& (layout == kEditorOnly || layout == kEditorAndPreview
-			|| layout == kPreviewOnly)) {
-		return (MarkdownLayout)layout;
-	}
+	MarkdownLayout layout;
+	if (FindLayout(archive, kFieldMarkdownLayout, layout))
+		return layout;
 
 	bool previewVisible;
 	if (archive.FindBool(kFieldMarkdownPreviewVisible, &previewVisible)

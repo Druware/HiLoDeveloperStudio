@@ -6,8 +6,8 @@
 #define MARKDOWN_LAYOUT_H
 
 
-// What a Markdown document's tab shows. The values are stored in the
-// settings, so they must not change.
+// What a document with a preview, a Markdown or a JSON tab, shows. The
+// values are stored in the settings, so they must not change.
 enum MarkdownLayout {
 	kEditorOnly = 0,
 	kEditorAndPreview = 1,

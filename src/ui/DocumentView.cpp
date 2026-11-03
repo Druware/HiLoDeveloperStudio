@@ -92,18 +92,20 @@ StampFor(const struct stat& info)
 }
 
 
-DocumentView::DocumentView(bool markdown)
+DocumentView::DocumentView(HaikuCode::SourceLanguage language)
 	:
 	BGroupView("document", B_VERTICAL, 0),
 	fPreviewSplit(NULL),
 	fPreview(NULL),
-	fLanguage(HaikuCode::SourceLanguage::None),
+	fLanguage(language),
 	fRescanRunner(NULL),
 	fPreviewSyncRunner(NULL),
 	fReportedModified(false),
 	fDiskChangedSinceLoad(false),
 	fReportedDeleted(false)
 {
+	const bool markdown = language == HaikuCode::SourceLanguage::Markdown;
+
 	// A tab must not cap the editor: its size comes from the split weights
 	// and the window frame, not from its content.
 	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
@@ -695,6 +697,13 @@ SourceTextView*
 DocumentView::TextView() const
 {
 	return fTextView;
+}
+
+
+HaikuCode::SourceLanguage
+DocumentView::Language() const
+{
+	return fLanguage;
 }
 
 

@@ -35,7 +35,8 @@ class MarkdownPreviewView;
 // pane layout shows the text, the preview or both.
 class DocumentView : public BGroupView {
 public:
-								DocumentView(bool markdown = false);
+								DocumentView(HaikuCode::SourceLanguage language
+									= HaikuCode::SourceLanguage::None);
 	virtual						~DocumentView();
 
 	virtual	void				AttachedToWindow();
@@ -74,6 +75,8 @@ public:
 			void				SetExecutionLine(int32 line);
 									// 1-based; 0 for none.
 			SourceTextView*		TextView() const;
+			HaikuCode::SourceLanguage Language() const;
+									// Of the file, by its extension.
 
 			bool				HasPreview() const;
 									// True for a Markdown document.
