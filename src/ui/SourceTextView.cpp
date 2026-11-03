@@ -20,9 +20,13 @@
 #include "SyntaxTheme.h"
 
 
+// B_SCROLL_VIEW_AWARE: BTextView sets its scroll bars' ranges itself, while
+// a BScrollView, on a resize, sets them from the text view's preferred size,
+// which can be that of the lines before they were rewrapped; that range
+// clamped the scroll position and lost the caret line.
 SourceTextView::SourceTextView(const char* name)
 	:
-	BTextView(name),
+	BTextView(name, B_WILL_DRAW | B_PULSE_NEEDED | B_SCROLL_VIEW_AWARE),
 	fGutter(NULL),
 	fDocument(NULL),
 	fModified(false),
@@ -118,6 +122,44 @@ SourceTextView::FrameResized(float newWidth, float newHeight)
 	BTextView::FrameResized(newWidth, newHeight);
 	if (fGutter != NULL)
 		fGutter->Invalidate();
+}
+
+
+// A wrapping view rewraps its lines here when the layout changes its width,
+// but keeps its scroll position in pixels, so the text moved under the view:
+// a file just opened at a line, or a Markdown layout change, lost sight of
+// the caret. The caret now stays where it was on the screen if it was
+// visible, else the first visible row does.
+void
+SourceTextView::DoLayout()
+{
+	if (!DoesWordWrap() || TextLength() == 0) {
+		BTextView::DoLayout();
+		return;
+	}
+
+	// The bounds are already the new ones, the line breaks still the old.
+	const BRect bounds = Bounds();
+	int32 start;
+	int32 end;
+	GetSelection(&start, &end);
+	float caretHeight;
+	const float caretTop = PointAt(start, &caretHeight).y;
+	const int32 anchor = caretTop + caretHeight > bounds.top
+			&& caretTop < bounds.bottom
+		? start : OffsetAt(BPoint(bounds.left, bounds.top));
+	const float anchorOffset = PointAt(anchor).y - bounds.top;
+
+	BTextView::DoLayout();
+
+	float lastHeight;
+	const float textBottom = PointAt(TextLength(), &lastHeight).y
+		+ lastHeight - 1;
+	const float maxTop = std::max(0.0f, textBottom - Bounds().Height());
+	const float top = std::min(maxTop,
+		std::max(0.0f, PointAt(anchor).y - anchorOffset));
+	if (top != Bounds().top)
+		ScrollTo(BPoint(Bounds().left, top));
 }
 
 
