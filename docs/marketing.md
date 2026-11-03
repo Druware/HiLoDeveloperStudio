@@ -22,7 +22,7 @@ HaikuCode is a native IDE for Haiku OS, written in C++17 against the public Haik
 
 ## Feature list
 
-- I wanted Xcode's single window on Haiku, so HaikuCode has one: a navigator with eight icon tabs, editor tabs with close boxes, an inspector and a debug area.
+- I wanted Xcode's single window on Haiku, so HaikuCode has one: a navigator with nine icon tabs (the ninth is Chat, a conversation with Claude about the open project), editor tabs with close boxes, an inspector and a debug area.
 - I build, run and stop projects from the toolbar. HaikuCode generates the Makefile, streams the output to a console, and sends compiler errors to an Issues navigator that opens the file at the line.
 - I debug through gdb with breakpoints in the gutter, an execution arrow, stack frames, a variables pane, and Continue, Pause and the three step buttons.
 - I can search and replace across the whole project from a Find navigator, and a Symbols navigator lists functions and classes (it uses ctags when installed, and a built-in outline otherwise).
@@ -47,7 +47,7 @@ Draft:
 >
 > What works today, on that one machine: building, running and debugging projects through generated Makefiles and gdb; project-wide find and replace; a ctags-backed Symbols navigator; git status and commit; CppUnit tests with a Tests navigator; and Markdown editing with a live preview, which reuses code from my Markedly editor.
 >
-> `main-window.png`: the main window, with the eight-tab navigator and the project tree showing Tracker's file icons.
+> `main-window.png`: the main window, with the navigator's icon tabs (eight in this capture, taken before the ninth, Chat, was added) and the project tree showing Tracker's file icons.
 >
 > `tests-navigator.png`: the Tests navigator after a run with one failing test; the failure line opens the file at the assertion.
 >
