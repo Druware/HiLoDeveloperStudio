@@ -18,6 +18,10 @@ SRCS = \
 	src/app/Settings.cpp \
 	src/app/main.cpp \
 	src/core/BuildPlanner.cpp \
+	src/core/ChatProtocol.cpp \
+	src/core/ChatSession.cpp \
+	src/core/ChatTools.cpp \
+	src/core/ChatTransport.cpp \
 	src/core/DebugSession.cpp \
 	src/core/Diagnostic.cpp \
 	src/core/FileChange.cpp \

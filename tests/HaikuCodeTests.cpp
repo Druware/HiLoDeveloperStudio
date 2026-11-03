@@ -10,6 +10,10 @@
 
 #include "BuildPlannerTest.h"
 #include "CatkeysTest.h"
+#include "ChatProtocolTest.h"
+#include "ChatSessionTest.h"
+#include "ChatToolsTest.h"
+#include "ChatTransportTest.h"
 #include "DebugSessionTest.h"
 #include "DebuggerIntegrationTest.h"
 #include "DiagnosticParserTest.h"
@@ -51,6 +55,10 @@ addonTestFunc()
 	CppUnit::TestSuite* suite = new CppUnit::TestSuite("HaikuCodeTests");
 	suite->addTest(BuildPlannerTest::suite());
 	suite->addTest(CatkeysTest::suite());
+	suite->addTest(ChatProtocolTest::suite());
+	suite->addTest(ChatSessionTest::suite());
+	suite->addTest(ChatToolsTest::suite());
+	suite->addTest(ChatTransportTest::suite());
 	suite->addTest(DebugSessionTest::suite());
 	suite->addTest(DebuggerIntegrationTest::suite());
 	suite->addTest(DiagnosticParserTest::suite());

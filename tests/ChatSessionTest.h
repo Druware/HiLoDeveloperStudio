@@ -1,0 +1,35 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef CHAT_SESSION_TEST_H
+#define CHAT_SESSION_TEST_H
+
+
+#include <string>
+
+#include <cppunit/TestCase.h>
+
+
+class ChatSessionTest : public CppUnit::TestCase {
+public:
+								ChatSessionTest(std::string name = "");
+
+			void				TestUserTurn();
+			void				TestAssistantEndsTurn();
+			void				TestPendingToolCalls();
+			void				TestToolResultError();
+			void				TestUnknownResultIgnored();
+			void				TestCancel();
+			void				TestMaxTokensWithToolUse();
+			void				TestRefusal();
+			void				TestRequestReplaysThinking();
+			void				TestFailure();
+			void				TestTranscript();
+			void				TestClear();
+
+	static	CppUnit::Test*		suite();
+};
+
+
+#endif // CHAT_SESSION_TEST_H

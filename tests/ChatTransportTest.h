@@ -1,0 +1,30 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef CHAT_TRANSPORT_TEST_H
+#define CHAT_TRANSPORT_TEST_H
+
+
+#include <string>
+
+#include <cppunit/TestCase.h>
+
+
+class ChatTransportTest : public CppUnit::TestCase {
+public:
+								ChatTransportTest(std::string name = "");
+
+			void				TestWritesFiles();
+			void				TestNoFallbackBeta();
+			void				TestQuotingInValues();
+			void				TestStatusLine();
+			void				TestErrorTexts();
+			void				TestRemoveFiles();
+			void				TestWithCurl();
+
+	static	CppUnit::Test*		suite();
+};
+
+
+#endif // CHAT_TRANSPORT_TEST_H

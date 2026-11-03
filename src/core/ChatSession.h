@@ -1,0 +1,210 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+#ifndef CHAT_SESSION_H
+#define CHAT_SESSION_H
+
+
+#include <cstddef>
+#include <map>
+#include <string>
+#include <vector>
+
+#include "ChatProtocol.h"
+#include "Json.h"
+
+
+namespace HaikuCode {
+
+
+// A tool_use block of the last assistant message that waits for its
+// result.
+struct ChatToolCall {
+	std::string		id;
+	std::string		name;
+	// The parsed input, an object; null when inputInvalid.
+	JsonValue		input;
+	// The input's JSON text did not parse; the host answers the call with
+	// an error result without running the tool.
+	bool			inputInvalid = false;
+	std::string		inputJson;
+};
+
+
+// The strings of the transcript, translated by the UI.
+struct ChatTranscriptLabels {
+	// "You".
+	std::string		user;
+	// "Claude".
+	std::string		assistant;
+	// "Calling %tool%…"; %tool% is replaced by the tool's name.
+	std::string		calling;
+	// "Claude declined this request (%category%)."; %category% is replaced
+	// by the refusal's category.
+	std::string		declined;
+	// "The reply was cut off at the token limit."
+	std::string		cutOff;
+	// "The request failed: %error%"; %error% is replaced by the error.
+	std::string		failed;
+};
+
+
+// The state of one conversation with Claude: the messages of the Messages
+// API, the tool calls that wait for results, and what the transcript shows
+// besides the messages.
+//
+// The messages are append-only: no earlier message is ever changed, so
+// that thinking blocks and the prompt cache stay valid. The one exception
+// is the last message while it is a user message that has no reply yet:
+// a new user text is appended to it, after its tool results, so that user
+// and assistant messages alternate. Every tool_use block is answered by a
+// tool_result in the next user message, all of them in one message in the
+// order of the tool_use blocks; a call that is not run gets an error
+// result, as the API rejects a conversation with an unanswered tool_use.
+class ChatSession {
+public:
+								ChatSession();
+
+			// kDefaultChatModel until set.
+			void				SetModel(const std::string& model);
+			const std::string&	Model() const;
+			void				SetSystemPrompt(const std::string& prompt);
+			// A JSON array of tool objects, as BuildMessagesRequest() takes
+			// it.
+			void				SetTools(const JsonValue& tools);
+
+			const std::vector<ChatMessage>& Messages() const;
+
+			// Adds the user's text: as a new user message, or as a text
+			// block appended to the last message when that is a user
+			// message (complete tool results, a cancelled turn or a failed
+			// request). Calls that still wait for results are cancelled
+			// first. Afterwards NeedsRequest() is true.
+			void				AddUserMessage(const std::string& text);
+
+			// The body of the next request: the model, the system prompt,
+			// the tools and the messages, with effort "high" and fallbacks
+			// when the model takes them.
+			std::string			BuildRequest() const;
+
+			// Adds the reply of a completed stream. With the stop reason
+			// "tool_use" its tool_use blocks wait for results, a block
+			// whose input is invalid too, so that the host answers it with
+			// an error. With any other stop reason ("max_tokens", when the
+			// input may be cut off, or "refusal") no tool is run: every
+			// tool_use block gets an error result at once. A reply without
+			// any blocks is not added, as the API rejects an empty message
+			// before the last one; its refusal or cut-off is still shown in
+			// the transcript. Afterwards NeedsRequest() is false.
+			void				AddAssistantMessage(
+									const ChatMessage& message);
+
+			// Notes a request that failed before its reply completed, for
+			// the transcript, after the messages so far; the messages do
+			// not change. Afterwards NeedsRequest() is false: a new user
+			// text, which is appended to the unanswered user message, asks
+			// again.
+			void				AddFailure(const std::string& error);
+
+			// The calls of the last assistant message that have no result
+			// yet, in the order of their tool_use blocks.
+			std::vector<ChatToolCall> PendingToolCalls() const;
+			bool				HasPendingToolCalls() const;
+			// Answers a waiting call; an unknown or already answered id is
+			// ignored. When the last waiting call is answered, the results
+			// become one user message, in tool_use order, and NeedsRequest()
+			// is true.
+			void				AddToolResult(const std::string& id,
+									const std::string& content,
+									bool isError);
+			// Answers every waiting call with an error result that gives
+			// reason; NeedsRequest() is false afterwards.
+			void				CancelPendingToolCalls(
+									const std::string& reason);
+
+			// The conversation ends with a user message that waits to be
+			// sent.
+			bool				NeedsRequest() const;
+
+			// What the host did for a tool call, shown in the transcript in
+			// place of the "Calling …" line.
+			void				SetToolNote(const std::string& id,
+									const std::string& note);
+
+			// Starts a new conversation; the model, the system prompt and
+			// the tools stay.
+			void				Clear();
+
+			// The conversation as Markdown, a paragraph per text and per
+			// note, each followed by a blank line: "### <user>" and the
+			// texts of a user message (tool results show nothing), "###
+			// <assistant>", the texts of an assistant message and an
+			// italic line per tool_use block (its note, or the calling
+			// line), then the declined line after a refusal or the cut-off
+			// line after a reply that hit the token limit; a failure as an
+			// italic line where it happened, after the user text it
+			// answered; and when streamingText is not empty, "###
+			// <assistant>" and that text.
+			std::string			TranscriptMarkdown(
+									const std::string& streamingText,
+									const ChatTranscriptLabels& labels)
+									const;
+
+private:
+	struct PendingCall {
+		ChatToolCall	call;
+		bool			answered = false;
+		std::string		content;
+		bool			isError = false;
+	};
+
+	enum class NoteKind {
+		Failure,
+		Declined,
+		CutOff
+	};
+
+	// A transcript line that is not part of a message: a failure, or the
+	// refusal or cut-off of a reply without blocks. It is shown where it
+	// happened, when there were messageCount messages and the last one had
+	// blockCount blocks, so that a text appended to that message later
+	// comes after it.
+	struct TranscriptNote {
+		size_t			messageCount;
+		size_t			blockCount;
+		NoteKind		kind;
+		// The error of a failure, the category of a refusal.
+		std::string		text;
+	};
+
+			void				_AddNote(NoteKind kind,
+									const std::string& text);
+			void				_AnswerPendingCalls(
+									const std::string& reason);
+			void				_AppendMessage(std::string& markdown,
+									size_t index,
+									const ChatTranscriptLabels& labels)
+									const;
+			void				_AppendNotes(std::string& markdown,
+									size_t messageCount, size_t blockCount,
+									const ChatTranscriptLabels& labels)
+									const;
+
+			std::string			fModel;
+			std::string			fSystemPrompt;
+			JsonValue			fTools;
+			std::vector<ChatMessage> fMessages;
+			std::vector<PendingCall> fPendingCalls;
+				// Every call of the last assistant message until all of
+				// them are answered.
+			std::map<std::string, std::string> fToolNotes;
+			std::vector<TranscriptNote> fNotes;
+			bool				fNeedsRequest;
+};
+
+
+} // namespace HaikuCode
+
+
+#endif // CHAT_SESSION_H

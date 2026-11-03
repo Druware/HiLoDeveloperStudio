@@ -21,6 +21,10 @@ target HaikuCode
 	source src/app/Settings.cpp
 	source src/app/main.cpp
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatProtocol.cpp
+	source src/core/ChatSession.cpp
+	source src/core/ChatTools.cpp
+	source src/core/ChatTransport.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
 	source src/core/FileChange.cpp
@@ -97,6 +101,10 @@ target HaikuCode
 	header src/app/Messages.h
 	header src/app/Settings.h
 	header src/core/BuildPlanner.h
+	header src/core/ChatProtocol.h
+	header src/core/ChatSession.h
+	header src/core/ChatTools.h
+	header src/core/ChatTransport.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
 	header src/core/FileChange.h
@@ -184,6 +192,10 @@ end
 target CoreTests
 	type unit-test
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatProtocol.cpp
+	source src/core/ChatSession.cpp
+	source src/core/ChatTools.cpp
+	source src/core/ChatTransport.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
 	source src/core/FileChange.cpp
@@ -214,6 +226,10 @@ target CoreTests
 	source src/core/Version.cpp
 	source tests/BuildPlannerTest.cpp
 	source tests/CatkeysTest.cpp
+	source tests/ChatProtocolTest.cpp
+	source tests/ChatSessionTest.cpp
+	source tests/ChatToolsTest.cpp
+	source tests/ChatTransportTest.cpp
 	source tests/DebugSessionTest.cpp
 	source tests/DebuggerIntegrationTest.cpp
 	source tests/DiagnosticParserTest.cpp
@@ -258,6 +274,10 @@ target CoreTests
 	source third_party/markedly/kit/third_party/md4c/entity.c
 	source third_party/markedly/kit/third_party/md4c/md4c.c
 	header src/core/BuildPlanner.h
+	header src/core/ChatProtocol.h
+	header src/core/ChatSession.h
+	header src/core/ChatTools.h
+	header src/core/ChatTransport.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
 	header src/core/FileChange.h
@@ -288,6 +308,11 @@ target CoreTests
 	header src/core/Version.h
 	header tests/BuildPlannerTest.h
 	header tests/CatkeysTest.h
+	header tests/ChatFixtures.h
+	header tests/ChatProtocolTest.h
+	header tests/ChatSessionTest.h
+	header tests/ChatToolsTest.h
+	header tests/ChatTransportTest.h
 	header tests/DebugSessionTest.h
 	header tests/DebuggerIntegrationTest.h
 	header tests/DiagnosticParserTest.h
@@ -360,6 +385,14 @@ end
 group Core
 	file src/core/BuildPlanner.cpp
 	file src/core/BuildPlanner.h
+	file src/core/ChatProtocol.cpp
+	file src/core/ChatProtocol.h
+	file src/core/ChatSession.cpp
+	file src/core/ChatSession.h
+	file src/core/ChatTools.cpp
+	file src/core/ChatTools.h
+	file src/core/ChatTransport.cpp
+	file src/core/ChatTransport.h
 	file src/core/DebugSession.cpp
 	file src/core/DebugSession.h
 	file src/core/Diagnostic.cpp
@@ -494,6 +527,15 @@ group Tests
 	file tests/BuildPlannerTest.h
 	file tests/CatkeysTest.cpp
 	file tests/CatkeysTest.h
+	file tests/ChatFixtures.h
+	file tests/ChatProtocolTest.cpp
+	file tests/ChatProtocolTest.h
+	file tests/ChatSessionTest.cpp
+	file tests/ChatSessionTest.h
+	file tests/ChatToolsTest.cpp
+	file tests/ChatToolsTest.h
+	file tests/ChatTransportTest.cpp
+	file tests/ChatTransportTest.h
 	file tests/DebugSessionTest.cpp
 	file tests/DebugSessionTest.h
 	file tests/DebuggerIntegrationTest.cpp
