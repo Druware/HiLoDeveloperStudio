@@ -2624,6 +2624,9 @@ MainWindow::_BuildFinished(int32 exitCode)
 	fAction = kNoAction;
 	if (action == kBuildAction || action == kTestAction)
 		_UpdateAnnotations();
+	// Build products that are not ignored come and go with a build or a
+	// clean.
+	fNavigator->SourceControlNavigator()->Refresh();
 
 	if (fStopRequested) {
 		fTestQueue.clear();

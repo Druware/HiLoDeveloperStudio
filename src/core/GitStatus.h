@@ -53,6 +53,9 @@ struct RepositoryStatus {
 	std::string		upstream;
 	int				ahead = 0;
 	int				behind = 0;
+	bool			upstreamGone = false;
+		// An upstream without a branch.ab header: git leaves the counts
+		// out when the upstream branch no longer exists.
 	std::vector<ChangedFile> files;
 		// In output order.
 };
@@ -73,7 +76,9 @@ char			ChangeBadge(ChangeKind kind);
 Command			GitRootCommand(const std::string& directory);
 
 // {directory, {"git", "-c", "core.quotepath=off", "status",
-// "--porcelain=v2", "--branch", "--untracked-files=normal"}}
+// "--porcelain=v2", "--branch", "--untracked-files=normal"}}. git prints
+// the paths relative to the directory it runs in, so the repository root
+// gives root-relative paths.
 Command			GitStatusCommand(const std::string& directory);
 
 // {root, {"git", "add", "-A", "--", paths...}}

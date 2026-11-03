@@ -59,7 +59,8 @@ KindForStatus(char x, char y)
 
 // "branch.head main" and friends; unknown headers are ignored.
 static bool
-ParseHeader(const std::string& header, RepositoryStatus& status)
+ParseHeader(const std::string& header, RepositoryStatus& status,
+	bool& sawAheadBehind)
 {
 	size_t space = header.find(' ');
 	if (space == std::string::npos)
@@ -72,6 +73,7 @@ ParseHeader(const std::string& header, RepositoryStatus& status)
 	else if (key == "branch.upstream")
 		status.upstream = value;
 	else if (key == "branch.ab") {
+		sawAheadBehind = true;
 		return std::sscanf(value.c_str(), "+%d -%d", &status.ahead,
 			&status.behind) == 2;
 	}
@@ -198,6 +200,7 @@ ParseGitStatus(const std::string& output, RepositoryStatus& status)
 {
 	status = RepositoryStatus();
 
+	bool sawAheadBehind = false;
 	size_t start = 0;
 	while (start < output.size()) {
 		size_t newline = output.find('\n', start);
@@ -213,7 +216,7 @@ ParseGitStatus(const std::string& output, RepositoryStatus& status)
 
 		if (line[0] == '#') {
 			if (line.size() > 2 && line[1] == ' '
-				&& !ParseHeader(line.substr(2), status)) {
+				&& !ParseHeader(line.substr(2), status, sawAheadBehind)) {
 				return false;
 			}
 			continue;
@@ -224,6 +227,7 @@ ParseGitStatus(const std::string& output, RepositoryStatus& status)
 			return false;
 		status.files.push_back(file);
 	}
+	status.upstreamGone = !status.upstream.empty() && !sawAheadBehind;
 	return true;
 }
 

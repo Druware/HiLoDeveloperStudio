@@ -306,7 +306,9 @@ SourceControlNavigatorView::_StartStep(Step step)
 			command = HaikuCode::GitRootCommand(fDirectory);
 			break;
 		case kStepStatus:
-			command = HaikuCode::GitStatusCommand(fDirectory);
+			// At the root, so that the paths are relative to it even when
+			// the project lives in a subdirectory of the repository.
+			command = HaikuCode::GitStatusCommand(fRoot);
 			break;
 		case kStepAdd:
 			command = HaikuCode::GitAddCommand(fRoot, fAddPaths);
@@ -467,8 +469,30 @@ SourceControlNavigatorView::_ShowStatus(
 	if (status.branch == "(detached)")
 		fBranchView->SetText(B_TRANSLATE("Detached HEAD"));
 	else {
-		BString label(B_TRANSLATE("Branch: %branch%"));
+		BString label;
+		if (status.upstream.empty())
+			label = B_TRANSLATE("Branch: %branch%");
+		else if (status.upstreamGone)
+			label = B_TRANSLATE("Branch: %branch%, %upstream% is gone");
+		else if (status.ahead > 0 && status.behind > 0) {
+			label = B_TRANSLATE("Branch: %branch%, %ahead% ahead and "
+				"%behind% behind %upstream%");
+		} else if (status.ahead > 0) {
+			label = B_TRANSLATE("Branch: %branch%, %ahead% ahead of "
+				"%upstream%");
+		} else if (status.behind > 0)
+			label = B_TRANSLATE("Branch: %branch%, %behind% behind %upstream%");
+		else
+			label = B_TRANSLATE("Branch: %branch%, up to date with %upstream%");
+
+		BString ahead;
+		ahead << status.ahead;
+		BString behind;
+		behind << status.behind;
 		label.ReplaceFirst("%branch%", status.branch.c_str());
+		label.ReplaceFirst("%ahead%", ahead.String());
+		label.ReplaceFirst("%behind%", behind.String());
+		label.ReplaceFirst("%upstream%", status.upstream.c_str());
 		fBranchView->SetText(label.String());
 	}
 
