@@ -1,0 +1,7 @@
+# SubDirApp, a ProjectImportTest fixture: a jam project whose sources are in
+# subdirectories. This Jamfile lists none and includes the Jamfiles of app
+# and tool; jam builds it on Haiku with the rule of Jamrules.
+SubDir TOP ;
+
+SubInclude TOP app ;
+SubInclude TOP tool ;

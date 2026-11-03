@@ -19,9 +19,13 @@ namespace HaikuCode {
 // Builds a Project from a Haiku makefile-engine Makefile or a Haiku Jamfile,
 // for File > Import. Nothing is run and no other file is read: variables
 // are expanded only from the build file's own text, except that
-// $(wildcard ...) lists directories through an ImportListDirectory, and
-// what cannot be represented in a project file is left out with a warning
-// ("line <n>: <message>", or just the message when no line applies).
+// $(wildcard ...) lists directories through an ImportListDirectory, the
+// directories of a Jamfile's SEARCH_SOURCE are searched through an
+// ImportFileExists and the Jamfiles that SubInclude names are read through
+// an ImportReadFile. What cannot be represented in a project file is left
+// out with a warning ("line <n>: <message>", or just the message when no
+// line applies; "<path>: " goes before either for a Jamfile that
+// SubInclude named, path being relative to the build file's directory).
 //
 // Every path in the project is relative to the build file's directory,
 // except include and library directories, which may be absolute; the
@@ -47,9 +51,12 @@ enum class ImportKind {
 
 
 // Tells whether a file exists; relativePath is relative to the build file's
-// directory. When an importer is given one, it adds the header next to
-// each source (the same path with the extension .h) when that exists,
-// because neither build file lists headers.
+// directory unless it begins with '/', as a file in an absolute
+// SEARCH_SOURCE directory does. When an importer is given one, it adds the
+// header next to each source (the same path with the extension .h) when
+// that exists, because neither build file lists headers, and the Jamfile
+// importer looks for each source and resource in the directories of
+// SEARCH_SOURCE, as jam does.
 typedef std::function<bool(const std::string& relativePath)>
 	ImportFileExists;
 
@@ -61,6 +68,13 @@ typedef std::function<bool(const std::string& relativePath)>
 // with it.
 typedef std::function<std::vector<std::string>(
 	const std::string& relativeDirectory)> ImportListDirectory;
+
+// Reads a file into text and returns true; false when it does not exist or
+// cannot be read. relativePath is relative to the build file's directory.
+// The Jamfile importer reads the Jamfile of each subdirectory that
+// SubInclude names with it.
+typedef std::function<bool(const std::string& relativePath,
+	std::string& text)> ImportReadFile;
 
 
 // Makefile, makefile, GNUmakefile and *.mk are Makefiles, Jamfile is a
@@ -77,20 +91,23 @@ bool			ImportMakefile(const std::string& text,
 						= ImportListDirectory());
 
 // The project is named after the first application target; projectName is
-// used when there is none.
+// used when there is none. Without readFile, SubInclude is not followed.
 bool			ImportJamfile(const std::string& text,
 					const std::string& projectName, Project& project,
 					std::vector<std::string>& warnings, std::string& error,
-					const ImportFileExists& fileExists = ImportFileExists());
+					const ImportFileExists& fileExists = ImportFileExists(),
+					const ImportReadFile& readFile = ImportReadFile());
 
 // Calls ImportMakefile() or ImportJamfile(); fails for ImportKind::Unknown.
-// Only the Makefile importer uses listDirectory.
+// Only the Makefile importer uses listDirectory, only the Jamfile importer
+// readFile.
 bool			ImportBuildFile(ImportKind kind, const std::string& text,
 					const std::string& projectName, Project& project,
 					std::vector<std::string>& warnings, std::string& error,
 					const ImportFileExists& fileExists = ImportFileExists(),
 					const ImportListDirectory& listDirectory
-						= ImportListDirectory());
+						= ImportListDirectory(),
+					const ImportReadFile& readFile = ImportReadFile());
 
 
 } // namespace HaikuCode

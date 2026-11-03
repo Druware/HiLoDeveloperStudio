@@ -1,0 +1,7 @@
+# The application's sources are in src, and one is shared with other
+# programs.
+SubDir TOP app ;
+
+SEARCH_SOURCE += [ FDirName $(SUBDIR) src ] [ FDirName $(TOP) shared ] ;
+
+Application SubDirApp : main.cpp App.cpp Shared.cpp : be ;

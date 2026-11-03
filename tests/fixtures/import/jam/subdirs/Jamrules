@@ -1,0 +1,12 @@
+# The one rule of Haiku's build system that the fixture's Jamfiles use, made
+# from Jambase's rules for a jam run outside the Haiku tree. The importer
+# does not read this file.
+C++ = g++ ;
+LINK = g++ ;
+
+rule Application
+{
+	# Application <name> : <sources> : <libraries> ;
+	Main $(1) : $(2) ;
+	LINKLIBS on $(1) += -l$(3) ;
+}

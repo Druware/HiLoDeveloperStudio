@@ -343,6 +343,51 @@ MakefileGeneratorTest::TestDryRunsImportedSiblingLibrary()
 }
 
 
+// The Jamfile of tests/fixtures/import/jam/subdirs, imported with its
+// subdirectories: make finds every source from the project directory, and
+// the -I of a SEARCH_SOURCE directory reaches the header there.
+void
+MakefileGeneratorTest::TestDryRunsImportedJamSubdirectories()
+{
+	const std::string directory
+		= SourcePath("tests/fixtures/import/jam/subdirs");
+	Project project;
+	std::vector<std::string> warnings;
+	std::string error;
+	bool imported = ImportJamfile(ReadTextFile(directory + "/Jamfile"),
+		"subdirs", project, warnings, error,
+		[&directory](const std::string& path) {
+			return !ReadTextFile(directory + "/" + path).empty();
+		},
+		[&directory](const std::string& path, std::string& text) {
+			text = ReadTextFile(directory + "/" + path);
+			return !text.empty();
+		});
+	CPPUNIT_ASSERT_MESSAGE(error, imported);
+	CPPUNIT_ASSERT_EQUAL((size_t)2, project.targets.size());
+	project.directory = directory;
+
+	std::string output;
+	CPPUNIT_ASSERT_EQUAL(0, DryRun("DryRun-SubDirApp",
+		MakefileGenerator().Generate(project, project.targets[0],
+			*project.FindConfiguration("Debug")), output));
+	CPPUNIT_ASSERT_MESSAGE(output, Contains(output, "-I" + directory
+		+ "/app -I" + directory + "/app/src -I" + directory + "/shared"));
+	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
+		"-o objects/main.o " + directory + "/app/src/main.cpp"));
+	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
+		"-o objects/Shared.o " + directory + "/shared/Shared.cpp"));
+
+	output.clear();
+	CPPUNIT_ASSERT_EQUAL(0, DryRun("DryRun-subdirtool",
+		MakefileGenerator().Generate(project, project.targets[1],
+			*project.FindConfiguration("Debug")), output));
+	CPPUNIT_ASSERT_MESSAGE(output, Contains(output, "-I" + directory
+		+ "/tool -MMD -MP -c -o objects/main.o " + directory
+		+ "/tool/src/main.cpp"));
+}
+
+
 CppUnit::Test*
 MakefileGeneratorTest::suite()
 {
@@ -366,5 +411,8 @@ MakefileGeneratorTest::suite()
 	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
 		"DryRunsImportedSiblingLibrary",
 		&MakefileGeneratorTest::TestDryRunsImportedSiblingLibrary));
+	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
+		"DryRunsImportedJamSubdirectories",
+		&MakefileGeneratorTest::TestDryRunsImportedJamSubdirectories));
 	return suite;
 }
