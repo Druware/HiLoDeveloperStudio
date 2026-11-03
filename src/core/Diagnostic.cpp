@@ -29,6 +29,8 @@ static const SeverityMarker kSeverityMarkers[] = {
 
 static const char* kUndefinedReference = ": undefined reference to ";
 
+static const char* kCannotFind = "cannot find ";
+
 static const char* kMakeMarker = ": *** ";
 
 // What make prints after "*** " to follow up on an error that was reported
@@ -60,6 +62,23 @@ SplitTrailingNumber(const std::string& text, std::string& rest, int& number)
 }
 
 
+// The name the linker gives itself in its messages: "ld", a cross linker's
+// "x86_64-unknown-haiku-ld" or "ld.lld", with or without a directory.
+static bool
+IsLinkerProgram(const std::string& name)
+{
+	std::string program = name;
+	size_t slash = program.rfind('/');
+	if (slash != std::string::npos)
+		program = program.substr(slash + 1);
+
+	return program == "ld"
+		|| (program.size() > 3
+			&& program.compare(program.size() - 3, 3, "-ld") == 0)
+		|| program.compare(0, 3, "ld.") == 0;
+}
+
+
 // Removes a leading "/path/to/ld: " (or "x86_64-unknown-haiku-ld: ").
 static std::string
 StripLinkerPrefix(const std::string& location)
@@ -68,16 +87,7 @@ StripLinkerPrefix(const std::string& location)
 	if (separator == std::string::npos)
 		return location;
 
-	std::string program = location.substr(0, separator);
-	size_t slash = program.rfind('/');
-	if (slash != std::string::npos)
-		program = program.substr(slash + 1);
-
-	bool isLinker = program == "ld"
-		|| (program.size() > 3
-			&& program.compare(program.size() - 3, 3, "-ld") == 0)
-		|| program.compare(0, 3, "ld.") == 0;
-	if (!isLinker)
+	if (!IsLinkerProgram(location.substr(0, separator)))
 		return location;
 
 	return location.substr(separator + 2);
@@ -153,6 +163,30 @@ ParseLinkerLine(const std::string& line, Diagnostic& out)
 }
 
 
+// The linker's error for a library or file it cannot open, which names no
+// source location: "/path/to/ld: cannot find -lhelper: No such file or
+// directory" (older GNU ld prints only "ld: cannot find -lhelper").
+static bool
+ParseLinkerCannotFindLine(const std::string& line, Diagnostic& out)
+{
+	size_t separator = line.find(": ");
+	if (separator == std::string::npos
+		|| !IsLinkerProgram(line.substr(0, separator)))
+		return false;
+
+	std::string message = line.substr(separator + 2);
+	if (message.compare(0, strlen(kCannotFind), kCannotFind) != 0)
+		return false;
+
+	out.file.clear();
+	out.line = 0;
+	out.column = 0;
+	out.severity = Severity::Error;
+	out.message = message;
+	return true;
+}
+
+
 // The name make gives itself in its messages: "make", or "make[1]" in a
 // sub-make; "gmake" and a path to either are taken too.
 static bool
@@ -218,7 +252,7 @@ DiagnosticParser::ParseLine(const std::string& line, Diagnostic& out) const
 		text.pop_back();
 
 	return ParseCompilerLine(text, out) || ParseLinkerLine(text, out)
-		|| ParseMakeLine(text, out);
+		|| ParseLinkerCannotFindLine(text, out) || ParseMakeLine(text, out);
 }
 
 

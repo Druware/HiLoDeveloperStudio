@@ -130,6 +130,72 @@ DiagnosticParserTest::TestParsesLinkerErrors()
 
 
 void
+DiagnosticParserTest::TestParsesLinkerCannotFind()
+{
+	DiagnosticParser parser;
+	Diagnostic diagnostic;
+	CPPUNIT_ASSERT(parser.ParseLine(
+		"src/main.cpp:12:5: error: 'foo' was not declared", diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string("src/main.cpp"), diagnostic.file);
+
+	// No file: the previous diagnostic's location must not stay.
+	CPPUNIT_ASSERT(parser.ParseLine(
+		"/boot/system/develop/tools/x86_64-unknown-haiku/bin/ld: cannot "
+		"find -lhelper: No such file or directory", diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.line);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.column);
+	CPPUNIT_ASSERT_EQUAL(Severity::Error, diagnostic.severity);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("cannot find -lhelper: No such file or directory"),
+		diagnostic.message);
+
+	CPPUNIT_ASSERT(parser.ParseLine(
+		"/usr/bin/ld: cannot find -lhelper: No such file or directory",
+		diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.line);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.column);
+	CPPUNIT_ASSERT_EQUAL(Severity::Error, diagnostic.severity);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("cannot find -lhelper: No such file or directory"),
+		diagnostic.message);
+
+	// A missing object or library named by path is not a source location.
+	CPPUNIT_ASSERT(parser.ParseLine(
+		"/usr/bin/ld: cannot find objects/main.o: No such file or directory",
+		diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.line);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.column);
+	CPPUNIT_ASSERT_EQUAL(Severity::Error, diagnostic.severity);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("cannot find objects/main.o: No such file or directory"),
+		diagnostic.message);
+
+	CPPUNIT_ASSERT(parser.ParseLine(
+		"ld: cannot find ../prebuilt/libhelper.a: No such file or directory",
+		diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.line);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.column);
+	CPPUNIT_ASSERT_EQUAL(Severity::Error, diagnostic.severity);
+	CPPUNIT_ASSERT_EQUAL(std::string("cannot find ../prebuilt/libhelper.a: "
+		"No such file or directory"), diagnostic.message);
+
+	// Older GNU ld gives no reason.
+	CPPUNIT_ASSERT(parser.ParseLine("/usr/bin/ld: cannot find -lhelper",
+		diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.line);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.column);
+	CPPUNIT_ASSERT_EQUAL(Severity::Error, diagnostic.severity);
+	CPPUNIT_ASSERT_EQUAL(std::string("cannot find -lhelper"),
+		diagnostic.message);
+}
+
+
+void
 DiagnosticParserTest::TestParsesMakeErrors()
 {
 	DiagnosticParser parser;
@@ -230,6 +296,10 @@ DiagnosticParserTest::TestRejectsNonDiagnostics()
 		diagnostic));
 	CPPUNIT_ASSERT(!parser.ParseLine("collect2: error: ld returned 1 exit "
 		"status", diagnostic));
+	// A warning of the linker, and a "cannot find" that is not the linker's.
+	CPPUNIT_ASSERT(!parser.ParseLine("/usr/bin/ld: warning: cannot find "
+		"entry symbol _start; defaulting to 0000000000401000", diagnostic));
+	CPPUNIT_ASSERT(!parser.ParseLine("rc: cannot find foo.rdef", diagnostic));
 }
 
 
@@ -250,6 +320,9 @@ DiagnosticParserTest::suite()
 		&DiagnosticParserTest::TestParsesErrorWithoutColumn));
 	suite->addTest(new CppUnit::TestCaller<DiagnosticParserTest>(
 		"ParsesLinkerErrors", &DiagnosticParserTest::TestParsesLinkerErrors));
+	suite->addTest(new CppUnit::TestCaller<DiagnosticParserTest>(
+		"ParsesLinkerCannotFind",
+		&DiagnosticParserTest::TestParsesLinkerCannotFind));
 	suite->addTest(new CppUnit::TestCaller<DiagnosticParserTest>(
 		"ParsesMakeErrors", &DiagnosticParserTest::TestParsesMakeErrors));
 	suite->addTest(new CppUnit::TestCaller<DiagnosticParserTest>(
