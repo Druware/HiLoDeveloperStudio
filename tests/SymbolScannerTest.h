@@ -21,6 +21,7 @@ public:
 			void				TestMacros();
 			void				TestLanguages();
 			void				TestMarkdownHeadings();
+			void				TestMarkdownSetextHeadings();
 			void				TestHelloHaikuSource();
 			void				TestMainWindowSource();
 

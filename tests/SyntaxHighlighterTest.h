@@ -40,6 +40,11 @@ public:
 			void				TestMarkdownFencedBlocks();
 			void				TestMarkdownLinks();
 			void				TestMarkdownUpdate();
+			void				TestMarkdownSetextHeadings();
+			void				TestMarkdownSetextBreaks();
+			void				TestMarkdownSetextTables();
+			void				TestMarkdownSetextUpdate();
+			void				TestMarkdownUpdateMatchesHighlight();
 
 	static	CppUnit::Test*		suite();
 };

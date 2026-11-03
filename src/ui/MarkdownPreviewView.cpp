@@ -11,6 +11,7 @@
 #include <Message.h>
 #include <ScrollView.h>
 #include <Window.h>
+#include <algorithm>
 #include <exception>
 #include <new>
 #include <stdio.h>
@@ -106,7 +107,11 @@ PlaceholderTree(const char* text)
 MarkdownPreviewView::MarkdownPreviewView()
 	:
 	BGroupView("markdownPreviewView", B_VERTICAL, 0),
-	fPreview(NULL)
+	fPreview(NULL),
+	fSyncRequested(false),
+	fSyncLine(0),
+	fSyncLineCount(0),
+	fSyncAnchorsValid(false)
 {
 	// One side of a split: the split weights and the window frame size it,
 	// not the length of the document. The preview itself keeps its own
@@ -124,6 +129,9 @@ MarkdownPreviewView::MarkdownPreviewView()
 }
 
 
+// Re-rendering keeps the scroll position (markedly::PreviewView::_Render()
+// restores it); after a SyncToEditorLine() the synced place is restored
+// instead, found again in the new text.
 void
 MarkdownPreviewView::SetMarkdown(const char* text, int32 length)
 {
@@ -131,10 +139,13 @@ MarkdownPreviewView::SetMarkdown(const char* text, int32 length)
 		if (length > kLargeFileBytes) {
 			fPreview->SetTree(PlaceholderTree(
 				B_TRANSLATE("Preview disabled for large files")));
-			return;
+		} else {
+			fPreview->SetTree(markedlykit::parse(NormalizedMarkdown(text,
+				length)));
 		}
-		fPreview->SetTree(markedlykit::parse(NormalizedMarkdown(text,
-			length)));
+		fSyncAnchorsValid = false;
+		if (fSyncRequested)
+			_ScrollToSyncedLine();
 	} catch (const markedlykit::ParseError& error) {
 		fprintf(stderr, "HaikuCode: Markdown parse failed, preview kept: "
 			"%s\n", error.what());
@@ -145,4 +156,53 @@ MarkdownPreviewView::SetMarkdown(const char* text, int32 length)
 		fprintf(stderr, "HaikuCode: Markdown preview failed, preview kept: "
 			"%s\n", error.what());
 	}
+}
+
+
+void
+MarkdownPreviewView::SyncToEditorLine(int32 line, int32 lineCount,
+	const std::vector<std::string>& headingTexts,
+	const std::vector<int32>& headingLines)
+{
+	std::vector<int32_t> lines(headingLines.begin(), headingLines.end());
+	if (headingTexts != fSyncHeadingTexts || lines != fSyncHeadingLines) {
+		fSyncHeadingTexts = headingTexts;
+		fSyncHeadingLines.swap(lines);
+		fSyncAnchorsValid = false;
+	}
+	fSyncLine = line;
+	fSyncLineCount = lineCount;
+	fSyncRequested = true;
+	_ScrollToSyncedLine();
+}
+
+
+// Puts the top of the preview line holding the synced offset at the top of
+// the visible rectangle, as far as the end of the text allows.
+void
+MarkdownPreviewView::_ScrollToSyncedLine()
+{
+	if (fPreview == NULL)
+		return;
+
+	int32 length = fPreview->TextLength();
+	if (!fSyncAnchorsValid) {
+		fSyncAnchors = HaikuCode::FindPreviewAnchors(fSyncHeadingTexts,
+			fSyncHeadingLines, std::string(fPreview->Text(), length));
+		fSyncAnchorsValid = true;
+	}
+	int32 offset = HaikuCode::PreviewOffsetForLine(fSyncLine,
+		fSyncLineCount, fSyncAnchors, length);
+
+	// PointAt() gives the top of the offset's line in view coordinates, the
+	// text rectangle's top inset included.
+	float top = 0;
+	float bottom = 0;
+	fPreview->GetInsets(NULL, &top, NULL, &bottom);
+	float y = fPreview->PointAt(offset).y - fPreview->TextRect().top;
+	float contentHeight = top + bottom
+		+ fPreview->TextHeight(0, std::max(fPreview->CountLines() - 1,
+			(int32)0));
+	float maxY = std::max(contentHeight - fPreview->Bounds().Height(), 0.0f);
+	fPreview->ScrollTo(BPoint(0, std::min(std::max(y, 0.0f), maxY)));
 }

@@ -6,6 +6,7 @@
 
 #include "SyntaxHighlighterTest.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -148,6 +149,42 @@ MatchesFullHighlight(const std::vector<Token>& tokens, const std::string& text,
 	return KindsPerByte(tokens, offset, length)
 		== KindsPerByte(SyntaxHighlighter(language).Highlight(text), offset,
 			length);
+}
+
+
+// Replaces [position, position + removeLength) of text by insert, as one
+// insertion or one removal in the editor, and passes the edit to Update()
+// with the editor's line arguments. kinds is what a view shows: the kind of
+// each byte, shifted with the edit and overwritten in the rescanned range.
+// Returns whether that equals a fresh Highlight() of the whole new text.
+static bool
+EditMatchesFullHighlight(SyntaxHighlighter& highlighter, std::string& text,
+	std::vector<TokenKind>& kinds, size_t position, size_t removeLength,
+	const std::string& insert)
+{
+	int32_t firstLine = (int32_t)std::count(text.begin(),
+		text.begin() + position, '\n');
+	int32_t lineDelta = (int32_t)std::count(insert.begin(), insert.end(),
+		'\n') - (int32_t)std::count(text.begin() + position,
+			text.begin() + position + removeLength, '\n');
+	text.replace(position, removeLength, insert);
+	kinds.erase(kinds.begin() + position,
+		kinds.begin() + position + removeLength);
+	kinds.insert(kinds.begin() + position, insert.size(), TokenKind::Plain);
+
+	int32_t offset = -1;
+	int32_t length = -1;
+	std::vector<Token> tokens = highlighter.Update(text, firstLine,
+		lineDelta, offset, length);
+	if (!CoversRange(tokens, offset, length))
+		return false;
+	for (const Token& token : tokens) {
+		std::fill(kinds.begin() + token.offset,
+			kinds.begin() + token.offset + token.length, token.kind);
+	}
+	return kinds == KindsPerByte(
+		SyntaxHighlighter(SourceLanguage::Markdown).Highlight(text), 0,
+		(int32_t)text.size());
 }
 
 
@@ -1057,6 +1094,319 @@ SyntaxHighlighterTest::TestMarkdownUpdate()
 }
 
 
+void
+SyntaxHighlighterTest::TestMarkdownSetextHeadings()
+{
+	std::string text =
+		"Title\n"
+		"=====\n"
+		"\n"
+		"Sub *em*\n"
+		"---\n"
+		"\n"
+		"First line\n"
+		"last line\n"
+		"  ===  \n"
+		"\n"
+		"Short\n"
+		"-\n"
+		"\n"
+		"Four\n"
+		"    ---\n"
+		"\n"
+		"===\n"
+		"\n"
+		"Not an\n"
+		"== =\n";
+	std::vector<Token> tokens = HighlightMarkdown(text);
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"), KindOf(tokens, text, "Title"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "\n", text.find("Title")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"), KindOf(tokens, text, "====="));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "Sub *em*"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"), KindOf(tokens, text, "---"));
+
+	// Only the paragraph's last line is coloured.
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "First line"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "last line"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "  ===  "));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"), KindOf(tokens, text, "Short"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "-", text.find("Short")));
+
+	// Four spaces make a lazy continuation line, not an underline.
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "Four"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "    ---"));
+
+	// "===" without a paragraph above is text.
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "===", text.find("\n===\n") + 1));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "Not an"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "== ="));
+}
+
+
+void
+SyntaxHighlighterTest::TestMarkdownSetextBreaks()
+{
+	std::string text =
+		"---\n"
+		"Text\n"
+		"\n"
+		"---\n"
+		"- item\n"
+		"---\n"
+		"> quote\n"
+		"---\n"
+		"# ATX\n"
+		"---\n"
+		"```\n"
+		"Fenced\n"
+		"---\n"
+		"```\n"
+		"- list\n"
+		"lazy\n"
+		"---\n"
+		"Para\n"
+		"***\n"
+		"Foo\n"
+		"1. one\n"
+		"---\n"
+		"Bar\n"
+		"2. two\n"
+		"---\n";
+	std::vector<Token> tokens = HighlightMarkdown(text);
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+
+	// A thematic break as the first line, after a blank line, a list item
+	// and a block quote; and after an ATX heading.
+	size_t from = 0;
+	for (int i = 0; i < 4; i++) {
+		size_t dashes = text.find("---\n", from);
+		CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+			KindOf(tokens, text, "---", dashes));
+		from = dashes + 1;
+	}
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "Text"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"), KindOf(tokens, text, "# ATX"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "---", text.find("# ATX")));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"), KindOf(tokens, text, "Fenced"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Code"),
+		KindOf(tokens, text, "---", text.find("Fenced")));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "lazy"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "---", text.find("lazy")));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "Para"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "***"));
+
+	// "1." starts a list after a paragraph; "2." does not, so that line
+	// is the paragraph's last line and the dashes underline it.
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "Foo"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "1."));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "---", text.find("1. one")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "Bar"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "2. two"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "---", text.find("2. two")));
+}
+
+
+void
+SyntaxHighlighterTest::TestMarkdownSetextTables()
+{
+	std::string text =
+		"| a | b |\n"
+		"|---|---|\n"
+		"| c | d |\n"
+		"===\n"
+		"---\n"
+		"\n"
+		"a | b\n"
+		"--- | ---\n"
+		"\n"
+		"Text\n"
+		"| e | f |\n"
+		"|---|---|\n"
+		"---\n"
+		"\n"
+		"| g | h |\n"
+		"---\n";
+	std::vector<Token> tokens = HighlightMarkdown(text);
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+
+	// The delimiter row makes a table; "===" in it is a row, and "---"
+	// ends it as a thematic break.
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "| a | b |"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "|---|---|"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "| c | d |"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "==="));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "---", text.find("===")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "a | b"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "--- | ---"));
+
+	// A delimiter row after a two-line paragraph is paragraph text, so the
+	// dashes below it underline it.
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "| e | f |"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "|---|---|", text.find("| e | f |")));
+
+	// Without a delimiter row a row is paragraph text and md4c makes it a
+	// setext heading.
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "| g | h |"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, text, "---", text.find("| g | h |")));
+}
+
+
+void
+SyntaxHighlighterTest::TestMarkdownSetextUpdate()
+{
+	std::string text = "# Top\n\nTitle\n";
+	SyntaxHighlighter highlighter(SourceLanguage::Markdown);
+	highlighter.Highlight(text);
+
+	// Typing the underline recolours the line above it.
+	std::string underlined = text + "=";
+	int32_t offset = -1;
+	int32_t length = -1;
+	std::vector<Token> tokens = highlighter.Update(underlined, 3, 0, offset,
+		length);
+	CPPUNIT_ASSERT_EQUAL((int32_t)text.find("Title"), offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)underlined.size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, underlined, "Title"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, underlined, "=", offset));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, underlined, offset, length,
+		SourceLanguage::Markdown));
+
+	// Deleting it again makes the line text.
+	tokens = highlighter.Update(text, 3, 0, offset, length);
+	CPPUNIT_ASSERT_EQUAL((int32_t)text.find("Title"), offset);
+	CPPUNIT_ASSERT_EQUAL(offset + length, (int32_t)text.size());
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "Title"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, text, offset, length,
+		SourceLanguage::Markdown));
+
+	// After a line that ends no paragraph the rescan starts at the edited
+	// line.
+	std::string typed = "# Top\nx\nTitle\n";
+	tokens = highlighter.Update(typed, 1, 0, offset, length);
+	CPPUNIT_ASSERT_EQUAL((int32_t)typed.find("x"), offset);
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, typed, offset, length,
+		SourceLanguage::Markdown));
+
+	// Typing a paragraph line between a paragraph and its underline moves
+	// the heading down to it.
+	std::string heading = "Title\n---\n";
+	highlighter.Highlight(heading);
+	std::string longer = "Title\nmore\n---\n";
+	tokens = highlighter.Update(longer, 1, 1, offset, length);
+	CPPUNIT_ASSERT_EQUAL(0, offset);
+	CPPUNIT_ASSERT(CoversRange(tokens, offset, length));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, longer, "Title"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Heading"),
+		KindOf(tokens, longer, "more"));
+	CPPUNIT_ASSERT(MatchesFullHighlight(tokens, longer, offset, length,
+		SourceLanguage::Markdown));
+}
+
+
+void
+SyntaxHighlighterTest::TestMarkdownUpdateMatchesHighlight()
+{
+	const std::string document =
+		"# Title\n"
+		"Para\n"
+		"===\n"
+		"\n"
+		"| a | b |\n"
+		"|---|---|\n"
+		"| c | d |\n"
+		"---\n"
+		"Text\n"
+		"- item\n"
+		"lazy\n"
+		"---\n"
+		"```\n"
+		"code\n"
+		"---\n"
+		"```\n"
+		"Foo\n"
+		"2. bar\n"
+		"-\n"
+		"> quote\n"
+		"Sub\n"
+		"  ---  \n"
+		"    indented\n"
+		"===\n";
+
+	// Typing the document character by character.
+	SyntaxHighlighter highlighter(SourceLanguage::Markdown);
+	std::string text;
+	highlighter.Highlight(text);
+	std::vector<TokenKind> kinds;
+	for (size_t i = 0; i < document.size(); i++) {
+		CPPUNIT_ASSERT_MESSAGE("typing byte " + std::to_string(i),
+			EditMatchesFullHighlight(highlighter, text, kinds, i, 0,
+				document.substr(i, 1)));
+	}
+	CPPUNIT_ASSERT_EQUAL(document, text);
+
+	// Inserting and removing a character and a line break everywhere.
+	for (size_t i = 0; i <= document.size(); i++) {
+		for (const char* insert : { "x", "-", "\n" }) {
+			std::string where = std::to_string(i) + " " + insert;
+			CPPUNIT_ASSERT_MESSAGE("inserting at " + where,
+				EditMatchesFullHighlight(highlighter, text, kinds, i, 0,
+					insert));
+			CPPUNIT_ASSERT_MESSAGE("removing at " + where,
+				EditMatchesFullHighlight(highlighter, text, kinds, i, 1,
+					""));
+		}
+	}
+
+	// Removing every line break once, and the document from the front.
+	for (size_t i = 0; i < document.size(); i++) {
+		if (document[i] != '\n')
+			continue;
+		CPPUNIT_ASSERT_MESSAGE("joining at " + std::to_string(i),
+			EditMatchesFullHighlight(highlighter, text, kinds, i, 1, ""));
+		CPPUNIT_ASSERT_MESSAGE("splitting at " + std::to_string(i),
+			EditMatchesFullHighlight(highlighter, text, kinds, i, 0, "\n"));
+	}
+	while (!text.empty()) {
+		CPPUNIT_ASSERT_MESSAGE("removing the first of "
+				+ std::to_string(text.size()),
+			EditMatchesFullHighlight(highlighter, text, kinds, 0, 1, ""));
+	}
+}
+
+
 CppUnit::Test*
 SyntaxHighlighterTest::suite()
 {
@@ -1125,5 +1475,20 @@ SyntaxHighlighterTest::suite()
 		"MarkdownLinks", &SyntaxHighlighterTest::TestMarkdownLinks));
 	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
 		"MarkdownUpdate", &SyntaxHighlighterTest::TestMarkdownUpdate));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownSetextHeadings",
+		&SyntaxHighlighterTest::TestMarkdownSetextHeadings));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownSetextBreaks",
+		&SyntaxHighlighterTest::TestMarkdownSetextBreaks));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownSetextTables",
+		&SyntaxHighlighterTest::TestMarkdownSetextTables));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownSetextUpdate",
+		&SyntaxHighlighterTest::TestMarkdownSetextUpdate));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"MarkdownUpdateMatchesHighlight",
+		&SyntaxHighlighterTest::TestMarkdownUpdateMatchesHighlight));
 	return suite;
 }

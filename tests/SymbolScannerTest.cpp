@@ -330,6 +330,52 @@ SymbolScannerTest::TestMarkdownHeadings()
 
 
 void
+SymbolScannerTest::TestMarkdownSetextHeadings()
+{
+	std::string text =
+		"Setext Title\n"
+		"============\n"
+		"\n"
+		"# ATX One\n"
+		"\n"
+		"First line\n"
+		"  Second line  \n"
+		"---\n"
+		"\n"
+		"---\n"
+		"```\n"
+		"Fenced\n"
+		"===\n"
+		"```\n"
+		"## ATX Two\n"
+		"#hashtag\n"
+		"===\n"
+		"| a | b |\n"
+		"|---|---|\n"
+		"| c | d |\n"
+		"---\n"
+		"- item\n"
+		"---\n"
+		"Last\n"
+		"-";
+	std::vector<Symbol> symbols = ScanSymbols(text,
+		SourceLanguage::Markdown);
+	CPPUNIT_ASSERT_EQUAL(std::string("Setext Title:0:Heading "
+		"ATX One:3:Heading Second line:6:Heading ATX Two:14:Heading "
+		"#hashtag:15:Heading Last:23:Heading"), Describe(symbols));
+
+	const int32_t levels[] = { 1, 1, 2, 2, 1, 2 };
+	CPPUNIT_ASSERT_EQUAL(symbols.size(), sizeof(levels) / sizeof(levels[0]));
+	for (size_t i = 0; i < symbols.size(); i++)
+		CPPUNIT_ASSERT_EQUAL(levels[i], symbols[i].level);
+	CPPUNIT_ASSERT_EQUAL(0, symbols[0].offset);
+	CPPUNIT_ASSERT_EQUAL((int32_t)text.find("  Second line"),
+		symbols[2].offset);
+	CPPUNIT_ASSERT_EQUAL((int32_t)text.find("Last"), symbols[5].offset);
+}
+
+
+void
 SymbolScannerTest::TestHelloHaikuSource()
 {
 	std::string text = ReadTextFile(
@@ -398,6 +444,9 @@ SymbolScannerTest::suite()
 		&SymbolScannerTest::TestLanguages));
 	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>(
 		"MarkdownHeadings", &SymbolScannerTest::TestMarkdownHeadings));
+	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>(
+		"MarkdownSetextHeadings",
+		&SymbolScannerTest::TestMarkdownSetextHeadings));
 	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>(
 		"HelloHaikuSource", &SymbolScannerTest::TestHelloHaikuSource));
 	suite->addTest(new CppUnit::TestCaller<SymbolScannerTest>(

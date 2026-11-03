@@ -57,12 +57,16 @@ struct Token {
 // ends the directive, and raw string literals inside a directive are scanned
 // as directive text.
 //
-// Markdown is scanned line by line too: ATX headings, list bullets, block
-// quote markers, thematic breaks, fenced code blocks (which may span lines),
-// emphasis and code spans within one line, inline links, autolinks and bare
-// URLs. Setext headings, indented code, HTML blocks, tables, headings and
-// fences inside block quotes or list items, and block markers after a list
-// bullet are not recognized.
+// Markdown is scanned line by line too: ATX and setext headings, list
+// bullets, block quote markers, thematic breaks, fenced code blocks (which
+// may span lines), emphasis and code spans within one line, inline links,
+// autolinks and bare URLs. A setext heading is coloured on the paragraph's
+// last line and on its underline only, with one line of look-ahead; Update()
+// rescans the line before an edit when that line ends a paragraph. Indented
+// code, HTML blocks, link reference definitions, headings and fences inside
+// block quotes or list items, and block markers after a list bullet are not
+// recognized; tables are followed only so that their rows and delimiter row
+// do not become setext headings.
 class SyntaxHighlighter {
 public:
 	explicit					SyntaxHighlighter(
@@ -89,8 +93,22 @@ private:
 		InFence
 	};
 
+	// The Markdown block a line ends in, as far as the next line's setext
+	// underline and table delimiter checks need it: a paragraph outside any
+	// container after its first line (First) or later lines (Continued), a
+	// paragraph in a block quote or list item (Nested, continued lazily but
+	// never a setext heading here), or a table.
+	enum class Paragraph : uint8_t {
+		None,
+		First,
+		Continued,
+		Nested,
+		Table
+	};
+
 	struct LineState {
 		LineMode		mode = LineMode::Normal;
+		Paragraph		paragraph = Paragraph::None;
 		std::string		delimiter;
 							// The raw string delimiter, or the opening
 							// fence (its backticks or tildes) of a fenced
@@ -107,6 +125,9 @@ private:
 									size_t start, size_t end,
 									const LineState& state,
 									std::vector<Token>& tokens) const;
+	static	Paragraph			ParagraphAfterLine(const std::string& text,
+									size_t start, size_t end,
+									Paragraph previous);
 			bool				IsKeyword(const std::string& word) const;
 
 			SourceLanguage		fLanguage;

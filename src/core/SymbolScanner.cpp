@@ -389,28 +389,56 @@ IsBlank(char c)
 }
 
 
-// Adds the Markdown headings. The highlighter makes every ATX heading line
+// Adds the Markdown headings. The highlighter makes every heading line
 // outside a fenced code block one Heading token, starting at the line start
-// and ending before the newline; the name is the text between the opening
-// '#'s and an optional closing run of '#'s preceded by a blank.
+// and ending before the newline: an ATX heading, or a setext heading's text
+// line (the paragraph's last line) followed by its underline's token. An
+// ATX heading's name is the text between the opening '#'s and an optional
+// closing run of '#'s preceded by a blank; a setext heading's is its text
+// line without the leading and trailing blanks.
 static void
 ScanHeadings(const std::string& text, std::vector<Symbol>& symbols)
 {
 	std::vector<Token> tokens
 		= SyntaxHighlighter(SourceLanguage::Markdown).Highlight(text);
-	for (const Token& token : tokens) {
+	for (size_t index = 0; index < tokens.size(); index++) {
+		const Token& token = tokens[index];
 		if (token.kind != TokenKind::Heading)
 			continue;
 
 		size_t start = token.offset;
 		size_t end = start + token.length;
 		size_t i = start;
-		while (i < end && text[i] == ' ')
+		while (i < end && i - start < 3 && text[i] == ' ')
 			i++;
 		size_t hashes = i;
 		while (i < end && text[i] == '#')
 			i++;
 		int32_t level = (int32_t)(i - hashes);
+		if (level == 0 || level > 6 || (i < end && !IsBlank(text[i]))) {
+			// A setext heading: the next Heading token is the underline.
+			size_t underline = index + 2;
+			if (underline >= tokens.size()
+				|| tokens[underline].kind != TokenKind::Heading
+				|| tokens[underline].offset != (int32_t)end + 1)
+				continue;
+			index = underline;
+			size_t marker = tokens[underline].offset;
+			while (text[marker] == ' ')
+				marker++;
+			level = text[marker] == '=' ? 1 : 2;
+
+			i = start;
+			while (i < end && IsBlank(text[i]))
+				i++;
+			size_t nameEnd = end;
+			while (nameEnd > i && IsBlank(text[nameEnd - 1]))
+				nameEnd--;
+			symbols.push_back(Symbol{ text.substr(i, nameEnd - i),
+				LineOf(text, start), (int32_t)start, SymbolKind::Heading,
+				level });
+			continue;
+		}
 		while (i < end && IsBlank(text[i]))
 			i++;
 

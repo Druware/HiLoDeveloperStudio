@@ -40,7 +40,9 @@ struct Symbol {
 // Finds the definitions shown in the editor's jump bar, sorted by line.
 // This is a best-effort heuristic outline, not a parser: it prefers missing
 // a definition to reporting something that is not one. For Markdown it
-// returns the ATX headings outside fenced code blocks.
+// returns the ATX and setext headings outside fenced code blocks, as the
+// highlighter colours them; a setext heading is named after the last line
+// of its paragraph.
 std::vector<Symbol>	ScanSymbols(const std::string& text,
 						SourceLanguage language);
 

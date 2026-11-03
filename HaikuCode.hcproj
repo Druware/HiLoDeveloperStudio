@@ -31,6 +31,7 @@ target HaikuCode
 	source src/core/HvifWriter.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
+	source src/core/PreviewSync.cpp
 	source src/core/ProcessRunner.cpp
 	source src/core/Project.cpp
 	source src/core/ProjectEdit.cpp
@@ -100,6 +101,7 @@ target HaikuCode
 	header src/core/HvifWriter.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
+	header src/core/PreviewSync.h
 	header src/core/ProcessRunner.h
 	header src/core/Project.h
 	header src/core/ProjectEdit.h
@@ -180,6 +182,7 @@ target CoreTests
 	source src/core/HvifWriter.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
+	source src/core/PreviewSync.cpp
 	source src/core/ProcessRunner.cpp
 	source src/core/Project.cpp
 	source src/core/ProjectEdit.cpp
@@ -210,6 +213,7 @@ target CoreTests
 	source tests/MarkedlyLinkSafetyTest.cpp
 	source tests/MarkedlyPreviewTextTest.cpp
 	source tests/NavigatorIconsTest.cpp
+	source tests/PreviewSyncTest.cpp
 	source tests/ProcessRunnerTest.cpp
 	source tests/ProjectEditTest.cpp
 	source tests/ProjectFileTest.cpp
@@ -241,6 +245,7 @@ target CoreTests
 	header src/core/HvifWriter.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
+	header src/core/PreviewSync.h
 	header src/core/ProcessRunner.h
 	header src/core/Project.h
 	header src/core/ProjectEdit.h
@@ -273,6 +278,7 @@ target CoreTests
 	header tests/MarkedlyPreviewTextTest.h
 	header tests/MarkedlyTestSupport.h
 	header tests/NavigatorIconsTest.h
+	header tests/PreviewSyncTest.h
 	header tests/ProcessRunnerTest.h
 	header tests/ProjectEditTest.h
 	header tests/ProjectFileTest.h
@@ -340,6 +346,8 @@ group Core
 	file src/core/MakefileGenerator.h
 	file src/core/NavigatorIcons.cpp
 	file src/core/NavigatorIcons.h
+	file src/core/PreviewSync.cpp
+	file src/core/PreviewSync.h
 	file src/core/ProcessRunner.cpp
 	file src/core/ProcessRunner.h
 	file src/core/Project.cpp
@@ -472,6 +480,8 @@ group Tests
 	file tests/MarkedlyTestSupport.h
 	file tests/NavigatorIconsTest.cpp
 	file tests/NavigatorIconsTest.h
+	file tests/PreviewSyncTest.cpp
+	file tests/PreviewSyncTest.h
 	file tests/ProcessRunnerTest.cpp
 	file tests/ProcessRunnerTest.h
 	file tests/ProjectEditTest.cpp

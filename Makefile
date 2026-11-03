@@ -28,6 +28,7 @@ SRCS = \
 	src/core/HvifWriter.cpp \
 	src/core/MakefileGenerator.cpp \
 	src/core/NavigatorIcons.cpp \
+	src/core/PreviewSync.cpp \
 	src/core/ProcessRunner.cpp \
 	src/core/Project.cpp \
 	src/core/ProjectEdit.cpp \

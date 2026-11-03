@@ -330,6 +330,153 @@ IsClosingFence(const std::string& text, size_t start, size_t end,
 }
 
 
+// Returns the indentation of [start, end) in columns, a tab advancing to
+// the next multiple of four.
+static size_t
+IndentColumns(const std::string& text, size_t start, size_t end)
+{
+	size_t columns = 0;
+	for (size_t i = start; i < end; i++) {
+		if (text[i] == ' ')
+			columns++;
+		else if (text[i] == '\t')
+			columns += 4 - columns % 4;
+		else
+			break;
+	}
+	return columns;
+}
+
+
+// Returns the end of the line starting at from.
+static size_t
+LineEnd(const std::string& text, size_t from)
+{
+	return std::min(text.find('\n', from), text.size());
+}
+
+
+// Returns whether [start, end) is a setext heading underline: one or more
+// '=' or one or more '-' after up to three spaces, then only blanks.
+static bool
+IsSetextUnderline(const std::string& text, size_t start, size_t end)
+{
+	size_t i = SkipMarkdownIndent(text, start, end);
+	if (i >= end || (text[i] != '=' && text[i] != '-'))
+		return false;
+	return IsBlankRange(text, i + RunLength(text, i, end, text[i]), end);
+}
+
+
+static size_t
+SkipBlanks(const std::string& text, size_t from, size_t end)
+{
+	while (from < end && IsBlank(text[from]))
+		from++;
+	return from;
+}
+
+
+// Returns whether [start, end) is a table delimiter row as md4c reads one:
+// cells of one or more '-', each with an optional ':' on either side,
+// separated by '|', with at least one '|' and optional leading and
+// trailing ones.
+static bool
+IsTableDelimiter(const std::string& text, size_t start, size_t end)
+{
+	size_t i = SkipBlanks(text, start, end);
+	bool pipe = false;
+	if (i < end && text[i] == '|') {
+		pipe = true;
+		i = SkipBlanks(text, i + 1, end);
+	}
+
+	while (true) {
+		if (i < end && text[i] == ':')
+			i++;
+		if (i >= end || text[i] != '-')
+			return false;
+		i += RunLength(text, i, end, '-');
+		if (i < end && text[i] == ':')
+			i++;
+		i = SkipBlanks(text, i, end);
+
+		bool delimited = false;
+		if (i < end && text[i] == '|') {
+			pipe = delimited = true;
+			i = SkipBlanks(text, i + 1, end);
+		}
+		if (i >= end)
+			return pipe;
+		if (!delimited)
+			return false;
+	}
+}
+
+
+// Returns the offset just past the block quote markers, possibly nested,
+// that start [start, end), or start when there are none.
+static size_t
+QuoteMarkersEnd(const std::string& text, size_t start, size_t end)
+{
+	size_t i = start;
+	while (true) {
+		size_t quote = SkipMarkdownIndent(text, i, end);
+		if (quote >= end || text[quote] != '>')
+			return i;
+		i = quote + 1;
+	}
+}
+
+
+// Finds a list bullet, '-', '*', '+' or one to nine digits and '.' or ')',
+// at the first non-blank at or after from and followed by a blank or the
+// end of the line. Sets bullet to its start and returns the offset just
+// past it, or bullet when there is none.
+static size_t
+ListMarkerEnd(const std::string& text, size_t from, size_t end,
+	size_t& bullet)
+{
+	bullet = std::min(text.find_first_not_of(" \t", from), end);
+	size_t bulletEnd = bullet;
+	if (bullet < end && (text[bullet] == '-' || text[bullet] == '*'
+			|| text[bullet] == '+'))
+		bulletEnd = bullet + 1;
+	else {
+		while (bulletEnd < end && bulletEnd - bullet < 9
+			&& IsDigit(text[bulletEnd]))
+			bulletEnd++;
+		if (bulletEnd > bullet && bulletEnd < end
+			&& (text[bulletEnd] == '.' || text[bulletEnd] == ')'))
+			bulletEnd++;
+		else
+			bulletEnd = bullet;
+	}
+	if (bulletEnd < end && !IsBlank(text[bulletEnd]))
+		return bullet;
+	return bulletEnd;
+}
+
+
+// Returns whether the list bullet [bullet, bulletEnd) on the line ending at
+// end may interrupt a paragraph: the item is not empty, and an ordered one
+// starts at 1.
+static bool
+BulletInterruptsParagraph(const std::string& text, size_t bullet,
+	size_t bulletEnd, size_t end)
+{
+	if (IsBlankRange(text, bulletEnd, end))
+		return false;
+	if (!IsDigit(text[bullet]))
+		return true;
+
+	size_t i = bullet;
+	while (text[i] == '0')
+		i++;
+	return i + 2 == bulletEnd && text[i] == '1';
+}
+
+
 // Returns the offset just past the code span whose opening backtick run
 // starts at from, or npos when no run of the same length closes it.
 static size_t
@@ -501,7 +648,8 @@ SourceLanguageForPath(const std::string& path)
 bool
 SyntaxHighlighter::LineState::operator==(const LineState& other) const
 {
-	return mode == other.mode && delimiter == other.delimiter;
+	return mode == other.mode && paragraph == other.paragraph
+		&& delimiter == other.delimiter;
 }
 
 
@@ -579,6 +727,16 @@ SyntaxHighlighter::Update(const std::string& text, int32_t firstLine,
 	fLineStates.resize(lineCount, LineState());
 	first = std::min(first, lineCount - 1);
 	size_t lastEditedLine = first + (lineDelta > 0 ? lineDelta : 0);
+
+	// Whether a Markdown paragraph line is a setext heading depends on the
+	// line after it, so the line before the edit is rescanned too when it
+	// ends in a paragraph. Line states depend on the lines before only.
+	if (first > 0 && fLanguage == SourceLanguage::Markdown) {
+		Paragraph paragraph = fLineStates[first - 1].paragraph;
+		if (paragraph == Paragraph::First
+			|| paragraph == Paragraph::Continued)
+			first--;
+	}
 
 	size_t start = 0;
 	for (size_t line = 0; line < first; line++)
@@ -772,13 +930,64 @@ SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 }
 
 
+// Returns the block that the line [start, end) ends in, given the block
+// the line before it ended in, for a line that is not in a fenced code
+// block and is no fence, ATX heading, thematic break or setext underline.
+// The checks follow md4c's order: a blank line ends any block, indented
+// code cannot interrupt a paragraph, a block quote or list item starts a
+// container (except an empty or not-at-1 item after a paragraph), a table
+// takes every other line, and a table delimiter row needs a one-line
+// paragraph before it.
+SyntaxHighlighter::Paragraph
+SyntaxHighlighter::ParagraphAfterLine(const std::string& text, size_t start,
+	size_t end, Paragraph previous)
+{
+	bool inParagraph = previous == Paragraph::First
+		|| previous == Paragraph::Continued;
+	if (IsBlankRange(text, start, end))
+		return Paragraph::None;
+	if (IndentColumns(text, start, end) >= 4) {
+		if (inParagraph)
+			return Paragraph::Continued;
+		return previous == Paragraph::Nested
+			? Paragraph::Nested : Paragraph::None;
+	}
+
+	size_t content = QuoteMarkersEnd(text, start, end);
+	size_t bullet;
+	size_t bulletEnd = ListMarkerEnd(text, content, end, bullet);
+	if (bulletEnd > bullet && (content > start || !inParagraph
+			|| BulletInterruptsParagraph(text, bullet, bulletEnd, end)))
+		content = bulletEnd;
+	if (content > start) {
+		if (IsBlankRange(text, content, end)
+			|| IsAtxHeading(text, content, end)
+			|| IsThematicBreak(text, content, end)
+			|| !OpeningFence(text, content, end).empty())
+			return Paragraph::None;
+		return Paragraph::Nested;
+	}
+
+	if (previous == Paragraph::Table
+		|| (previous == Paragraph::First
+			&& IsTableDelimiter(text, start, end)))
+		return Paragraph::Table;
+	if (previous == Paragraph::Nested)
+		return Paragraph::Nested;
+	return inParagraph ? Paragraph::Continued : Paragraph::First;
+}
+
+
 // The Markdown counterpart of ScanLine(): block markers first, then the
-// inline spans of the rest of the line.
+// inline spans of the rest of the line. A paragraph line outside any
+// container is a setext heading when the next line is an underline.
 SyntaxHighlighter::LineState
 SyntaxHighlighter::ScanMarkdownLine(const std::string& text, size_t start,
 	size_t end, const LineState& state, std::vector<Token>& tokens) const
 {
 	LineState result;
+	bool inParagraph = state.paragraph == Paragraph::First
+		|| state.paragraph == Paragraph::Continued;
 	std::string fence = state.mode == LineMode::InFence
 		? std::string() : OpeningFence(text, start, end);
 	size_t i = end;
@@ -790,7 +999,9 @@ SyntaxHighlighter::ScanMarkdownLine(const std::string& text, size_t start,
 			AddToken(tokens, start, end - start, TokenKind::Code);
 			result = state;
 		}
-	} else if (!fence.empty()) {
+	} else if (inParagraph && IsSetextUnderline(text, start, end))
+		AddToken(tokens, start, end - start, TokenKind::Heading);
+	else if (!fence.empty()) {
 		AddMarkerLine(text, start, end, tokens);
 		result.mode = LineMode::InFence;
 		result.delimiter = fence;
@@ -799,37 +1010,35 @@ SyntaxHighlighter::ScanMarkdownLine(const std::string& text, size_t start,
 	else if (IsThematicBreak(text, start, end))
 		AddMarkerLine(text, start, end, tokens);
 	else {
-		// Block quote markers, possibly nested, then a list bullet.
-		i = start;
-		while (true) {
-			size_t quote = SkipMarkdownIndent(text, i, end);
-			if (quote >= end || text[quote] != '>')
-				break;
-			AddToken(tokens, i, quote - i, TokenKind::Plain);
-			AddToken(tokens, quote, 1, TokenKind::Marker);
-			i = quote + 1;
-		}
-
-		size_t bullet = std::min(text.find_first_not_of(" \t", i), end);
-		size_t bulletEnd = bullet;
-		if (bullet < end && (text[bullet] == '-' || text[bullet] == '*'
-				|| text[bullet] == '+'))
-			bulletEnd = bullet + 1;
+		result.paragraph = ParagraphAfterLine(text, start, end,
+			state.paragraph);
+		bool paragraphLine = result.paragraph == Paragraph::First
+			|| result.paragraph == Paragraph::Continued;
+		if (paragraphLine && end < text.size()
+			&& IsSetextUnderline(text, end + 1, LineEnd(text, end + 1)))
+			AddToken(tokens, start, end - start, TokenKind::Heading);
+		else if (paragraphLine)
+			i = start;
 		else {
-			while (bulletEnd < end && bulletEnd - bullet < 9
-				&& IsDigit(text[bulletEnd]))
-				bulletEnd++;
-			if (bulletEnd > bullet && bulletEnd < end
-				&& (text[bulletEnd] == '.' || text[bulletEnd] == ')'))
-				bulletEnd++;
-			else
-				bulletEnd = bullet;
-		}
-		if (bulletEnd > bullet
-			&& (bulletEnd == end || IsBlank(text[bulletEnd]))) {
-			AddToken(tokens, i, bullet - i, TokenKind::Plain);
-			AddToken(tokens, bullet, bulletEnd - bullet, TokenKind::Marker);
-			i = bulletEnd;
+			// Block quote markers, possibly nested, then a list bullet.
+			i = start;
+			while (true) {
+				size_t quote = SkipMarkdownIndent(text, i, end);
+				if (quote >= end || text[quote] != '>')
+					break;
+				AddToken(tokens, i, quote - i, TokenKind::Plain);
+				AddToken(tokens, quote, 1, TokenKind::Marker);
+				i = quote + 1;
+			}
+
+			size_t bullet;
+			size_t bulletEnd = ListMarkerEnd(text, i, end, bullet);
+			if (bulletEnd > bullet) {
+				AddToken(tokens, i, bullet - i, TokenKind::Plain);
+				AddToken(tokens, bullet, bulletEnd - bullet,
+					TokenKind::Marker);
+				i = bulletEnd;
+			}
 		}
 	}
 

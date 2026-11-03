@@ -25,6 +25,7 @@
 #include "MarkedlyLinkSafetyTest.h"
 #include "MarkedlyPreviewTextTest.h"
 #include "NavigatorIconsTest.h"
+#include "PreviewSyncTest.h"
 #include "ProcessRunnerTest.h"
 #include "ProjectEditTest.h"
 #include "ProjectFileTest.h"
@@ -59,6 +60,7 @@ addonTestFunc()
 	suite->addTest(MarkedlyLinkSafetyTest::suite());
 	suite->addTest(MarkedlyPreviewTextTest::suite());
 	suite->addTest(NavigatorIconsTest::suite());
+	suite->addTest(PreviewSyncTest::suite());
 	suite->addTest(ProcessRunnerTest::suite());
 	suite->addTest(ProjectEditTest::suite());
 	suite->addTest(ProjectFileTest::suite());
