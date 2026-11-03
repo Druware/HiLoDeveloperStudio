@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	3435875644
+1	German	x-vnd.Druware-HaikuCode	1850368051
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Not built yet	TestsNavigatorView		Noch nicht erstellt
@@ -238,6 +238,26 @@ Branch: %branch%, %behind% behind %upstream%	SourceControlNavigatorView		Zweig: 
 Shared Library	NewProjectWindow		Gemeinsame Bibliothek
 git is not installed	SourceControlNavigatorView		git ist nicht installiert
 Change to %path%: applied	ChatNavigatorView		Änderung an %path%: übernommen
+Plan	ChatNavigatorView	Chat mode: Claude only reads and answers with a plan	Planen
+Ask	ChatNavigatorView	Chat mode: builds, test runs and changes are approved first	Fragen
+Allow	ChatNavigatorView	Chat mode: builds and tests run, changes are reviewed	Erlauben
+Auto	ChatNavigatorView	Chat mode: nothing asks	Automatisch
+Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.	ChatNavigatorView		Planen: Claude liest und durchsucht das Projekt und antwortet mit einem Plan; es kann weder erstellen noch die Tests ausführen noch Änderungen vorschlagen.
+Ask: Claude asks before each build and test run; you review each proposed change.	ChatNavigatorView		Fragen: Claude fragt vor jedem Erstellen und jedem Testlauf; Sie prüfen jede vorgeschlagene Änderung.
+Allow: builds and test runs start without asking; you review each proposed change.	ChatNavigatorView		Erlauben: Erstellen und Testläufe beginnen ohne Rückfrage; Sie prüfen jede vorgeschlagene Änderung.
+Auto: nothing asks; each proposed change is applied at once, and Undo reverts it in an open tab.	ChatNavigatorView		Automatisch: Nichts wird nachgefragt; jede vorgeschlagene Änderung wird sofort übernommen, und Rückgängig nimmt sie in einem offenen Tab zurück.
+Run	ChatNavigatorView	Button: run the build or tests Claude asked for	Ausführen
+Deny	ChatNavigatorView	Button: do not run the build or tests Claude asked for	Verweigern
+Mode:	ChatNavigatorView	Chat: label of the mode menu	Modus:
+%tool% was refused: the chat is in Plan mode	ChatNavigatorView		%tool% wurde abgelehnt: Der Chat ist im Modus Planen
+Change to %path% (+%added% −%removed%): applied automatically	ChatNavigatorView		Änderung an %path% (+%added% −%removed%): automatisch übernommen
+You denied the test run	ChatNavigatorView		Sie haben den Testlauf abgelehnt
+You denied the clean	ChatNavigatorView		Sie haben das Bereinigen abgelehnt
+You denied the build	ChatNavigatorView		Sie haben das Erstellen abgelehnt
+Claude wants to run the tests	ChatNavigatorView		Claude möchte die Tests ausführen
+Claude wants to clean the project	ChatNavigatorView		Claude möchte das Projekt bereinigen
+Claude wants to build the project	ChatNavigatorView		Claude möchte das Projekt erstellen
+Waiting for your approval	ChatNavigatorView		Wartet auf Ihre Zustimmung
 Add Files to Project…	ProjectNavigatorView		Dateien zum Projekt hinzufügen …
 Unknown	InspectorView		Unbekannt
 Undo	MainWindow		Rückgängig

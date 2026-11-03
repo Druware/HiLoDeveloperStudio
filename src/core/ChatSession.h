@@ -82,8 +82,15 @@ public:
 			// block appended to the last message when that is a user
 			// message (complete tool results, a cancelled turn or a failed
 			// request). Calls that still wait for results are cancelled
-			// first. Afterwards NeedsRequest() is true.
-			void				AddUserMessage(const std::string& text);
+			// first. A context, a text for the model that the transcript
+			// does not show (the note of the chat's mode), goes before the
+			// text as a block of its own, but only when it is not empty
+			// and differs from the context last added since the
+			// conversation started, so that it is sent once per change.
+			// Afterwards NeedsRequest() is true.
+			void				AddUserMessage(const std::string& text,
+									const std::string& context
+										= std::string());
 
 			// The body of the next request: the model, the system prompt,
 			// the tools and the messages, with effort "high" and fallbacks
@@ -140,7 +147,7 @@ public:
 									const std::string& note);
 
 			// Starts a new conversation; the model, the system prompt and
-			// the tools stay.
+			// the tools stay, and the next context is added again.
 			void				Clear();
 
 			// The conversation as Markdown, a paragraph per text and per
@@ -215,6 +222,7 @@ private:
 				// them are answered.
 			std::map<std::string, std::string> fToolNotes;
 			std::vector<TranscriptNote> fNotes;
+			std::string			fLastContext;
 			bool				fNeedsRequest;
 };
 

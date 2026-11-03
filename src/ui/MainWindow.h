@@ -84,6 +84,8 @@ private:
 									std::string& error);
 	virtual	bool				ChatApiKey(BString& key, BString& source);
 	virtual	BString				ChatModel();
+	virtual	HaikuCode::ChatMode	ChatMode();
+	virtual	void				SetChatMode(HaikuCode::ChatMode mode);
 	virtual	BString				ChatRequestDirectory();
 	virtual	void				Log(const char* line);
 

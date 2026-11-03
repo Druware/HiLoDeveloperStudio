@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include "ChatMode.h"
 #include "ChatProtocol.h"
 #include "ChatSession.h"
 #include "ChatTools.h"
@@ -23,6 +24,7 @@
 
 
 class BButton;
+class BMenuField;
 class BMessageRunner;
 class BStringView;
 class BTextView;
@@ -74,6 +76,11 @@ public:
 									// source names where it came from, for
 									// the log.
 	virtual	BString				ChatModel() = 0;
+	virtual	HaikuCode::ChatMode	ChatMode() = 0;
+	virtual	void				SetChatMode(HaikuCode::ChatMode mode) = 0;
+									// The mode the navigator starts in, and
+									// the one the user picked, to be kept
+									// in the settings.
 	virtual	BString				ChatRequestDirectory() = 0;
 									// Where the private request files go.
 	virtual	void				Log(const char* line) = 0;
@@ -83,7 +90,9 @@ public:
 // The Chat navigator: a conversation with Claude about the open project.
 // Replies stream into the transcript as they arrive; the tools the model
 // calls run through the host, one after the other in the order of the
-// calls, and a proposed file change waits in the proposal panel until the
+// calls, as the mode picked in the Mode menu lets them (ChatCallActionFor):
+// a build or test run may wait in the approval panel until the user runs
+// or denies it, and a proposed file change in the proposal panel until the
 // user applies or rejects it. The loop goes on until a reply calls no
 // tool. Requests are made by curl on the view's own BuildRunner, one at a
 // time; New Conversation and Clear() bump a generation counter, so that
@@ -124,7 +133,8 @@ private:
 				kIdle,
 				kRequesting,
 				kRunningAction,
-				kAwaitingDecision
+				kAwaitingDecision,
+				kAwaitingApproval
 			};
 
 			void				_ResetConversation();
@@ -136,15 +146,24 @@ private:
 			void				_DrainEvents();
 			void				_RunPendingTools();
 			bool				_RunTool(const HaikuCode::ChatToolCall& call);
+			bool				_StartAction(
+									const HaikuCode::ChatToolCall& call);
 			void				_ReadFile(const HaikuCode::ChatToolCall& call);
 			bool				_ProposeChange(
-									const HaikuCode::ChatToolCall& call);
+									const HaikuCode::ChatToolCall& call,
+									bool apply);
+			void				_ApplyChange(const std::string& id,
+									const HaikuCode::ChangeProposal&
+										proposal,
+									bool automatic);
 			void				_Answer(const std::string& id,
 									const std::string& content, bool isError,
 									const BString& note);
 			void				_ActionFinished(const std::string& content,
 									bool isError, const BString& note);
 			void				_Decide(bool apply);
+			void				_Approve(bool run);
+			void				_SetMode(HaikuCode::ChatMode mode);
 			void				_StopPendingCalls();
 			void				_FailTurn(const char* error);
 			void				_StopTurn();
@@ -154,6 +173,9 @@ private:
 									const HaikuCode::ChangeProposal&
 										proposal);
 			void				_HideProposal();
+			void				_ShowApproval(
+									const HaikuCode::ChatToolCall& call);
+			void				_HideApproval();
 			void				_FollowEndAfterLayout();
 			std::string			_StreamingText() const;
 			void				_ScheduleRender();
@@ -170,6 +192,11 @@ private:
 			BTextView*			fDiffView;
 			BButton*			fApplyButton;
 			BButton*			fRejectButton;
+			BView*				fApprovalPanel;
+			BStringView*		fApprovalTitleView;
+			BButton*			fRunButton;
+			BButton*			fDenyButton;
+			BMenuField*			fModeField;
 			ChatInputView*		fInputView;
 			BButton*			fSendButton;
 			BButton*			fStopButton;
@@ -220,6 +247,12 @@ private:
 			std::string			fProposalCallId;
 			HaikuCode::ChangeProposal fProposal;
 			bool				fProposalShown;
+			HaikuCode::ChatToolCall fApprovalCall;
+									// The build or test run that waits in
+									// the approval panel; its id is empty
+									// when none does.
+			bool				fApprovalShown;
+			HaikuCode::ChatMode	fMode;
 };
 
 

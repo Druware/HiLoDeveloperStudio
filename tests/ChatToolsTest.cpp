@@ -218,7 +218,10 @@ ChatToolsTest::TestSystemPrompt()
 	CPPUNIT_ASSERT(Contains(prompt, "HaikuCode"));
 	CPPUNIT_ASSERT(Contains(prompt, "Haiku OS"));
 	CPPUNIT_ASSERT(Contains(prompt, "Markdown"));
-	CPPUNIT_ASSERT(prompt.size() < 1500);
+	// The same prompt in every mode: the mode comes as a note.
+	CPPUNIT_ASSERT(Contains(prompt, "(Plan, Ask, Allow or Auto)"));
+	CPPUNIT_ASSERT(Contains(prompt, "note from HaikuCode"));
+	CPPUNIT_ASSERT(prompt.size() < 1800);
 }
 
 

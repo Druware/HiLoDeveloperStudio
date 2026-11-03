@@ -29,6 +29,7 @@ public:
 			void				TestTranscript();
 			void				TestTranscriptOneHeadingPerTurn();
 			void				TestClear();
+			void				TestContext();
 
 	static	CppUnit::Test*		suite();
 };

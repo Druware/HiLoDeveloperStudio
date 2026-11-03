@@ -24,6 +24,7 @@ target HaikuCode
 	source src/app/main.cpp
 	source src/core/BreakpointTable.cpp
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatMode.cpp
 	source src/core/ChatProtocol.cpp
 	source src/core/ChatSession.cpp
 	source src/core/ChatTools.cpp
@@ -116,6 +117,7 @@ target HaikuCode
 	header src/app/Settings.h
 	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
+	header src/core/ChatMode.h
 	header src/core/ChatProtocol.h
 	header src/core/ChatSession.h
 	header src/core/ChatTools.h
@@ -217,6 +219,7 @@ target CoreTests
 	type unit-test
 	source src/core/BreakpointTable.cpp
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatMode.cpp
 	source src/core/ChatProtocol.cpp
 	source src/core/ChatSession.cpp
 	source src/core/ChatTools.cpp
@@ -257,6 +260,7 @@ target CoreTests
 	source tests/BreakpointTableTest.cpp
 	source tests/BuildPlannerTest.cpp
 	source tests/CatkeysTest.cpp
+	source tests/ChatModeTest.cpp
 	source tests/ChatProtocolTest.cpp
 	source tests/ChatSessionTest.cpp
 	source tests/ChatToolsTest.cpp
@@ -311,6 +315,7 @@ target CoreTests
 	source third_party/markedly/kit/third_party/md4c/md4c.c
 	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
+	header src/core/ChatMode.h
 	header src/core/ChatProtocol.h
 	header src/core/ChatSession.h
 	header src/core/ChatTools.h
@@ -352,6 +357,7 @@ target CoreTests
 	header tests/BuildPlannerTest.h
 	header tests/CatkeysTest.h
 	header tests/ChatFixtures.h
+	header tests/ChatModeTest.h
 	header tests/ChatProtocolTest.h
 	header tests/ChatSessionTest.h
 	header tests/ChatToolsTest.h
@@ -439,6 +445,8 @@ group Core
 	file src/core/BreakpointTable.h
 	file src/core/BuildPlanner.cpp
 	file src/core/BuildPlanner.h
+	file src/core/ChatMode.cpp
+	file src/core/ChatMode.h
 	file src/core/ChatProtocol.cpp
 	file src/core/ChatProtocol.h
 	file src/core/ChatSession.cpp
@@ -602,6 +610,8 @@ group Tests
 	file tests/CatkeysTest.cpp
 	file tests/CatkeysTest.h
 	file tests/ChatFixtures.h
+	file tests/ChatModeTest.cpp
+	file tests/ChatModeTest.h
 	file tests/ChatProtocolTest.cpp
 	file tests/ChatProtocolTest.h
 	file tests/ChatSessionTest.cpp

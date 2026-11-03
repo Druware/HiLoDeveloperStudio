@@ -3707,6 +3707,21 @@ MainWindow::ChatModel()
 }
 
 
+HaikuCode::ChatMode
+MainWindow::ChatMode()
+{
+	return fSettings->ChatMode();
+}
+
+
+// Kept with the other settings when the application quits.
+void
+MainWindow::SetChatMode(HaikuCode::ChatMode mode)
+{
+	fSettings->SetChatMode(mode);
+}
+
+
 BString
 MainWindow::ChatRequestDirectory()
 {
