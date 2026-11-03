@@ -267,7 +267,7 @@ Product > Debug (Opt+Cmd+R, or the Debug button) builds the active scheme and, w
 
 ### Breakpoints
 
-Click in the narrow column at the left of the gutter, beside a line, to set or clear a breakpoint: a blue tag appears on the line. Clicking a line number does not set one. The Breakpoints navigator (Cmd+8) lists them as `file:line`; selecting one opens the file at the line. The Delete or Backspace key in that list removes the selected breakpoint, and Product > Delete All Breakpoints removes them all (both not yet verified on Haiku). Breakpoints are saved in the settings as soon as they change, so they come back after you quit and restart. A breakpoint you set or clear during a session reaches gdb at once (not yet verified on Haiku). If you edit the file and the breakpoint moves, the new position is used from the next session. Breakpoints are global, not per project: they are saved in the settings for every project, and each debug session sends all of them to gdb. When a breakpoint names a file of another project, gdb prints "No source file named ..." in the Console (the figure below shows one such line) and carries on. The Breakpoints navigator shows the file name only, so two files called `App.cpp` read the same there; Product > Delete All Breakpoints starts clean.
+Click in the narrow column at the left of the gutter, beside a line, to set or clear a breakpoint: a blue tag appears on the line. Clicking a line number does not set one. The Breakpoints navigator (Cmd+8) lists them as `path:line`, the path relative to the project's directory (such as `src/app/App.cpp:31`) or the full path for a file outside it; selecting one opens the file at the line. The Delete or Backspace key in that list removes the selected breakpoint (not yet verified on Haiku), and Product > Delete All Breakpoints removes all of the open project's breakpoints (exercised on Haiku through the message its menu item sends). Breakpoints are saved in the settings as soon as they change, so they come back after you quit and restart. A breakpoint you set or clear during a session reaches gdb at once (not yet verified on Haiku). If you edit the file and the breakpoint moves, the new position is used from the next session. A breakpoint belongs to the project that was open when you set it: the gutter and the Breakpoints navigator show only the open project's breakpoints, and a debug session sends only those to gdb. A breakpoint set while no project is open belongs to no project and shows only then. Breakpoints saved by HaikuCode 1.0.1-alpha, which kept one list for all projects, belong to no project: File > Close Project shows them, and Delete All Breakpoints there removes them. A project's breakpoints are not tied to a target, so a session still sends one in a file that the program being debugged does not contain (a test target's file, say); gdb then prints "No source file named ..." in the Console and carries on. The figure below was taken before breakpoints were kept per project: the "No source file named ..." line in its Console came from a breakpoint of the HaikuCode project.
 
 ### Stopped state
 
@@ -364,7 +364,7 @@ A unit-test target that fails to build has not been tried on Haiku. Two smaller 
 
 ![The Tests navigator of HaikuCode after a run of HaikuCode's own tests. The tree shows the unit-test target CoreTests and its suites, among them BuildPlannerTest, CatkeysTest, DebugSessionTest and DiagnosticParserTest, with each suite's tests below it, every one marked with a green dot. The status line under the tree reads 285 passed, 0 failed, 0 errors, and a Run button is at the bottom of the pane. The Editor area has two tabs, main.cpp and BuildPlannerTest.cpp, and BuildPlannerTest.cpp is selected, showing its comment and include lines. The toolbar activity text reads Tests Passed, and the Console ends with Ran 285 tests, 285 passed, 0 failed, 0 errors.](screenshots/tests-navigator.png)
 
-HaikuCode's own 285 tests follow this model. They are the `CoreTests` unit-test target of `HaikuCode.hcproj` (one CppUnit test case class per area, a root suite in `tests/HaikuCodeTests.cpp` and a `tests/TestRunner.cpp` identical to the generated one), so with HaikuCode's project open Product > Test builds and runs them, as the figure shows; on Haiku they pass this way, under `-Werror` with gcc 13, and through `make test`. On the Mac they run with `make -f Makefile.host test`, which needs Homebrew's cppunit.
+HaikuCode's own tests follow this model. They are the `CoreTests` unit-test target of `HaikuCode.hcproj` (one CppUnit test case class per area, a root suite in `tests/HaikuCodeTests.cpp` and a `tests/TestRunner.cpp` identical to the generated one), so with HaikuCode's project open Product > Test builds and runs them, as the figure shows; on Haiku they pass this way, under `-Werror` with gcc 13, and through `make test`. On the Mac they run with `make -f Makefile.host test`, which needs Homebrew's cppunit.
 
 ## Markdown
 
@@ -400,7 +400,7 @@ HaikuCode keeps its settings in `~/config/settings/HaikuCode/settings` (`B_USER_
 - whether the Navigator, the Inspector and the Debug area are shown (restoring these panes across a restart is not recorded as verified on Haiku);
 - the Markdown layout (Editor Only, Editor and Preview or Preview Only; the field is `markdown_layout`, and a settings file from before the layouts, which has only an on/off value for the preview, is still read);
 - the path of the last project you opened and the name of the last scheme you selected, which are used to reopen the project at the next start;
-- your breakpoints, as file paths and line numbers.
+- your breakpoints, as file paths and line numbers, each with the project file it belongs to.
 
 Nothing else is remembered: open tabs, the selected navigator, the Console text and the Find fields are not saved. Delete the settings file while HaikuCode is not running to go back to the defaults (a window of 1000 x 650 pixels with every pane shown).
 
@@ -414,7 +414,7 @@ Nothing else is remembered: open tabs, the selected navigator, the Console text 
 - Generated Makefiles do not support paths with spaces.
 - The Source Control navigator is not a git client (see above). If git prints a warning while HaikuCode reads the status, the navigator shows "git failed" and the lines are in the Console.
 - The tooltips of the icon buttons and tabs, and real mouse clicks on the toolbar buttons, tab close boxes and navigator tabs, are not yet verified on Haiku.
-- Breakpoints are global, not per project, and the Breakpoints navigator shows file names only (see "Breakpoints").
+- Breakpoints saved by 1.0.1-alpha belong to no project and show only while no project is open, and a project's breakpoints are not tied to a target (see "Breakpoints").
 - The preview shows a table with very long cells wrapped over many lines, and its scroll sync follows the caret, not the editor's top line (see "Markdown"). Headings inside block quotes and list items are not coloured or listed.
 - In the Tests navigator the scheme pop-up offers no Release scheme for a unit-test target, a crashed runner makes Haiku show an alert that blocks the run, and a unit-test target that fails to build has not been tried (see "Tests").
 - The installed guide opens as an editable tab on a read-only file system (see "Help and About").
@@ -436,7 +436,7 @@ Nothing else is remembered: open tabs, the selected navigator, the Console text 
 | A test run stops and Haiku shows an alert about the test runner | A test crashed. Dismiss the alert; HaikuCode marks the test as ERROR (see "Tests"). |
 | "<Name>.hcproj already exists" after File > Import | Nothing was written; open the existing project, or move it away and import again. |
 | The imported project builds nothing and says "Build Failed (0 errors)" | Read the Console: the build file's sources may not be in that directory (see "Import a Makefile or Jamfile"). |
-| gdb prints "No source file named ..." | A breakpoint of another project was sent to gdb. Harmless; Product > Delete All Breakpoints starts clean. |
+| gdb prints "No source file named ..." | A breakpoint of the open project names a file that the program being debugged does not contain, such as another target's file or a file that was moved or deleted. Harmless; delete it in the Breakpoints navigator. |
 | Help > HaikuCode Help shows nothing | The Console lists the four places that were tried (see "Help and About"). |
 | "... was changed on disk" | Another program changed or deleted the file: see "Files changed on disk". |
 

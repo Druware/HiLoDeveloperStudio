@@ -8,6 +8,7 @@
 
 #include <cppunit/TestSuite.h>
 
+#include "BreakpointTableTest.h"
 #include "BuildPlannerTest.h"
 #include "CatkeysTest.h"
 #include "DebugSessionTest.h"
@@ -46,6 +47,7 @@ CppUnit::Test*
 addonTestFunc()
 {
 	CppUnit::TestSuite* suite = new CppUnit::TestSuite("HaikuCodeTests");
+	suite->addTest(BreakpointTableTest::suite());
 	suite->addTest(BuildPlannerTest::suite());
 	suite->addTest(CatkeysTest::suite());
 	suite->addTest(DebugSessionTest::suite());

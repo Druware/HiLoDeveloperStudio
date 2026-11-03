@@ -9,61 +9,52 @@
 #include <Message.h>
 
 
+static const char* const kFieldProject = "project";
 static const char* const kFieldPath = "path";
 static const char* const kFieldLine = "line";
+
+
+void
+BreakpointStore::SetProject(const char* projectFile)
+{
+	fTable.SetProject(projectFile);
+}
 
 
 bool
 BreakpointStore::Toggle(const char* path, int32 line)
 {
-	std::set<int32>& lines = fLines[path];
-	if (lines.erase(line) == 0) {
-		lines.insert(line);
-		return true;
-	}
-	if (lines.empty())
-		fLines.erase(path);
-	return false;
+	return fTable.Toggle(path, line);
 }
 
 
 void
 BreakpointStore::Set(const char* path, int32 line)
 {
-	fLines[path].insert(line);
+	fTable.Set(path, line);
 }
 
 
 void
 BreakpointStore::Remove(const char* path, int32 line)
 {
-	std::map<std::string, std::set<int32> >::iterator found
-		= fLines.find(path);
-	if (found == fLines.end())
-		return;
-
-	found->second.erase(line);
-	if (found->second.empty())
-		fLines.erase(found);
+	fTable.Remove(path, line);
 }
 
 
+// int32 is long on 32-bit x86, so the line sets are copied, not shared.
 void
 BreakpointStore::SetLines(const char* path, const std::set<int32>& lines)
 {
-	if (lines.empty())
-		fLines.erase(path);
-	else
-		fLines[path] = lines;
+	fTable.SetLines(path, std::set<int32_t>(lines.begin(), lines.end()));
 }
 
 
 std::set<int32>
 BreakpointStore::LinesFor(const char* path) const
 {
-	std::map<std::string, std::set<int32> >::const_iterator found
-		= fLines.find(path);
-	return found != fLines.end() ? found->second : std::set<int32>();
+	const std::set<int32_t> lines = fTable.LinesFor(path);
+	return std::set<int32>(lines.begin(), lines.end());
 }
 
 
@@ -71,13 +62,11 @@ std::vector<BreakpointStore::Breakpoint>
 BreakpointStore::All() const
 {
 	std::vector<Breakpoint> breakpoints;
-	for (const auto& [path, lines] : fLines) {
-		for (int32 line : lines) {
-			Breakpoint breakpoint;
-			breakpoint.path = path.c_str();
-			breakpoint.line = line;
-			breakpoints.push_back(breakpoint);
-		}
+	for (const HaikuCode::SourceBreakpoint& source : fTable.All()) {
+		Breakpoint breakpoint;
+		breakpoint.path = source.path.c_str();
+		breakpoint.line = source.line;
+		breakpoints.push_back(breakpoint);
 	}
 	return breakpoints;
 }
@@ -86,23 +75,35 @@ BreakpointStore::All() const
 void
 BreakpointStore::Clear()
 {
-	fLines.clear();
+	fTable.Clear();
 }
 
 
+// The flat list of 1.0.1-alpha says nothing about projects, and a project
+// may lie inside another one's directory (examples/HelloHaiku in HaikuCode),
+// so its breakpoints are given no project rather than a guessed one.
 status_t
 BreakpointStore::Load(const BMessage& archive)
 {
-	fLines.clear();
+	const std::string project = fTable.Project();
+	fTable = HaikuCode::BreakpointTable();
+	fTable.SetProject(project);
 
+	const bool hasProjects = archive.HasString(kFieldProject);
 	const char* path;
-	int32 line;
 	for (int32 i = 0; archive.FindString(kFieldPath, i, &path) == B_OK; i++) {
+		HaikuCode::SourceBreakpoint breakpoint;
+		breakpoint.path = path;
+		int32 line;
 		status_t status = archive.FindInt32(kFieldLine, i, &line);
+		const char* projectFile = "";
+		if (status == B_OK && hasProjects)
+			status = archive.FindString(kFieldProject, i, &projectFile);
 		if (status != B_OK)
 			return status;
-		if (line > 0)
-			fLines[path].insert(line);
+		breakpoint.project = projectFile;
+		breakpoint.line = line;
+		fTable.Add(breakpoint);
 	}
 	return B_OK;
 }
@@ -112,8 +113,11 @@ status_t
 BreakpointStore::Save(BMessage& archive) const
 {
 	archive.MakeEmpty();
-	for (const Breakpoint& breakpoint : All()) {
-		status_t status = archive.AddString(kFieldPath, breakpoint.path);
+	for (const HaikuCode::SourceBreakpoint& breakpoint : fTable.Stored()) {
+		status_t status = archive.AddString(kFieldProject,
+			breakpoint.project.c_str());
+		if (status == B_OK)
+			status = archive.AddString(kFieldPath, breakpoint.path.c_str());
 		if (status == B_OK)
 			status = archive.AddInt32(kFieldLine, breakpoint.line);
 		if (status != B_OK)

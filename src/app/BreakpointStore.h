@@ -9,16 +9,18 @@
 #include <String.h>
 #include <SupportDefs.h>
 
-#include <map>
 #include <set>
-#include <string>
 #include <vector>
+
+#include "BreakpointTable.h"
 
 
 class BMessage;
 
 
-// The breakpoints of all files: absolute path to 1-based line numbers.
+// The breakpoints of all projects: absolute path to 1-based line numbers,
+// for each project file (see HaikuCode::BreakpointTable). Everything except
+// Load() and Save() works on the project that SetProject() selects.
 class BreakpointStore {
 public:
 			struct Breakpoint {
@@ -26,6 +28,8 @@ public:
 				int32			line;
 			};
 
+			void				SetProject(const char* projectFile);
+									// "" while no project is open.
 			bool				Toggle(const char* path, int32 line);
 									// Returns whether the line now has a
 									// breakpoint.
@@ -40,11 +44,14 @@ public:
 
 			status_t			Load(const BMessage& archive);
 			status_t			Save(BMessage& archive) const;
-									// Repeated "path" strings and "line"
-									// int32s, one pair per breakpoint.
+									// Repeated "project" and "path" strings
+									// and "line" int32s, one triple per
+									// breakpoint of every project. An
+									// archive without "project" strings
+									// (1.0.1-alpha) loads with no project.
 
 private:
-			std::map<std::string, std::set<int32> > fLines;
+			HaikuCode::BreakpointTable fTable;
 };
 
 

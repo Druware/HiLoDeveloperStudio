@@ -6,22 +6,23 @@
 
 #include "BreakpointItem.h"
 
-#include <string.h>
+#include "BreakpointTable.h"
 
 
 static BString
-BreakpointLabel(const char* path, int32 line)
+BreakpointLabel(const char* path, int32 line, const char* projectDirectory)
 {
-	const char* baseName = strrchr(path, '/');
-	BString label(baseName != NULL ? baseName + 1 : path);
+	BString label(
+		HaikuCode::BreakpointDisplayPath(path, projectDirectory).c_str());
 	label << ":" << line;
 	return label;
 }
 
 
-BreakpointItem::BreakpointItem(const char* path, int32 line)
+BreakpointItem::BreakpointItem(const char* path, int32 line,
+	const char* projectDirectory)
 	:
-	BStringItem(BreakpointLabel(path, line).String()),
+	BStringItem(BreakpointLabel(path, line, projectDirectory).String()),
 	fPath(path),
 	fLine(line)
 {

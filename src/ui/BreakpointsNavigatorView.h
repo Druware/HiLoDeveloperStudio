@@ -27,7 +27,9 @@ public:
 
 			void				SetBreakpoints(const std::vector<
 									BreakpointStore::Breakpoint>&
-										breakpoints);
+										breakpoints,
+									const char* projectDirectory);
+									// "" while no project is open.
 			BreakpointItem*		BreakpointAt(int32 index) const;
 
 private:

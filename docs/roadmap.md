@@ -16,7 +16,7 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 ## M0 Skeleton (done, verified on Haiku)
 
 - [x] Repository layout (`src/core`, `src/app`, `src/ui`, `tests`, `examples`, `docs`, `resources`)
-- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 285 tests now, 0 failed, Apple clang with `-Wall -Wextra -Werror` (152 when M0 was done); the same 285 tests also pass on Haiku with g++ 13.3.0
+- [x] Portable core with unit tests passing on macOS (`make -f Makefile.host test`): 294 tests now, 0 failed, Apple clang with `-Wall -Wextra -Werror` (152 when M0 was done); the same 294 tests also pass on Haiku with g++ 13.3.0
 - [x] Haiku app skeleton with the four-pane layout, menus and toolbar
 - [x] Settings persistence (`B_USER_SETTINGS_DIRECTORY`/`HaikuCode/settings`)
 - [x] Open a text file in the editor
