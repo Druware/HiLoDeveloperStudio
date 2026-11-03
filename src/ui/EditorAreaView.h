@@ -31,9 +31,11 @@ public:
 									// Checks every open document for
 									// changes on disk.
 
-			status_t			OpenFile(const entry_ref& ref);
+			status_t			OpenFile(const entry_ref& ref,
+									bool readOnly = false);
 									// Selects the tab of the file, opening
-									// it in a new tab if needed.
+									// it in a new tab if needed; a tab that
+									// is open already keeps its mode.
 			DocumentView*		CurrentDocument() const;
 									// NULL while the project editor is
 									// selected.

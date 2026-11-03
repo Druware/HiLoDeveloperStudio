@@ -29,6 +29,17 @@ static const SeverityMarker kSeverityMarkers[] = {
 
 static const char* kUndefinedReference = ": undefined reference to ";
 
+static const char* kMakeMarker = ": *** ";
+
+// What make prints after "*** " to follow up on an error that was reported
+// before it: a failed recipe ("[Makefile:12: all] Error 1"), and the lines
+// that -j and an interrupted or failed target add.
+static const char* const kMakeFollowUps[] = {
+	"[",
+	"Waiting for unfinished jobs",
+	"Deleting file "
+};
+
 
 // Splits "text:NUMBER" into "text" and NUMBER.
 static bool
@@ -142,6 +153,63 @@ ParseLinkerLine(const std::string& line, Diagnostic& out)
 }
 
 
+// The name make gives itself in its messages: "make", or "make[1]" in a
+// sub-make; "gmake" and a path to either are taken too.
+static bool
+IsMakeProgram(const std::string& name)
+{
+	std::string program = name;
+	size_t bracket = program.find('[');
+	if (bracket != std::string::npos) {
+		if (program.back() != ']' || bracket + 2 >= program.size())
+			return false;
+		for (size_t i = bracket + 1; i < program.size() - 1; i++) {
+			if (!isdigit((unsigned char)program[i]))
+				return false;
+		}
+		program = program.substr(0, bracket);
+	}
+
+	return program.size() >= 4
+		&& program.compare(program.size() - 4, 4, "make") == 0
+		&& program.find(' ') == std::string::npos;
+}
+
+
+// make's own errors, which no compiler reports: "make: *** No rule to make
+// target 'x'.  Stop." ("make[1]: *** ..." in a sub-make), and "Makefile:12:
+// *** missing separator.  Stop.", which names the makefile and the line.
+static bool
+ParseMakeLine(const std::string& line, Diagnostic& out)
+{
+	size_t markerStart = line.find(kMakeMarker);
+	if (markerStart == std::string::npos)
+		return false;
+
+	std::string message = line.substr(markerStart + strlen(kMakeMarker));
+	for (const char* followUp : kMakeFollowUps) {
+		if (message.compare(0, strlen(followUp), followUp) == 0)
+			return false;
+	}
+
+	std::string location = line.substr(0, markerStart);
+	std::string file;
+	int lineNumber = 0;
+	if (SplitTrailingNumber(location, file, lineNumber)) {
+		if (file.empty())
+			return false;
+	} else if (!IsMakeProgram(location))
+		return false;
+
+	out.file = file;
+	out.line = lineNumber;
+	out.column = 0;
+	out.severity = Severity::Error;
+	out.message = message;
+	return true;
+}
+
+
 bool
 DiagnosticParser::ParseLine(const std::string& line, Diagnostic& out) const
 {
@@ -149,7 +217,8 @@ DiagnosticParser::ParseLine(const std::string& line, Diagnostic& out) const
 	while (!text.empty() && (text.back() == '\r' || text.back() == '\n'))
 		text.pop_back();
 
-	return ParseCompilerLine(text, out) || ParseLinkerLine(text, out);
+	return ParseCompilerLine(text, out) || ParseLinkerLine(text, out)
+		|| ParseMakeLine(text, out);
 }
 
 

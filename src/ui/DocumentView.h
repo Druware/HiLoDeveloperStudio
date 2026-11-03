@@ -41,11 +41,13 @@ class MarkdownPreviewView;
 // text. The pane layout of either shows the text, the preview or both. In
 // a git repository the text is compared with HEAD: the gutter marks the
 // changed lines, and the Changes view, shown instead of the editor, lists
-// the diff.
+// the diff. A read-only document cannot be edited, so it never becomes
+// modified, and its jump bar says that it is read-only.
 class DocumentView : public BGroupView {
 public:
 								DocumentView(HaikuCode::SourceLanguage language
-									= HaikuCode::SourceLanguage::None);
+									= HaikuCode::SourceLanguage::None,
+									bool readOnly = false);
 	virtual						~DocumentView();
 
 	virtual	void				AttachedToWindow();
@@ -57,6 +59,7 @@ public:
 									// disk since it was loaded or saved;
 									// B_CANCELED when the user cancels.
 			bool				IsModified() const;
+			bool				IsReadOnly() const;
 			const char*			CurrentPath() const;
 									// NULL until a file is open.
 			const entry_ref&	Ref() const;
@@ -179,6 +182,7 @@ private:
 			SourceTextView::Annotation fParseAnnotation;
 									// Of the last JSON parse, when it
 									// failed.
+			bool				fReadOnly;
 			bool				fReportedModified;
 			HaikuCode::FileStamp fDiskStamp;
 									// Of the file as loaded or saved last,

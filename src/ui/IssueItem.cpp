@@ -33,6 +33,13 @@ static BString
 IssueLabel(const char* path, int32 line, HaikuCode::Severity severity,
 	const char* message)
 {
+	if (path[0] == '\0') {
+		BString label(B_TRANSLATE("%severity%: %message%"));
+		label.ReplaceFirst("%severity%", SeverityLabel(severity));
+		label.ReplaceFirst("%message%", message);
+		return label;
+	}
+
 	const char* baseName = strrchr(path, '/');
 	baseName = baseName != NULL ? baseName + 1 : path;
 

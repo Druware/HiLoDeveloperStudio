@@ -13,6 +13,7 @@
 #include <ControlLook.h>
 #include <File.h>
 #include <Font.h>
+#include <GroupLayout.h>
 #include <Layout.h>
 #include <LayoutBuilder.h>
 #include <LayoutItem.h>
@@ -118,7 +119,8 @@ StampFor(const struct stat& info)
 }
 
 
-DocumentView::DocumentView(HaikuCode::SourceLanguage language)
+DocumentView::DocumentView(HaikuCode::SourceLanguage language,
+	bool readOnly)
 	:
 	BGroupView("document", B_VERTICAL, 0),
 	fPreviewSplit(NULL),
@@ -130,6 +132,7 @@ DocumentView::DocumentView(HaikuCode::SourceLanguage language)
 	fJsonUpdateRunner(NULL),
 	fHasParseError(false),
 	fParseAnnotation(),
+	fReadOnly(readOnly),
 	fReportedModified(false),
 	fDiskChangedSinceLoad(false),
 	fReportedDeleted(false),
@@ -202,14 +205,21 @@ DocumentView::DocumentView(HaikuCode::SourceLanguage language)
 	fCards = new (std::nothrow) BCardView("documentCards");
 
 	// The jump bar stays above both cards.
+	BGroupLayout* jumpBar;
 	BLayoutBuilder::Group<>(this)
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
+			.GetLayout(&jumpBar)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
 			.Add(fPathView)
 			.Add(separator)
 			.Add(fSymbolField)
 		.End()
 		.Add(fCards);
+	if (readOnly) {
+		jumpBar->AddView(new (std::nothrow) BStringView("readOnly",
+			B_TRANSLATE_COMMENT("Read Only",
+				"In the jump bar of a document that cannot be edited")));
+	}
 
 	BLayoutBuilder::Cards<> cards(fCards);
 	if (markdown) {
@@ -403,7 +413,7 @@ DocumentView::OpenFile(const entry_ref& ref)
 	fTextView->SetDoesUndo(true);
 	fTextView->SetModified(false);
 	fReportedModified = false;
-	fTextView->MakeEditable(true);
+	fTextView->MakeEditable(!fReadOnly);
 	fTextView->MakeSelectable(true);
 	fTextView->Select(0, 0);
 	fTextView->ScrollToOffset(0);
@@ -467,6 +477,13 @@ bool
 DocumentView::IsModified() const
 {
 	return fTextView->IsModified();
+}
+
+
+bool
+DocumentView::IsReadOnly() const
+{
+	return fReadOnly;
 }
 
 

@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	867930090
+1	German	x-vnd.Druware-HaikuCode	4223873618
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Libraries:	ProjectEditorView		Bibliotheken:
@@ -196,6 +196,7 @@ ctags is not installed; built-in outline	SymbolsNavigatorView		ctags nicht insta
 This project has no targets.	ProjectEditorView		Dieses Projekt hat keine Ziele.
 Could not create the New Project window.	MainWindow		Das Fenster \"Neues Projekt\" konnte nicht angelegt werden.
 Target:	ProjectEditorView		Ziel:
+%severity%: %message%	IssueItem		%severity%: %message%
 Command-Line Tool	NewProjectWindow		Kommandozeilenprogramm
 \"%path%\" is outside the project directory.	MainWindow		\"%path%\" liegt außerhalb des Projektordners.
 %product% exited with code %code%.	MainWindow		%product% wurde mit Code %code% beendet.
@@ -205,9 +206,9 @@ Could not start the debugger: %error%	MainWindow		Der Debugger konnte nicht gest
 No unit-test target	TestsNavigatorView		Kein Unit-Test-Ziel
 Build Settings	ProjectEditorView		Build-Einstellungen
 Static Library	NewProjectWindow		Statische Bibliothek
-Symbols	MainWindow	View > Navigators item	Symbole
 Save	MainWindow		Speichern
 Cancel	DocumentView		Abbrechen
+Symbols	MainWindow	View > Navigators item	Symbole
 Inspector	ToolBarView		Inspektor
 Could not create the project editor.	MainWindow		Der Projekteditor konnte nicht angelegt werden.
 Running	MainWindow		Läuft
@@ -261,6 +262,7 @@ Could not save \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht gespeiche
 Ready	MainWindow	Activity status: nothing is running	Bereit
 No Selection	DocumentView		Keine Auswahl
 OK	MainWindow		OK
+Read Only	DocumentView	In the jump bar of a document that cannot be edited	Schreibgeschützt
 Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.	MainWindow		Unit-Test-Ziel %name% hinzugefügt; installiere cppunit aus HaikuPorts (pkgman install cppunit_devel), bevor du es erstellst.
 Choose…	NewProjectWindow		Wählen …
 Full Path	InspectorView		Vollständiger Pfad
@@ -268,8 +270,8 @@ No project	SymbolsNavigatorView		Kein Projekt
 Import Makefile or Jamfile…	MainWindow		Makefile oder Jamfile importieren …
 Debug	MainWindow	Menu title	Debuggen
 Could not run ctags: %error%	SymbolsNavigatorView		ctags konnte nicht ausgeführt werden: %error%
-Quit	MainWindow		Beenden
 Building %target%: %configuration%	MainWindow		%target% wird erstellt: %configuration%
+Quit	MainWindow		Beenden
 Delete Group	ProjectNavigatorView		Gruppe löschen
 Could not create the open panel.	MainWindow		Der Öffnen-Dialog konnte nicht angelegt werden.
 The test runner of %target% has not been built.	TestsNavigatorView		Der Test-Runner von %target% wurde noch nicht erstellt.
@@ -290,6 +292,7 @@ Refresh	SourceControlNavigatorView	Button: read the repository status again	Aktu
 %path% was deleted on disk; Save recreates it.	DocumentView		%path% wurde auf dem Datenträger gelöscht; Speichern legt die Datei neu an.
 Find Previous	MainWindow		Rückwärts suchen
 Could not create the file panel.	MainWindow		Der Dateidialog konnte nicht angelegt werden.
+\"%path%\" is open read-only and was left unchanged.	MainWindow		\"%path%\" ist schreibgeschützt geöffnet und wurde nicht geändert.
 Clear	DebugAreaView	Debug area button: clear the console	Leeren
 Could not open project \"%path%\": %error%	MainWindow		Projekt \"%path%\" konnte nicht geöffnet werden: %error%
 Use Selection for Find	MainWindow		Auswahl zum Suchen verwenden
@@ -312,8 +315,8 @@ Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debugg
 New Group	MainWindow		Neue Gruppe
 Branch: %branch%, %ahead% ahead of %upstream%	SourceControlNavigatorView		Zweig: %branch%, %ahead% vor %upstream%
 Name:	MainWindow		Name:
-Find	MainWindow	View > Navigators item: find in project	Suchen
 File Inspector	InspectorView		Datei-Inspektor
+Find	MainWindow	View > Navigators item: find in project	Suchen
 Could not run the tests: out of memory.	TestsNavigatorView		Die Tests konnten nicht ausgeführt werden: kein Speicher frei.
 Tests Passed	MainWindow		Tests bestanden
 %index% of %count%	EditorAreaView		%index% von %count%

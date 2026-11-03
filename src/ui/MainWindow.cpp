@@ -1189,9 +1189,9 @@ MainWindow::_HandleRef(const entry_ref& ref)
 
 
 status_t
-MainWindow::_OpenRef(const entry_ref& ref)
+MainWindow::_OpenRef(const entry_ref& ref, bool readOnly)
 {
-	status_t status = fEditor->OpenFile(ref);
+	status_t status = fEditor->OpenFile(ref, readOnly);
 	if (status == B_OK) {
 		BPath path(&ref);
 		DocumentView* document = fEditor->CurrentDocument();
@@ -1220,6 +1220,9 @@ MainWindow::_SaveDocument(DocumentView* document)
 {
 	if (document == NULL)
 		return B_NO_INIT;
+	// Such as the user guide: there is nothing to save.
+	if (document->IsReadOnly())
+		return B_OK;
 
 	status_t status = document->Save();
 	fEditor->UpdateTabLabels();
@@ -1502,8 +1505,9 @@ MainWindow::_SetPaneLayout(MarkdownLayout layout)
 }
 
 
-// Opens the first user guide found, as File > Open does; when there is
-// none, the console lists every path that was tried.
+// Opens the first user guide found in a read-only tab, since the installed
+// one is on the read-only package file system; when there is none, the
+// console lists every path that was tried.
 void
 MainWindow::_ShowHelp()
 {
@@ -1529,7 +1533,7 @@ MainWindow::_ShowHelp()
 		BEntry entry(candidate.c_str(), true);
 		entry_ref ref;
 		if (entry.Exists() && entry.GetRef(&ref) == B_OK) {
-			_HandleRef(ref);
+			_OpenRef(ref, true);
 			return;
 		}
 	}
@@ -2695,7 +2699,8 @@ MainWindow::_SelectIssue(int32 index)
 		return;
 
 	IssueItem* item = fNavigator->IssuesNavigator()->IssueAt(index);
-	if (item == NULL)
+	// An error of make's own may have no file to open.
+	if (item == NULL || item->Path()[0] == '\0')
 		return;
 
 	const char* currentPath = fEditor->CurrentPath();
@@ -2786,6 +2791,13 @@ MainWindow::_ReplaceAll(BMessage* message)
 		DocumentView* document = fEditor->CurrentDocument();
 		if (document == NULL)
 			continue;
+		if (document->IsReadOnly()) {
+			BString line(B_TRANSLATE(
+				"\"%path%\" is open read-only and was left unchanged."));
+			line.ReplaceFirst("%path%", path);
+			_Log(line.String());
+			continue;
+		}
 		const int32 replaced = document->TextView()->ReplaceAll(query,
 			replacement, matchCase);
 		count += replaced;
@@ -3043,9 +3055,10 @@ MainWindow::_BuildOutput(const char* line)
 	if (!parser.ParseLine(line, diagnostic))
 		return;
 
-	// make runs in the build directory, so relative paths start there.
+	// make runs in the build directory, so relative paths start there. An
+	// error of make's own may name no file.
 	BString file = diagnostic.file.c_str();
-	if (!file.StartsWith("/")) {
+	if (!file.IsEmpty() && !file.StartsWith("/")) {
 		BPath path(fBuildDirectory.String(), file.String());
 		if (path.InitCheck() == B_OK)
 			file = path.Path();
@@ -3528,8 +3541,8 @@ MainWindow::StopChatAction()
 }
 
 
-// An open document is changed in its tab and stays unsaved; any other file
-// is written to disk.
+// An open document is changed in its tab and stays unsaved, unless the tab
+// is read-only; any other file is written to disk.
 bool
 MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
 	std::string& error)
@@ -3541,6 +3554,15 @@ MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
 
 	const std::string path = fProject.directory + "/" + proposal.path;
 	DocumentView* document = fEditor->DocumentForPath(path.c_str());
+	if (document != NULL && document->IsReadOnly()) {
+		// As in Replace All, a read-only tab is not edited; the chat logs
+		// the failure.
+		BString text(B_TRANSLATE(
+			"\"%path%\" is open read-only and was left unchanged."));
+		text.ReplaceFirst("%path%", proposal.path.c_str());
+		error = text.String();
+		return false;
+	}
 	if (document != NULL)
 		return _ApplyChangeInEditor(document, proposal, error);
 	return _ApplyChangeOnDisk(path, proposal, error);
