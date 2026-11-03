@@ -10,7 +10,7 @@ Milestones are ordered; each lists the work needed to call it done. Checked item
 | M3 | Project management | Done (verified on Haiku, except Add Files / Remove / Delete Group) |
 | M4 | Debugging | Done (verified on Haiku) |
 | M5 | Find, Symbols, Source Control | Done (verified on Haiku, except where marked) |
-| M6 | Polish and distribution | In progress: UI polish verified on Haiku except where marked; localisation, packaging and documentation planned |
+| M6 | Polish and distribution | In progress: UI polish verified on Haiku except where marked; localisation, packaging, documentation and the Help menu planned in `docs/m6-plan.md` |
 | M7 | Tests and Markdown | Done (unit-test targets and Markdown tabs verified on Haiku, except where marked) |
 
 ## M0 Skeleton (done, verified on Haiku)
@@ -94,19 +94,31 @@ Verified on Haiku on 2026-11-02 (R1/beta6 hrev60299, by screenshot and command o
 
 ## M6 Polish and distribution
 
-State on 2026-11-02: the UI polish items below were checked on Haiku (R1/beta6 hrev60299) by screenshot and pixel measurement except where marked; localisation, the HaikuPorts recipe and user documentation have not been started.
+State on 2026-11-02: the UI polish items below were checked on Haiku (R1/beta6 hrev60299) by screenshot and pixel measurement except where marked; localisation, the HaikuPorts recipe, user documentation and the Help menu have not been started; they are planned in `docs/m6-plan.md`.
 
 - [x] Icon tab strip for the navigator pane: seven flat HVIF glyphs built with `HvifWriter` in the `NavigatorIcons` module (`src/core/NavigatorIcons.{h,cpp}`), round-trip tested on the host (`tests/test_NavigatorIcons.cpp`), previews written by `make -f Makefile.host icon` to `build/host/navigator-<name>.svg`; the icons were seen on Haiku by screenshot, the tooltips and real tab clicks were not exercised. An eighth glyph (Tests) was added with the Tests navigator (M7)
 - [x] Editor tab close boxes: a small "x" at the right end of every editor tab and of the project editor tab, dimmer on inactive tabs; a click closes the tab like File > Close File, saving a modified document first (`DocumentTab` in `src/ui`). Verified on Haiku by screenshot and with the close message; a physical click was not exercised
 - [x] Tracker file icons in the Project and Find navigators (`FileIcons`): by MIME type, cached once per type; groups show the folder icon and the root the `.hcproj` file's icon; on Haiku headers and sources share one type and so one icon; the icons do not overlap the outline latches. Verified on Haiku by screenshot
 - [x] Toolbar icon buttons: Run, Stop and a new Debug button as square icon buttons as tall as the scheme pop-up (24 px at 12 pt), and Navigator, Debug Area and Inspector as icon toggle buttons drawn pressed for the visible panes (`src/core/ToolBarIcons`, `src/ui/IconButtons`). Verified on Haiku by screenshot and pixel measurement; `BSplitView::IsItemCollapsed()` answers from the last layout pass, so the window reads the layout item's visibility instead (found and fixed during the check). **Not exercised:** the tooltips, a real mouse click
-- [ ] Toolbar: resync a pane button when a pane is collapsed by dragging its splitter (it resyncs only at the next toggle)
+- [ ] Toolbar: resync a pane button when a pane is collapsed by dragging its splitter (it resyncs only at the next toggle) (plan: a `BSplitView` subclass that reports `MouseUp`; `docs/m6-plan.md`, P1)
 - [x] Editor and console left edge: text sat 3 px left of the view and clipped its first character until a GoToLine, and the console hopped 3 px after appends; fixed (`ScrollTo(B_ORIGIN)` after `SetWordWrap(false)`, explicit two-step `SetInsets`) and verified on Haiku by pixel measurement: column 0 sits 3 px inside the view in both, after selections, builds, Clear and resizes
 - [x] Debug area icon buttons: Continue, Pause, Step Over, Step Into, Step Out and Clear as icon buttons with tooltips, the toolbar's height (shared `IconButtons` helpers, six new glyphs in `ToolBarIcons`, round-trip tested on the host). Verified on Haiku by screenshot and `hey`: Run, Clear and an enabled Continue measure 26 x 26 px (24 px frame plus bevel) at the default frame, the same as the toolbar's buttons; the order is Continue, Pause, Step Over, Step Into, Step Out, then Clear at the right; idle, only Clear is enabled; while a program runs only Pause and Clear; after Pause Continue and the steps are enabled and Pause disabled; Clear emptied a 30 KB console (sent as its own message); Stop Debugging returned to Ready with no gdb or inferior left. **Not exercised:** the tooltips, physical clicks, stepping or continuing from the row
-- [ ] Localisation catalogs (`x-vnd.HaikuCode`)
-- [ ] HaikuPorts recipe
-- [ ] User documentation
-- [ ] Help menu content
+- [ ] Localisation: fix `APP_MIME_SIG` in the `Makefile` to the bare `x-vnd.` form the makefile-engine's catalog targets expect, then generate and commit `locales/en.catkeys` with `make catkeys` on Haiku (`docs/m6-plan.md`, L)
+- [ ] Localisation: a host test that fails when `locales/en.catkeys` and the `B_TRANSLATE*` calls in `src/` disagree (`docs/m6-plan.md`, L)
+- [ ] Localisation: a second language catalog as proof, loaded on Haiku through `make bindcatalogs` or `catalogsinstall` (`docs/m6-plan.md`, L)
+- [ ] Plural strings: replace "%count% ... files" style messages (the "1 files" cases) with `BStringFormat` plural patterns or reworded messages (`docs/m6-plan.md`, P8)
+- [ ] HaikuPorts recipe: `haikucode-<version>.recipe` with the licence names, a release build (`make DEBUGGER= OPTIMIZE=FULL`, the `Makefile` builds `-O0 -g` by default), `make bindcatalogs`, `addAppDeskbarSymlink`, installed licence files; built locally with `haikuporter` and installed from the `.hpkg` (blocked by the licence, signature, version and public-repository decisions; `docs/m6-plan.md`, R)
+- [ ] User documentation: `docs/user-guide.md` by task (project, edit, build and run, debug, find, symbols, source control, tests, Markdown) with figures from `docs/screenshots/` and four more to capture (`docs/m6-plan.md`, G)
+- [ ] Help menu content: enable "HaikuCode Help" and open the installed user guide in a Markdown tab; update the About text for the licence decision (`docs/m6-plan.md`, H)
+- [ ] Verify on Haiku by real pointer: tooltips and clicks on the toolbar, Debug area, navigator tabs and tab close boxes (`docs/m6-plan.md`, P2)
+- [ ] Editor: reload files changed on disk and warn before overwriting one, starting with a modification-time check on window activation (`docs/m6-plan.md`, P3; the M7 item below is the same work)
+- [ ] Markdown: preview-only mode and scroll sync (`docs/m6-plan.md`, P4 and P5; the M7 item below is the same work), setext headings in the colouring and jump bar (P6), the vendored table padding (P7, needs the decision below)
+- [ ] Tests: verify the ERROR path with a crashing test, a target that fails to build, queued targets, the Release configuration and the SIGKILL escalation on Haiku, with an example project (`docs/m6-plan.md`, P9; the M7 item below is the same work)
+- [ ] Verify on Haiku the unexercised Project navigator and Find paths (Add Files, Remove from Project, Delete Group, Match case on, multi-match Next/Previous, the Shift+Cmd+F keystroke) (`docs/m6-plan.md`, P10)
+- [ ] Verify the dark palette on Haiku, including the icons on a dark panel (`docs/m6-plan.md`, P11)
+- [ ] One consolidated Haiku verification session with the release build before packaging (`docs/m6-plan.md`, V)
+
+Detail, sizes (about 10 to 14 focused days in all), risks, the order of work and the decisions only the user can make are in `docs/m6-plan.md`.
 
 ## M7 Tests and Markdown
 
@@ -134,8 +146,14 @@ Kept apart from M6 because these are features, not polish: unit-test targets and
 | Decision | Current choice | Status |
 |---|---|---|
 | License | MIT (`LICENSE`) for HaikuCode's own sources | Provisional |
-| Licence of the vendored Markedly code and of binaries that contain it | `third_party/markedly` keeps Markedly's licence (GPLv3 or commercial, Druware Software Designs) and was not relabelled, because the long-term licensing of the two Druware projects is undecided; a binary built from the tree combines MIT and GPLv3-or-commercial code and cannot be distributed under MIT terms alone | Open; see `docs/licensing.md` |
-| Application signature vendor prefix | `application/x-vnd.HaikuCode` | Provisional |
+| Licence of the vendored Markedly code and of binaries that contain it | `third_party/markedly` keeps Markedly's licence (GPLv3 or commercial, Druware Software Designs) and was not relabelled, because the long-term licensing of the two Druware projects is undecided; a binary built from the tree combines MIT and GPLv3-or-commercial code and cannot be distributed under MIT terms alone | Open; see `docs/licensing.md`; the options (GPLv3 for the binary, relicensing either project, shipping without the preview, a commercial agreement) are in `docs/m6-plan.md` D1; blocks the recipe and any distributed binary |
+| Application signature vendor prefix | `application/x-vnd.HaikuCode` today; alternative `application/x-vnd.Druware-HaikuCode`, the `x-vnd.<author>-<project>` form the makefile-engine documentation recommends. It must not change after the first release (`docs/m6-plan.md` D2) | Open; provisional until decided, and before the catalogs are generated |
 | Adopt `BToolBar` / `BColumnListView` from private headers | Avoided in v0.1 (public API only) | Open |
 | Editor engine | Own `BView` versus a Scintilla port | Open (M2) |
 | Jam versus make for generated builds | make | Chosen; revisit only if Jam support is requested |
+| Version number of the first release | `app_version` in `resources/HaikuCode.rdef` is 0.1.0 with `B_APPV_DEVELOPMENT`; the recipe version and the rdef must agree (`docs/m6-plan.md` D3) | Open |
+| Public or private repository | Private (`Druware/HaikuCode`); HaikuPorts needs a public source archive (`docs/m6-plan.md` D4) | Open; blocks the recipe |
+| Name of the first release | Unnamed (`docs/m6-plan.md` D5) | Open |
+| Package scope of the first recipe | `x86_64` only; `gdb`, `ctags` and `git` as `RECOMMENDS`, `make`/`gcc`/`g++`/`ar` as `REQUIRES`; which languages besides English (`docs/m6-plan.md` D6) | Open |
+| Which M6 items must be in the first release | Proposed must-haves: localisation, user guide, Help menu, recipe; the editor reload, Markdown preview-only and scroll sync, and the vendored table fix may follow (`docs/m6-plan.md` D7) | Open |
+| The vendored preview's table padding | Left as is; options: fix it in Markedly and re-vendor, or a recorded local edit in `PROVENANCE.md` (`docs/m6-plan.md` D8) | Open |
