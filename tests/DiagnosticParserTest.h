@@ -20,6 +20,7 @@ public:
 			void				TestParsesFatalError();
 			void				TestParsesErrorWithoutColumn();
 			void				TestParsesLinkerErrors();
+			void				TestParsesLinkerCannotFind();
 			void				TestParsesMakeErrors();
 			void				TestStripsCarriageReturn();
 			void				TestRejectsNonDiagnostics();

@@ -62,11 +62,12 @@ static const char* kSearchProjectDescription =
 static const char* kBuildIssuesDescription =
 	"Returns the errors, warnings and notes of the last build, one per "
 	"line as \"file:line:column: severity: message\", or \"No issues.\". "
-	"They are the compiler's diagnostics, the linker's undefined "
-	"references and make's own errors; an error of make that names no "
-	"file is listed as \"error: message\". Call it after a build, and "
-	"when the user asks about build errors or warnings, before reading "
-	"the files they point to.";
+	"They are the compiler's diagnostics, the linker's errors (undefined "
+	"references, a library or file it cannot find) and make's own errors; "
+	"an error of make or of the linker that names no file is listed as "
+	"\"error: message\". Call it after a build, and when the user asks "
+	"about build errors or warnings, before reading the files they "
+	"point to.";
 
 static const char* kBuildOutputDescription =
 	"Returns the end of the Console's text, where HaikuCode shows the "
