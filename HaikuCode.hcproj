@@ -22,6 +22,7 @@ target HaikuCode
 	source src/app/BuildRunner.cpp
 	source src/app/Settings.cpp
 	source src/app/main.cpp
+	source src/core/BreakpointTable.cpp
 	source src/core/BuildPlanner.cpp
 	source src/core/ChatProtocol.cpp
 	source src/core/ChatSession.cpp
@@ -111,6 +112,7 @@ target HaikuCode
 	header src/app/BuildRunner.h
 	header src/app/Messages.h
 	header src/app/Settings.h
+	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
 	header src/core/ChatProtocol.h
 	header src/core/ChatSession.h
@@ -209,6 +211,7 @@ end
 
 target CoreTests
 	type unit-test
+	source src/core/BreakpointTable.cpp
 	source src/core/BuildPlanner.cpp
 	source src/core/ChatProtocol.cpp
 	source src/core/ChatSession.cpp
@@ -245,6 +248,7 @@ target CoreTests
 	source src/core/TextDiff.cpp
 	source src/core/ToolBarIcons.cpp
 	source src/core/Version.cpp
+	source tests/BreakpointTableTest.cpp
 	source tests/BuildPlannerTest.cpp
 	source tests/CatkeysTest.cpp
 	source tests/ChatProtocolTest.cpp
@@ -297,6 +301,7 @@ target CoreTests
 	source third_party/markedly/kit/src/RenderTree.cpp
 	source third_party/markedly/kit/third_party/md4c/entity.c
 	source third_party/markedly/kit/third_party/md4c/md4c.c
+	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
 	header src/core/ChatProtocol.h
 	header src/core/ChatSession.h
@@ -333,6 +338,7 @@ target CoreTests
 	header src/core/TextDiff.h
 	header src/core/ToolBarIcons.h
 	header src/core/Version.h
+	header tests/BreakpointTableTest.h
 	header tests/BuildPlannerTest.h
 	header tests/CatkeysTest.h
 	header tests/ChatFixtures.h
@@ -417,6 +423,8 @@ group App
 end
 
 group Core
+	file src/core/BreakpointTable.cpp
+	file src/core/BreakpointTable.h
 	file src/core/BuildPlanner.cpp
 	file src/core/BuildPlanner.h
 	file src/core/ChatProtocol.cpp
@@ -571,6 +579,8 @@ group Resources
 end
 
 group Tests
+	file tests/BreakpointTableTest.cpp
+	file tests/BreakpointTableTest.h
 	file tests/BuildPlannerTest.cpp
 	file tests/BuildPlannerTest.h
 	file tests/CatkeysTest.cpp

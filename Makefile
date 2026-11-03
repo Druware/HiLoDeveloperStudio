@@ -19,6 +19,7 @@ SRCS = \
 	src/app/BuildRunner.cpp \
 	src/app/Settings.cpp \
 	src/app/main.cpp \
+	src/core/BreakpointTable.cpp \
 	src/core/BuildPlanner.cpp \
 	src/core/ChatProtocol.cpp \
 	src/core/ChatSession.cpp \

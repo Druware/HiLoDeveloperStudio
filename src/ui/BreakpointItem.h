@@ -10,10 +10,12 @@
 #include <StringItem.h>
 
 
-// An item of the Breakpoints navigator, labelled "main.cpp:8".
+// An item of the Breakpoints navigator, labelled "src/main.cpp:8": the
+// path relative to the project directory, or the full path outside it.
 class BreakpointItem : public BStringItem {
 public:
-								BreakpointItem(const char* path, int32 line);
+								BreakpointItem(const char* path, int32 line,
+									const char* projectDirectory);
 
 			const char*			Path() const;
 									// Absolute.

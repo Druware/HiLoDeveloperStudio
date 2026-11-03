@@ -136,6 +136,7 @@ private:
 			void				_DeleteBreakpoint(const char* path,
 									int32 line);
 			void				_DeleteAllBreakpoints();
+			void				_ShowBreakpoints();
 			void				_RefreshBreakpoints();
 			void				_SelectBreakpoint(int32 index);
 			void				_ConsoleInput(const char* text);

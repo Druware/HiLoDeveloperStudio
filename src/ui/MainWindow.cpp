@@ -306,7 +306,7 @@ MainWindow::MainWindow(Settings* settings)
 
 	if (fBreakpoints.Load(fSettings->Breakpoints()) != B_OK)
 		_Log(B_TRANSLATE("Could not read the saved breakpoints."));
-	fNavigator->BreakpointsNavigator()->SetBreakpoints(fBreakpoints.All());
+	_ShowBreakpoints();
 }
 
 
@@ -1561,6 +1561,8 @@ MainWindow::_OpenProject(const char* path)
 	fProject = project;
 	fHasProject = true;
 	fProjectFilePath = path;
+	fBreakpoints.SetProject(path);
+	_ShowBreakpoints();
 
 	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HaikuCode"));
 	title.ReplaceFirst("%name%", fProject.name.c_str());
@@ -1598,6 +1600,7 @@ MainWindow::_CloseProject()
 	fHasProject = false;
 	fProjectFilePath = "";
 	fActiveScheme = "";
+	fBreakpoints.SetProject("");
 
 	fNavigator->ProjectNavigator()->Clear();
 	fNavigator->IssuesNavigator()->Clear();
@@ -1617,6 +1620,7 @@ MainWindow::_CloseProject()
 		fInspectorPath = "";
 		fInspector->Clear();
 	}
+	_ShowBreakpoints();
 	fErrorCount = 0;
 	fWarningCount = 0;
 	_SetSchemes();
@@ -2254,11 +2258,13 @@ MainWindow::_DeleteAllBreakpoints()
 }
 
 
-// Shows the store in the navigator and the open documents, and saves it.
+// Shows the open project's breakpoints in the navigator and the open
+// documents.
 void
-MainWindow::_RefreshBreakpoints()
+MainWindow::_ShowBreakpoints()
 {
-	fNavigator->BreakpointsNavigator()->SetBreakpoints(fBreakpoints.All());
+	fNavigator->BreakpointsNavigator()->SetBreakpoints(fBreakpoints.All(),
+		fProject.directory.c_str());
 	for (int32 i = 0; i < fEditor->CountDocuments(); i++) {
 		DocumentView* document = fEditor->DocumentAt(i);
 		if (document->CurrentPath() != NULL) {
@@ -2266,6 +2272,14 @@ MainWindow::_RefreshBreakpoints()
 				fBreakpoints.LinesFor(document->CurrentPath()));
 		}
 	}
+}
+
+
+// Shows the store and saves it.
+void
+MainWindow::_RefreshBreakpoints()
+{
+	_ShowBreakpoints();
 
 	BMessage archive;
 	status_t status = fBreakpoints.Save(archive);
@@ -2314,8 +2328,8 @@ MainWindow::_ConsoleInput(const char* text)
 }
 
 
-// Starts gdb on the product that was just built, sets the breakpoints and
-// runs the program.
+// Starts gdb on the product that was just built, sets the open project's
+// breakpoints and runs the program.
 void
 MainWindow::_StartDebugging()
 {

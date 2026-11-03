@@ -81,14 +81,15 @@ BreakpointsNavigatorView::AttachedToWindow()
 
 void
 BreakpointsNavigatorView::SetBreakpoints(
-	const std::vector<BreakpointStore::Breakpoint>& breakpoints)
+	const std::vector<BreakpointStore::Breakpoint>& breakpoints,
+	const char* projectDirectory)
 {
 	for (int32 i = fListView->CountItems() - 1; i >= 0; i--)
 		delete fListView->RemoveItem(i);
 
 	for (const BreakpointStore::Breakpoint& breakpoint : breakpoints) {
 		BreakpointItem* item = new (std::nothrow) BreakpointItem(
-			breakpoint.path.String(), breakpoint.line);
+			breakpoint.path.String(), breakpoint.line, projectDirectory);
 		if (item != NULL && !fListView->AddItem(item))
 			delete item;
 	}
