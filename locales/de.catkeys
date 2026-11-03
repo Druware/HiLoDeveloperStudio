@@ -1,426 +1,426 @@
 1	German	x-vnd.Druware-HaikuCode	4223873618
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
-Libraries:	ProjectEditorView		Bibliotheken:
-Replaced %occurrences% in %files%.	MainWindow	Such as \"Replaced 3 occurrences in 2 files.\"	%occurrences% in %files% ersetzt.
 Not built yet	TestsNavigatorView		Noch nicht erstellt
+Apply	ChatNavigatorView	Button: apply the proposed change	Übernehmen
 Detached HEAD	SourceControlNavigatorView		Losgelöster HEAD
-%severity%: %file%:%line%: %message%	IssueItem		%severity%: %file%:%line%: %message%
-Could not reload \"%path%\": %error%	DocumentView		\"%path%\" konnte nicht neu geladen werden: %error%
+No project	ChatNavigatorView		Kein Projekt
 HaikuCode	System name		HaikuCode
 Step Into	MainWindow		Hineinspringen
-Build failed (%errors%, %warnings%).	MainWindow	Such as \"Build failed (2 errors, 1 warning).\"	Erstellen fehlgeschlagen (%errors%, %warnings%).
-Find in Project…	MainWindow		Im Projekt suchen …
-Could not send a command to gdb.	MainWindow		Ein Befehl konnte nicht an gdb gesendet werden.
-No project	TestsNavigatorView		Kein Projekt
-Signature:	NewProjectWindow		Signatur:
-Remove from Project	ProjectNavigatorView		Aus Projekt entfernen
+Hide Changes	MainWindow		Änderungen ausblenden
+Editor and Preview	MainWindow		Editor und Vorschau
 error	IssueItem		Fehler
+Remove from Project	ProjectNavigatorView		Aus Projekt entfernen
 Stop Debugging	MainWindow		Debuggen beenden
 Scanning…	SymbolsNavigatorView		Durchsuchen …
-Running {0, plural, one{# test} other{# tests}}…	TestsNavigatorView		{0, plural, one{# Test wird ausgeführt …} other{# Tests werden ausgeführt …}}
-Add Files to Project…	MainWindow		Dateien zum Projekt hinzufügen …
-Could not find the HaikuCode user guide. Tried:	MainWindow		Das HaikuCode-Benutzerhandbuch wurde nicht gefunden. Versucht:
-%name%: %warning%	MainWindow		%name%: %warning%
-Build Failed	MainWindow		Erstellen fehlgeschlagen
-Listing the tests of %target% failed with exit code %code%.	TestsNavigatorView		Das Auflisten der Tests von %target% ist mit Exit-Code %code% fehlgeschlagen.
 {0, plural, one{# symbol} other{# symbols}}	SymbolsNavigatorView		{0, plural, one{# Symbol} other{# Symbole}}
-Program exited with code %code%.	MainWindow		Das Programm wurde mit Code %code% beendet.
-Edit	MainWindow		Bearbeiten
-New File	MainWindow		Neue Datei
-No Scheme	ToolBarView		Kein Schema
-Console	DebugAreaView		Konsole
-Find	NavigatorView	Navigator tab tooltip: find in project	Suchen
+OK	ChatSettingsWindow		OK
+Could not write \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht geschrieben werden: %error%
 Could not import %name%: %error%	MainWindow		%name% konnte nicht importiert werden: %error%
-\"%path%\" is not in the project.	MainWindow		\"%path%\" gehört nicht zum Projekt.
+Find	NavigatorView	Navigator tab tooltip: find in project	Suchen
 Debug	MainWindow	View > Navigators item: the call stack while debugging	Debuggen
-Branch: %branch%, %behind% behind %upstream%	SourceControlNavigatorView		Zweig: %branch%, %behind% hinter %upstream%
 Cannot pause: the program has not started yet.	MainWindow		Unterbrechen nicht möglich: Das Programm ist noch nicht gestartet.
-Build Succeeded	MainWindow		Erstellen erfolgreich
 Paused at %file%:%line%	MainWindow		Unterbrochen bei %file%:%line%
-Type	ProjectEditorView		Typ
+Build Succeeded	MainWindow		Erstellen erfolgreich
 Previous	FindBar		Vorheriger
-Shared Library	NewProjectWindow		Gemeinsame Bibliothek
-git is not installed	SourceControlNavigatorView		git ist nicht installiert
+Type	ProjectEditorView		Typ
 Find:	FindNavigatorView		Suche:
-Add Files to Project…	ProjectNavigatorView		Dateien zum Projekt hinzufügen …
 Keep Mine	DocumentView		Meine behalten
-Unknown	InspectorView		Unbekannt
-Haiku Application	NewProjectWindow		Haiku-Anwendung
-Undo	MainWindow		Rückgängig
 Navigate	MainWindow		Navigieren
-Could not read the output of git status.	SourceControlNavigatorView		Die Ausgabe von git status konnte nicht gelesen werden.
 {0, plural, one{# warning} other{# warnings}}	MainWindow		{0, plural, one{# Warnung} other{# Warnungen}}
 Variables	DebugAreaView		Variablen
-Group is not empty.	MainWindow		Die Gruppe ist nicht leer.
 OK	NamePromptWindow		OK
-Overwrite	DocumentView		Überschreiben
-Include paths:	ProjectEditorView		Include-Pfade:
 Could not run \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht ausgeführt werden: %error%
-Additional flags for the C++ compiler.	ProjectEditorView		Zusätzliche Optionen für den C++-Compiler.
 Filter:	SymbolsNavigatorView		Filter:
-Show Debug Area	MainWindow		Debug-Bereich einblenden
 No project	FindNavigatorView		Kein Projekt
 %test%: ERROR: %message%	TestsNavigatorView		%test%: FEHLER: %message%
-Target	ProjectEditorView		Ziel
 {0, plural, one{# test} other{# tests}}	TestsNavigatorView		{0, plural, one{# Test} other{# Tests}}
-Branch: %branch%	SourceControlNavigatorView		Zweig: %branch%
 Next	FindBar		Nächster
-Help	MainWindow		Hilfe
-Branch: %branch%, up to date with %upstream%	SourceControlNavigatorView		Zweig: %branch%, auf dem Stand von %upstream%
-%name% was changed on disk. Reload it and discard your edits?	DocumentView		%name% wurde auf dem Datenträger geändert. Neu laden und deine Änderungen verwerfen?
-Editor and Preview	MainWindow		Editor und Vorschau
+Chat Settings…	MainWindow		Chat-Einstellungen …
+The test run was stopped	ChatNavigatorView		Der Testlauf wurde gestoppt
 Hide Debug Area	MainWindow		Debug-Bereich ausblenden
+API key:	ChatSettingsWindow		API-Schlüssel:
 Debugging %target%	MainWindow		%target% wird debuggt
-Stop	ToolBarView	Tool bar button: stop the program, build or tests	Stopp
 Cancel	NamePromptWindow		Abbrechen
 Zoom	MainWindow		Zoomen
+The file's tab could not be shown.	MainWindow		Der Reiter der Datei konnte nicht angezeigt werden.
 No scheme is selected.	MainWindow		Es ist kein Schema ausgewählt.
-No matches	FindNavigatorView		Keine Treffer
-Could not run the tests of %target%: %error%	TestsNavigatorView		Die Tests von %target% konnten nicht ausgeführt werden: %error%
-Source Control	MainWindow		Versionskontrolle
 Type:	ProjectEditorView		Typ:
-About HaikuCode	MainWindow		Über HaikuCode
+Waiting for Claude…	ChatNavigatorView		Warten auf Claude …
 New Group…	ProjectNavigatorView		Neue Gruppe …
-Done	FindBar		Fertig
 Delete Group	MainWindow		Gruppe löschen
-Test	MainWindow	Product menu item: run the unit tests	Testen
-%name% was changed on disk since you opened it. Overwrite it?	DocumentView		%name% wurde auf dem Datenträger geändert, seit du die Datei geöffnet hast. Überschreiben?
 New Group…	MainWindow		Neue Gruppe …
 %file% already exists in %directory%. Nothing was written.	MainWindow		%file% existiert bereits in %directory%. Es wurde nichts geschrieben.
 Close File	MainWindow		Datei schließen
+Change to %path%: invalid	ChatNavigatorView		Änderung an %path%: ungültig
 Open Recent	MainWindow		Zuletzt geöffnet
 Replace:	FindNavigatorView		Ersetzen:
 %target% (not built yet)	TestsNavigatorView		%target% (noch nicht erstellt)
-Additional flags for the C compiler.	ProjectEditorView		Zusätzliche Optionen für den C-Compiler.
+No changes	DiffView		Keine Änderungen
 Issues	MainWindow	View > Navigators item	Probleme
-Source Control	NavigatorView		Versionskontrolle
-gdb did not exit; killed.	MainWindow		gdb hat sich nicht beendet; zwangsweise beendet.
-No process is running.	MainWindow		Es läuft kein Prozess.
-New Project	NewProjectWindow		Neues Projekt
-Product	MainWindow		Produkt
 Scheme	MainWindow		Schema
-No Editor	EditorAreaView		Kein Editor
-Scheme	ToolBarView		Schema
+New Project	NewProjectWindow		Neues Projekt
 Pause	MainWindow		Unterbrechen
-Running %path%…	MainWindow		%path% wird ausgeführt …
-%target% (could not list the tests)	TestsNavigatorView		%target% (Tests nicht auflistbar)
-Message:	SourceControlNavigatorView		Nachricht:
 Preview disabled for large files	MarkdownPreviewView		Vorschau für große Dateien deaktiviert
 Default:	ProjectEditorView		Vorgabe:
 Step Out	DebugAreaView		Herausspringen
-Continue	DebugAreaView		Fortsetzen
-New Unit Test Target	MainWindow		Neues Unit-Test-Ziel
-cannot start the build thread: %error%	BuildRunner		der Build-Thread kann nicht gestartet werden: %error%
+Reject	ChatNavigatorView	Button: reject the proposed change	Ablehnen
 Building %target% (%configuration%)…	MainWindow		%target% wird erstellt (%configuration%) …
-Imported %name% as %project%	MainWindow		%name% als %project% importiert
 Clean Failed	MainWindow		Bereinigen fehlgeschlagen
 Could not save the project: %error%	MainWindow		Das Projekt konnte nicht gespeichert werden: %error%
-%file%:%line%: %message%	TestsNavigatorView		%file%:%line%: %message%
-Signature:	ProjectEditorView		Signatur:
 Target Membership	InspectorView		Zielzugehörigkeit
 Close Project	MainWindow		Projekt schließen
-Hide Navigator	MainWindow		Navigator ausblenden
 Preprocessor macros, each word passed as -D<word>.	ProjectEditorView		Präprozessor-Makros, jedes Wort übergeben als -D<Wort>.
-The project has no unit-test target.	MainWindow		Das Projekt hat kein Unit-Test-Ziel.
 File Changed on Disk	DocumentView		Datei auf dem Datenträger geändert
+The project has no unit-test target.	MainWindow		Das Projekt hat kein Unit-Test-Ziel.
 Navigator	ToolBarView		Navigator
-Debug Area	ToolBarView		Debug-Bereich
 Delete All Breakpoints	MainWindow		Alle Haltepunkte löschen
-Run	ToolBarView	Tool bar button: run the program	Ausführen
-Not a git repository	SourceControlNavigatorView		Kein Git-Repository
-Tests	NavigatorView	Navigator tab tooltip	Tests
-Continue	MainWindow		Fortsetzen
+{0, plural, one{# match} other{# matches}}	ChatNavigatorView		{0, plural, one{# Treffer} other{# Treffer}}
 When not 0, adds -g for debugging information.	ProjectEditorView		Wenn nicht 0, wird -g für Debug-Informationen hinzugefügt.
-Name	InspectorView		Name
-%name% — %file%:%line%	SymbolsNavigatorView		%name% — %file%:%line%
 note	IssueItem		Hinweis
-git failed	SourceControlNavigatorView		git ist fehlgeschlagen
-ctags is not installed; install it with \"pkgman install ctags\" for a complete Symbols navigator.	SymbolsNavigatorView		ctags ist nicht installiert; installiere es mit \"pkgman install ctags\" für einen vollständigen Symbol-Navigator.
-unknown scope	MainWindow		unbekannter Geltungsbereich
+Send	ChatNavigatorView	Button: send the message to Claude	Senden
 View	MainWindow		Ansicht
-Symbols	DocumentView	Pop-up menu of the symbols in the file	Symbole
-Could not read the saved breakpoints.	MainWindow		Die gespeicherten Haltepunkte konnten nicht gelesen werden.
 Find Next	MainWindow		Weitersuchen
+Could not read the saved breakpoints.	MainWindow		Die gespeicherten Haltepunkte konnten nicht gelesen werden.
 %passed% passed, %failed% failed, %errors% errors	TestsNavigatorView		%passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
 Could not change %setting%: %error%	MainWindow		%setting% konnte nicht geändert werden: %error%
-git is not installed; install it with \"pkgman install git\".	SourceControlNavigatorView		git ist nicht installiert; installiere es mit \"pkgman install git\".
-Type	InspectorView		Typ
-Cut	MainWindow		Ausschneiden
 Could not save the breakpoints: %error%	MainWindow		Die Haltepunkte konnten nicht gespeichert werden: %error%
 There is no unit-test target named %target%.	TestsNavigatorView		Es gibt kein Unit-Test-Ziel namens %target%.
-Choose Project Location	NewProjectWindow		Projektort wählen
-Commit	SourceControlNavigatorView	Button: commit the checked files	Committen
 Navigators	MainWindow		Navigatoren
-Match case	FindNavigatorView		Groß-/Kleinschreibung
-Clean	MainWindow		Bereinigen
+Commit	SourceControlNavigatorView	Button: commit the checked files	Committen
 Ready	ToolBarView	Activity status: nothing is running	Bereit
+Stopped.	ChatNavigatorView	Chat transcript: the user stopped the turn	Gestoppt.
 %name% — %kind%, %file%:%line%	SymbolsNavigatorView		%name% — %kind%, %file%:%line%
-unknown target type	MainWindow		unbekannter Zieltyp
 Breakpoints	MainWindow		Haltepunkte
 Clean finished.	MainWindow		Bereinigen abgeschlossen.
 Listing tests…	TestsNavigatorView		Tests werden aufgelistet …
 Not found	EditorAreaView		Nicht gefunden
 warning	IssueItem		Warnung
-gdb: %message%	MainWindow		gdb: %message%
+Stop	ChatNavigatorView	Button: stop Claude's turn	Stopp
 Optimization level, passed as -O<value>.	ProjectEditorView		Optimierungsstufe, übergeben als -O<Wert>.
 {0, plural, one{# file} other{# files}}	MainWindow		{0, plural, one{# Datei} other{# Dateien}}
-Copy	MainWindow		Kopieren
-Clean failed with exit code %code%.	MainWindow		Bereinigen mit Exit-Code %code% fehlgeschlagen.
+Listed the project's files	ChatNavigatorView		Die Dateien des Projekts aufgelistet
 Previous Tab	MainWindow		Vorheriger Reiter
-Could not add \"%path%\" to the project: %error%	MainWindow		\"%path%\" konnte nicht zum Projekt hinzugefügt werden: %error%
+You	ChatNavigatorView	Chat transcript: heading of the user's messages	Sie
 Running %target%	MainWindow		%target% läuft
-Editor Only	MainWindow		Nur Editor
+{0, plural, one{# member} other{# members}}	JsonPreviewView		{0, plural, one{# Mitglied} other{# Mitglieder}}
 Tests Failed	MainWindow		Tests fehlgeschlagen
 {0, plural, one{# file} other{# files}}	FindNavigatorView		{0, plural, one{# Datei} other{# Dateien}}
-New File…	MainWindow		Neue Datei …
+The test run ended without a summary (exit code %code%)	ChatNavigatorView		Der Testlauf endete ohne Zusammenfassung (Exit-Code %code%)
 {0, plural, one{# match} other{# matches}}	FindNavigatorView		{0, plural, one{# Treffer} other{# Treffer}}
 About HaikuCode	App		Über HaikuCode
 Redo	MainWindow		Wiederholen
 Could not open \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht geöffnet werden: %error%
 Could not add group \"%name%\": %error%	MainWindow		Gruppe \"%name%\" konnte nicht hinzugefügt werden: %error%
-Run	TestsNavigatorView	Button: run the selected tests	Ausführen
-OK	App		OK
-Build succeeded.	MainWindow		Erstellen erfolgreich.
+Could not store the API key: %error%	MainWindow		Der API-Schlüssel konnte nicht abgelegt werden: %error%
 Step Over	MainWindow		Überspringen
 unknown configuration	MainWindow		unbekannte Konfiguration
 gdb not found. Install it with: pkgman install gdb	MainWindow		gdb wurde nicht gefunden. Installiere es mit: pkgman install gdb
-Could not execute the test runner of %target%.	TestsNavigatorView		Der Test-Runner von %target% konnte nicht ausgeführt werden.
-Show Navigator	MainWindow		Navigator einblenden
-New Unit Test Target…	MainWindow		Neues Unit-Test-Ziel …
+Claude is replying…	ChatNavigatorView		Claude antwortet …
 Could not change the membership of \"%path%\": %error%	MainWindow		Die Zugehörigkeit von \"%path%\" konnte nicht geändert werden: %error%
-Reload	DocumentView		Neu laden
-No project is open.	MainWindow		Es ist kein Projekt geöffnet.
 Paused	MainWindow		Unterbrochen
+Could not remove the API key: %error%	MainWindow		Der API-Schlüssel konnte nicht entfernt werden: %error%
 ctags is not installed; built-in outline	SymbolsNavigatorView		ctags nicht installiert; eingebaute Gliederung
-This project has no targets.	ProjectEditorView		Dieses Projekt hat keine Ziele.
-Could not create the New Project window.	MainWindow		Das Fenster \"Neues Projekt\" konnte nicht angelegt werden.
-Target:	ProjectEditorView		Ziel:
 %severity%: %message%	IssueItem		%severity%: %message%
-Command-Line Tool	NewProjectWindow		Kommandozeilenprogramm
-\"%path%\" is outside the project directory.	MainWindow		\"%path%\" liegt außerhalb des Projektordners.
+Could not read %path%	ChatNavigatorView		%path% konnte nicht gelesen werden
 %product% exited with code %code%.	MainWindow		%product% wurde mit Code %code% beendet.
 Additional flags for the linker.	ProjectEditorView		Zusätzliche Optionen für den Linker.
-Tests	MainWindow	View > Navigators item	Tests
 Could not start the debugger: %error%	MainWindow		Der Debugger konnte nicht gestartet werden: %error%
 No unit-test target	TestsNavigatorView		Kein Unit-Test-Ziel
-Build Settings	ProjectEditorView		Build-Einstellungen
-Static Library	NewProjectWindow		Statische Bibliothek
-Save	MainWindow		Speichern
-Cancel	DocumentView		Abbrechen
 Symbols	MainWindow	View > Navigators item	Symbole
+Save	MainWindow		Speichern
 Inspector	ToolBarView		Inspektor
 Could not create the project editor.	MainWindow		Der Projekteditor konnte nicht angelegt werden.
 Running	MainWindow		Läuft
-Name:	NewProjectWindow		Name:
 Breakpoints	NavigatorView		Haltepunkte
-a process is already running	BuildRunner		es läuft bereits ein Prozess
-HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HaikuCode %version%\n\nEine IDE für Haiku im Stil von Xcode.\n\nCopyright 2026, HaikuCode-Mitwirkende.\nDer eigene Code von HaikuCode wird unter den Bedingungen der MIT-Lizenz verbreitet. Die Markdown-Vorschau enthält Code aus Markedly, der unter einer eigenen Lizenz steht (GPLv3 oder kommerziell); die von Druware Software Designs verbreiteten Programmdateien enthalten ihn unter der kommerziellen Lizenz. Siehe docs/licensing.md.
 Could not add unit-test target \"%name%\": %error%	MainWindow		Unit-Test-Ziel \"%name%\" konnte nicht hinzugefügt werden: %error%
 Clean failed: %error%	MainWindow		Bereinigen fehlgeschlagen: %error%
 Branch: %branch%, %upstream% is gone	SourceControlNavigatorView		Zweig: %branch%, %upstream% existiert nicht mehr
-%path% (%count%)	FindNavigatorView		%path% (%count%)
-The test runner ended while running this test (exit code %code%).	TestsNavigatorView		Der Test-Runner wurde während dieses Tests beendet (Exit-Code %code%).
-ctags failed with exit code %code%; the Symbols navigator shows the built-in outline.	SymbolsNavigatorView		ctags ist mit Exit-Code %code% fehlgeschlagen; der Symbol-Navigator zeigt die eingebaute Gliederung.
+The build could not start; the Console says why.	MainWindow		Das Erstellen konnte nicht starten; die Konsole nennt den Grund.
 Step Over	DebugAreaView		Überspringen
 Build	MainWindow	Product menu item: build the product	Erstellen
 git exited with code %code%	SourceControlNavigatorView		git wurde mit Code %code% beendet
-\"%name%\" is not a valid file name.	MainWindow		\"%name%\" ist kein gültiger Dateiname.
-Setting	ProjectEditorView		Einstellung
-Find	MainWindow	Menu title	Suchen
-Stop	MainWindow	Product menu item: stop the program, build or tests	Stopp
 {0, plural, one{# error} other{# errors}}	MainWindow		{0, plural, one{# Fehler} other{# Fehler}}
-Find…	MainWindow		Suchen …
 Match case	FindBar		Groß-/Kleinschreibung
-Input:	DebugAreaView		Eingabe:
+Stopped	ChatNavigatorView	Chat status: the user stopped the turn	Gestoppt
 Import Makefile or Jamfile	MainWindow		Makefile oder Jamfile importieren
 Testing %target%…	TestsNavigatorView		%target% wird getestet …
-The C++ compiler.	ProjectEditorView		Der C++-Compiler.
-Tests Failed (%count%)	MainWindow		Tests fehlgeschlagen (%count%)
 Step Into	DebugAreaView		Hineinspringen
 OK	NewProjectWindow		OK
 Symbols	NavigatorView	Navigator tab tooltip	Symbole
-Could not delete the group: %error%	MainWindow		Die Gruppe konnte nicht gelöscht werden: %error%
-unknown target	MainWindow		unbekanntes Ziel
 Build failed: %error%	MainWindow		Erstellen fehlgeschlagen: %error%
-The C compiler.	ProjectEditorView		Der C-Compiler.
-Paste	MainWindow		Einfügen
-Preview Only	MainWindow		Nur Vorschau
+Read %path%	ChatNavigatorView		%path% gelesen
+Searched for “%query%”: %matches%	ChatNavigatorView		Nach „%query%“ gesucht: %matches%
+Change to %path%: stopped	ChatNavigatorView		Änderung an %path%: gestoppt
 Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Es laufen bereits Tests; die Tests von %target% wurden nicht ausgeführt.
-Location:	NewProjectWindow		Ort:
-Create	NewProjectWindow		Anlegen
 Remove from Project	MainWindow		Aus Projekt entfernen
 %matches% in %files%	FindNavigatorView	Find navigator status, such as \"3 matches in 2 files\"	%matches% in %files%
 Cancel	NewProjectWindow		Abbrechen
 Tests finished with exit code %code%.	MainWindow		Die Tests wurden mit Exit-Code %code% beendet.
 %line%: %text%	FindNavigatorView		%line%: %text%
-The process does not accept input.	MainWindow		Der Prozess nimmt keine Eingabe an.
+Running tests…	ChatNavigatorView		Tests werden ausgeführt …
 No project	SourceControlNavigatorView		Kein Projekt
 Debug	ToolBarView	Tool bar button: run the program in the debugger	Debuggen
-Could not save \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht gespeichert werden: %error%
 %name% – HaikuCode	MainWindow		%name% – HaikuCode
-Ready	MainWindow	Activity status: nothing is running	Bereit
 No Selection	DocumentView		Keine Auswahl
-OK	MainWindow		OK
-Read Only	DocumentView	In the jump bar of a document that cannot be edited	Schreibgeschützt
 Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.	MainWindow		Unit-Test-Ziel %name% hinzugefügt; installiere cppunit aus HaikuPorts (pkgman install cppunit_devel), bevor du es erstellst.
-Choose…	NewProjectWindow		Wählen …
 Full Path	InspectorView		Vollständiger Pfad
-No project	SymbolsNavigatorView		Kein Projekt
+Proposed change to %path% (+%added% −%removed%)	ChatNavigatorView		Vorgeschlagene Änderung an %path% (+%added% −%removed%)
 Import Makefile or Jamfile…	MainWindow		Makefile oder Jamfile importieren …
-Debug	MainWindow	Menu title	Debuggen
-Could not run ctags: %error%	SymbolsNavigatorView		ctags konnte nicht ausgeführt werden: %error%
-Building %target%: %configuration%	MainWindow		%target% wird erstellt: %configuration%
+No project	SymbolsNavigatorView		Kein Projekt
 Quit	MainWindow		Beenden
-Delete Group	ProjectNavigatorView		Gruppe löschen
-Could not create the open panel.	MainWindow		Der Öffnen-Dialog konnte nicht angelegt werden.
 The test runner of %target% has not been built.	TestsNavigatorView		Der Test-Runner von %target% wurde noch nicht erstellt.
 Project Settings	MainWindow		Projekteinstellungen
+Issues	NavigatorView	Navigator tab tooltip	Probleme
+Stopped.	MainWindow		Gestoppt.
+Hide Find Bar	MainWindow		Suchleiste ausblenden
+File	MainWindow		Datei
+Next Tab	MainWindow		Nächster Reiter
+%path% was deleted on disk; Save recreates it.	DocumentView		%path% wurde auf dem Datenträger gelöscht; Speichern legt die Datei neu an.
+Find Previous	MainWindow		Rückwärts suchen
+\"%path%\" is open read-only and was left unchanged.	MainWindow		\"%path%\" ist schreibgeschützt geöffnet und wurde nicht geändert.
+Could not create the Chat Settings window.	MainWindow		Das Fenster \"Chat-Einstellungen\" konnte nicht angelegt werden.
+The clean failed (exit code %code%)	ChatNavigatorView		Bereinigen fehlgeschlagen (Exit-Code %code%)
+Stopped	MainWindow		Gestoppt
+Pause	DebugAreaView		Unterbrechen
+{0, plural, one{# warning} other{# warnings}}	ChatNavigatorView		{0, plural, one{# Warnung} other{# Warnungen}}
+Chat Settings	ChatSettingsWindow		Chat-Einstellungen
+New Conversation	ChatNavigatorView		Neue Unterhaltung
+Add Files to Project	MainWindow		Dateien zum Projekt hinzufügen
+Branch: %branch%, %ahead% ahead and %behind% behind %upstream%	SourceControlNavigatorView		Zweig: %branch%, %ahead% vor und %behind% hinter %upstream%
+Save All	MainWindow		Alle speichern
+Chat: requests go to %url% (ANTHROPIC_BASE_URL).	ChatNavigatorView		Chat: Anfragen gehen an %url% (ANTHROPIC_BASE_URL).
+Select All	MainWindow		Alles auswählen
+Window	MainWindow		Fenster
+Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debuggen
+Name:	MainWindow		Name:
+Building…	ChatNavigatorView		Wird erstellt …
+Find	MainWindow	View > Navigators item: find in project	Suchen
+File Inspector	InspectorView		Datei-Inspektor
+Could not run the tests: out of memory.	TestsNavigatorView		Die Tests konnten nicht ausgeführt werden: kein Speicher frei.
+The editor holds another text than the proposed one; Edit > Undo brings the previous text back.	MainWindow		Der Editor enthält einen anderen Text als den vorgeschlagenen; Bearbeiten > Rückgängig stellt den vorherigen Text wieder her.
+Project	NavigatorView	Navigator tab tooltip	Projekt
+Find	FindNavigatorView	Button: search the project	Suchen
+Tests: %passed% passed, %failed% failed, %errors% errors	MainWindow		Tests: %passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
+The request failed: %error%	ChatNavigatorView		Die Anfrage ist fehlgeschlagen: %error%
+{0, plural, one{# item} other{# items}}	JsonPreviewView		{0, plural, one{# Element} other{# Elemente}}
+Find:	FindBar		Suche:
+No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY.	ChatNavigatorView		Es ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Chat-Einstellungen … fest oder exportieren Sie ANTHROPIC_API_KEY.
+Libraries:	ProjectEditorView		Bibliotheken:
+Replaced %occurrences% in %files%.	MainWindow	Such as \"Replaced 3 occurrences in 2 files.\"	%occurrences% in %files% ersetzt.
+%severity%: %file%:%line%: %message%	IssueItem		%severity%: %file%:%line%: %message%
+Could not reload \"%path%\": %error%	DocumentView		\"%path%\" konnte nicht neu geladen werden: %error%
+Find in Project…	MainWindow		Im Projekt suchen …
+Build failed (%errors%, %warnings%).	MainWindow	Such as \"Build failed (2 errors, 1 warning).\"	Erstellen fehlgeschlagen (%errors%, %warnings%).
+Could not send a command to gdb.	MainWindow		Ein Befehl konnte nicht an gdb gesendet werden.
+No project	TestsNavigatorView		Kein Projekt
+Signature:	NewProjectWindow		Signatur:
+the key store	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	dem Schlüsselspeicher
+Running {0, plural, one{# test} other{# tests}}…	TestsNavigatorView		{0, plural, one{# Test wird ausgeführt …} other{# Tests werden ausgeführt …}}
+Add Files to Project…	MainWindow		Dateien zum Projekt hinzufügen …
+Could not find the HaikuCode user guide. Tried:	MainWindow		Das HaikuCode-Benutzerhandbuch wurde nicht gefunden. Versucht:
+The API key was stored in the key store.	MainWindow		Der API-Schlüssel wurde im Schlüsselspeicher abgelegt.
+%name%: %warning%	MainWindow		%name%: %warning%
+Build Failed	MainWindow		Erstellen fehlgeschlagen
+Listing the tests of %target% failed with exit code %code%.	TestsNavigatorView		Das Auflisten der Tests von %target% ist mit Exit-Code %code% fehlgeschlagen.
+Program exited with code %code%.	MainWindow		Das Programm wurde mit Code %code% beendet.
+Edit	MainWindow		Bearbeiten
+New File	MainWindow		Neue Datei
+No Scheme	ToolBarView		Kein Schema
+Console	DebugAreaView		Konsole
+Ran the tests: %passed% passed, %failed% failed, %errors% errors	ChatNavigatorView		Tests ausgeführt: %passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
+\"%path%\" is not in the project.	MainWindow		\"%path%\" gehört nicht zum Projekt.
+Ready	ChatNavigatorView	Chat status: nothing is running	Bereit
+Branch: %branch%, %behind% behind %upstream%	SourceControlNavigatorView		Zweig: %branch%, %behind% hinter %upstream%
+Shared Library	NewProjectWindow		Gemeinsame Bibliothek
+git is not installed	SourceControlNavigatorView		git ist nicht installiert
+Change to %path%: applied	ChatNavigatorView		Änderung an %path%: übernommen
+Add Files to Project…	ProjectNavigatorView		Dateien zum Projekt hinzufügen …
+Unknown	InspectorView		Unbekannt
+Undo	MainWindow		Rückgängig
+Haiku Application	NewProjectWindow		Haiku-Anwendung
+A key is stored in the key store.	ChatSettingsWindow		Ein Schlüssel ist im Schlüsselspeicher abgelegt.
+Could not read the output of git status.	SourceControlNavigatorView		Die Ausgabe von git status konnte nicht gelesen werden.
+Group is not empty.	MainWindow		Die Gruppe ist nicht leer.
+Overwrite	DocumentView		Überschreiben
+Include paths:	ProjectEditorView		Include-Pfade:
+Additional flags for the C++ compiler.	ProjectEditorView		Zusätzliche Optionen für den C++-Compiler.
+Show Debug Area	MainWindow		Debug-Bereich einblenden
+Target	ProjectEditorView		Ziel
+Branch: %branch%	SourceControlNavigatorView		Zweig: %branch%
+Help	MainWindow		Hilfe
+Branch: %branch%, up to date with %upstream%	SourceControlNavigatorView		Zweig: %branch%, auf dem Stand von %upstream%
+%name% was changed on disk. Reload it and discard your edits?	DocumentView		%name% wurde auf dem Datenträger geändert. Neu laden und deine Änderungen verwerfen?
+Stop	ToolBarView	Tool bar button: stop the program, build or tests	Stopp
+Show Changes	SourceControlNavigatorView		Änderungen anzeigen
+No matches	FindNavigatorView		Keine Treffer
+Could not run the tests of %target%: %error%	TestsNavigatorView		Die Tests von %target% konnten nicht ausgeführt werden: %error%
+Source Control	MainWindow		Versionskontrolle
+No key is configured.	ChatSettingsWindow		Es ist kein Schlüssel eingerichtet.
+About HaikuCode	MainWindow		Über HaikuCode
+Done	FindBar		Fertig
+Test	MainWindow	Product menu item: run the unit tests	Testen
+%name% was changed on disk since you opened it. Overwrite it?	DocumentView		%name% wurde auf dem Datenträger geändert, seit du die Datei geöffnet hast. Überschreiben?
+Chat	MainWindow	View > Navigators item	Chat
+Calling %tool%…	ChatNavigatorView		%tool% wird aufgerufen …
+The file changed after the change was proposed; it was not applied.	MainWindow		Die Datei hat sich geändert, nachdem die Änderung vorgeschlagen wurde; sie wurde nicht übernommen.
+Additional flags for the C compiler.	ProjectEditorView		Zusätzliche Optionen für den C-Compiler.
+gdb did not exit; killed.	MainWindow		gdb hat sich nicht beendet; zwangsweise beendet.
+No process is running.	MainWindow		Es läuft kein Prozess.
+Source Control	NavigatorView		Versionskontrolle
+Product	MainWindow		Produkt
+No Editor	EditorAreaView		Kein Editor
+the environment variable ANTHROPIC_API_KEY	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	der Umgebungsvariablen ANTHROPIC_API_KEY
+Scheme	ToolBarView		Schema
+Open	SourceControlNavigatorView	Context menu of the Source Control navigator	Öffnen
+Running %path%…	MainWindow		%path% wird ausgeführt …
+%target% (could not list the tests)	TestsNavigatorView		%target% (Tests nicht auflistbar)
+Message:	SourceControlNavigatorView		Nachricht:
+Preview Only	MainWindow		Nur Vorschau
+Change to %path%: rejected	ChatNavigatorView		Änderung an %path%: abgelehnt
+%tool% was called with an invalid input	ChatNavigatorView		%tool% wurde mit einer ungültigen Eingabe aufgerufen
+Continue	DebugAreaView		Fortsetzen
+The tests could not start; the Console says why.	MainWindow		Die Tests konnten nicht starten; die Konsole nennt den Grund.
+New Unit Test Target	MainWindow		Neues Unit-Test-Ziel
+cannot start the build thread: %error%	BuildRunner		der Build-Thread kann nicht gestartet werden: %error%
+Imported %name% as %project%	MainWindow		%name% als %project% importiert
+%file%:%line%: %message%	TestsNavigatorView		%file%:%line%: %message%
+Signature:	ProjectEditorView		Signatur:
+Hide Navigator	MainWindow		Navigator ausblenden
+The tests could not start: %error%	ChatNavigatorView		Die Tests konnten nicht starten: %error%
+Debug Area	ToolBarView		Debug-Bereich
+Run	ToolBarView	Tool bar button: run the program	Ausführen
+Read the Console	ChatNavigatorView		Die Konsole gelesen
+Tests	NavigatorView	Navigator tab tooltip	Tests
+Not a git repository	SourceControlNavigatorView		Kein Git-Repository
+Continue	MainWindow		Fortsetzen
+{0, plural, one{# error} other{# errors}}	ChatNavigatorView		{0, plural, one{# Fehler} other{# Fehler}}
+Name	InspectorView		Name
+%name% — %file%:%line%	SymbolsNavigatorView		%name% — %file%:%line%
+git failed	SourceControlNavigatorView		git ist fehlgeschlagen
+unknown scope	MainWindow		unbekannter Geltungsbereich
+ctags is not installed; install it with \"pkgman install ctags\" for a complete Symbols navigator.	SymbolsNavigatorView		ctags ist nicht installiert; installiere es mit \"pkgman install ctags\" für einen vollständigen Symbol-Navigator.
+Symbols	DocumentView	Pop-up menu of the symbols in the file	Symbole
+Chat	NavigatorView	Navigator tab tooltip	Chat
+git is not installed; install it with \"pkgman install git\".	SourceControlNavigatorView		git ist nicht installiert; installiere es mit \"pkgman install git\".
+Type	InspectorView		Typ
+Cut	MainWindow		Ausschneiden
+Choose Project Location	NewProjectWindow		Projektort wählen
+Match case	FindNavigatorView		Groß-/Kleinschreibung
+Clean	MainWindow		Bereinigen
+unknown target type	MainWindow		unbekannter Zieltyp
+Claude	ChatNavigatorView	Chat transcript: heading of the replies; the name of the model	Claude
+gdb: %message%	MainWindow		gdb: %message%
+%tool% was not run: the turn was stopped	ChatNavigatorView		%tool% wurde nicht ausgeführt: Die Runde wurde gestoppt
+Cleaned the project	ChatNavigatorView		Projekt bereinigt
+Copy	MainWindow		Kopieren
+Clean failed with exit code %code%.	MainWindow		Bereinigen mit Exit-Code %code% fehlgeschlagen.
+Could not add \"%path%\" to the project: %error%	MainWindow		\"%path%\" konnte nicht zum Projekt hinzugefügt werden: %error%
+The API key was removed from the key store.	MainWindow		Der API-Schlüssel wurde aus dem Schlüsselspeicher entfernt.
+New File…	MainWindow		Neue Datei …
+Run	TestsNavigatorView	Button: run the selected tests	Ausführen
+Could not run curl: %error%	ChatNavigatorView		curl konnte nicht ausgeführt werden: %error%
+OK	App		OK
+Build succeeded.	MainWindow		Erstellen erfolgreich.
+Could not execute the test runner of %target%.	TestsNavigatorView		Der Test-Runner von %target% konnte nicht ausgeführt werden.
+Show Navigator	MainWindow		Navigator einblenden
+New Unit Test Target…	MainWindow		Neues Unit-Test-Ziel …
+Claude declined this request.	ChatNavigatorView		Claude hat diese Anfrage abgelehnt.
+Chat: the API key comes from %source%.	ChatNavigatorView		Chat: Der API-Schlüssel stammt aus %source%.
+The reply ended before it was complete.	ChatNavigatorView		Die Antwort endete, bevor sie vollständig war.
+Reload	DocumentView		Neu laden
+No project is open.	MainWindow		Es ist kein Projekt geöffnet.
+Claude declined this request (%category%).	ChatNavigatorView		Claude hat diese Anfrage abgelehnt (%category%).
+Could not create the New Project window.	MainWindow		Das Fenster \"Neues Projekt\" konnte nicht angelegt werden.
+This project has no targets.	ProjectEditorView		Dieses Projekt hat keine Ziele.
+Target:	ProjectEditorView		Ziel:
+Command-Line Tool	NewProjectWindow		Kommandozeilenprogramm
+HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HaikuCode %version%\n\nEine IDE für Haiku im Stil von Xcode.\n\nCopyright 2026, HaikuCode-Mitwirkende.\nDer eigene Code von HaikuCode wird unter den Bedingungen der MIT-Lizenz verbreitet. Die Markdown-Vorschau enthält Code aus Markedly, der unter einer eigenen Lizenz steht (GPLv3 oder kommerziell); die von Druware Software Designs verbreiteten Programmdateien enthalten ihn unter der kommerziellen Lizenz. Siehe docs/licensing.md.
+\"%path%\" is outside the project directory.	MainWindow		\"%path%\" liegt außerhalb des Projektordners.
+Tests	MainWindow	View > Navigators item	Tests
+Static Library	NewProjectWindow		Statische Bibliothek
+Build Settings	ProjectEditorView		Build-Einstellungen
+Cancel	DocumentView		Abbrechen
+The build succeeded (%errors%, %warnings%)	ChatNavigatorView		Erstellen erfolgreich (%errors%, %warnings%)
+Name:	NewProjectWindow		Name:
+a process is already running	BuildRunner		es läuft bereits ein Prozess
+The clean was stopped	ChatNavigatorView		Das Bereinigen wurde gestoppt
+%path% (%count%)	FindNavigatorView		%path% (%count%)
+The test runner ended while running this test (exit code %code%).	TestsNavigatorView		Der Test-Runner wurde während dieses Tests beendet (Exit-Code %code%).
+ctags failed with exit code %code%; the Symbols navigator shows the built-in outline.	SymbolsNavigatorView		ctags ist mit Exit-Code %code% fehlgeschlagen; der Symbol-Navigator zeigt die eingebaute Gliederung.
+The build was stopped	ChatNavigatorView		Das Erstellen wurde gestoppt
+\"%name%\" is not a valid file name.	MainWindow		\"%name%\" ist kein gültiger Dateiname.
+Cancel	ChatSettingsWindow		Abbrechen
+Setting	ProjectEditorView		Einstellung
+Stop	MainWindow	Product menu item: stop the program, build or tests	Stopp
+Find	MainWindow	Menu title	Suchen
+Find…	MainWindow		Suchen …
+Input:	DebugAreaView		Eingabe:
+The C++ compiler.	ProjectEditorView		Der C++-Compiler.
+Tests Failed (%count%)	MainWindow		Tests fehlgeschlagen (%count%)
+The build failed (%errors%, %warnings%)	ChatNavigatorView		Erstellen fehlgeschlagen (%errors%, %warnings%)
+Could not delete the group: %error%	MainWindow		Die Gruppe konnte nicht gelöscht werden: %error%
+unknown target	MainWindow		unbekanntes Ziel
+Paste	MainWindow		Einfügen
+The C compiler.	ProjectEditorView		Der C-Compiler.
+The reply was cut off at the token limit.	ChatNavigatorView		Die Antwort wurde am Token-Limit abgeschnitten.
+Location:	NewProjectWindow		Ort:
+Could not write the request: %error%	ChatNavigatorView		Die Anfrage konnte nicht geschrieben werden: %error%
+Create	NewProjectWindow		Anlegen
+Change to %path%: failed	ChatNavigatorView		Änderung an %path%: fehlgeschlagen
+Could not apply the change to %path%: %error%	ChatNavigatorView		Die Änderung an %path% konnte nicht übernommen werden: %error%
+The process does not accept input.	MainWindow		Der Prozess nimmt keine Eingabe an.
+Could not save \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht gespeichert werden: %error%
+ANTHROPIC_API_KEY from the environment is used.	ChatSettingsWindow		ANTHROPIC_API_KEY aus der Umgebung wird verwendet.
+Chat: %error%	ChatNavigatorView		Chat: %error%
+Ready	MainWindow	Activity status: nothing is running	Bereit
+OK	MainWindow		OK
+Read Only	DocumentView	In the jump bar of a document that cannot be edited	Schreibgeschützt
+Waiting for your decision on the proposed change	ChatNavigatorView		Die vorgeschlagene Änderung wartet auf Ihre Entscheidung
+Choose…	NewProjectWindow		Wählen …
+Debug	MainWindow	Menu title	Debuggen
+Building %target%: %configuration%	MainWindow		%target% wird erstellt: %configuration%
+Could not run ctags: %error%	SymbolsNavigatorView		ctags konnte nicht ausgeführt werden: %error%
+Delete Group	ProjectNavigatorView		Gruppe löschen
+Could not create the open panel.	MainWindow		Der Öffnen-Dialog konnte nicht angelegt werden.
 Hide Inspector	MainWindow		Inspektor ausblenden
 Minimize	MainWindow		Minimieren
 Could not list the tests of %target%: %error%	TestsNavigatorView		Die Tests von %target% konnten nicht aufgelistet werden: %error%
 Debug	MainWindow	Product menu item: run the program in the debugger	Debuggen
-Issues	NavigatorView	Navigator tab tooltip	Probleme
 ctags failed; built-in outline	SymbolsNavigatorView		ctags fehlgeschlagen; eingebaute Gliederung
-Stopped.	MainWindow		Gestoppt.
-Hide Find Bar	MainWindow		Suchleiste ausblenden
+Editor Only	MainWindow		Nur Editor
 All configurations	ProjectEditorView		Alle Konfigurationen
-File	MainWindow		Datei
 New Project…	MainWindow		Neues Projekt …
-Next Tab	MainWindow		Nächster Reiter
+Read the build issues	ChatNavigatorView		Die Probleme der Erstellung gelesen
 Refresh	SourceControlNavigatorView	Button: read the repository status again	Aktualisieren
-%path% was deleted on disk; Save recreates it.	DocumentView		%path% wurde auf dem Datenträger gelöscht; Speichern legt die Datei neu an.
-Find Previous	MainWindow		Rückwärts suchen
 Could not create the file panel.	MainWindow		Der Dateidialog konnte nicht angelegt werden.
-\"%path%\" is open read-only and was left unchanged.	MainWindow		\"%path%\" ist schreibgeschützt geöffnet und wurde nicht geändert.
 Clear	DebugAreaView	Debug area button: clear the console	Leeren
 Could not open project \"%path%\": %error%	MainWindow		Projekt \"%path%\" konnte nicht geöffnet werden: %error%
 Use Selection for Find	MainWindow		Auswahl zum Suchen verwenden
+Model:	ChatSettingsWindow		Modell:
 Configuration Defaults	ProjectEditorView		Konfigurationsvorgaben
-Stopped	MainWindow		Gestoppt
+Cleaning…	ChatNavigatorView		Wird bereinigt …
 Cleaning %target%	MainWindow		%target% wird bereinigt
 {0, plural, one{# occurrence} other{# occurrences}}	MainWindow		{0, plural, one{# Vorkommen} other{# Vorkommen}}
-Pause	DebugAreaView		Unterbrechen
 Build Failed ({0, plural, one{# error} other{# errors}})	MainWindow		Erstellen fehlgeschlagen ({0, plural, one{# Fehler} other{# Fehler}})
+curl could not be run. Install it with \"pkgman install curl\".	ChatNavigatorView		curl konnte nicht ausgeführt werden. Installieren Sie es mit \"pkgman install curl\".
 New File…	ProjectNavigatorView		Neue Datei …
-Add Files to Project	MainWindow		Dateien zum Projekt hinzufügen
-Branch: %branch%, %ahead% ahead and %behind% behind %upstream%	SourceControlNavigatorView		Zweig: %branch%, %ahead% vor und %behind% hinter %upstream%
-Testing %target%	MainWindow		%target% wird getestet
 Replace All	FindNavigatorView		Alle ersetzen
-Save All	MainWindow		Alle speichern
-Select All	MainWindow		Alles auswählen
+Testing %target%	MainWindow		%target% wird getestet
 HaikuCode Help	MainWindow		HaikuCode-Hilfe
-Window	MainWindow		Fenster
-Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debuggen
 New Group	MainWindow		Neue Gruppe
 Branch: %branch%, %ahead% ahead of %upstream%	SourceControlNavigatorView		Zweig: %branch%, %ahead% vor %upstream%
-Name:	MainWindow		Name:
-File Inspector	InspectorView		Datei-Inspektor
-Find	MainWindow	View > Navigators item: find in project	Suchen
-Could not run the tests: out of memory.	TestsNavigatorView		Die Tests konnten nicht ausgeführt werden: kein Speicher frei.
+Remove Key	ChatSettingsWindow		Schlüssel entfernen
 Tests Passed	MainWindow		Tests bestanden
 %index% of %count%	EditorAreaView		%index% von %count%
 Run	MainWindow	Product menu item: run the program	Ausführen
+The build could not start: %error%	ChatNavigatorView		Das Erstellen konnte nicht starten: %error%
 Jump to Definition	MainWindow		Zur Definition springen
-Project	NavigatorView	Navigator tab tooltip	Projekt
 Project	MainWindow	View > Navigators item	Projekt
-Tests: %passed% passed, %failed% failed, %errors% errors	MainWindow		Tests: %passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
-Find	FindNavigatorView	Button: search the project	Suchen
+Show Changes	MainWindow		Änderungen anzeigen
 No Symbols	DocumentView		Keine Symbole
 A debug session is running.	MainWindow		Eine Debug-Sitzung läuft.
 Process ignored SIGTERM; killed.	MainWindow		Der Prozess hat SIGTERM ignoriert; zwangsweise beendet.
 Step Out	MainWindow		Herausspringen
-Find:	FindBar		Suche:
 Show Inspector	MainWindow		Inspektor einblenden
 Open…	MainWindow		Öffnen …
-%tool% was called with an invalid input	ChatNavigatorView		%tool% wurde mit einer ungültigen Eingabe aufgerufen
-%tool% was not run: the turn was stopped	ChatNavigatorView		%tool% wurde nicht ausgeführt: Die Runde wurde gestoppt
-Apply	ChatNavigatorView	Button: apply the proposed change	Übernehmen
-Building…	ChatNavigatorView		Wird erstellt …
-Calling %tool%…	ChatNavigatorView		%tool% wird aufgerufen …
-Change to %path%: applied	ChatNavigatorView		Änderung an %path%: übernommen
-Change to %path%: failed	ChatNavigatorView		Änderung an %path%: fehlgeschlagen
-Change to %path%: invalid	ChatNavigatorView		Änderung an %path%: ungültig
-Change to %path%: rejected	ChatNavigatorView		Änderung an %path%: abgelehnt
-Change to %path%: stopped	ChatNavigatorView		Änderung an %path%: gestoppt
-Chat: %error%	ChatNavigatorView		Chat: %error%
-Chat: requests go to %url% (ANTHROPIC_BASE_URL).	ChatNavigatorView		Chat: Anfragen gehen an %url% (ANTHROPIC_BASE_URL).
-Chat: the API key comes from %source%.	ChatNavigatorView		Chat: Der API-Schlüssel stammt aus %source%.
-Claude	ChatNavigatorView	Chat transcript: heading of the replies; the name of the model	Claude
-Claude declined this request (%category%).	ChatNavigatorView		Claude hat diese Anfrage abgelehnt (%category%).
-Claude declined this request.	ChatNavigatorView		Claude hat diese Anfrage abgelehnt.
-Claude is replying…	ChatNavigatorView		Claude antwortet …
-Cleaned the project	ChatNavigatorView		Projekt bereinigt
-Cleaning…	ChatNavigatorView		Wird bereinigt …
-Could not apply the change to %path%: %error%	ChatNavigatorView		Die Änderung an %path% konnte nicht übernommen werden: %error%
-Could not read %path%	ChatNavigatorView		%path% konnte nicht gelesen werden
-Could not run curl: %error%	ChatNavigatorView		curl konnte nicht ausgeführt werden: %error%
-Could not write the request: %error%	ChatNavigatorView		Die Anfrage konnte nicht geschrieben werden: %error%
-Listed the project's files	ChatNavigatorView		Die Dateien des Projekts aufgelistet
-New Conversation	ChatNavigatorView		Neue Unterhaltung
-No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY.	ChatNavigatorView		Es ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Chat-Einstellungen … fest oder exportieren Sie ANTHROPIC_API_KEY.
-No project	ChatNavigatorView		Kein Projekt
-Proposed change to %path% (+%added% −%removed%)	ChatNavigatorView		Vorgeschlagene Änderung an %path% (+%added% −%removed%)
-Ran the tests: %passed% passed, %failed% failed, %errors% errors	ChatNavigatorView		Tests ausgeführt: %passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
-Read %path%	ChatNavigatorView		%path% gelesen
-Read the Console	ChatNavigatorView		Die Konsole gelesen
-Read the build issues	ChatNavigatorView		Die Probleme der Erstellung gelesen
-Ready	ChatNavigatorView	Chat status: nothing is running	Bereit
-Reject	ChatNavigatorView	Button: reject the proposed change	Ablehnen
-Running tests…	ChatNavigatorView		Tests werden ausgeführt …
-Searched for “%query%”: %matches%	ChatNavigatorView		Nach „%query%“ gesucht: %matches%
-Send	ChatNavigatorView	Button: send the message to Claude	Senden
-Stop	ChatNavigatorView	Button: stop Claude's turn	Stopp
-Stopped	ChatNavigatorView	Chat status: the user stopped the turn	Gestoppt
-Stopped.	ChatNavigatorView	Chat transcript: the user stopped the turn	Gestoppt.
-The build could not start: %error%	ChatNavigatorView		Das Erstellen konnte nicht starten: %error%
-The build failed (%errors%, %warnings%)	ChatNavigatorView		Erstellen fehlgeschlagen (%errors%, %warnings%)
-The build succeeded (%errors%, %warnings%)	ChatNavigatorView		Erstellen erfolgreich (%errors%, %warnings%)
-The build was stopped	ChatNavigatorView		Das Erstellen wurde gestoppt
-The clean failed (exit code %code%)	ChatNavigatorView		Bereinigen fehlgeschlagen (Exit-Code %code%)
-The clean was stopped	ChatNavigatorView		Das Bereinigen wurde gestoppt
-The reply ended before it was complete.	ChatNavigatorView		Die Antwort endete, bevor sie vollständig war.
-The reply was cut off at the token limit.	ChatNavigatorView		Die Antwort wurde am Token-Limit abgeschnitten.
-The request failed: %error%	ChatNavigatorView		Die Anfrage ist fehlgeschlagen: %error%
-The test run ended without a summary (exit code %code%)	ChatNavigatorView		Der Testlauf endete ohne Zusammenfassung (Exit-Code %code%)
-The test run was stopped	ChatNavigatorView		Der Testlauf wurde gestoppt
-The tests could not start: %error%	ChatNavigatorView		Die Tests konnten nicht starten: %error%
-Waiting for Claude…	ChatNavigatorView		Warten auf Claude …
-Waiting for your decision on the proposed change	ChatNavigatorView		Die vorgeschlagene Änderung wartet auf Ihre Entscheidung
-You	ChatNavigatorView	Chat transcript: heading of the user's messages	Sie
-curl could not be run. Install it with \"pkgman install curl\".	ChatNavigatorView		curl konnte nicht ausgeführt werden. Installieren Sie es mit \"pkgman install curl\".
-{0, plural, one{# error} other{# errors}}	ChatNavigatorView		{0, plural, one{# Fehler} other{# Fehler}}
-{0, plural, one{# match} other{# matches}}	ChatNavigatorView		{0, plural, one{# Treffer} other{# Treffer}}
-{0, plural, one{# warning} other{# warnings}}	ChatNavigatorView		{0, plural, one{# Warnung} other{# Warnungen}}
-A key is stored in the key store.	ChatSettingsWindow		Ein Schlüssel ist im Schlüsselspeicher abgelegt.
-ANTHROPIC_API_KEY from the environment is used.	ChatSettingsWindow		ANTHROPIC_API_KEY aus der Umgebung wird verwendet.
-API key:	ChatSettingsWindow		API-Schlüssel:
-Cancel	ChatSettingsWindow		Abbrechen
-Chat Settings	ChatSettingsWindow		Chat-Einstellungen
-Model:	ChatSettingsWindow		Modell:
-No key is configured.	ChatSettingsWindow		Es ist kein Schlüssel eingerichtet.
-OK	ChatSettingsWindow		OK
-Remove Key	ChatSettingsWindow		Schlüssel entfernen
-Chat	MainWindow	View > Navigators item	Chat
-Chat Settings…	MainWindow		Chat-Einstellungen …
-Could not create the Chat Settings window.	MainWindow		Das Fenster \"Chat-Einstellungen\" konnte nicht angelegt werden.
-Could not remove the API key: %error%	MainWindow		Der API-Schlüssel konnte nicht entfernt werden: %error%
-Could not store the API key: %error%	MainWindow		Der API-Schlüssel konnte nicht abgelegt werden: %error%
-Could not write \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht geschrieben werden: %error%
-The API key was removed from the key store.	MainWindow		Der API-Schlüssel wurde aus dem Schlüsselspeicher entfernt.
-The API key was stored in the key store.	MainWindow		Der API-Schlüssel wurde im Schlüsselspeicher abgelegt.
-The build could not start; the Console says why.	MainWindow		Das Erstellen konnte nicht starten; die Konsole nennt den Grund.
-The editor holds another text than the proposed one; Edit > Undo brings the previous text back.	MainWindow		Der Editor enthält einen anderen Text als den vorgeschlagenen; Bearbeiten > Rückgängig stellt den vorherigen Text wieder her.
-The file changed after the change was proposed; it was not applied.	MainWindow		Die Datei hat sich geändert, nachdem die Änderung vorgeschlagen wurde; sie wurde nicht übernommen.
-The file's tab could not be shown.	MainWindow		Der Reiter der Datei konnte nicht angezeigt werden.
-The tests could not start; the Console says why.	MainWindow		Die Tests konnten nicht starten; die Konsole nennt den Grund.
-the environment variable ANTHROPIC_API_KEY	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	der Umgebungsvariablen ANTHROPIC_API_KEY
-the key store	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	dem Schlüsselspeicher
-Chat	NavigatorView	Navigator tab tooltip	Chat
-{0, plural, one{# member} other{# members}}	JsonPreviewView		{0, plural, one{# Mitglied} other{# Mitglieder}}
-{0, plural, one{# item} other{# items}}	JsonPreviewView		{0, plural, one{# Element} other{# Elemente}}
-Show Changes	MainWindow		Änderungen anzeigen
-Hide Changes	MainWindow		Änderungen ausblenden
-No changes	DiffView		Keine Änderungen
-Open	SourceControlNavigatorView	Context menu of the Source Control navigator	Öffnen
-Show Changes	SourceControlNavigatorView		Änderungen anzeigen
