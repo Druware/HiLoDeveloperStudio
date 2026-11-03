@@ -12,12 +12,18 @@ TYPE = APP
 APP_MIME_SIG = x-vnd.Druware-HaikuCode
 
 SRCS = \
+	src/app/ApiKeyStore.cpp \
 	src/app/App.cpp \
+	src/app/AtomicFile.cpp \
 	src/app/BreakpointStore.cpp \
 	src/app/BuildRunner.cpp \
 	src/app/Settings.cpp \
 	src/app/main.cpp \
 	src/core/BuildPlanner.cpp \
+	src/core/ChatProtocol.cpp \
+	src/core/ChatSession.cpp \
+	src/core/ChatTools.cpp \
+	src/core/ChatTransport.cpp \
 	src/core/DebugSession.cpp \
 	src/core/Diagnostic.cpp \
 	src/core/FileChange.cpp \
@@ -27,6 +33,7 @@ SRCS = \
 	src/core/HelpPaths.cpp \
 	src/core/HvifSvg.cpp \
 	src/core/HvifWriter.cpp \
+	src/core/Json.cpp \
 	src/core/MakefileGenerator.cpp \
 	src/core/NavigatorIcons.cpp \
 	src/core/PreviewSync.cpp \
@@ -37,14 +44,18 @@ SRCS = \
 	src/core/ProjectImport.cpp \
 	src/core/ProjectSearch.cpp \
 	src/core/ProjectTemplates.cpp \
+	src/core/SseParser.cpp \
 	src/core/SymbolIndex.cpp \
 	src/core/SymbolScanner.cpp \
 	src/core/SyntaxHighlighter.cpp \
 	src/core/TestOutput.cpp \
+	src/core/TextDiff.cpp \
 	src/core/ToolBarIcons.cpp \
 	src/core/Version.cpp \
 	src/ui/BreakpointItem.cpp \
 	src/ui/BreakpointsNavigatorView.cpp \
+	src/ui/ChatNavigatorView.cpp \
+	src/ui/ChatSettingsWindow.cpp \
 	src/ui/DebugAreaView.cpp \
 	src/ui/DebugNavigatorView.cpp \
 	src/ui/DocumentView.cpp \

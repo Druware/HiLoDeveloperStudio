@@ -7,6 +7,7 @@
 
 
 #include <GroupView.h>
+#include <String.h>
 
 #include <vector>
 
@@ -31,6 +32,7 @@ public:
 
 			void				AppendLine(const char* line);
 			void				Clear();
+			BString				ConsoleText() const;
 
 			void				SetVariables(const std::vector<
 									HaikuCode::Variable>& variables);

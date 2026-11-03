@@ -15,12 +15,18 @@ end
 target HaikuCode
 	type application
 	signature application/x-vnd.Druware-HaikuCode
+	source src/app/ApiKeyStore.cpp
 	source src/app/App.cpp
+	source src/app/AtomicFile.cpp
 	source src/app/BreakpointStore.cpp
 	source src/app/BuildRunner.cpp
 	source src/app/Settings.cpp
 	source src/app/main.cpp
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatProtocol.cpp
+	source src/core/ChatSession.cpp
+	source src/core/ChatTools.cpp
+	source src/core/ChatTransport.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
 	source src/core/FileChange.cpp
@@ -30,6 +36,7 @@ target HaikuCode
 	source src/core/HelpPaths.cpp
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
+	source src/core/Json.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
 	source src/core/PreviewSync.cpp
@@ -40,14 +47,18 @@ target HaikuCode
 	source src/core/ProjectImport.cpp
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
+	source src/core/SseParser.cpp
 	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
 	source src/core/SyntaxHighlighter.cpp
 	source src/core/TestOutput.cpp
+	source src/core/TextDiff.cpp
 	source src/core/ToolBarIcons.cpp
 	source src/core/Version.cpp
 	source src/ui/BreakpointItem.cpp
 	source src/ui/BreakpointsNavigatorView.cpp
+	source src/ui/ChatNavigatorView.cpp
+	source src/ui/ChatSettingsWindow.cpp
 	source src/ui/DebugAreaView.cpp
 	source src/ui/DebugNavigatorView.cpp
 	source src/ui/DocumentView.cpp
@@ -88,12 +99,18 @@ target HaikuCode
 	source third_party/markedly/kit/src/RenderTree.cpp
 	source third_party/markedly/kit/third_party/md4c/entity.c
 	source third_party/markedly/kit/third_party/md4c/md4c.c
+	header src/app/ApiKeyStore.h
 	header src/app/App.h
+	header src/app/AtomicFile.h
 	header src/app/BreakpointStore.h
 	header src/app/BuildRunner.h
 	header src/app/Messages.h
 	header src/app/Settings.h
 	header src/core/BuildPlanner.h
+	header src/core/ChatProtocol.h
+	header src/core/ChatSession.h
+	header src/core/ChatTools.h
+	header src/core/ChatTransport.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
 	header src/core/FileChange.h
@@ -103,6 +120,7 @@ target HaikuCode
 	header src/core/HelpPaths.h
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
+	header src/core/Json.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
 	header src/core/PreviewSync.h
@@ -113,14 +131,18 @@ target HaikuCode
 	header src/core/ProjectImport.h
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
+	header src/core/SseParser.h
 	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
 	header src/core/SyntaxHighlighter.h
 	header src/core/TestOutput.h
+	header src/core/TextDiff.h
 	header src/core/ToolBarIcons.h
 	header src/core/Version.h
 	header src/ui/BreakpointItem.h
 	header src/ui/BreakpointsNavigatorView.h
+	header src/ui/ChatNavigatorView.h
+	header src/ui/ChatSettingsWindow.h
 	header src/ui/DebugAreaView.h
 	header src/ui/DebugNavigatorView.h
 	header src/ui/DocumentView.h
@@ -178,6 +200,10 @@ end
 target CoreTests
 	type unit-test
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatProtocol.cpp
+	source src/core/ChatSession.cpp
+	source src/core/ChatTools.cpp
+	source src/core/ChatTransport.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
 	source src/core/FileChange.cpp
@@ -187,6 +213,7 @@ target CoreTests
 	source src/core/HelpPaths.cpp
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
+	source src/core/Json.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
 	source src/core/PreviewSync.cpp
@@ -197,14 +224,20 @@ target CoreTests
 	source src/core/ProjectImport.cpp
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
+	source src/core/SseParser.cpp
 	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
 	source src/core/SyntaxHighlighter.cpp
 	source src/core/TestOutput.cpp
+	source src/core/TextDiff.cpp
 	source src/core/ToolBarIcons.cpp
 	source src/core/Version.cpp
 	source tests/BuildPlannerTest.cpp
 	source tests/CatkeysTest.cpp
+	source tests/ChatProtocolTest.cpp
+	source tests/ChatSessionTest.cpp
+	source tests/ChatToolsTest.cpp
+	source tests/ChatTransportTest.cpp
 	source tests/DebugSessionTest.cpp
 	source tests/DebuggerIntegrationTest.cpp
 	source tests/DiagnosticParserTest.cpp
@@ -216,6 +249,7 @@ target CoreTests
 	source tests/HelpPathsTest.cpp
 	source tests/HvifSvgTest.cpp
 	source tests/HvifWriterTest.cpp
+	source tests/JsonTest.cpp
 	source tests/MakefileGeneratorTest.cpp
 	source tests/MarkedlyAdapterTest.cpp
 	source tests/MarkedlyCanonicalTextTest.cpp
@@ -230,11 +264,13 @@ target CoreTests
 	source tests/ProjectImportTest.cpp
 	source tests/ProjectSearchTest.cpp
 	source tests/ProjectTemplatesTest.cpp
+	source tests/SseParserTest.cpp
 	source tests/SymbolIndexTest.cpp
 	source tests/SymbolScannerTest.cpp
 	source tests/SyntaxHighlighterTest.cpp
 	source tests/TestOutputTest.cpp
 	source tests/TestRunner.cpp
+	source tests/TextDiffTest.cpp
 	source tests/ToolBarIconsTest.cpp
 	source tests/VersionTest.cpp
 	source third_party/markedly/kit/src/CanonicalText.cpp
@@ -246,6 +282,10 @@ target CoreTests
 	source third_party/markedly/kit/third_party/md4c/entity.c
 	source third_party/markedly/kit/third_party/md4c/md4c.c
 	header src/core/BuildPlanner.h
+	header src/core/ChatProtocol.h
+	header src/core/ChatSession.h
+	header src/core/ChatTools.h
+	header src/core/ChatTransport.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
 	header src/core/FileChange.h
@@ -255,6 +295,7 @@ target CoreTests
 	header src/core/HelpPaths.h
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
+	header src/core/Json.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
 	header src/core/PreviewSync.h
@@ -265,14 +306,21 @@ target CoreTests
 	header src/core/ProjectImport.h
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
+	header src/core/SseParser.h
 	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
 	header src/core/SyntaxHighlighter.h
 	header src/core/TestOutput.h
+	header src/core/TextDiff.h
 	header src/core/ToolBarIcons.h
 	header src/core/Version.h
 	header tests/BuildPlannerTest.h
 	header tests/CatkeysTest.h
+	header tests/ChatFixtures.h
+	header tests/ChatProtocolTest.h
+	header tests/ChatSessionTest.h
+	header tests/ChatToolsTest.h
+	header tests/ChatTransportTest.h
 	header tests/DebugSessionTest.h
 	header tests/DebuggerIntegrationTest.h
 	header tests/DiagnosticParserTest.h
@@ -285,6 +333,7 @@ target CoreTests
 	header tests/HvifDecoder.h
 	header tests/HvifSvgTest.h
 	header tests/HvifWriterTest.h
+	header tests/JsonTest.h
 	header tests/MakefileGeneratorTest.h
 	header tests/MarkedlyAdapterTest.h
 	header tests/MarkedlyCanonicalTextTest.h
@@ -300,12 +349,14 @@ target CoreTests
 	header tests/ProjectImportTest.h
 	header tests/ProjectSearchTest.h
 	header tests/ProjectTemplatesTest.h
+	header tests/SseParserTest.h
 	header tests/SymbolIndexTest.h
 	header tests/SymbolScannerTest.h
 	header tests/SyntaxHighlighterTest.h
 	header tests/TestOutputTest.h
 	header tests/TestPrinters.h
 	header tests/TestUtilities.h
+	header tests/TextDiffTest.h
 	header tests/ToolBarIconsTest.h
 	header tests/VersionTest.h
 	header third_party/markedly/kit/include/markedlykit/CanonicalText.h
@@ -327,8 +378,12 @@ scheme HaikuCode
 end
 
 group App
+	file src/app/ApiKeyStore.cpp
+	file src/app/ApiKeyStore.h
 	file src/app/App.cpp
 	file src/app/App.h
+	file src/app/AtomicFile.cpp
+	file src/app/AtomicFile.h
 	file src/app/BreakpointStore.cpp
 	file src/app/BreakpointStore.h
 	file src/app/BuildRunner.cpp
@@ -342,6 +397,14 @@ end
 group Core
 	file src/core/BuildPlanner.cpp
 	file src/core/BuildPlanner.h
+	file src/core/ChatProtocol.cpp
+	file src/core/ChatProtocol.h
+	file src/core/ChatSession.cpp
+	file src/core/ChatSession.h
+	file src/core/ChatTools.cpp
+	file src/core/ChatTools.h
+	file src/core/ChatTransport.cpp
+	file src/core/ChatTransport.h
 	file src/core/DebugSession.cpp
 	file src/core/DebugSession.h
 	file src/core/Diagnostic.cpp
@@ -360,6 +423,8 @@ group Core
 	file src/core/HvifSvg.h
 	file src/core/HvifWriter.cpp
 	file src/core/HvifWriter.h
+	file src/core/Json.cpp
+	file src/core/Json.h
 	file src/core/MakefileGenerator.cpp
 	file src/core/MakefileGenerator.h
 	file src/core/NavigatorIcons.cpp
@@ -380,6 +445,8 @@ group Core
 	file src/core/ProjectSearch.h
 	file src/core/ProjectTemplates.cpp
 	file src/core/ProjectTemplates.h
+	file src/core/SseParser.cpp
+	file src/core/SseParser.h
 	file src/core/SymbolIndex.cpp
 	file src/core/SymbolIndex.h
 	file src/core/SymbolScanner.cpp
@@ -388,6 +455,8 @@ group Core
 	file src/core/SyntaxHighlighter.h
 	file src/core/TestOutput.cpp
 	file src/core/TestOutput.h
+	file src/core/TextDiff.cpp
+	file src/core/TextDiff.h
 	file src/core/ToolBarIcons.cpp
 	file src/core/ToolBarIcons.h
 	file src/core/Version.cpp
@@ -399,6 +468,10 @@ group UI
 	file src/ui/BreakpointItem.h
 	file src/ui/BreakpointsNavigatorView.cpp
 	file src/ui/BreakpointsNavigatorView.h
+	file src/ui/ChatNavigatorView.cpp
+	file src/ui/ChatNavigatorView.h
+	file src/ui/ChatSettingsWindow.cpp
+	file src/ui/ChatSettingsWindow.h
 	file src/ui/DebugAreaView.cpp
 	file src/ui/DebugAreaView.h
 	file src/ui/DebugNavigatorView.cpp
@@ -470,6 +543,15 @@ group Tests
 	file tests/BuildPlannerTest.h
 	file tests/CatkeysTest.cpp
 	file tests/CatkeysTest.h
+	file tests/ChatFixtures.h
+	file tests/ChatProtocolTest.cpp
+	file tests/ChatProtocolTest.h
+	file tests/ChatSessionTest.cpp
+	file tests/ChatSessionTest.h
+	file tests/ChatToolsTest.cpp
+	file tests/ChatToolsTest.h
+	file tests/ChatTransportTest.cpp
+	file tests/ChatTransportTest.h
 	file tests/DebugSessionTest.cpp
 	file tests/DebugSessionTest.h
 	file tests/DebuggerIntegrationTest.cpp
@@ -493,6 +575,8 @@ group Tests
 	file tests/HvifSvgTest.h
 	file tests/HvifWriterTest.cpp
 	file tests/HvifWriterTest.h
+	file tests/JsonTest.cpp
+	file tests/JsonTest.h
 	file tests/MakefileGeneratorTest.cpp
 	file tests/MakefileGeneratorTest.h
 	file tests/MarkedlyAdapterTest.cpp
@@ -522,6 +606,8 @@ group Tests
 	file tests/ProjectSearchTest.h
 	file tests/ProjectTemplatesTest.cpp
 	file tests/ProjectTemplatesTest.h
+	file tests/SseParserTest.cpp
+	file tests/SseParserTest.h
 	file tests/SymbolIndexTest.cpp
 	file tests/SymbolIndexTest.h
 	file tests/SymbolScannerTest.cpp
@@ -533,6 +619,8 @@ group Tests
 	file tests/TestPrinters.h
 	file tests/TestRunner.cpp
 	file tests/TestUtilities.h
+	file tests/TextDiffTest.cpp
+	file tests/TextDiffTest.h
 	file tests/ToolBarIconsTest.cpp
 	file tests/ToolBarIconsTest.h
 	file tests/VersionTest.cpp

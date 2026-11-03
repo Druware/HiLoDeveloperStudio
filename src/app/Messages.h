@@ -129,8 +129,18 @@ enum {
 		// string "target", int32 "exit_code", int32 "passed", "failed" and
 		// "errors" (-1 when no summary was seen)
 	kMsgNewUnitTestTarget		= 'nUTT',
-	kMsgNewUnitTestTargetNamed	= 'nUTN'
+	kMsgNewUnitTestTargetNamed	= 'nUTN',
 		// string "name"
+	kMsgShowChatSettings		= 'sCht',
+	kMsgChatSettingsChanged		= 'chSC',
+		// string "model", optional string "key" (an API key for the key
+		// store)
+	kMsgChatRemoveKey			= 'chRK',
+		// Removes the API key from the key store
+	kMsgChatKeyStatus			= 'chKS'
+		// To the Chat Settings window, after a key was removed or stored:
+		// bool "stored" (the key store has a key) and bool "environment"
+		// (ANTHROPIC_API_KEY is set)
 };
 
 

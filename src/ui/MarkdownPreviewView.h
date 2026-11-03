@@ -50,6 +50,11 @@ public:
 									// names them. The request is kept and
 									// applied again after each re-render.
 
+			bool				IsScrolledToBottom() const;
+									// Within a line of the end, or nothing
+									// to scroll.
+			void				ScrollToBottom();
+
 private:
 			void				_ScrollToSyncedLine();
 

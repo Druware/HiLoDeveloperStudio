@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	2837858702
+1	German	x-vnd.Druware-HaikuCode	3026976760
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Libraries:	ProjectEditorView		Bibliotheken:
@@ -330,3 +330,87 @@ Step Out	MainWindow		Herausspringen
 Find:	FindBar		Suche:
 Show Inspector	MainWindow		Inspektor einblenden
 Open…	MainWindow		Öffnen …
+%tool% was called with an invalid input	ChatNavigatorView		%tool% wurde mit einer ungültigen Eingabe aufgerufen
+%tool% was not run: the turn was stopped	ChatNavigatorView		%tool% wurde nicht ausgeführt: Die Runde wurde gestoppt
+Apply	ChatNavigatorView	Button: apply the proposed change	Übernehmen
+Building…	ChatNavigatorView		Wird erstellt …
+Calling %tool%…	ChatNavigatorView		%tool% wird aufgerufen …
+Change to %path%: applied	ChatNavigatorView		Änderung an %path%: übernommen
+Change to %path%: failed	ChatNavigatorView		Änderung an %path%: fehlgeschlagen
+Change to %path%: invalid	ChatNavigatorView		Änderung an %path%: ungültig
+Change to %path%: rejected	ChatNavigatorView		Änderung an %path%: abgelehnt
+Change to %path%: stopped	ChatNavigatorView		Änderung an %path%: gestoppt
+Chat: %error%	ChatNavigatorView		Chat: %error%
+Chat: requests go to %url% (ANTHROPIC_BASE_URL).	ChatNavigatorView		Chat: Anfragen gehen an %url% (ANTHROPIC_BASE_URL).
+Chat: the API key comes from %source%.	ChatNavigatorView		Chat: Der API-Schlüssel stammt aus %source%.
+Claude	ChatNavigatorView	Chat transcript: heading of the replies; the name of the model	Claude
+Claude declined this request (%category%).	ChatNavigatorView		Claude hat diese Anfrage abgelehnt (%category%).
+Claude declined this request.	ChatNavigatorView		Claude hat diese Anfrage abgelehnt.
+Claude is replying…	ChatNavigatorView		Claude antwortet …
+Cleaned the project	ChatNavigatorView		Projekt bereinigt
+Cleaning…	ChatNavigatorView		Wird bereinigt …
+Could not apply the change to %path%: %error%	ChatNavigatorView		Die Änderung an %path% konnte nicht übernommen werden: %error%
+Could not read %path%	ChatNavigatorView		%path% konnte nicht gelesen werden
+Could not run curl: %error%	ChatNavigatorView		curl konnte nicht ausgeführt werden: %error%
+Could not write the request: %error%	ChatNavigatorView		Die Anfrage konnte nicht geschrieben werden: %error%
+Listed the project's files	ChatNavigatorView		Die Dateien des Projekts aufgelistet
+New Conversation	ChatNavigatorView		Neue Unterhaltung
+No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY.	ChatNavigatorView		Es ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Chat-Einstellungen … fest oder exportieren Sie ANTHROPIC_API_KEY.
+No project	ChatNavigatorView		Kein Projekt
+Proposed change to %path% (+%added% −%removed%)	ChatNavigatorView		Vorgeschlagene Änderung an %path% (+%added% −%removed%)
+Ran the tests: %passed% passed, %failed% failed, %errors% errors	ChatNavigatorView		Tests ausgeführt: %passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
+Read %path%	ChatNavigatorView		%path% gelesen
+Read the Console	ChatNavigatorView		Die Konsole gelesen
+Read the build issues	ChatNavigatorView		Die Probleme der Erstellung gelesen
+Ready	ChatNavigatorView	Chat status: nothing is running	Bereit
+Reject	ChatNavigatorView	Button: reject the proposed change	Ablehnen
+Running tests…	ChatNavigatorView		Tests werden ausgeführt …
+Searched for “%query%”: %matches%	ChatNavigatorView		Nach „%query%“ gesucht: %matches%
+Send	ChatNavigatorView	Button: send the message to Claude	Senden
+Stop	ChatNavigatorView	Button: stop Claude's turn	Stopp
+Stopped	ChatNavigatorView	Chat status: the user stopped the turn	Gestoppt
+Stopped.	ChatNavigatorView	Chat transcript: the user stopped the turn	Gestoppt.
+The build could not start: %error%	ChatNavigatorView		Das Erstellen konnte nicht starten: %error%
+The build failed (%errors%, %warnings%)	ChatNavigatorView		Erstellen fehlgeschlagen (%errors%, %warnings%)
+The build succeeded (%errors%, %warnings%)	ChatNavigatorView		Erstellen erfolgreich (%errors%, %warnings%)
+The build was stopped	ChatNavigatorView		Das Erstellen wurde gestoppt
+The clean failed (exit code %code%)	ChatNavigatorView		Bereinigen fehlgeschlagen (Exit-Code %code%)
+The clean was stopped	ChatNavigatorView		Das Bereinigen wurde gestoppt
+The reply ended before it was complete.	ChatNavigatorView		Die Antwort endete, bevor sie vollständig war.
+The reply was cut off at the token limit.	ChatNavigatorView		Die Antwort wurde am Token-Limit abgeschnitten.
+The request failed: %error%	ChatNavigatorView		Die Anfrage ist fehlgeschlagen: %error%
+The test run ended without a summary (exit code %code%)	ChatNavigatorView		Der Testlauf endete ohne Zusammenfassung (Exit-Code %code%)
+The test run was stopped	ChatNavigatorView		Der Testlauf wurde gestoppt
+The tests could not start: %error%	ChatNavigatorView		Die Tests konnten nicht starten: %error%
+Waiting for Claude…	ChatNavigatorView		Warten auf Claude …
+Waiting for your decision on the proposed change	ChatNavigatorView		Die vorgeschlagene Änderung wartet auf Ihre Entscheidung
+You	ChatNavigatorView	Chat transcript: heading of the user's messages	Sie
+curl could not be run. Install it with \"pkgman install curl\".	ChatNavigatorView		curl konnte nicht ausgeführt werden. Installieren Sie es mit \"pkgman install curl\".
+{0, plural, one{# error} other{# errors}}	ChatNavigatorView		{0, plural, one{# Fehler} other{# Fehler}}
+{0, plural, one{# match} other{# matches}}	ChatNavigatorView		{0, plural, one{# Treffer} other{# Treffer}}
+{0, plural, one{# warning} other{# warnings}}	ChatNavigatorView		{0, plural, one{# Warnung} other{# Warnungen}}
+A key is stored in the key store.	ChatSettingsWindow		Ein Schlüssel ist im Schlüsselspeicher abgelegt.
+ANTHROPIC_API_KEY from the environment is used.	ChatSettingsWindow		ANTHROPIC_API_KEY aus der Umgebung wird verwendet.
+API key:	ChatSettingsWindow		API-Schlüssel:
+Cancel	ChatSettingsWindow		Abbrechen
+Chat Settings	ChatSettingsWindow		Chat-Einstellungen
+Model:	ChatSettingsWindow		Modell:
+No key is configured.	ChatSettingsWindow		Es ist kein Schlüssel eingerichtet.
+OK	ChatSettingsWindow		OK
+Remove Key	ChatSettingsWindow		Schlüssel entfernen
+Chat	MainWindow	View > Navigators item	Chat
+Chat Settings…	MainWindow		Chat-Einstellungen …
+Could not create the Chat Settings window.	MainWindow		Das Fenster \"Chat-Einstellungen\" konnte nicht angelegt werden.
+Could not remove the API key: %error%	MainWindow		Der API-Schlüssel konnte nicht entfernt werden: %error%
+Could not store the API key: %error%	MainWindow		Der API-Schlüssel konnte nicht abgelegt werden: %error%
+Could not write \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht geschrieben werden: %error%
+The API key was removed from the key store.	MainWindow		Der API-Schlüssel wurde aus dem Schlüsselspeicher entfernt.
+The API key was stored in the key store.	MainWindow		Der API-Schlüssel wurde im Schlüsselspeicher abgelegt.
+The build could not start; the Console says why.	MainWindow		Das Erstellen konnte nicht starten; die Konsole nennt den Grund.
+The editor holds another text than the proposed one; Edit > Undo brings the previous text back.	MainWindow		Der Editor enthält einen anderen Text als den vorgeschlagenen; Bearbeiten > Rückgängig stellt den vorherigen Text wieder her.
+The file changed after the change was proposed; it was not applied.	MainWindow		Die Datei hat sich geändert, nachdem die Änderung vorgeschlagen wurde; sie wurde nicht übernommen.
+The file's tab could not be shown.	MainWindow		Der Reiter der Datei konnte nicht angezeigt werden.
+The tests could not start; the Console says why.	MainWindow		Die Tests konnten nicht starten; die Konsole nennt den Grund.
+the environment variable ANTHROPIC_API_KEY	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	der Umgebungsvariablen ANTHROPIC_API_KEY
+the key store	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	dem Schlüsselspeicher
+Chat	NavigatorView	Navigator tab tooltip	Chat

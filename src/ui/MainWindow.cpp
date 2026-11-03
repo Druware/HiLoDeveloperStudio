@@ -9,6 +9,7 @@
 #include <Alert.h>
 #include <Application.h>
 #include <Catalog.h>
+#include <Clipboard.h>
 #include <Directory.h>
 #include <Entry.h>
 #include <File.h>
@@ -28,9 +29,12 @@
 #include <new>
 #include <string.h>
 
+#include "ApiKeyStore.h"
+#include "AtomicFile.h"
 #include "BreakpointItem.h"
 #include "BreakpointsNavigatorView.h"
 #include "BuildRunner.h"
+#include "ChatSettingsWindow.h"
 #include "DebugAreaView.h"
 #include "DebugNavigatorView.h"
 #include "Diagnostic.h"
@@ -53,11 +57,13 @@
 #include "ProjectImport.h"
 #include "ProjectItem.h"
 #include "ProjectNavigatorView.h"
+#include "ProjectSearch.h"
 #include "ProjectTemplates.h"
 #include "Settings.h"
 #include "SourceControlNavigatorView.h"
 #include "SymbolsNavigatorView.h"
 #include "TestsNavigatorView.h"
+#include "TextDiff.h"
 #include "ToolBarView.h"
 
 
@@ -77,6 +83,11 @@ enum {
 };
 
 static const char* const kProjectExtension = ".hcproj";
+
+// The private clipboard through which a change from the chat is pasted.
+static const char* const kChatClipboardName = "x-vnd.Druware-HaikuCode-chat";
+// The largest file the chat reads.
+static const off_t kMaxChatFileBytes = 16 * 1024 * 1024;
 
 
 static BMenuItem*
@@ -114,6 +125,33 @@ AddDisabledSubmenu(BMenu* menu, BMenu* submenu)
 	BMenuItem* item = new (std::nothrow) BMenuItem(submenu);
 	item->SetEnabled(false);
 	menu->AddItem(item);
+}
+
+
+// The whole file, for the chat.
+static status_t
+ReadFileText(const char* path, std::string& text)
+{
+	text.clear();
+	BFile file(path, B_READ_ONLY);
+	status_t status = file.InitCheck();
+	off_t size = 0;
+	if (status == B_OK)
+		status = file.GetSize(&size);
+	if (status == B_OK && size > kMaxChatFileBytes)
+		status = B_FILE_TOO_LARGE;
+	if (status != B_OK || size == 0)
+		return status;
+
+	text.resize(size);
+	ssize_t bytesRead = file.Read(&text[0], size);
+	if (bytesRead < 0)
+		status = bytesRead;
+	else if (bytesRead != size)
+		status = B_IO_ERROR;
+	if (status != B_OK)
+		text.clear();
+	return status;
 }
 
 
@@ -201,7 +239,16 @@ MainWindow::MainWindow(Settings* settings)
 	fDebugExecFailed(false),
 	fDebugStopTimer(NULL),
 	fErrorCount(0),
-	fWarningCount(0)
+	fWarningCount(0),
+	fChatActionPending(false),
+	fChatAction(kNoAction),
+	fChatTestRuns(0),
+	fChatTestExitCode(0),
+	fChatTestsPassed(0),
+	fChatTestsFailed(0),
+	fChatTestsErrors(0),
+	fChatTestsSummarized(true),
+	fChatKeyLoaded(false)
 {
 	BMenuBar* menuBar = _BuildMenuBar();
 
@@ -249,13 +296,9 @@ MainWindow::MainWindow(Settings* settings)
 	// that unsaved edits are found.
 	fNavigator->FindNavigator()->SetTextProvider(
 		[this](const std::string& path, std::string& text) {
-			DocumentView* document = fEditor->DocumentForPath(path.c_str());
-			if (document == NULL)
-				return false;
-			SourceTextView* textView = document->TextView();
-			text.assign(textView->Text(), textView->TextLength());
-			return true;
+			return _DocumentText(path, text);
 		});
+	fNavigator->ChatNavigator()->SetHost(this);
 
 	fBuildRunner = new (std::nothrow) BuildRunner(BMessenger(this));
 	fDebugRunner = new (std::nothrow) BuildRunner(BMessenger(this));
@@ -461,7 +504,10 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgTestsFinished:
+			_ChatTestsFinished(message);
 			_TestsFinished(message);
+			// The chat hears of its test run once the queue is over.
+			_ChatTestsDone();
 			break;
 
 		case kMsgDebugOutput:
@@ -612,8 +658,13 @@ MainWindow::MessageReceived(BMessage* message)
 		}
 
 		case kMsgBuildFinished:
-			_BuildFinished(message->GetInt32("exit_code", -1));
+		{
+			const int32 exitCode = message->GetInt32("exit_code", -1);
+			const Action action = fAction;
+			_BuildFinished(exitCode);
+			_ChatActionFinished(action, exitCode);
 			break;
+		}
 
 		case kMsgRunFinished:
 			_RunFinished(message->GetInt32("exit_code", -1));
@@ -750,8 +801,22 @@ MainWindow::MessageReceived(BMessage* message)
 			fNavigator->ShowNavigator(index);
 			if (index == kSourceControlNavigator)
 				fNavigator->SourceControlNavigator()->Refresh();
+			else if (index == kChatNavigator)
+				fNavigator->ChatNavigator()->FocusInput();
 			break;
 		}
+
+		case kMsgShowChatSettings:
+			_ShowChatSettingsWindow();
+			break;
+
+		case kMsgChatSettingsChanged:
+			_ChatSettingsChanged(message);
+			break;
+
+		case kMsgChatRemoveKey:
+			_RemoveChatKey();
+			break;
 
 		default:
 			BWindow::MessageReceived(message);
@@ -950,7 +1015,8 @@ MainWindow::_BuildMenuBar()
 		B_TRANSLATE_COMMENT("Tests", "View > Navigators item"),
 		B_TRANSLATE_COMMENT("Debug",
 			"View > Navigators item: the call stack while debugging"),
-		B_TRANSLATE("Breakpoints")
+		B_TRANSLATE("Breakpoints"),
+		B_TRANSLATE_COMMENT("Chat", "View > Navigators item")
 	};
 	for (int32 i = 0; i < kNavigatorCount; i++) {
 		BMessage* message = new (std::nothrow) BMessage(kMsgShowNavigator);
@@ -983,6 +1049,8 @@ MainWindow::_BuildMenuBar()
 	menu->AddSeparatorItem();
 	fProjectSettingsItem = AddMenuItem(menu, B_TRANSLATE("Project Settings"),
 		kMsgShowProjectEditor);
+	AddMenuItem(menu, B_TRANSLATE("Chat Settings" B_UTF8_ELLIPSIS),
+		kMsgShowChatSettings);
 	menuBar->AddItem(menu);
 
 	fFindMenu = new (std::nothrow) BMenu(
@@ -1466,6 +1534,7 @@ MainWindow::_OpenProject(const char* path)
 	fNavigator->FindNavigator()->SetProject(fProject);
 	fNavigator->SymbolsNavigator()->SetProject(fProject);
 	fNavigator->SourceControlNavigator()->SetProject(fProject);
+	fNavigator->ChatNavigator()->SetProject(fProject);
 	_SetSchemes();
 	// After the schemes: the product paths follow the active one.
 	_SetTestsProject();
@@ -1485,6 +1554,9 @@ MainWindow::_CloseProject()
 	if (fDebugging)
 		_StopDebugging();
 	fTestQueue.clear();
+	// The stopped action ends unheard by the cleared chat.
+	fChatActionPending = false;
+	fNavigator->ChatNavigator()->Clear();
 
 	fProject = HaikuCode::Project();
 	fHasProject = false;
@@ -1550,6 +1622,7 @@ MainWindow::_SaveProject()
 		// The file list or the working tree changed.
 		fNavigator->FindNavigator()->SetProject(fProject);
 		fNavigator->SymbolsNavigator()->SetProject(fProject);
+		fNavigator->ChatNavigator()->SetProject(fProject);
 		fNavigator->SourceControlNavigator()->Refresh();
 		_SetTestsProject();
 		return true;
@@ -2710,23 +2783,31 @@ MainWindow::_UpdateAnnotations()
 }
 
 
+// Whether a build, run or test can start now; reason says why not.
+bool
+MainWindow::_CanStartAction(BString& reason) const
+{
+	if (!fHasProject)
+		reason = B_TRANSLATE("No project is open.");
+	else if (fDebugging)
+		reason = B_TRANSLATE("A debug session is running.");
+	else if (fAction != kNoAction)
+		reason = B_TRANSLATE("Another action is still running.");
+	else
+		return true;
+	return false;
+}
+
+
 // Logs why no build, run or test can start now.
 bool
 MainWindow::_CheckIdle()
 {
-	if (!fHasProject) {
-		_Log(B_TRANSLATE("No project is open."));
-		return false;
-	}
-	if (fDebugging) {
-		_Log(B_TRANSLATE("A debug session is running."));
-		return false;
-	}
-	if (fAction != kNoAction) {
-		_Log(B_TRANSLATE("Another action is still running."));
-		return false;
-	}
-	return true;
+	BString reason;
+	if (_CanStartAction(reason))
+		return true;
+	_Log(reason.String());
+	return false;
 }
 
 
@@ -2991,6 +3072,9 @@ MainWindow::_BuildFinished(int32 exitCode)
 		"Build Failed ({0, plural, one{# error} other{# errors}})"),
 		fErrorCount).String());
 
+	// A build of the chat leaves the user in the conversation.
+	if (fChatActionPending)
+		return;
 	fMainSplit->SetItemCollapsed(kNavigatorPane, false);
 	_UpdatePaneButtons();
 	fNavigator->ShowNavigator(kIssuesNavigator);
@@ -3150,9 +3234,12 @@ MainWindow::_StartTestRun()
 	activity.ReplaceFirst("%target%", target->name.c_str());
 	fToolBar->SetActivity(activity.String());
 
-	fMainSplit->SetItemCollapsed(kNavigatorPane, false);
-	_UpdatePaneButtons();
-	fNavigator->ShowNavigator(kTestsNavigator);
+	// A test run of the chat leaves the user in the conversation.
+	if (!fChatActionPending) {
+		fMainSplit->SetItemCollapsed(kNavigatorPane, false);
+		_UpdatePaneButtons();
+		fNavigator->ShowNavigator(kTestsNavigator);
+	}
 
 	tests->RunTests(target->name.c_str(), fTestName.c_str());
 }
@@ -3209,4 +3296,579 @@ MainWindow::_TestsFinished(BMessage* message)
 	}
 
 	_StartNextTest();
+}
+
+
+// The text of the open tab of the absolute path; false when it is not open.
+bool
+MainWindow::_DocumentText(const std::string& path, std::string& text) const
+{
+	DocumentView* document = fEditor->DocumentForPath(path.c_str());
+	if (document == NULL)
+		return false;
+	SourceTextView* textView = document->TextView();
+	text.assign(textView->Text(), textView->TextLength());
+	return true;
+}
+
+
+// #pragma mark - ChatHost
+
+
+bool
+MainWindow::ReadProjectFile(const std::string& relativePath,
+	std::string& text, bool& exists, std::string& error)
+{
+	text.clear();
+	exists = false;
+	if (!fHasProject) {
+		error = B_TRANSLATE("No project is open.");
+		return false;
+	}
+
+	// The open tab's text, so that unsaved edits count.
+	const std::string path = fProject.directory + "/" + relativePath;
+	if (_DocumentText(path, text)) {
+		exists = true;
+		return true;
+	}
+
+	BEntry entry(path.c_str());
+	if (!entry.Exists())
+		return true;
+	status_t status = entry.IsDirectory() ? B_IS_A_DIRECTORY : B_OK;
+	if (status == B_OK)
+		status = ReadFileText(path.c_str(), text);
+	if (status != B_OK) {
+		error = strerror(status);
+		return false;
+	}
+	exists = true;
+	return true;
+}
+
+
+// As the Find navigator searches: open files with their unsaved edits.
+std::vector<HaikuCode::SearchMatch>
+MainWindow::SearchProject(const std::string& query, bool matchCase)
+{
+	if (!fHasProject)
+		return std::vector<HaikuCode::SearchMatch>();
+
+	return HaikuCode::SearchFiles(fProject.directory,
+		HaikuCode::AllFiles(fProject), query, matchCase,
+		[this](const std::string& path, std::string& text) {
+			return _DocumentText(path, text);
+		});
+}
+
+
+// The Issues navigator's items, with project-relative paths where they
+// can be.
+std::vector<HaikuCode::Diagnostic>
+MainWindow::BuildIssues()
+{
+	std::vector<HaikuCode::Diagnostic> diagnostics;
+	IssuesNavigatorView* issues = fNavigator->IssuesNavigator();
+	for (int32 i = 0; i < issues->CountIssues(); i++) {
+		IssueItem* issue = issues->IssueAt(i);
+		if (issue == NULL)
+			continue;
+
+		HaikuCode::Diagnostic diagnostic;
+		if (!HaikuCode::RelativeProjectPath(fProject, issue->Path(),
+				diagnostic.file)) {
+			diagnostic.file = issue->Path();
+		}
+		diagnostic.line = issue->Line();
+		diagnostic.column = issue->Column();
+		diagnostic.severity = issue->Severity();
+		diagnostic.message = issue->Message();
+		diagnostics.push_back(diagnostic);
+	}
+	return diagnostics;
+}
+
+
+BString
+MainWindow::ConsoleText()
+{
+	return fDebugArea->ConsoleText();
+}
+
+
+// Product > Build or Clean with the active scheme; the chat hears how it
+// ended from _ChatActionFinished().
+bool
+MainWindow::StartChatBuild(const std::string& action, std::string& error)
+{
+	BString reason;
+	if (!_CanStartAction(reason)) {
+		error = reason.String();
+		return false;
+	}
+	if (fProject.FindScheme(fActiveScheme.String()) == NULL) {
+		error = B_TRANSLATE("No scheme is selected.");
+		return false;
+	}
+
+	_StartBuild(action == "clean" ? HaikuCode::BuildAction::Clean
+		: HaikuCode::BuildAction::Build, false);
+	if (fAction == kNoAction) {
+		// _StartSchemeBuild() has logged why.
+		error = B_TRANSLATE("The build could not start; the Console says "
+			"why.");
+		return false;
+	}
+
+	fChatActionPending = true;
+	fChatAction = fAction;
+	return true;
+}
+
+
+// Product > Test; the chat hears of the whole queue from _ChatTestsDone().
+bool
+MainWindow::StartChatTests(std::string& error)
+{
+	BString reason;
+	if (!_CanStartAction(reason)) {
+		error = reason.String();
+		return false;
+	}
+	bool hasUnitTestTarget = false;
+	for (const HaikuCode::Target& target : fProject.targets) {
+		hasUnitTestTarget = hasUnitTestTarget
+			|| target.type == HaikuCode::TargetType::UnitTest;
+	}
+	if (!hasUnitTestTarget) {
+		error = B_TRANSLATE("The project has no unit-test target.");
+		return false;
+	}
+
+	BMessage test(kMsgTest);
+	_StartTests(&test);
+	if (fAction == kNoAction) {
+		error = B_TRANSLATE("The tests could not start; the Console says "
+			"why.");
+		return false;
+	}
+
+	fChatActionPending = true;
+	fChatAction = kTestAction;
+	fChatTestRuns = 0;
+	fChatTestExitCode = 0;
+	fChatTestsPassed = 0;
+	fChatTestsFailed = 0;
+	fChatTestsErrors = 0;
+	fChatTestsSummarized = true;
+	return true;
+}
+
+
+void
+MainWindow::StopChatAction()
+{
+	if (fChatActionPending)
+		_Stop();
+}
+
+
+// An open document is changed in its tab and stays unsaved; any other file
+// is written to disk.
+bool
+MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
+	std::string& error)
+{
+	if (!fHasProject) {
+		error = B_TRANSLATE("No project is open.");
+		return false;
+	}
+
+	const std::string path = fProject.directory + "/" + proposal.path;
+	DocumentView* document = fEditor->DocumentForPath(path.c_str());
+	if (document != NULL)
+		return _ApplyChangeInEditor(document, proposal, error);
+	return _ApplyChangeOnDisk(path, proposal, error);
+}
+
+
+// The key store is consulted once per IDE run, or again after the key was
+// stored or removed: BKeyStore::GetKey() shows the key store's access
+// dialog each time while HaikuCode has no permanent grant, and the window
+// waits for the answer, so asking on every request would ask for every
+// step of a turn. A load that found no key is not kept, so that a key
+// stored afterwards is found; until then each request asks again.
+bool
+MainWindow::ChatApiKey(BString& key, BString& source)
+{
+	if (fChatKeyLoaded && !fChatKey.IsEmpty()) {
+		key = fChatKey;
+		source = fChatKeySource;
+		return true;
+	}
+
+	fChatKeyLoaded = false;
+	switch (ApiKeyStore::Load(fChatKey)) {
+		case ApiKeySource::KeyStore:
+			fChatKeySource = B_TRANSLATE_COMMENT("the key store",
+				"Fills %source% in \"Chat: the API key comes from %source%.\"");
+			break;
+		case ApiKeySource::Environment:
+			fChatKeySource = B_TRANSLATE_COMMENT(
+				"the environment variable ANTHROPIC_API_KEY",
+				"Fills %source% in \"Chat: the API key comes from %source%.\"");
+			break;
+		case ApiKeySource::None:
+			return false;
+	}
+	fChatKeyLoaded = true;
+	key = fChatKey;
+	source = fChatKeySource;
+	return true;
+}
+
+
+BString
+MainWindow::ChatModel()
+{
+	return fSettings->ChatModel();
+}
+
+
+BString
+MainWindow::ChatRequestDirectory()
+{
+	BPath path;
+	if (find_directory(B_SYSTEM_TEMP_DIRECTORY, &path) == B_OK)
+		return path.Path();
+	return "/tmp";
+}
+
+
+void
+MainWindow::Log(const char* line)
+{
+	_Log(line);
+}
+
+
+// #pragma mark - Chat
+
+
+// Only the changed region is replaced, the bytes between the common start
+// and end of the old and the new text (ChangedRegion(), on UTF-8 character
+// boundaries), as one step that Edit > Undo takes back:
+// BTextView::Paste() keeps the selection it replaces for its undo, so the
+// undo selects that region again and not the whole text. The tab comes to
+// the front and the caret goes to the start of the region, while the
+// keyboard focus stays where it is.
+bool
+MainWindow::_ApplyChangeInEditor(DocumentView* document,
+	const HaikuCode::ChangeProposal& proposal, std::string& error)
+{
+	SourceTextView* textView = document->TextView();
+	if (std::string(textView->Text(), textView->TextLength())
+			!= proposal.oldText) {
+		error = B_TRANSLATE("The file changed after the change was "
+			"proposed; it was not applied.");
+		return false;
+	}
+
+	size_t prefix;
+	size_t suffix;
+	HaikuCode::ChangedRegion(proposal.oldText, proposal.newText, prefix,
+		suffix);
+	const size_t oldEnd = proposal.oldText.size() - suffix;
+	const std::string middle = proposal.newText.substr(prefix,
+		proposal.newText.size() - prefix - suffix);
+
+	// Paste() refuses an empty text, which Clear() removes, also undoably.
+	BClipboard clipboard(kChatClipboardName);
+	if (!middle.empty()) {
+		status_t status = B_ERROR;
+		if (clipboard.Lock()) {
+			status = clipboard.Clear();
+			BMessage* data = clipboard.Data();
+			if (status == B_OK && data == NULL)
+				status = B_NO_MEMORY;
+			if (status == B_OK) {
+				status = data->AddData("text/plain", B_MIME_TYPE,
+					middle.data(), middle.size());
+			}
+			if (status == B_OK)
+				status = clipboard.Commit();
+			clipboard.Unlock();
+		}
+		if (status != B_OK) {
+			error = strerror(status);
+			return false;
+		}
+	}
+
+	// _OpenRef() logs its failures.
+	if (_OpenRef(document->Ref()) != B_OK) {
+		error = B_TRANSLATE("The file's tab could not be shown.");
+		return false;
+	}
+	// An insertion is a paste over an empty selection.
+	textView->Select((int32)prefix, (int32)oldEnd);
+	if (!middle.empty()) {
+		textView->Paste(&clipboard);
+		// The text is in the tab now; the clipboard does not keep it.
+		if (clipboard.Lock()) {
+			clipboard.Clear();
+			clipboard.Commit();
+			clipboard.Unlock();
+		}
+	} else if (oldEnd > prefix)
+		textView->Clear();
+	if (std::string(textView->Text(), textView->TextLength())
+			!= proposal.newText) {
+		error = B_TRANSLATE("The editor holds another text than the "
+			"proposed one; Edit > Undo brings the previous text back.");
+		return false;
+	}
+
+	textView->Select((int32)prefix, (int32)prefix);
+	textView->ScrollToSelection();
+	return true;
+}
+
+
+// Written atomically, as Save writes; a new file joins the project as File
+// > New File adds it, and opens in a tab.
+bool
+MainWindow::_ApplyChangeOnDisk(const std::string& path,
+	const HaikuCode::ChangeProposal& proposal, std::string& error)
+{
+	const char* changed = B_TRANSLATE("The file changed after the change "
+		"was proposed; it was not applied.");
+	BEntry entry(path.c_str());
+	if (entry.Exists() == proposal.isNew) {
+		error = changed;
+		return false;
+	}
+	if (!proposal.isNew) {
+		std::string current;
+		const status_t status = ReadFileText(path.c_str(), current);
+		if (status != B_OK) {
+			error = strerror(status);
+			return false;
+		}
+		if (current != proposal.oldText) {
+			error = changed;
+			return false;
+		}
+	}
+
+	BPath filePath(path.c_str());
+	BPath parent;
+	entry_ref ref;
+	status_t status = filePath.InitCheck();
+	if (status == B_OK)
+		status = filePath.GetParent(&parent);
+	if (status == B_OK)
+		status = create_directory(parent.Path(), 0755);
+	if (status == B_OK)
+		status = entry.SetTo(filePath.Path());
+	if (status == B_OK)
+		status = entry.GetRef(&ref);
+	if (status == B_OK) {
+		status = WriteFileAtomically(ref, proposal.newText.data(),
+			proposal.newText.size());
+	}
+	if (status != B_OK) {
+		BString text(B_TRANSLATE("Could not write \"%path%\": %error%"));
+		text.ReplaceFirst("%path%", proposal.path.c_str());
+		text.ReplaceFirst("%error%", strerror(status));
+		error = text.String();
+		return false;
+	}
+
+	if (!proposal.isNew) {
+		// As after a save.
+		fNavigator->SymbolsNavigator()->Refresh();
+		fNavigator->SourceControlNavigator()->Refresh();
+		return true;
+	}
+
+	std::string addError;
+	if (HaikuCode::AddFile(fProject, proposal.path, _DefaultTargetName(),
+			std::vector<std::string>(), addError)) {
+		if (_SaveProject()) {
+			_RefreshProjectTree();
+			fNavigator->ProjectNavigator()->SelectFile(proposal.path.c_str());
+		}
+	} else {
+		BString line(B_TRANSLATE("Could not add \"%path%\" to the project: "
+			"%error%"));
+		line.ReplaceFirst("%path%", proposal.path.c_str());
+		line.ReplaceFirst("%error%", addError.c_str());
+		_Log(line.String());
+	}
+	_OpenRef(ref);
+	return true;
+}
+
+
+// After kMsgBuildFinished: the chat hears how its build or clean ended; the
+// build of a target it tests counts towards the test run.
+void
+MainWindow::_ChatActionFinished(Action action, int32 exitCode)
+{
+	if (!fChatActionPending)
+		return;
+
+	if (fChatAction == kTestAction) {
+		// A target that does not build has no test summary.
+		if (action == kTestAction && exitCode != 0) {
+			if (fChatTestExitCode == 0)
+				fChatTestExitCode = exitCode;
+			fChatTestsSummarized = false;
+		}
+		_ChatTestsDone();
+		return;
+	}
+
+	fChatActionPending = false;
+	fNavigator->ChatNavigator()->BuildFinished(fStopRequested, exitCode,
+		fErrorCount, fWarningCount);
+}
+
+
+// Before _TestsFinished(): counts the run of a target the chat tests.
+void
+MainWindow::_ChatTestsFinished(BMessage* message)
+{
+	if (!fChatActionPending || fChatAction != kTestAction
+		|| fAction != kTestAction || !fTestsRunning) {
+		return;
+	}
+
+	fChatTestRuns++;
+	const int32 exitCode = message->GetInt32("exit_code", -1);
+	if (exitCode != 0 && fChatTestExitCode == 0)
+		fChatTestExitCode = exitCode;
+	const int32 passed = message->GetInt32("passed", -1);
+	const int32 failed = message->GetInt32("failed", -1);
+	const int32 errors = message->GetInt32("errors", -1);
+	if (passed < 0 || failed < 0 || errors < 0) {
+		fChatTestsSummarized = false;
+		return;
+	}
+	fChatTestsPassed += passed;
+	fChatTestsFailed += failed;
+	fChatTestsErrors += errors;
+}
+
+
+// The test queue is over exactly when no action runs after a handler
+// returned, as each one starts the next build or clears the queue.
+void
+MainWindow::_ChatTestsDone()
+{
+	if (!fChatActionPending || fChatAction != kTestAction
+		|| fAction != kNoAction || !fTestQueue.empty()) {
+		return;
+	}
+
+	fChatActionPending = false;
+	const bool summarized = fChatTestRuns > 0 && fChatTestsSummarized;
+	fNavigator->ChatNavigator()->TestsFinished(fStopRequested,
+		fChatTestExitCode, summarized ? fChatTestsPassed : -1,
+		fChatTestsFailed, fChatTestsErrors);
+}
+
+
+// Only one at a time: a second request brings it to the front.
+void
+MainWindow::_ShowChatSettingsWindow()
+{
+	if (fChatSettingsWindow.LockTarget()) {
+		BLooper* looper = NULL;
+		fChatSettingsWindow.Target(&looper);
+		BWindow* window = dynamic_cast<BWindow*>(looper);
+		if (window != NULL)
+			window->Activate();
+		looper->Unlock();
+		return;
+	}
+
+	const bool environmentKey = ApiKeyStore::HasEnvironmentKey();
+	ApiKeySource source = ApiKeySource::None;
+	if (ApiKeyStore::HasStoredKey())
+		source = ApiKeySource::KeyStore;
+	else if (environmentKey)
+		source = ApiKeySource::Environment;
+
+	ChatSettingsWindow* window = new (std::nothrow) ChatSettingsWindow(
+		BMessenger(this), Frame(), fSettings->ChatModel(), source,
+		environmentKey);
+	if (window == NULL) {
+		_Log(B_TRANSLATE("Could not create the Chat Settings window."));
+		return;
+	}
+	fChatSettingsWindow = BMessenger(window);
+	window->Show();
+}
+
+
+// The model applies from the next conversation; the key is stored at once
+// and never logged. The next request loads the key again, whether the store
+// succeeded or not, as a failed store may have removed the old key.
+void
+MainWindow::_ChatSettingsChanged(BMessage* message)
+{
+	const char* model;
+	if (message->FindString("model", &model) == B_OK)
+		fSettings->SetChatModel(model);
+
+	const char* key;
+	if (message->FindString("key", &key) != B_OK)
+		return;
+	fChatKeyLoaded = false;
+	const status_t status = ApiKeyStore::Store(key);
+	if (status == B_OK) {
+		_Log(B_TRANSLATE("The API key was stored in the key store."));
+		_SendChatKeyStatus();
+		return;
+	}
+	BString line(B_TRANSLATE("Could not store the API key: %error%"));
+	line.ReplaceFirst("%error%", strerror(status));
+	_Log(line.String());
+}
+
+
+// The key store may refuse; the settings window shows what is there
+// afterwards either way.
+void
+MainWindow::_RemoveChatKey()
+{
+	fChatKeyLoaded = false;
+	const status_t status = ApiKeyStore::Remove();
+	if (status == B_OK)
+		_Log(B_TRANSLATE("The API key was removed from the key store."));
+	else {
+		BString line(B_TRANSLATE("Could not remove the API key: %error%"));
+		line.ReplaceFirst("%error%", strerror(status));
+		_Log(line.String());
+	}
+	_SendChatKeyStatus();
+}
+
+
+// Tells the Chat Settings window, when it is open, where the key comes from
+// now. HasStoredKey() asks the key store, which may show its access dialog;
+// this follows the user's own click.
+void
+MainWindow::_SendChatKeyStatus()
+{
+	if (!fChatSettingsWindow.IsValid())
+		return;
+
+	BMessage status(kMsgChatKeyStatus);
+	status.AddBool("stored", ApiKeyStore::HasStoredKey());
+	status.AddBool("environment", ApiKeyStore::HasEnvironmentKey());
+	fChatSettingsWindow.SendMessage(&status);
 }

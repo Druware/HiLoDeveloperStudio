@@ -12,6 +12,8 @@
 #include <Message.h>
 #include <Path.h>
 
+#include "ChatProtocol.h"
+
 
 static const char* const kSettingsDirectory = "HaikuCode";
 static const char* const kSettingsFile = "settings";
@@ -28,6 +30,7 @@ static const char* const kFieldMarkdownPreviewVisible
 static const char* const kFieldLastProject = "last_project";
 static const char* const kFieldLastScheme = "last_scheme";
 static const char* const kFieldBreakpoints = "breakpoints";
+static const char* const kFieldChatModel = "chat_model";
 
 
 Settings::Settings()
@@ -36,7 +39,8 @@ Settings::Settings()
 	fNavigatorVisible(true),
 	fInspectorVisible(true),
 	fDebugAreaVisible(true),
-	fMarkdownPaneLayout(kEditorAndPreview)
+	fMarkdownPaneLayout(kEditorAndPreview),
+	fChatModel(HaikuCode::kDefaultChatModel)
 {
 }
 
@@ -72,6 +76,9 @@ Settings::Load()
 	BMessage breakpoints;
 	if (archive.FindMessage(kFieldBreakpoints, &breakpoints) == B_OK)
 		fBreakpoints = breakpoints;
+	const char* chatModel = archive.GetString(kFieldChatModel, "");
+	if (chatModel[0] != '\0')
+		fChatModel = chatModel;
 	return B_OK;
 }
 
@@ -100,6 +107,8 @@ Settings::Save() const
 		status = archive.AddString(kFieldLastScheme, fLastScheme);
 	if (status == B_OK)
 		status = archive.AddMessage(kFieldBreakpoints, &fBreakpoints);
+	if (status == B_OK)
+		status = archive.AddString(kFieldChatModel, fChatModel);
 	if (status != B_OK)
 		return status;
 
@@ -221,6 +230,21 @@ void
 Settings::SetBreakpoints(const BMessage& breakpoints)
 {
 	fBreakpoints = breakpoints;
+}
+
+
+const char*
+Settings::ChatModel() const
+{
+	return fChatModel.String();
+}
+
+
+void
+Settings::SetChatModel(const char* model)
+{
+	if (model != NULL && model[0] != '\0')
+		fChatModel = model;
 }
 
 

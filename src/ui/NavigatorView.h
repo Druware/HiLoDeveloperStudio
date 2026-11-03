@@ -10,6 +10,7 @@
 
 
 class BreakpointsNavigatorView;
+class ChatNavigatorView;
 class DebugNavigatorView;
 class FindNavigatorView;
 class IssuesNavigatorView;
@@ -29,6 +30,7 @@ enum {
 	kTestsNavigator,
 	kDebugNavigator,
 	kBreakpointsNavigator,
+	kChatNavigator,
 	kNavigatorCount
 };
 
@@ -48,6 +50,7 @@ public:
 			TestsNavigatorView*	TestsNavigator() const;
 			BreakpointsNavigatorView* BreakpointsNavigator() const;
 			DebugNavigatorView*	DebugNavigator() const;
+			ChatNavigatorView*	ChatNavigator() const;
 
 private:
 			NavigatorTabView*	fTabView;
@@ -59,6 +62,7 @@ private:
 			TestsNavigatorView*	fTestsNavigator;
 			BreakpointsNavigatorView* fBreakpointsNavigator;
 			DebugNavigatorView*	fDebugNavigator;
+			ChatNavigatorView*	fChatNavigator;
 };
 
 

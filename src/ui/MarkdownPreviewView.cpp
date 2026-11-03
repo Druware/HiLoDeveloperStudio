@@ -9,6 +9,7 @@
 #include <Catalog.h>
 #include <LayoutBuilder.h>
 #include <Message.h>
+#include <ScrollBar.h>
 #include <ScrollView.h>
 #include <Window.h>
 #include <algorithm>
@@ -174,6 +175,42 @@ MarkdownPreviewView::SyncToEditorLine(int32 line, int32 lineCount,
 	fSyncLineCount = lineCount;
 	fSyncRequested = true;
 	_ScrollToSyncedLine();
+}
+
+
+// The scroll bar's range ends where the last line is at the bottom of the
+// visible rectangle; a reader about a line above it counts as at the end.
+bool
+MarkdownPreviewView::IsScrolledToBottom() const
+{
+	if (fPreview == NULL)
+		return true;
+	BScrollBar* bar = fPreview->ScrollBar(B_VERTICAL);
+	if (bar == NULL)
+		return true;
+
+	float min = 0;
+	float max = 0;
+	bar->GetRange(&min, &max);
+	return fPreview->Bounds().top >= max - fPreview->LineHeight(0);
+}
+
+
+// As markedly::PreviewView::_Render() clamps, after the scroll bar's range
+// has followed the new text.
+void
+MarkdownPreviewView::ScrollToBottom()
+{
+	if (fPreview == NULL)
+		return;
+	BScrollBar* bar = fPreview->ScrollBar(B_VERTICAL);
+	if (bar == NULL)
+		return;
+
+	float min = 0;
+	float max = 0;
+	bar->GetRange(&min, &max);
+	fPreview->ScrollTo(BPoint(0, max));
 }
 
 

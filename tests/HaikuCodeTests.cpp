@@ -10,6 +10,10 @@
 
 #include "BuildPlannerTest.h"
 #include "CatkeysTest.h"
+#include "ChatProtocolTest.h"
+#include "ChatSessionTest.h"
+#include "ChatToolsTest.h"
+#include "ChatTransportTest.h"
 #include "DebugSessionTest.h"
 #include "DebuggerIntegrationTest.h"
 #include "DiagnosticParserTest.h"
@@ -20,6 +24,7 @@
 #include "HelpPathsTest.h"
 #include "HvifSvgTest.h"
 #include "HvifWriterTest.h"
+#include "JsonTest.h"
 #include "MakefileGeneratorTest.h"
 #include "MarkedlyAdapterTest.h"
 #include "MarkedlyCanonicalTextTest.h"
@@ -34,10 +39,12 @@
 #include "ProjectImportTest.h"
 #include "ProjectSearchTest.h"
 #include "ProjectTemplatesTest.h"
+#include "SseParserTest.h"
 #include "SymbolIndexTest.h"
 #include "SymbolScannerTest.h"
 #include "SyntaxHighlighterTest.h"
 #include "TestOutputTest.h"
+#include "TextDiffTest.h"
 #include "ToolBarIconsTest.h"
 #include "VersionTest.h"
 
@@ -48,6 +55,10 @@ addonTestFunc()
 	CppUnit::TestSuite* suite = new CppUnit::TestSuite("HaikuCodeTests");
 	suite->addTest(BuildPlannerTest::suite());
 	suite->addTest(CatkeysTest::suite());
+	suite->addTest(ChatProtocolTest::suite());
+	suite->addTest(ChatSessionTest::suite());
+	suite->addTest(ChatToolsTest::suite());
+	suite->addTest(ChatTransportTest::suite());
 	suite->addTest(DebugSessionTest::suite());
 	suite->addTest(DebuggerIntegrationTest::suite());
 	suite->addTest(DiagnosticParserTest::suite());
@@ -58,6 +69,7 @@ addonTestFunc()
 	suite->addTest(HelpPathsTest::suite());
 	suite->addTest(HvifSvgTest::suite());
 	suite->addTest(HvifWriterTest::suite());
+	suite->addTest(JsonTest::suite());
 	suite->addTest(MakefileGeneratorTest::suite());
 	suite->addTest(MarkedlyAdapterTest::suite());
 	suite->addTest(MarkedlyCanonicalTextTest::suite());
@@ -72,10 +84,12 @@ addonTestFunc()
 	suite->addTest(ProjectImportTest::suite());
 	suite->addTest(ProjectSearchTest::suite());
 	suite->addTest(ProjectTemplatesTest::suite());
+	suite->addTest(SseParserTest::suite());
 	suite->addTest(SymbolIndexTest::suite());
 	suite->addTest(SymbolScannerTest::suite());
 	suite->addTest(SyntaxHighlighterTest::suite());
 	suite->addTest(TestOutputTest::suite());
+	suite->addTest(TextDiffTest::suite());
 	suite->addTest(ToolBarIconsTest::suite());
 	suite->addTest(VersionTest::suite());
 	return suite;
