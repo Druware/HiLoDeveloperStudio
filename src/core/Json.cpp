@@ -613,6 +613,10 @@ JsonParser::_ParseNumber(JsonValue& value)
 	double result = strtod(converted.c_str(), nullptr);
 	if (std::isinf(result))
 		return _Fail("number out of range", start);
+	// Haiku's strtod() reads "-0" as +0 (though "-0.0" and "-0e0" keep
+	// their sign), so a negative zero gets its sign here.
+	if (result == 0 && number[0] == '-')
+		result = std::copysign(0.0, -1.0);
 
 	value.fType = JsonValue::Type::Number;
 	value.fNumber = result;

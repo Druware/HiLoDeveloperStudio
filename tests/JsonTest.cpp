@@ -436,6 +436,8 @@ JsonTest::TestSerializeNumbers()
 {
 	// Integral numbers up to 2^53 without a fraction.
 	CPPUNIT_ASSERT_EQUAL(std::string("0"), JsonValue::Number(0).Serialize());
+	CPPUNIT_ASSERT_EQUAL(std::string("-0"),
+		JsonValue::Number(-0.0).Serialize());
 	CPPUNIT_ASSERT_EQUAL(std::string("42"),
 		JsonValue::Number(42).Serialize());
 	CPPUNIT_ASSERT_EQUAL(std::string("-7"),
@@ -485,11 +487,16 @@ JsonTest::TestNumberText()
 	CPPUNIT_ASSERT_EQUAL(std::string("1.50e2"), value.NumberText());
 	CPPUNIT_ASSERT_EQUAL(std::string("1.50e2"), value.Serialize());
 
-	value = Parsed("-0");
-	CPPUNIT_ASSERT_EQUAL(0.0, value.AsNumber());
-	CPPUNIT_ASSERT(std::signbit(value.AsNumber()));
-	CPPUNIT_ASSERT_EQUAL(std::string("-0"), value.NumberText());
-	CPPUNIT_ASSERT_EQUAL(std::string("-0"), value.Serialize());
+	// A negative zero keeps its sign however it is spelt; Haiku's strtod()
+	// loses it for "-0" alone.
+	const char* negativeZeros[] = { "-0", "-0.0", "-0e0" };
+	for (const char* text : negativeZeros) {
+		value = Parsed(text);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(text, 0.0, value.AsNumber());
+		CPPUNIT_ASSERT_MESSAGE(text, std::signbit(value.AsNumber()));
+		CPPUNIT_ASSERT_EQUAL(std::string(text), value.NumberText());
+		CPPUNIT_ASSERT_EQUAL(std::string(text), value.Serialize());
+	}
 
 	value = Parsed("10");
 	CPPUNIT_ASSERT_EQUAL(std::string("10"), value.NumberText());
