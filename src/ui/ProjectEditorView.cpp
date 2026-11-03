@@ -49,6 +49,32 @@ static const HaikuCode::TargetType kTargetTypes[] = {
 static const float kFieldMinWidth = 60;
 
 
+// The description of a build setting in the user's language, or the
+// English one of KnownBuildSettings() for a setting not listed here.
+static const char*
+SettingDescription(const HaikuCode::BuildSettingInfo& info)
+{
+	if (strcmp(info.name, "OPTIMIZE") == 0)
+		return B_TRANSLATE("Optimization level, passed as -O<value>.");
+	if (strcmp(info.name, "DEBUG") == 0)
+		return B_TRANSLATE("When not 0, adds -g for debugging information.");
+	if (strcmp(info.name, "DEFINES") == 0)
+		return B_TRANSLATE("Preprocessor macros, each word passed as "
+			"-D<word>.");
+	if (strcmp(info.name, "CFLAGS") == 0)
+		return B_TRANSLATE("Additional flags for the C compiler.");
+	if (strcmp(info.name, "CXXFLAGS") == 0)
+		return B_TRANSLATE("Additional flags for the C++ compiler.");
+	if (strcmp(info.name, "LDFLAGS") == 0)
+		return B_TRANSLATE("Additional flags for the linker.");
+	if (strcmp(info.name, "CC") == 0)
+		return B_TRANSLATE("The C compiler.");
+	if (strcmp(info.name, "CXX") == 0)
+		return B_TRANSLATE("The C++ compiler.");
+	return info.description;
+}
+
+
 // The scroll view lays its target out to its own size, so the editor
 // scrolls a plain view that holds the laid-out content at its preferred
 // height and keeps the vertical scroll bar's range in step.
@@ -386,7 +412,7 @@ ProjectEditorView::_Rebuild()
 
 		row = 1;
 		for (const HaikuCode::BuildSettingInfo& info : settings) {
-			BString toolTip(info.description);
+			BString toolTip(SettingDescription(info));
 			toolTip << " " << B_TRANSLATE("Default:") << " "
 				<< info.defaultValue;
 			BStringView* label = new (std::nothrow) BStringView(NULL,
@@ -425,7 +451,7 @@ ProjectEditorView::_Rebuild()
 			BStringView* label = new (std::nothrow) BStringView(NULL,
 				info.name);
 			label->SetAlignment(B_ALIGN_RIGHT);
-			label->SetToolTip(info.description);
+			label->SetToolTip(SettingDescription(info));
 			grid.Add(label, 0, row);
 			column = 1;
 			for (const HaikuCode::Configuration& configuration

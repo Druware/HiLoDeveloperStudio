@@ -63,6 +63,7 @@ SRCS = \
 	src/ui/NavigatorView.cpp \
 	src/ui/NewProjectWindow.cpp \
 	src/ui/PaneSplitView.cpp \
+	src/ui/PluralText.cpp \
 	src/ui/ProjectEditorView.cpp \
 	src/ui/ProjectItem.cpp \
 	src/ui/ProjectNavigatorView.cpp \
@@ -103,7 +104,7 @@ LOCAL_INCLUDE_PATHS = src src/core src/app src/ui \
 	third_party/markedly/haiku/src third_party/markedly/kit/include
 SYSTEM_INCLUDE_PATHS = third_party/markedly/kit/include
 
-LOCALES = en
+LOCALES = en de
 
 WARNINGS = ALL
 

@@ -40,16 +40,21 @@ ToolBarView::ToolBarView()
 
 	BButton* runButton = NewIconButton("run",
 		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Run),
-		B_TRANSLATE("Run"), kMsgRun, height);
+		B_TRANSLATE_COMMENT("Run", "Tool bar button: run the program"),
+		kMsgRun, height);
 	BButton* stopButton = NewIconButton("stop",
 		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Stop),
-		B_TRANSLATE("Stop"), kMsgStop, height);
+		B_TRANSLATE_COMMENT("Stop",
+			"Tool bar button: stop the program, build or tests"),
+		kMsgStop, height);
 	BButton* debugButton = NewIconButton("debug",
 		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Debug),
-		B_TRANSLATE("Debug"), kMsgDebug, height);
+		B_TRANSLATE_COMMENT("Debug",
+			"Tool bar button: run the program in the debugger"),
+		kMsgDebug, height);
 
 	fActivityView = new (std::nothrow) BStringView("activity",
-		B_TRANSLATE("Ready"));
+		B_TRANSLATE_COMMENT("Ready", "Activity status: nothing is running"));
 	fActivityView->SetTruncation(B_TRUNCATE_END);
 	fActivityView->SetAlignment(B_ALIGN_CENTER);
 	// The activity text takes the slack of the tool bar, whatever its length.

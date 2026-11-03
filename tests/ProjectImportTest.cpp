@@ -383,7 +383,7 @@ ProjectImportTest::TestHaikuCodeMakefile()
 	const Strings expectedWarnings = {
 		"the rule for 'test' has a recipe, which is not imported",
 		"$(STDCPPLIBS) is not defined in this Makefile; dropped",
-		"LOCALES = en is not imported",
+		"LOCALES = en de is not imported",
 		"WARNINGS = ALL is not imported"
 	};
 	CPPUNIT_ASSERT_EQUAL_MESSAGE(Describe(warnings),

@@ -52,6 +52,24 @@ static const int32 kTemplateCount
 	= sizeof(kTemplateKinds) / sizeof(kTemplateKinds[0]);
 
 
+// The template's name in the user's language.
+static const char*
+TemplateLabel(HaikuCode::TemplateKind kind)
+{
+	switch (kind) {
+		case HaikuCode::TemplateKind::Application:
+			return B_TRANSLATE("Haiku Application");
+		case HaikuCode::TemplateKind::CommandLineTool:
+			return B_TRANSLATE("Command-Line Tool");
+		case HaikuCode::TemplateKind::SharedLibrary:
+			return B_TRANSLATE("Shared Library");
+		case HaikuCode::TemplateKind::StaticLibrary:
+			return B_TRANSLATE("Static Library");
+	}
+	return HaikuCode::TemplateKindName(kind);
+}
+
+
 NewProjectWindow::NewProjectWindow(BMessenger mainWindow)
 	:
 	BWindow(BRect(150, 150, 650, 500), B_TRANSLATE("New Project"),
@@ -63,7 +81,7 @@ NewProjectWindow::NewProjectWindow(BMessenger mainWindow)
 	fTemplateList = new (std::nothrow) BListView("templates");
 	for (int32 i = 0; i < kTemplateCount; i++) {
 		fTemplateList->AddItem(new (std::nothrow) BStringItem(
-			HaikuCode::TemplateKindName(kTemplateKinds[i])));
+			TemplateLabel(kTemplateKinds[i])));
 	}
 	fTemplateList->SetSelectionMessage(
 		new (std::nothrow) BMessage(kMsgTemplateSelected));
@@ -216,6 +234,11 @@ NewProjectWindow::_ChooseLocation()
 			&target, NULL, B_DIRECTORY_NODE, false, &message);
 		if (fLocationPanel == NULL)
 			return;
+		BWindow* window = fLocationPanel->Window();
+		if (window != NULL && window->Lock()) {
+			window->SetTitle(B_TRANSLATE("Choose Project Location"));
+			window->Unlock();
+		}
 	}
 	fLocationPanel->SetPanelDirectory(fLocationControl->Text());
 	fLocationPanel->Show();

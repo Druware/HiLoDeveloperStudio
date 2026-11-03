@@ -116,7 +116,8 @@ DocumentView::DocumentView(bool markdown)
 	BStringView* separator = new (std::nothrow) BStringView("separator",
 		"\xE2\x80\xBA");
 
-	fSymbolMenu = new (std::nothrow) BPopUpMenu(B_TRANSLATE("Symbols"));
+	fSymbolMenu = new (std::nothrow) BPopUpMenu(B_TRANSLATE_COMMENT("Symbols",
+		"Pop-up menu of the symbols in the file"));
 	fSymbolField = new (std::nothrow) BMenuField("symbols", NULL,
 		fSymbolMenu);
 	// Long symbol names must not widen the window.

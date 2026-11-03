@@ -93,7 +93,8 @@ DebugAreaView::DebugAreaView()
 
 	fClearButton = NewIconButton("clearConsole",
 		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Clear),
-		B_TRANSLATE("Clear"), kMsgClearConsole, height);
+		B_TRANSLATE_COMMENT("Clear", "Debug area button: clear the console"),
+		kMsgClearConsole, height);
 
 	BStringView* variablesTitle = new (std::nothrow) BStringView(
 		"variablesTitle", B_TRANSLATE("Variables"));

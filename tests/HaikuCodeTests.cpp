@@ -9,6 +9,7 @@
 #include <cppunit/TestSuite.h>
 
 #include "BuildPlannerTest.h"
+#include "CatkeysTest.h"
 #include "DebugSessionTest.h"
 #include "DebuggerIntegrationTest.h"
 #include "DiagnosticParserTest.h"
@@ -46,6 +47,7 @@ addonTestFunc()
 {
 	CppUnit::TestSuite* suite = new CppUnit::TestSuite("HaikuCodeTests");
 	suite->addTest(BuildPlannerTest::suite());
+	suite->addTest(CatkeysTest::suite());
 	suite->addTest(DebugSessionTest::suite());
 	suite->addTest(DebuggerIntegrationTest::suite());
 	suite->addTest(DiagnosticParserTest::suite());

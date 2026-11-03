@@ -24,6 +24,7 @@
 
 #include "FileIcons.h"
 #include "Messages.h"
+#include "PluralText.h"
 #include "ProjectEdit.h"
 #include "ProjectSearch.h"
 
@@ -196,7 +197,8 @@ FindNavigatorView::FindNavigatorView()
 	fMatchCaseBox->SetExplicitAlignment(
 		BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_CENTER));
 
-	fFindButton = new (std::nothrow) BButton("find", B_TRANSLATE("Find"),
+	fFindButton = new (std::nothrow) BButton("find",
+		B_TRANSLATE_COMMENT("Find", "Button: search the project"),
 		new (std::nothrow) BMessage(kMsgSearch));
 	fReplaceAllButton = new (std::nothrow) BButton("replaceAll",
 		B_TRANSLATE("Replace All"),
@@ -405,12 +407,15 @@ FindNavigatorView::Search()
 		return;
 	}
 
-	BString matchCount;
-	matchCount << static_cast<int32>(matches.size());
-	BString fileCount;
-	fileCount << static_cast<int32>(fResultPaths.size());
-	BString status(B_TRANSLATE("%count% matches in %files% files"));
-	status.ReplaceFirst("%count%", matchCount.String());
+	const BString matchCount = PluralText(
+		B_TRANSLATE("{0, plural, one{# match} other{# matches}}"),
+		static_cast<int32>(matches.size()));
+	const BString fileCount = PluralText(
+		B_TRANSLATE("{0, plural, one{# file} other{# files}}"),
+		static_cast<int32>(fResultPaths.size()));
+	BString status(B_TRANSLATE_COMMENT("%matches% in %files%",
+		"Find navigator status, such as \"3 matches in 2 files\""));
+	status.ReplaceFirst("%matches%", matchCount.String());
 	status.ReplaceFirst("%files%", fileCount.String());
 	_SetStatus(status.String());
 }

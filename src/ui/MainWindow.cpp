@@ -46,6 +46,7 @@
 #include "NavigatorView.h"
 #include "NewProjectWindow.h"
 #include "PaneSplitView.h"
+#include "PluralText.h"
 #include "ProjectEdit.h"
 #include "ProjectEditorView.h"
 #include "ProjectFile.h"
@@ -146,6 +147,14 @@ BuildFileFilter::Filter(const entry_ref* ref, BNode* node,
 		return true;
 	return HaikuCode::ImportKindForFileName(ref->name)
 		!= HaikuCode::ImportKind::Unknown;
+}
+
+
+// The tool bar's activity text while nothing runs.
+static const char*
+ReadyText()
+{
+	return B_TRANSLATE_COMMENT("Ready", "Activity status: nothing is running");
 }
 
 
@@ -933,13 +942,14 @@ MainWindow::_BuildMenuBar()
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("View"));
 	fNavigatorsMenu = new (std::nothrow) BMenu(B_TRANSLATE("Navigators"));
 	const char* navigatorLabels[kNavigatorCount] = {
-		B_TRANSLATE("Project"),
+		B_TRANSLATE_COMMENT("Project", "View > Navigators item"),
 		B_TRANSLATE("Source Control"),
-		B_TRANSLATE("Symbols"),
-		B_TRANSLATE("Find"),
-		B_TRANSLATE("Issues"),
-		B_TRANSLATE("Tests"),
-		B_TRANSLATE("Debug"),
+		B_TRANSLATE_COMMENT("Symbols", "View > Navigators item"),
+		B_TRANSLATE_COMMENT("Find", "View > Navigators item: find in project"),
+		B_TRANSLATE_COMMENT("Issues", "View > Navigators item"),
+		B_TRANSLATE_COMMENT("Tests", "View > Navigators item"),
+		B_TRANSLATE_COMMENT("Debug",
+			"View > Navigators item: the call stack while debugging"),
 		B_TRANSLATE("Breakpoints")
 	};
 	for (int32 i = 0; i < kNavigatorCount; i++) {
@@ -975,7 +985,8 @@ MainWindow::_BuildMenuBar()
 		kMsgShowProjectEditor);
 	menuBar->AddItem(menu);
 
-	fFindMenu = new (std::nothrow) BMenu(B_TRANSLATE("Find"));
+	fFindMenu = new (std::nothrow) BMenu(
+		B_TRANSLATE_COMMENT("Find", "Menu title"));
 	AddMenuItem(fFindMenu, B_TRANSLATE("Find" B_UTF8_ELLIPSIS),
 		kMsgShowFindBar, 'F');
 	fFindInProjectItem = AddMenuItem(fFindMenu,
@@ -995,13 +1006,24 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Product"));
-	fRunItem = AddMenuItem(menu, B_TRANSLATE("Run"), kMsgRun, 'R');
-	fDebugItem = AddMenuItem(menu, B_TRANSLATE("Debug"), kMsgDebug, 'R',
-		B_OPTION_KEY);
-	fTestItem = AddMenuItem(menu, B_TRANSLATE("Test"), kMsgTest, 'U');
-	fStopItem = AddMenuItem(menu, B_TRANSLATE("Stop"), kMsgStop, '.');
+	fRunItem = AddMenuItem(menu,
+		B_TRANSLATE_COMMENT("Run", "Product menu item: run the program"),
+		kMsgRun, 'R');
+	fDebugItem = AddMenuItem(menu,
+		B_TRANSLATE_COMMENT("Debug",
+			"Product menu item: run the program in the debugger"),
+		kMsgDebug, 'R', B_OPTION_KEY);
+	fTestItem = AddMenuItem(menu,
+		B_TRANSLATE_COMMENT("Test", "Product menu item: run the unit tests"),
+		kMsgTest, 'U');
+	fStopItem = AddMenuItem(menu,
+		B_TRANSLATE_COMMENT("Stop",
+			"Product menu item: stop the program, build or tests"),
+		kMsgStop, '.');
 	menu->AddSeparatorItem();
-	fBuildItem = AddMenuItem(menu, B_TRANSLATE("Build"), kMsgBuild, 'B');
+	fBuildItem = AddMenuItem(menu,
+		B_TRANSLATE_COMMENT("Build", "Product menu item: build the product"),
+		kMsgBuild, 'B');
 	fCleanItem = AddMenuItem(menu, B_TRANSLATE("Clean"), kMsgClean, 'K',
 		B_SHIFT_KEY);
 	menu->AddSeparatorItem();
@@ -1013,7 +1035,8 @@ MainWindow::_BuildMenuBar()
 	AddDisabledSubmenu(menu, fSchemeMenu);
 	menuBar->AddItem(menu);
 
-	menu = new (std::nothrow) BMenu(B_TRANSLATE("Debug"));
+	menu = new (std::nothrow) BMenu(
+		B_TRANSLATE_COMMENT("Debug", "Menu title"));
 	fDebugContinueItem = AddMenuItem(menu, B_TRANSLATE("Continue"),
 		kMsgDebugContinue, 'Y', B_CONTROL_KEY);
 	fDebugPauseItem = AddMenuItem(menu, B_TRANSLATE("Pause"), kMsgDebugPause,
@@ -1424,7 +1447,7 @@ MainWindow::_OpenProject(const char* path)
 		line.ReplaceFirst("%path%", path);
 		line.ReplaceFirst("%error%", error.c_str());
 		_Log(line.String());
-		fToolBar->SetActivity(B_TRANSLATE("Ready"));
+		fToolBar->SetActivity(ReadyText());
 		return;
 	}
 
@@ -1447,7 +1470,7 @@ MainWindow::_OpenProject(const char* path)
 	// After the schemes: the product paths follow the active one.
 	_SetTestsProject();
 	fSettings->SetLastProject(path);
-	fToolBar->SetActivity(B_TRANSLATE("Ready"));
+	fToolBar->SetActivity(ReadyText());
 }
 
 
@@ -1740,6 +1763,11 @@ MainWindow::_ShowAddFilesPanel()
 		if (fAddFilesPanel == NULL) {
 			_Log(B_TRANSLATE("Could not create the file panel."));
 			return;
+		}
+		BWindow* window = fAddFilesPanel->Window();
+		if (window != NULL && window->Lock()) {
+			window->SetTitle(B_TRANSLATE("Add Files to Project"));
+			window->Unlock();
 		}
 	}
 
@@ -2206,7 +2234,7 @@ MainWindow::_StartDebugging()
 		BString line(B_TRANSLATE("Could not start the debugger: %error%"));
 		line.ReplaceFirst("%error%", error.c_str());
 		_Log(line.String());
-		fToolBar->SetActivity(B_TRANSLATE("Ready"));
+		fToolBar->SetActivity(ReadyText());
 		return;
 	}
 
@@ -2363,7 +2391,7 @@ MainWindow::_DebugFinished(int32 exitCode)
 	fDebugArea->ClearVariables();
 	fNavigator->DebugNavigator()->Clear();
 	_UpdateDebugControls();
-	fToolBar->SetActivity(B_TRANSLATE("Ready"));
+	fToolBar->SetActivity(ReadyText());
 }
 
 
@@ -2638,10 +2666,15 @@ MainWindow::_ReplaceAll(BMessage* message)
 			files++;
 	}
 
-	BString line(B_TRANSLATE("Replaced %count% occurrences in %files% "
-		"files."));
-	line.ReplaceFirst("%count%", NumberText(count).String());
-	line.ReplaceFirst("%files%", NumberText(files).String());
+	const BString countText = PluralText(
+		B_TRANSLATE("{0, plural, one{# occurrence} other{# occurrences}}"),
+		count);
+	const BString filesText = PluralText(
+		B_TRANSLATE("{0, plural, one{# file} other{# files}}"), files);
+	BString line(B_TRANSLATE_COMMENT("Replaced %occurrences% in %files%.",
+		"Such as \"Replaced 3 occurrences in 2 files.\""));
+	line.ReplaceFirst("%occurrences%", countText.String());
+	line.ReplaceFirst("%files%", filesText.String());
 	_Log(line.String());
 	fNavigator->FindNavigator()->Search();
 }
@@ -2822,7 +2855,7 @@ MainWindow::_StartRun()
 		line.ReplaceFirst("%path%", productPath);
 		line.ReplaceFirst("%error%", error.c_str());
 		_Log(line.String());
-		fToolBar->SetActivity(B_TRANSLATE("Ready"));
+		fToolBar->SetActivity(ReadyText());
 		return;
 	}
 
@@ -2917,7 +2950,7 @@ MainWindow::_BuildFinished(int32 exitCode)
 	if (action == kCleanAction) {
 		if (exitCode == 0) {
 			_Log(B_TRANSLATE("Clean finished."));
-			fToolBar->SetActivity(B_TRANSLATE("Ready"));
+			fToolBar->SetActivity(ReadyText());
 		} else {
 			BString line(B_TRANSLATE("Clean failed with exit code %code%."));
 			line.ReplaceFirst("%code%", NumberText(exitCode).String());
@@ -2942,15 +2975,21 @@ MainWindow::_BuildFinished(int32 exitCode)
 	// The remaining targets are not tested after a failed build.
 	fTestQueue.clear();
 
-	BString line(B_TRANSLATE("Build failed (%errors% errors, %warnings% "
-		"warnings)."));
-	line.ReplaceFirst("%errors%", NumberText(fErrorCount).String());
-	line.ReplaceFirst("%warnings%", NumberText(fWarningCount).String());
+	const BString errorsText = PluralText(
+		B_TRANSLATE("{0, plural, one{# error} other{# errors}}"),
+		fErrorCount);
+	const BString warningsText = PluralText(
+		B_TRANSLATE("{0, plural, one{# warning} other{# warnings}}"),
+		fWarningCount);
+	BString line(B_TRANSLATE_COMMENT("Build failed (%errors%, %warnings%).",
+		"Such as \"Build failed (2 errors, 1 warning).\""));
+	line.ReplaceFirst("%errors%", errorsText.String());
+	line.ReplaceFirst("%warnings%", warningsText.String());
 	_Log(line.String());
 
-	BString activity(B_TRANSLATE("Build Failed (%errors% errors)"));
-	activity.ReplaceFirst("%errors%", NumberText(fErrorCount).String());
-	fToolBar->SetActivity(activity.String());
+	fToolBar->SetActivity(PluralText(B_TRANSLATE(
+		"Build Failed ({0, plural, one{# error} other{# errors}})"),
+		fErrorCount).String());
 
 	fMainSplit->SetItemCollapsed(kNavigatorPane, false);
 	_UpdatePaneButtons();
@@ -2981,7 +3020,7 @@ MainWindow::_RunFinished(int32 exitCode)
 		target != NULL ? target->ProductName().c_str() : "");
 	line.ReplaceFirst("%code%", NumberText(exitCode).String());
 	_Log(line.String());
-	fToolBar->SetActivity(B_TRANSLATE("Ready"));
+	fToolBar->SetActivity(ReadyText());
 }
 
 
@@ -3094,7 +3133,7 @@ MainWindow::_StartTestRun()
 		= fProject.FindConfiguration(fTestScheme.configurationName);
 	if (target == NULL || configuration == NULL) {
 		fTestQueue.clear();
-		fToolBar->SetActivity(B_TRANSLATE("Ready"));
+		fToolBar->SetActivity(ReadyText());
 		return;
 	}
 

@@ -22,6 +22,7 @@
 
 #include "BuildRunner.h"
 #include "Messages.h"
+#include "PluralText.h"
 #include "ProjectEdit.h"
 
 
@@ -418,16 +419,9 @@ SymbolsNavigatorView::_UpdateStatus()
 		return;
 	}
 
-	int32 count = fListView->CountItems();
-	if (count == 1) {
-		fStatusView->SetText(B_TRANSLATE("1 symbol"));
-		return;
-	}
-	BString countText;
-	countText << count;
-	BString status(B_TRANSLATE("%count% symbols"));
-	status.ReplaceFirst("%count%", countText);
-	fStatusView->SetText(status.String());
+	fStatusView->SetText(PluralText(
+		B_TRANSLATE("{0, plural, one{# symbol} other{# symbols}}"),
+		fListView->CountItems()).String());
 }
 
 

@@ -25,6 +25,7 @@
 
 #include "BuildRunner.h"
 #include "Messages.h"
+#include "PluralText.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -352,7 +353,8 @@ TestsNavigatorView::TestsNavigatorView()
 	fStatusView->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
 	fStatusView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 
-	fRunButton = new (std::nothrow) BButton("runTests", B_TRANSLATE("Run"),
+	fRunButton = new (std::nothrow) BButton("runTests",
+		B_TRANSLATE_COMMENT("Run", "Button: run the selected tests"),
 		new (std::nothrow) BMessage(kMsgTestsRun));
 
 	BLayoutBuilder::Group<>(this)
@@ -1294,14 +1296,9 @@ TestsNavigatorView::_UpdateStatus()
 		return;
 	}
 	if (fJob == kJobRun) {
-		BString text;
-		if (fRunCount == 1)
-			text = B_TRANSLATE("Running 1 test" B_UTF8_ELLIPSIS);
-		else {
-			text = B_TRANSLATE("Running %count% tests" B_UTF8_ELLIPSIS);
-			text.ReplaceFirst("%count%", CountText(fRunCount));
-		}
-		fStatusView->SetText(text.String());
+		fStatusView->SetText(PluralText(B_TRANSLATE(
+			"Running {0, plural, one{# test} other{# tests}}"
+				B_UTF8_ELLIPSIS), fRunCount).String());
 		return;
 	}
 	if (fJob == kJobList) {
@@ -1323,13 +1320,9 @@ TestsNavigatorView::_UpdateStatus()
 		fStatusView->SetText(B_TRANSLATE("Not built yet"));
 		return;
 	}
-	if (count == 1) {
-		fStatusView->SetText(B_TRANSLATE("1 test"));
-		return;
-	}
-	BString text(B_TRANSLATE("%count% tests"));
-	text.ReplaceFirst("%count%", CountText(count));
-	fStatusView->SetText(text.String());
+	fStatusView->SetText(PluralText(
+		B_TRANSLATE("{0, plural, one{# test} other{# tests}}"), count)
+		.String());
 }
 
 

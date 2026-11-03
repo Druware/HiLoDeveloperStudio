@@ -123,9 +123,12 @@ SourceControlNavigatorView::SourceControlNavigatorView()
 		BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 
 	fRefreshButton = new (std::nothrow) BButton("refresh",
-		B_TRANSLATE("Refresh"), new (std::nothrow) BMessage(kMsgGitRefresh));
+		B_TRANSLATE_COMMENT("Refresh",
+			"Button: read the repository status again"),
+		new (std::nothrow) BMessage(kMsgGitRefresh));
 	fCommitButton = new (std::nothrow) BButton("commit",
-		B_TRANSLATE("Commit"), new (std::nothrow) BMessage(kMsgGitCommit));
+		B_TRANSLATE_COMMENT("Commit", "Button: commit the checked files"),
+		new (std::nothrow) BMessage(kMsgGitCommit));
 	fCommitButton->SetEnabled(false);
 
 	BLayoutBuilder::Group<>(this)

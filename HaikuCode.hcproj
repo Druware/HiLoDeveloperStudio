@@ -66,6 +66,7 @@ target HaikuCode
 	source src/ui/NavigatorView.cpp
 	source src/ui/NewProjectWindow.cpp
 	source src/ui/PaneSplitView.cpp
+	source src/ui/PluralText.cpp
 	source src/ui/ProjectEditorView.cpp
 	source src/ui/ProjectItem.cpp
 	source src/ui/ProjectNavigatorView.cpp
@@ -139,6 +140,7 @@ target HaikuCode
 	header src/ui/NavigatorView.h
 	header src/ui/NewProjectWindow.h
 	header src/ui/PaneSplitView.h
+	header src/ui/PluralText.h
 	header src/ui/ProjectEditorView.h
 	header src/ui/ProjectItem.h
 	header src/ui/ProjectNavigatorView.h
@@ -202,6 +204,7 @@ target CoreTests
 	source src/core/ToolBarIcons.cpp
 	source src/core/Version.cpp
 	source tests/BuildPlannerTest.cpp
+	source tests/CatkeysTest.cpp
 	source tests/DebugSessionTest.cpp
 	source tests/DebuggerIntegrationTest.cpp
 	source tests/DiagnosticParserTest.cpp
@@ -269,6 +272,7 @@ target CoreTests
 	header src/core/ToolBarIcons.h
 	header src/core/Version.h
 	header tests/BuildPlannerTest.h
+	header tests/CatkeysTest.h
 	header tests/DebugSessionTest.h
 	header tests/DebuggerIntegrationTest.h
 	header tests/DiagnosticParserTest.h
@@ -432,6 +436,8 @@ group UI
 	file src/ui/NewProjectWindow.h
 	file src/ui/PaneSplitView.cpp
 	file src/ui/PaneSplitView.h
+	file src/ui/PluralText.cpp
+	file src/ui/PluralText.h
 	file src/ui/ProjectEditorView.cpp
 	file src/ui/ProjectEditorView.h
 	file src/ui/ProjectItem.cpp
@@ -453,6 +459,8 @@ group UI
 end
 
 group Resources
+	file locales/de.catkeys
+	file locales/en.catkeys
 	file resources/HaikuCode.rdef
 	file resources/HaikuCode.svg
 end
@@ -460,6 +468,8 @@ end
 group Tests
 	file tests/BuildPlannerTest.cpp
 	file tests/BuildPlannerTest.h
+	file tests/CatkeysTest.cpp
+	file tests/CatkeysTest.h
 	file tests/DebugSessionTest.cpp
 	file tests/DebugSessionTest.h
 	file tests/DebuggerIntegrationTest.cpp

@@ -22,6 +22,7 @@ public:
 			void				TestMakefileListsEverySource();
 			void				TestTestsGroupListsEveryTestFile();
 			void				TestTestRunnerMatchesTemplate();
+			void				TestNoDuplicateEntries();
 
 	static	CppUnit::Test*		suite();
 };

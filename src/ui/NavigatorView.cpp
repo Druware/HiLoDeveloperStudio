@@ -295,13 +295,15 @@ NavigatorView::NavigatorView()
 		fBreakpointsNavigator
 	};
 	const char* labels[kNavigatorCount] = {
-		B_TRANSLATE("Project"),
+		B_TRANSLATE_COMMENT("Project", "Navigator tab tooltip"),
 		B_TRANSLATE("Source Control"),
-		B_TRANSLATE("Symbols"),
-		B_TRANSLATE("Find"),
-		B_TRANSLATE("Issues"),
-		B_TRANSLATE("Tests"),
-		B_TRANSLATE("Debug"),
+		B_TRANSLATE_COMMENT("Symbols", "Navigator tab tooltip"),
+		B_TRANSLATE_COMMENT("Find",
+			"Navigator tab tooltip: find in project"),
+		B_TRANSLATE_COMMENT("Issues", "Navigator tab tooltip"),
+		B_TRANSLATE_COMMENT("Tests", "Navigator tab tooltip"),
+		B_TRANSLATE_COMMENT("Debug",
+			"Navigator tab tooltip: the call stack while debugging"),
 		B_TRANSLATE("Breakpoints")
 	};
 	const HaikuCode::NavigatorIcon icons[kNavigatorCount] = {

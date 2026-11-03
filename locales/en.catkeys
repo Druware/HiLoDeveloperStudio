@@ -1,0 +1,332 @@
+1	English	x-vnd.Druware-HaikuCode	2139615643
+Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
+Another action is still running.	MainWindow		Another action is still running.
+Libraries:	ProjectEditorView		Libraries:
+Replaced %occurrences% in %files%.	MainWindow	Such as \"Replaced 3 occurrences in 2 files.\"	Replaced %occurrences% in %files%.
+Not built yet	TestsNavigatorView		Not built yet
+Detached HEAD	SourceControlNavigatorView		Detached HEAD
+%severity%: %file%:%line%: %message%	IssueItem		%severity%: %file%:%line%: %message%
+Could not reload \"%path%\": %error%	DocumentView		Could not reload \"%path%\": %error%
+HaikuCode	System name		HaikuCode
+Step Into	MainWindow		Step Into
+Build failed (%errors%, %warnings%).	MainWindow	Such as \"Build failed (2 errors, 1 warning).\"	Build failed (%errors%, %warnings%).
+Find in Project…	MainWindow		Find in Project…
+Could not send a command to gdb.	MainWindow		Could not send a command to gdb.
+No project	TestsNavigatorView		No project
+Signature:	NewProjectWindow		Signature:
+Remove from Project	ProjectNavigatorView		Remove from Project
+error	IssueItem		error
+Stop Debugging	MainWindow		Stop Debugging
+Scanning…	SymbolsNavigatorView		Scanning…
+Running {0, plural, one{# test} other{# tests}}…	TestsNavigatorView		Running {0, plural, one{# test} other{# tests}}…
+Add Files to Project…	MainWindow		Add Files to Project…
+Could not find the HaikuCode user guide. Tried:	MainWindow		Could not find the HaikuCode user guide. Tried:
+%name%: %warning%	MainWindow		%name%: %warning%
+Build Failed	MainWindow		Build Failed
+Listing the tests of %target% failed with exit code %code%.	TestsNavigatorView		Listing the tests of %target% failed with exit code %code%.
+{0, plural, one{# symbol} other{# symbols}}	SymbolsNavigatorView		{0, plural, one{# symbol} other{# symbols}}
+Program exited with code %code%.	MainWindow		Program exited with code %code%.
+Edit	MainWindow		Edit
+New File	MainWindow		New File
+No Scheme	ToolBarView		No Scheme
+Console	DebugAreaView		Console
+Find	NavigatorView	Navigator tab tooltip: find in project	Find
+Could not import %name%: %error%	MainWindow		Could not import %name%: %error%
+\"%path%\" is not in the project.	MainWindow		\"%path%\" is not in the project.
+Debug	MainWindow	View > Navigators item: the call stack while debugging	Debug
+Branch: %branch%, %behind% behind %upstream%	SourceControlNavigatorView		Branch: %branch%, %behind% behind %upstream%
+Cannot pause: the program has not started yet.	MainWindow		Cannot pause: the program has not started yet.
+Build Succeeded	MainWindow		Build Succeeded
+Paused at %file%:%line%	MainWindow		Paused at %file%:%line%
+Type	ProjectEditorView		Type
+Previous	FindBar		Previous
+Shared Library	NewProjectWindow		Shared Library
+git is not installed	SourceControlNavigatorView		git is not installed
+Find:	FindNavigatorView		Find:
+Add Files to Project…	ProjectNavigatorView		Add Files to Project…
+Keep Mine	DocumentView		Keep Mine
+Unknown	InspectorView		Unknown
+Haiku Application	NewProjectWindow		Haiku Application
+Undo	MainWindow		Undo
+Navigate	MainWindow		Navigate
+Could not read the output of git status.	SourceControlNavigatorView		Could not read the output of git status.
+{0, plural, one{# warning} other{# warnings}}	MainWindow		{0, plural, one{# warning} other{# warnings}}
+Variables	DebugAreaView		Variables
+Group is not empty.	MainWindow		Group is not empty.
+OK	NamePromptWindow		OK
+Overwrite	DocumentView		Overwrite
+Include paths:	ProjectEditorView		Include paths:
+Could not run \"%path%\": %error%	MainWindow		Could not run \"%path%\": %error%
+Additional flags for the C++ compiler.	ProjectEditorView		Additional flags for the C++ compiler.
+Filter:	SymbolsNavigatorView		Filter:
+Show Debug Area	MainWindow		Show Debug Area
+No project	FindNavigatorView		No project
+%test%: ERROR: %message%	TestsNavigatorView		%test%: ERROR: %message%
+Target	ProjectEditorView		Target
+{0, plural, one{# test} other{# tests}}	TestsNavigatorView		{0, plural, one{# test} other{# tests}}
+Branch: %branch%	SourceControlNavigatorView		Branch: %branch%
+Next	FindBar		Next
+Help	MainWindow		Help
+Branch: %branch%, up to date with %upstream%	SourceControlNavigatorView		Branch: %branch%, up to date with %upstream%
+%name% was changed on disk. Reload it and discard your edits?	DocumentView		%name% was changed on disk. Reload it and discard your edits?
+Markdown: Editor and Preview	MainWindow		Markdown: Editor and Preview
+Hide Debug Area	MainWindow		Hide Debug Area
+Debugging %target%	MainWindow		Debugging %target%
+Stop	ToolBarView	Tool bar button: stop the program, build or tests	Stop
+Cancel	NamePromptWindow		Cancel
+Zoom	MainWindow		Zoom
+No scheme is selected.	MainWindow		No scheme is selected.
+No matches	FindNavigatorView		No matches
+Could not run the tests of %target%: %error%	TestsNavigatorView		Could not run the tests of %target%: %error%
+Source Control	MainWindow		Source Control
+Type:	ProjectEditorView		Type:
+About HaikuCode	MainWindow		About HaikuCode
+New Group…	ProjectNavigatorView		New Group…
+Done	FindBar		Done
+Delete Group	MainWindow		Delete Group
+Test	MainWindow	Product menu item: run the unit tests	Test
+%name% was changed on disk since you opened it. Overwrite it?	DocumentView		%name% was changed on disk since you opened it. Overwrite it?
+New Group…	MainWindow		New Group…
+%file% already exists in %directory%. Nothing was written.	MainWindow		%file% already exists in %directory%. Nothing was written.
+Close File	MainWindow		Close File
+Open Recent	MainWindow		Open Recent
+Replace:	FindNavigatorView		Replace:
+%target% (not built yet)	TestsNavigatorView		%target% (not built yet)
+Additional flags for the C compiler.	ProjectEditorView		Additional flags for the C compiler.
+Issues	MainWindow	View > Navigators item	Issues
+Source Control	NavigatorView		Source Control
+gdb did not exit; killed.	MainWindow		gdb did not exit; killed.
+No process is running.	MainWindow		No process is running.
+New Project	NewProjectWindow		New Project
+Product	MainWindow		Product
+Scheme	MainWindow		Scheme
+No Editor	EditorAreaView		No Editor
+Scheme	ToolBarView		Scheme
+Pause	MainWindow		Pause
+Running %path%…	MainWindow		Running %path%…
+%target% (could not list the tests)	TestsNavigatorView		%target% (could not list the tests)
+Message:	SourceControlNavigatorView		Message:
+Preview disabled for large files	MarkdownPreviewView		Preview disabled for large files
+Default:	ProjectEditorView		Default:
+Step Out	DebugAreaView		Step Out
+Continue	DebugAreaView		Continue
+New Unit Test Target	MainWindow		New Unit Test Target
+cannot start the build thread: %error%	BuildRunner		cannot start the build thread: %error%
+Building %target% (%configuration%)…	MainWindow		Building %target% (%configuration%)…
+Imported %name% as %project%	MainWindow		Imported %name% as %project%
+Clean Failed	MainWindow		Clean Failed
+Could not save the project: %error%	MainWindow		Could not save the project: %error%
+%file%:%line%: %message%	TestsNavigatorView		%file%:%line%: %message%
+Signature:	ProjectEditorView		Signature:
+Target Membership	InspectorView		Target Membership
+Close Project	MainWindow		Close Project
+Hide Navigator	MainWindow		Hide Navigator
+Preprocessor macros, each word passed as -D<word>.	ProjectEditorView		Preprocessor macros, each word passed as -D<word>.
+The project has no unit-test target.	MainWindow		The project has no unit-test target.
+File Changed on Disk	DocumentView		File Changed on Disk
+Navigator	ToolBarView		Navigator
+Debug Area	ToolBarView		Debug Area
+Delete All Breakpoints	MainWindow		Delete All Breakpoints
+Run	ToolBarView	Tool bar button: run the program	Run
+Not a git repository	SourceControlNavigatorView		Not a git repository
+Tests	NavigatorView	Navigator tab tooltip	Tests
+Continue	MainWindow		Continue
+When not 0, adds -g for debugging information.	ProjectEditorView		When not 0, adds -g for debugging information.
+Name	InspectorView		Name
+%name% — %file%:%line%	SymbolsNavigatorView		%name% — %file%:%line%
+note	IssueItem		note
+git failed	SourceControlNavigatorView		git failed
+ctags is not installed; install it with \"pkgman install ctags\" for a complete Symbols navigator.	SymbolsNavigatorView		ctags is not installed; install it with \"pkgman install ctags\" for a complete Symbols navigator.
+unknown scope	MainWindow		unknown scope
+View	MainWindow		View
+Symbols	DocumentView	Pop-up menu of the symbols in the file	Symbols
+Could not read the saved breakpoints.	MainWindow		Could not read the saved breakpoints.
+Find Next	MainWindow		Find Next
+%passed% passed, %failed% failed, %errors% errors	TestsNavigatorView		%passed% passed, %failed% failed, %errors% errors
+Could not change %setting%: %error%	MainWindow		Could not change %setting%: %error%
+git is not installed; install it with \"pkgman install git\".	SourceControlNavigatorView		git is not installed; install it with \"pkgman install git\".
+Type	InspectorView		Type
+Cut	MainWindow		Cut
+Could not save the breakpoints: %error%	MainWindow		Could not save the breakpoints: %error%
+There is no unit-test target named %target%.	TestsNavigatorView		There is no unit-test target named %target%.
+Choose Project Location	NewProjectWindow		Choose Project Location
+Commit	SourceControlNavigatorView	Button: commit the checked files	Commit
+Navigators	MainWindow		Navigators
+Match case	FindNavigatorView		Match case
+Clean	MainWindow		Clean
+Ready	ToolBarView	Activity status: nothing is running	Ready
+%name% — %kind%, %file%:%line%	SymbolsNavigatorView		%name% — %kind%, %file%:%line%
+unknown target type	MainWindow		unknown target type
+Breakpoints	MainWindow		Breakpoints
+Clean finished.	MainWindow		Clean finished.
+Listing tests…	TestsNavigatorView		Listing tests…
+Not found	EditorAreaView		Not found
+warning	IssueItem		warning
+gdb: %message%	MainWindow		gdb: %message%
+Optimization level, passed as -O<value>.	ProjectEditorView		Optimization level, passed as -O<value>.
+{0, plural, one{# file} other{# files}}	MainWindow		{0, plural, one{# file} other{# files}}
+Copy	MainWindow		Copy
+Clean failed with exit code %code%.	MainWindow		Clean failed with exit code %code%.
+Previous Tab	MainWindow		Previous Tab
+Could not add \"%path%\" to the project: %error%	MainWindow		Could not add \"%path%\" to the project: %error%
+Running %target%	MainWindow		Running %target%
+Markdown: Editor Only	MainWindow		Markdown: Editor Only
+Tests Failed	MainWindow		Tests Failed
+{0, plural, one{# file} other{# files}}	FindNavigatorView		{0, plural, one{# file} other{# files}}
+New File…	MainWindow		New File…
+{0, plural, one{# match} other{# matches}}	FindNavigatorView		{0, plural, one{# match} other{# matches}}
+About HaikuCode	App		About HaikuCode
+Redo	MainWindow		Redo
+Could not open \"%path%\": %error%	MainWindow		Could not open \"%path%\": %error%
+Could not add group \"%name%\": %error%	MainWindow		Could not add group \"%name%\": %error%
+Run	TestsNavigatorView	Button: run the selected tests	Run
+OK	App		OK
+Build succeeded.	MainWindow		Build succeeded.
+Step Over	MainWindow		Step Over
+unknown configuration	MainWindow		unknown configuration
+gdb not found. Install it with: pkgman install gdb	MainWindow		gdb not found. Install it with: pkgman install gdb
+Could not execute the test runner of %target%.	TestsNavigatorView		Could not execute the test runner of %target%.
+Show Navigator	MainWindow		Show Navigator
+New Unit Test Target…	MainWindow		New Unit Test Target…
+Could not change the membership of \"%path%\": %error%	MainWindow		Could not change the membership of \"%path%\": %error%
+Reload	DocumentView		Reload
+No project is open.	MainWindow		No project is open.
+Paused	MainWindow		Paused
+ctags is not installed; built-in outline	SymbolsNavigatorView		ctags is not installed; built-in outline
+This project has no targets.	ProjectEditorView		This project has no targets.
+Could not create the New Project window.	MainWindow		Could not create the New Project window.
+Target:	ProjectEditorView		Target:
+Command-Line Tool	NewProjectWindow		Command-Line Tool
+\"%path%\" is outside the project directory.	MainWindow		\"%path%\" is outside the project directory.
+%product% exited with code %code%.	MainWindow		%product% exited with code %code%.
+Additional flags for the linker.	ProjectEditorView		Additional flags for the linker.
+Tests	MainWindow	View > Navigators item	Tests
+Could not start the debugger: %error%	MainWindow		Could not start the debugger: %error%
+No unit-test target	TestsNavigatorView		No unit-test target
+Build Settings	ProjectEditorView		Build Settings
+Static Library	NewProjectWindow		Static Library
+Symbols	MainWindow	View > Navigators item	Symbols
+Save	MainWindow		Save
+Cancel	DocumentView		Cancel
+Inspector	ToolBarView		Inspector
+Could not create the project editor.	MainWindow		Could not create the project editor.
+Running	MainWindow		Running
+Name:	NewProjectWindow		Name:
+Breakpoints	NavigatorView		Breakpoints
+a process is already running	BuildRunner		a process is already running
+HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); see docs/licensing.md.	App		HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); see docs/licensing.md.
+Could not add unit-test target \"%name%\": %error%	MainWindow		Could not add unit-test target \"%name%\": %error%
+Clean failed: %error%	MainWindow		Clean failed: %error%
+Branch: %branch%, %upstream% is gone	SourceControlNavigatorView		Branch: %branch%, %upstream% is gone
+%path% (%count%)	FindNavigatorView		%path% (%count%)
+The test runner ended while running this test (exit code %code%).	TestsNavigatorView		The test runner ended while running this test (exit code %code%).
+ctags failed with exit code %code%; the Symbols navigator shows the built-in outline.	SymbolsNavigatorView		ctags failed with exit code %code%; the Symbols navigator shows the built-in outline.
+Step Over	DebugAreaView		Step Over
+Build	MainWindow	Product menu item: build the product	Build
+git exited with code %code%	SourceControlNavigatorView		git exited with code %code%
+\"%name%\" is not a valid file name.	MainWindow		\"%name%\" is not a valid file name.
+Setting	ProjectEditorView		Setting
+Find	MainWindow	Menu title	Find
+Stop	MainWindow	Product menu item: stop the program, build or tests	Stop
+{0, plural, one{# error} other{# errors}}	MainWindow		{0, plural, one{# error} other{# errors}}
+Find…	MainWindow		Find…
+Match case	FindBar		Match case
+Input:	DebugAreaView		Input:
+Import Makefile or Jamfile	MainWindow		Import Makefile or Jamfile
+Testing %target%…	TestsNavigatorView		Testing %target%…
+The C++ compiler.	ProjectEditorView		The C++ compiler.
+Tests Failed (%count%)	MainWindow		Tests Failed (%count%)
+Step Into	DebugAreaView		Step Into
+OK	NewProjectWindow		OK
+Symbols	NavigatorView	Navigator tab tooltip	Symbols
+Could not delete the group: %error%	MainWindow		Could not delete the group: %error%
+unknown target	MainWindow		unknown target
+Build failed: %error%	MainWindow		Build failed: %error%
+The C compiler.	ProjectEditorView		The C compiler.
+Paste	MainWindow		Paste
+Markdown: Preview Only	MainWindow		Markdown: Preview Only
+Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Tests are already running; the tests of %target% were not run.
+Location:	NewProjectWindow		Location:
+Create	NewProjectWindow		Create
+Remove from Project	MainWindow		Remove from Project
+%matches% in %files%	FindNavigatorView	Find navigator status, such as \"3 matches in 2 files\"	%matches% in %files%
+Cancel	NewProjectWindow		Cancel
+Tests finished with exit code %code%.	MainWindow		Tests finished with exit code %code%.
+%line%: %text%	FindNavigatorView		%line%: %text%
+The process does not accept input.	MainWindow		The process does not accept input.
+No project	SourceControlNavigatorView		No project
+Debug	ToolBarView	Tool bar button: run the program in the debugger	Debug
+Could not save \"%path%\": %error%	MainWindow		Could not save \"%path%\": %error%
+%name% – HaikuCode	MainWindow		%name% – HaikuCode
+Ready	MainWindow	Activity status: nothing is running	Ready
+No Selection	DocumentView		No Selection
+OK	MainWindow		OK
+Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.	MainWindow		Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.
+Choose…	NewProjectWindow		Choose…
+Full Path	InspectorView		Full Path
+No project	SymbolsNavigatorView		No project
+Import Makefile or Jamfile…	MainWindow		Import Makefile or Jamfile…
+Debug	MainWindow	Menu title	Debug
+Could not run ctags: %error%	SymbolsNavigatorView		Could not run ctags: %error%
+Quit	MainWindow		Quit
+Building %target%: %configuration%	MainWindow		Building %target%: %configuration%
+Delete Group	ProjectNavigatorView		Delete Group
+Could not create the open panel.	MainWindow		Could not create the open panel.
+The test runner of %target% has not been built.	TestsNavigatorView		The test runner of %target% has not been built.
+Project Settings	MainWindow		Project Settings
+Hide Inspector	MainWindow		Hide Inspector
+Minimize	MainWindow		Minimize
+Could not list the tests of %target%: %error%	TestsNavigatorView		Could not list the tests of %target%: %error%
+Debug	MainWindow	Product menu item: run the program in the debugger	Debug
+Issues	NavigatorView	Navigator tab tooltip	Issues
+ctags failed; built-in outline	SymbolsNavigatorView		ctags failed; built-in outline
+Stopped.	MainWindow		Stopped.
+Hide Find Bar	MainWindow		Hide Find Bar
+All configurations	ProjectEditorView		All configurations
+File	MainWindow		File
+New Project…	MainWindow		New Project…
+Next Tab	MainWindow		Next Tab
+Refresh	SourceControlNavigatorView	Button: read the repository status again	Refresh
+%path% was deleted on disk; Save recreates it.	DocumentView		%path% was deleted on disk; Save recreates it.
+Find Previous	MainWindow		Find Previous
+Could not create the file panel.	MainWindow		Could not create the file panel.
+Clear	DebugAreaView	Debug area button: clear the console	Clear
+Could not open project \"%path%\": %error%	MainWindow		Could not open project \"%path%\": %error%
+Use Selection for Find	MainWindow		Use Selection for Find
+Configuration Defaults	ProjectEditorView		Configuration Defaults
+Stopped	MainWindow		Stopped
+Cleaning %target%	MainWindow		Cleaning %target%
+{0, plural, one{# occurrence} other{# occurrences}}	MainWindow		{0, plural, one{# occurrence} other{# occurrences}}
+Pause	DebugAreaView		Pause
+Build Failed ({0, plural, one{# error} other{# errors}})	MainWindow		Build Failed ({0, plural, one{# error} other{# errors}})
+New File…	ProjectNavigatorView		New File…
+Add Files to Project	MainWindow		Add Files to Project
+Branch: %branch%, %ahead% ahead and %behind% behind %upstream%	SourceControlNavigatorView		Branch: %branch%, %ahead% ahead and %behind% behind %upstream%
+Testing %target%	MainWindow		Testing %target%
+Replace All	FindNavigatorView		Replace All
+Save All	MainWindow		Save All
+Select All	MainWindow		Select All
+HaikuCode Help	MainWindow		HaikuCode Help
+Window	MainWindow		Window
+Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debug
+New Group	MainWindow		New Group
+Branch: %branch%, %ahead% ahead of %upstream%	SourceControlNavigatorView		Branch: %branch%, %ahead% ahead of %upstream%
+Name:	MainWindow		Name:
+Find	MainWindow	View > Navigators item: find in project	Find
+File Inspector	InspectorView		File Inspector
+Could not run the tests: out of memory.	TestsNavigatorView		Could not run the tests: out of memory.
+Tests Passed	MainWindow		Tests Passed
+%index% of %count%	EditorAreaView		%index% of %count%
+Run	MainWindow	Product menu item: run the program	Run
+Jump to Definition	MainWindow		Jump to Definition
+Project	NavigatorView	Navigator tab tooltip	Project
+Project	MainWindow	View > Navigators item	Project
+Tests: %passed% passed, %failed% failed, %errors% errors	MainWindow		Tests: %passed% passed, %failed% failed, %errors% errors
+Find	FindNavigatorView	Button: search the project	Find
+No Symbols	DocumentView		No Symbols
+A debug session is running.	MainWindow		A debug session is running.
+Process ignored SIGTERM; killed.	MainWindow		Process ignored SIGTERM; killed.
+Step Out	MainWindow		Step Out
+Find:	FindBar		Find:
+Show Inspector	MainWindow		Show Inspector
+Open…	MainWindow		Open…

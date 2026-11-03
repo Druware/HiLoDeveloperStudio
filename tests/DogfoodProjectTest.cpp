@@ -312,6 +312,54 @@ DogfoodProjectTest::TestTestRunnerMatchesTemplate()
 }
 
 
+// Describes the paths a list holds more than once, for a failure message.
+static std::string
+Duplicates(const std::vector<std::string>& list, const std::string& where)
+{
+	std::string text;
+	std::set<std::string> seen;
+	std::set<std::string> reported;
+	for (const std::string& path : list) {
+		if (!seen.insert(path).second && reported.insert(path).second)
+			text += where + " lists " + path + " twice; ";
+	}
+	return text;
+}
+
+
+static std::string
+GroupDuplicates(const Group& group, const std::string& where)
+{
+	std::string text = Duplicates(group.files, where);
+	for (const Group& child : group.groups) {
+		text += GroupDuplicates(child,
+			(where == "the root group" ? "group " : where + "/") + child.name);
+	}
+	return text;
+}
+
+
+// No target list and no group holds the same entry twice.
+void
+DogfoodProjectTest::TestNoDuplicateEntries()
+{
+	Project project;
+	LoadProject(project);
+
+	std::string text;
+	for (const Target& target : project.targets) {
+		const std::string where = "target " + target.name;
+		text += Duplicates(target.sources, where + " sources");
+		text += Duplicates(target.headers, where + " headers");
+		text += Duplicates(target.resources, where + " resources");
+		text += Duplicates(target.libraries, where + " libraries");
+		text += Duplicates(target.includePaths, where + " includes");
+	}
+	text += GroupDuplicates(project.rootGroup, "the root group");
+	CPPUNIT_ASSERT_MESSAGE(text, text.empty());
+}
+
+
 CppUnit::Test*
 DogfoodProjectTest::suite()
 {
@@ -334,5 +382,7 @@ DogfoodProjectTest::suite()
 	suite->addTest(new CppUnit::TestCaller<DogfoodProjectTest>(
 		"TestRunnerMatchesTemplate",
 		&DogfoodProjectTest::TestTestRunnerMatchesTemplate));
+	suite->addTest(new CppUnit::TestCaller<DogfoodProjectTest>(
+		"NoDuplicateEntries", &DogfoodProjectTest::TestNoDuplicateEntries));
 	return suite;
 }

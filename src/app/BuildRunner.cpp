@@ -6,10 +6,15 @@
 
 #include "BuildRunner.h"
 
+#include <Catalog.h>
 #include <Message.h>
 #include <string.h>
 
 #include "Messages.h"
+
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "BuildRunner"
 
 
 // Sends time out regularly so that a full target port cannot block the
@@ -57,7 +62,7 @@ BuildRunner::Start(const HaikuCode::Command& command, uint32 finishedWhat,
 	std::string& error, bool openStdin, uint32 outputWhat)
 {
 	if (IsRunning()) {
-		error = "a process is already running";
+		error = B_TRANSLATE("a process is already running");
 		return B_BUSY;
 	}
 
@@ -84,8 +89,10 @@ BuildRunner::Start(const HaikuCode::Command& command, uint32 finishedWhat,
 		fProcess.Kill();
 		fProcess.Wait([](const std::string&) {});
 		fFinished = true;
-		error = std::string("cannot start the build thread: ")
-			+ strerror(status);
+		error = B_TRANSLATE("cannot start the build thread: %error%");
+		const std::string::size_type at = error.find("%error%");
+		if (at != std::string::npos)
+			error.replace(at, strlen("%error%"), strerror(status));
 		return status;
 	}
 	return B_OK;
