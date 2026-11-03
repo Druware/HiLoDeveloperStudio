@@ -612,6 +612,56 @@ TextDiffTest::TestCountLines()
 }
 
 
+// Checks the region of the two texts against the expected prefix and
+// suffix, and that replacing it turns oldText into newText.
+static void
+CheckRegion(const std::string& oldText, const std::string& newText,
+	size_t expectedPrefix, size_t expectedSuffix)
+{
+	size_t prefix = 99;
+	size_t suffix = 99;
+	ChangedRegion(oldText, newText, prefix, suffix);
+	const std::string message = "\"" + oldText + "\" to \"" + newText + "\"";
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(message, expectedPrefix, prefix);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(message, expectedSuffix, suffix);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(message, newText,
+		oldText.substr(0, prefix)
+			+ newText.substr(prefix, newText.size() - prefix - suffix)
+			+ oldText.substr(oldText.size() - suffix));
+}
+
+
+void
+TextDiffTest::TestChangedRegion()
+{
+	// A replacement, an insertion and a deletion within a line.
+	CheckRegion("int a = 1;\nint b;\n", "int a = 2;\nint b;\n", 8, 9);
+	CheckRegion("hello world", "hello there world", 6, 5);
+	CheckRegion("hello there world", "hello world", 6, 5);
+
+	// Repeated text: the prefix takes what it can, the suffix the rest,
+	// and they do not overlap.
+	CheckRegion("aaa", "aaaa", 3, 0);
+	CheckRegion("abcabc", "abc", 3, 0);
+	CheckRegion("abc", "abc", 3, 0);
+	CheckRegion("", "abc", 0, 0);
+	CheckRegion("abc", "", 0, 0);
+
+	// "\xC3\xA9" is e with an acute accent, "\xC3\xA8" one with a grave
+	// accent: the prefix ends before their common first byte.
+	CheckRegion("a\xC3\xA9z", "a\xC3\xA8z", 1, 1);
+	// "\xC5\xA9" is u with a tilde, which ends like the acute e: the suffix
+	// starts after their common last byte.
+	CheckRegion("x\xC3\xA9", "x\xC5\xA9", 1, 0);
+	// Two four-byte sequences that share their first two bytes and their
+	// last.
+	CheckRegion("\xF0\x9F\x98\x80!", "\xF0\x9F\x99\x80!", 0, 1);
+	// A byte inserted after a two-byte sequence, and one before it.
+	CheckRegion("\xC3\xA9", "\xC3\xA9\xC3\xA9", 2, 0);
+	CheckRegion("\xC3\xA9", "x\xC3\xA9", 0, 2);
+}
+
+
 CppUnit::Test*
 TextDiffTest::suite()
 {
@@ -649,5 +699,7 @@ TextDiffTest::suite()
 		"DiffAgainstSystemDiff", &TextDiffTest::TestDiffAgainstSystemDiff));
 	suite->addTest(new CppUnit::TestCaller<TextDiffTest>("CountLines",
 		&TextDiffTest::TestCountLines));
+	suite->addTest(new CppUnit::TestCaller<TextDiffTest>("ChangedRegion",
+		&TextDiffTest::TestChangedRegion));
 	return suite;
 }

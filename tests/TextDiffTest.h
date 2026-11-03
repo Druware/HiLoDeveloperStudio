@@ -31,6 +31,7 @@ public:
 			void				TestDiffEmptyOld();
 			void				TestDiffAgainstSystemDiff();
 			void				TestCountLines();
+			void				TestChangedRegion();
 
 	static	CppUnit::Test*		suite();
 };

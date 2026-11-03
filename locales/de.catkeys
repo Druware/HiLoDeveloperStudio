@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	3833048399
+1	German	x-vnd.Druware-HaikuCode	3026976760
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Libraries:	ProjectEditorView		Bibliotheken:
@@ -369,7 +369,7 @@ Searched for “%query%”: %matches%	ChatNavigatorView		Nach „%query%“ gesu
 Send	ChatNavigatorView	Button: send the message to Claude	Senden
 Stop	ChatNavigatorView	Button: stop Claude's turn	Stopp
 Stopped	ChatNavigatorView	Chat status: the user stopped the turn	Gestoppt
-Stopped.	ChatNavigatorView		Gestoppt.
+Stopped.	ChatNavigatorView	Chat transcript: the user stopped the turn	Gestoppt.
 The build could not start: %error%	ChatNavigatorView		Das Erstellen konnte nicht starten: %error%
 The build failed (%errors%, %warnings%)	ChatNavigatorView		Erstellen fehlgeschlagen (%errors%, %warnings%)
 The build succeeded (%errors%, %warnings%)	ChatNavigatorView		Erstellen erfolgreich (%errors%, %warnings%)

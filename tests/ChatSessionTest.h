@@ -25,6 +25,7 @@ public:
 			void				TestRefusal();
 			void				TestRequestReplaysThinking();
 			void				TestFailure();
+			void				TestNote();
 			void				TestTranscript();
 			void				TestClear();
 

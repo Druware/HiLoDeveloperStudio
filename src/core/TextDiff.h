@@ -6,6 +6,7 @@
 #define TEXT_DIFF_H
 
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -51,6 +52,16 @@ std::string		UnifiedDiff(const std::string& oldText,
 // header lines are not taken for removed or added lines.
 void			CountDiffLines(const std::string& diff, int32_t& added,
 					int32_t& removed);
+
+// The bytes at the start (prefix) and at the end (suffix) that the two
+// texts share, so that replacing the bytes of oldText between them by those
+// of newText between them turns the one text into the other. Both lie on
+// UTF-8 character boundaries: the prefix never ends and the suffix never
+// starts inside a multi-byte sequence. They never overlap: prefix + suffix
+// is at most the length of either text.
+void			ChangedRegion(const std::string& oldText,
+					const std::string& newText, size_t& prefix,
+					size_t& suffix);
 
 
 } // namespace HaikuCode

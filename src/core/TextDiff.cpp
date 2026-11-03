@@ -442,4 +442,41 @@ CountDiffLines(const std::string& diff, int32_t& added, int32_t& removed)
 }
 
 
+// The byte at index is a UTF-8 continuation byte, 10xxxxxx; false at the
+// end of the text.
+static bool
+IsUtf8Continuation(const std::string& text, size_t index)
+{
+	return index < text.size()
+		&& (static_cast<unsigned char>(text[index]) & 0xC0) == 0x80;
+}
+
+
+void
+ChangedRegion(const std::string& oldText, const std::string& newText,
+	size_t& prefix, size_t& suffix)
+{
+	const size_t shorter = std::min(oldText.size(), newText.size());
+	prefix = 0;
+	while (prefix < shorter && oldText[prefix] == newText[prefix])
+		prefix++;
+	// The bytes before the prefix's end are the same in both texts, the
+	// byte at it need not be.
+	while (prefix > 0 && (IsUtf8Continuation(oldText, prefix)
+			|| IsUtf8Continuation(newText, prefix))) {
+		prefix--;
+	}
+
+	suffix = 0;
+	while (suffix < shorter - prefix
+		&& oldText[oldText.size() - 1 - suffix]
+			== newText[newText.size() - 1 - suffix]) {
+		suffix++;
+	}
+	// The suffix's bytes are the same in both texts.
+	while (suffix > 0 && IsUtf8Continuation(oldText, oldText.size() - suffix))
+		suffix--;
+}
+
+
 } // namespace HaikuCode

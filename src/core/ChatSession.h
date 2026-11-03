@@ -43,6 +43,8 @@ struct ChatTranscriptLabels {
 	// "Claude declined this request (%category%)."; %category% is replaced
 	// by the refusal's category.
 	std::string		declined;
+	// "Claude declined this request.", for a refusal without a category.
+	std::string		declinedNoCategory;
 	// "The reply was cut off at the token limit."
 	std::string		cutOff;
 	// "The request failed: %error%"; %error% is replaced by the error.
@@ -107,6 +109,11 @@ public:
 			// again.
 			void				AddFailure(const std::string& error);
 
+			// Notes text for the transcript, after the messages so far, as
+			// a failure is noted but without the failure's label. Neither
+			// the messages nor NeedsRequest() change.
+			void				AddNote(const std::string& text);
+
 			// The calls of the last assistant message that have no result
 			// yet, in the order of their tool_use blocks.
 			std::vector<ChatToolCall> PendingToolCalls() const;
@@ -141,10 +148,11 @@ public:
 			// texts of a user message (tool results show nothing), "###
 			// <assistant>", the texts of an assistant message and an
 			// italic line per tool_use block (its note, or the calling
-			// line), then the declined line after a refusal or the cut-off
-			// line after a reply that hit the token limit; a failure as an
-			// italic line where it happened, after the user text it
-			// answered; and when streamingText is not empty, "###
+			// line), then the declined line after a refusal (the one
+			// without a category when it has none) or the cut-off line
+			// after a reply that hit the token limit; a failure or a note
+			// as an italic line where it happened, after the user text it
+			// followed; and when streamingText is not empty, "###
 			// <assistant>" and that text.
 			std::string			TranscriptMarkdown(
 									const std::string& streamingText,
@@ -161,20 +169,22 @@ private:
 
 	enum class NoteKind {
 		Failure,
+		Plain,
 		Declined,
 		CutOff
 	};
 
-	// A transcript line that is not part of a message: a failure, or the
-	// refusal or cut-off of a reply without blocks. It is shown where it
-	// happened, when there were messageCount messages and the last one had
-	// blockCount blocks, so that a text appended to that message later
-	// comes after it.
+	// A transcript line that is not part of a message: a failure, a plain
+	// note, or the refusal or cut-off of a reply without blocks. It is
+	// shown where it happened, when there were messageCount messages and
+	// the last one had blockCount blocks, so that a text appended to that
+	// message later comes after it.
 	struct TranscriptNote {
 		size_t			messageCount;
 		size_t			blockCount;
 		NoteKind		kind;
-		// The error of a failure, the category of a refusal.
+		// The error of a failure, the text of a plain note, the category
+		// of a refusal.
 		std::string		text;
 	};
 

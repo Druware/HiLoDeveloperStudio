@@ -138,13 +138,25 @@ ChatSettingsWindow::MessageReceived(BMessage* message)
 
 		case kMsgRemoveKey:
 		{
+			// The key store may refuse: the main window answers with
+			// kMsgChatKeyStatus, and until then the button stays disabled.
 			BMessage remove(kMsgChatRemoveKey);
-			fMainWindow.SendMessage(&remove);
-			fSource = fEnvironmentKey
-				? ApiKeySource::Environment : ApiKeySource::None;
-			_UpdateKeyStatus();
+			if (fMainWindow.SendMessage(&remove) == B_OK)
+				fRemoveButton->SetEnabled(false);
 			break;
 		}
+
+		case kMsgChatKeyStatus:
+			fEnvironmentKey = message->GetBool("environment",
+				fEnvironmentKey);
+			if (message->GetBool("stored", false))
+				fSource = ApiKeySource::KeyStore;
+			else if (fEnvironmentKey)
+				fSource = ApiKeySource::Environment;
+			else
+				fSource = ApiKeySource::None;
+			_UpdateKeyStatus();
+			break;
 
 		default:
 			BWindow::MessageReceived(message);

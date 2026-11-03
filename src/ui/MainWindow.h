@@ -202,6 +202,7 @@ private:
 			void				_ShowChatSettingsWindow();
 			void				_ChatSettingsChanged(BMessage* message);
 			void				_RemoveChatKey();
+			void				_SendChatKeyStatus();
 
 			Settings*			fSettings;
 
@@ -308,6 +309,11 @@ private:
 			int32				fChatTestsErrors;
 			bool				fChatTestsSummarized;
 				// Every run of the chat's test targets had a summary.
+			BString				fChatKey;
+			BString				fChatKeySource;
+			bool				fChatKeyLoaded;
+				// fChatKey and fChatKeySource hold the last key found;
+				// never logged.
 };
 
 

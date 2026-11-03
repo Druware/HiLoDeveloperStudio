@@ -67,6 +67,17 @@ AppendItalic(std::string& markdown, const std::string& text)
 }
 
 
+// The declined line of a refusal with the given category, which may be
+// empty.
+static std::string
+DeclinedLine(const ChatTranscriptLabels& labels, const std::string& category)
+{
+	if (category.empty())
+		return labels.declinedNoCategory;
+	return Replaced(labels.declined, "%category%", category);
+}
+
+
 ChatSession::ChatSession()
 	:
 	fModel(kDefaultChatModel),
@@ -187,6 +198,13 @@ ChatSession::AddFailure(const std::string& error)
 {
 	_AddNote(NoteKind::Failure, error);
 	fNeedsRequest = false;
+}
+
+
+void
+ChatSession::AddNote(const std::string& text)
+{
+	_AddNote(NoteKind::Plain, text);
 }
 
 
@@ -357,10 +375,9 @@ ChatSession::_AppendMessage(std::string& markdown, size_t index,
 			}
 		}
 	}
-	if (message.stopReason == "refusal") {
-		AppendItalic(markdown, Replaced(labels.declined, "%category%",
-			message.stopCategory));
-	} else if (message.stopReason == "max_tokens")
+	if (message.stopReason == "refusal")
+		AppendItalic(markdown, DeclinedLine(labels, message.stopCategory));
+	else if (message.stopReason == "max_tokens")
 		AppendItalic(markdown, labels.cutOff);
 	_AppendNotes(markdown, index + 1, message.blocks.size(), labels);
 }
@@ -379,11 +396,14 @@ ChatSession::_AppendNotes(std::string& markdown, size_t messageCount,
 				note.text));
 			continue;
 		}
+		if (note.kind == NoteKind::Plain) {
+			AppendItalic(markdown, note.text);
+			continue;
+		}
 		AppendParagraph(markdown, "### " + labels.assistant);
-		if (note.kind == NoteKind::Declined) {
-			AppendItalic(markdown, Replaced(labels.declined, "%category%",
-				note.text));
-		} else
+		if (note.kind == NoteKind::Declined)
+			AppendItalic(markdown, DeclinedLine(labels, note.text));
+		else
 			AppendItalic(markdown, labels.cutOff);
 	}
 }

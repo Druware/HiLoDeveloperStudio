@@ -146,8 +146,8 @@ private:
 									bool isError, const BString& note);
 			void				_Decide(bool apply);
 			void				_StopPendingCalls();
-			void				_FailTurn(const char* error,
-									const char* status);
+			void				_FailTurn(const char* error);
+			void				_StopTurn();
 			void				_EndTurn(const char* status);
 
 			void				_ShowProposal(const std::string& id,

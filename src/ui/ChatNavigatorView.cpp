@@ -289,18 +289,6 @@ MarkdownEscaped(const std::string& text)
 }
 
 
-static void
-ReplaceAll(std::string& text, const std::string& from, const std::string& to)
-{
-	if (from.empty())
-		return;
-	for (size_t at = text.find(from); at != std::string::npos;
-			at = text.find(from, at + to.size())) {
-		text.replace(at, from.size(), to);
-	}
-}
-
-
 static float
 LineHeight(const BFont* font)
 {
@@ -364,6 +352,13 @@ ChatNavigatorView::ChatNavigatorView()
 	fDiffView->MakeEditable(false);
 	BScrollView* diffScroll = new (std::nothrow) BScrollView(
 		"proposalDiffScroll", fDiffView, 0, true, true);
+	// About ten lines of the diff, so that a typical hunk needs no
+	// scrolling; the frame is what the scroll view adds to its target's
+	// size, its border and the horizontal scroll bar.
+	const float diffFrame = diffScroll->MinSize().height
+		- fDiffView->MinSize().height;
+	diffScroll->SetExplicitMinSize(BSize(B_SIZE_UNSET,
+		10 * fixedLine + diffFrame));
 
 	fApplyButton = new (std::nothrow) BButton("apply",
 		B_TRANSLATE_COMMENT("Apply", "Button: apply the proposed change"),
@@ -710,7 +705,7 @@ ChatNavigatorView::_Stop()
 			if (fRequestDeferred) {
 				// Nothing was sent yet.
 				fRequestDeferred = false;
-				_FailTurn(B_TRANSLATE("Stopped."), StoppedText());
+				_StopTurn();
 				return;
 			}
 			if (fRunner != NULL)
@@ -756,8 +751,7 @@ ChatNavigatorView::_StartRequest()
 	BString source;
 	if (fHost == NULL || !fHost->ChatApiKey(key, source)) {
 		_FailTurn(B_TRANSLATE("No API key is configured. Set one in View > "
-			"Chat Settings" B_UTF8_ELLIPSIS " or export ANTHROPIC_API_KEY."),
-			NULL);
+			"Chat Settings" B_UTF8_ELLIPSIS " or export ANTHROPIC_API_KEY."));
 		return;
 	}
 	if (source != fKeySource) {
@@ -787,7 +781,7 @@ ChatNavigatorView::_StartRequest()
 			fSession.BuildRequest(), files, error)) {
 		BString text(B_TRANSLATE("Could not write the request: %error%"));
 		text.ReplaceFirst("%error%", error.c_str());
-		_FailTurn(text.String(), NULL);
+		_FailTurn(text.String());
 		return;
 	}
 
@@ -802,7 +796,7 @@ ChatNavigatorView::_StartRequest()
 			error = strerror(status);
 		BString text(B_TRANSLATE("Could not run curl: %error%"));
 		text.ReplaceFirst("%error%", error.c_str());
-		_FailTurn(text.String(), NULL);
+		_FailTurn(text.String());
 		return;
 	}
 
@@ -864,12 +858,17 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 		return;
 	}
 
-	std::string error;
-	const char* status = NULL;
 	if (fStopRequested) {
-		error = B_TRANSLATE("Stopped.");
-		status = StoppedText();
-	} else if (fAssembler.IsFailed())
+		// What had streamed of the reply is dropped: a partial reply has
+		// no stop reason and possibly thinking blocks without their
+		// signatures, so it is not replayed.
+		fAssembler = HaikuCode::ChatStreamAssembler();
+		_StopTurn();
+		return;
+	}
+
+	std::string error;
+	if (fAssembler.IsFailed())
 		error = fAssembler.Error();
 	else if (exitCode == kExitNotExecutable) {
 		error = B_TRANSLATE("curl could not be run. Install it with "
@@ -881,7 +880,7 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 			error = B_TRANSLATE("The reply ended before it was complete.");
 	}
 	fAssembler = HaikuCode::ChatStreamAssembler();
-	_FailTurn(error.c_str(), status);
+	_FailTurn(error.c_str());
 }
 
 
@@ -1219,15 +1218,33 @@ ChatNavigatorView::_StopPendingCalls()
 
 
 // A failure line in the transcript and the console; the status shows the
-// given text, or the failure.
+// failure.
 void
-ChatNavigatorView::_FailTurn(const char* error, const char* status)
+ChatNavigatorView::_FailTurn(const char* error)
 {
 	fSession.AddFailure(error);
 	BString line(B_TRANSLATE("Chat: %error%"));
 	line.ReplaceFirst("%error%", error);
 	_Log(line.String());
-	_EndTurn(status != NULL ? status : FailedText(error).String());
+	_EndTurn(FailedText(error).String());
+	_Render();
+}
+
+
+// The user stopped the turn before a reply completed: a note in the
+// transcript, not a failure, "Chat: Stopped." in the console and the
+// Stopped status. As after a failure, the messages are unchanged and the
+// next text is appended to the unanswered user message.
+void
+ChatNavigatorView::_StopTurn()
+{
+	const char* stopped = B_TRANSLATE_COMMENT("Stopped.",
+		"Chat transcript: the user stopped the turn");
+	fSession.AddNote(stopped);
+	BString line(B_TRANSLATE("Chat: %error%"));
+	line.ReplaceFirst("%error%", stopped);
+	_Log(line.String());
+	_EndTurn(StoppedText());
 	_Render();
 }
 
@@ -1359,17 +1376,11 @@ ChatNavigatorView::_Render()
 	labels.calling = B_TRANSLATE("Calling %tool%" B_UTF8_ELLIPSIS);
 	labels.declined = B_TRANSLATE("Claude declined this request "
 		"(%category%).");
+	labels.declinedNoCategory = B_TRANSLATE("Claude declined this request.");
 	labels.cutOff = B_TRANSLATE("The reply was cut off at the token limit.");
 	labels.failed = B_TRANSLATE("The request failed: %error%");
 	std::string markdown = fSession.TranscriptMarkdown(_StreamingText(),
 		labels);
-
-	// A refusal without a category gets the line without the parenthesis.
-	BString emptyCategory(labels.declined.c_str());
-	emptyCategory.ReplaceAll("%category%", "");
-	ReplaceAll(markdown, std::string("_") + emptyCategory.String() + "_",
-		std::string("_") + B_TRANSLATE("Claude declined this request.")
-			+ "_");
 
 	const bool atBottom = fTranscript->IsScrolledToBottom();
 	fTranscript->SetMarkdown(markdown.c_str(), (int32)markdown.size());

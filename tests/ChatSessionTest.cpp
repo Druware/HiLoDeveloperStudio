@@ -63,6 +63,7 @@ Labels()
 	labels.assistant = "Claude";
 	labels.calling = "Calling %tool%\xe2\x80\xa6";
 	labels.declined = "Claude declined this request (%category%).";
+	labels.declinedNoCategory = "Claude declined this request.";
 	labels.cutOff = "The reply was cut off at the token limit.";
 	labels.failed = "The request failed: %error%";
 	return labels;
@@ -429,6 +430,28 @@ ChatSessionTest::TestRefusal()
 		"Then explain what nmap does.\n\n### Claude\n\n"
 		"_Claude declined this request (bio)._\n\n"));
 	CheckConversation(session.BuildRequest());
+
+	// A refusal without a category has the line without one, for a reply
+	// without blocks and for a reply with blocks.
+	session.AddUserMessage("What is a port scan?");
+	ChatMessage uncategorized;
+	uncategorized.role = "assistant";
+	uncategorized.stopReason = "refusal";
+	session.AddAssistantMessage(uncategorized);
+	session.AddUserMessage("Then only the word.");
+	ChatContentBlock text;
+	text.type = "text";
+	text.text = "Sorry.";
+	uncategorized.blocks.push_back(text);
+	session.AddAssistantMessage(uncategorized);
+	transcript = session.TranscriptMarkdown("", Labels());
+	CPPUNIT_ASSERT(Contains(transcript, "What is a port scan?\n\n"
+		"### Claude\n\n_Claude declined this request._\n\n"
+		"Then only the word.\n\n"));
+	CPPUNIT_ASSERT(Contains(transcript, "### Claude\n\nSorry.\n\n"
+		"_Claude declined this request._\n\n"));
+	CPPUNIT_ASSERT(!Contains(transcript, "()"));
+	CheckConversation(session.BuildRequest());
 }
 
 
@@ -509,6 +532,32 @@ ChatSessionTest::TestFailure()
 		"_Calling read_file\xe2\x80\xa6_\n\n"
 		"_The request failed: curl: (28) Operation timed out_\n\n"),
 		tools.TranscriptMarkdown("", Labels()));
+}
+
+
+void
+ChatSessionTest::TestNote()
+{
+	ChatSession session;
+	session.AddUserMessage("Hello");
+	session.AddNote("Stopped.");
+	CPPUNIT_ASSERT(session.NeedsRequest());
+	CPPUNIT_ASSERT_EQUAL(std::string("user:text "),
+		Describe(session.Messages()));
+	CPPUNIT_ASSERT_EQUAL(std::string("### You\n\nHello\n\n_Stopped._\n\n"),
+		session.TranscriptMarkdown("", Labels()));
+
+	// The note stays where it was made, without the failure's label, and
+	// the texts after it come after it.
+	session.AddUserMessage("Hello again");
+	session.AddAssistantMessage(ChatFixtureMessage("thinking-reply.sse"));
+	CPPUNIT_ASSERT_EQUAL(std::string("user:text,text assistant:thinking,"
+		"text "), Describe(session.Messages()));
+	CheckConversation(session.BuildRequest());
+	CPPUNIT_ASSERT_EQUAL(std::string("### You\n\nHello\n\n_Stopped._\n\n"
+		"Hello again\n\n"
+		"### Claude\n\nIt creates the application object and runs it.\n\n"),
+		session.TranscriptMarkdown("", Labels()));
 }
 
 
@@ -608,6 +657,8 @@ ChatSessionTest::suite()
 		&ChatSessionTest::TestRequestReplaysThinking));
 	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Failure",
 		&ChatSessionTest::TestFailure));
+	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Note",
+		&ChatSessionTest::TestNote));
 	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Transcript",
 		&ChatSessionTest::TestTranscript));
 	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Clear",

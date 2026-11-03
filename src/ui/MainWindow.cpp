@@ -26,7 +26,6 @@
 #include <Roster.h>
 #include <Screen.h>
 #include <SplitView.h>
-#include <algorithm>
 #include <new>
 #include <string.h>
 
@@ -64,6 +63,7 @@
 #include "SourceControlNavigatorView.h"
 #include "SymbolsNavigatorView.h"
 #include "TestsNavigatorView.h"
+#include "TextDiff.h"
 #include "ToolBarView.h"
 
 
@@ -247,7 +247,8 @@ MainWindow::MainWindow(Settings* settings)
 	fChatTestsPassed(0),
 	fChatTestsFailed(0),
 	fChatTestsErrors(0),
-	fChatTestsSummarized(true)
+	fChatTestsSummarized(true),
+	fChatKeyLoaded(false)
 {
 	BMenuBar* menuBar = _BuildMenuBar();
 
@@ -3492,23 +3493,39 @@ MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
 }
 
 
+// The key store is consulted once per IDE run, or again after the key was
+// stored or removed: BKeyStore::GetKey() shows the key store's access
+// dialog each time while HaikuCode has no permanent grant, and the window
+// waits for the answer, so asking on every request would ask for every
+// step of a turn. A load that found no key is not kept, so that a key
+// stored afterwards is found; until then each request asks again.
 bool
 MainWindow::ChatApiKey(BString& key, BString& source)
 {
-	switch (ApiKeyStore::Load(key)) {
+	if (fChatKeyLoaded && !fChatKey.IsEmpty()) {
+		key = fChatKey;
+		source = fChatKeySource;
+		return true;
+	}
+
+	fChatKeyLoaded = false;
+	switch (ApiKeyStore::Load(fChatKey)) {
 		case ApiKeySource::KeyStore:
-			source = B_TRANSLATE_COMMENT("the key store",
+			fChatKeySource = B_TRANSLATE_COMMENT("the key store",
 				"Fills %source% in \"Chat: the API key comes from %source%.\"");
-			return true;
+			break;
 		case ApiKeySource::Environment:
-			source = B_TRANSLATE_COMMENT(
+			fChatKeySource = B_TRANSLATE_COMMENT(
 				"the environment variable ANTHROPIC_API_KEY",
 				"Fills %source% in \"Chat: the API key comes from %source%.\"");
-			return true;
-		case ApiKeySource::None:
 			break;
+		case ApiKeySource::None:
+			return false;
 	}
-	return false;
+	fChatKeyLoaded = true;
+	key = fChatKey;
+	source = fChatKeySource;
+	return true;
 }
 
 
@@ -3539,10 +3556,13 @@ MainWindow::Log(const char* line)
 // #pragma mark - Chat
 
 
-// The whole text is replaced as one step that Edit > Undo takes back:
-// BTextView::Paste() keeps the selection it replaces for its undo. The tab
-// comes to the front and the caret goes to the first changed line, while
-// the keyboard focus stays where it is.
+// Only the changed region is replaced, the bytes between the common start
+// and end of the old and the new text (ChangedRegion(), on UTF-8 character
+// boundaries), as one step that Edit > Undo takes back:
+// BTextView::Paste() keeps the selection it replaces for its undo, so the
+// undo selects that region again and not the whole text. The tab comes to
+// the front and the caret goes to the start of the region, while the
+// keyboard focus stays where it is.
 bool
 MainWindow::_ApplyChangeInEditor(DocumentView* document,
 	const HaikuCode::ChangeProposal& proposal, std::string& error)
@@ -3555,9 +3575,17 @@ MainWindow::_ApplyChangeInEditor(DocumentView* document,
 		return false;
 	}
 
+	size_t prefix;
+	size_t suffix;
+	HaikuCode::ChangedRegion(proposal.oldText, proposal.newText, prefix,
+		suffix);
+	const size_t oldEnd = proposal.oldText.size() - suffix;
+	const std::string middle = proposal.newText.substr(prefix,
+		proposal.newText.size() - prefix - suffix);
+
 	// Paste() refuses an empty text, which Clear() removes, also undoably.
 	BClipboard clipboard(kChatClipboardName);
-	if (!proposal.newText.empty()) {
+	if (!middle.empty()) {
 		status_t status = B_ERROR;
 		if (clipboard.Lock()) {
 			status = clipboard.Clear();
@@ -3566,7 +3594,7 @@ MainWindow::_ApplyChangeInEditor(DocumentView* document,
 				status = B_NO_MEMORY;
 			if (status == B_OK) {
 				status = data->AddData("text/plain", B_MIME_TYPE,
-					proposal.newText.data(), proposal.newText.size());
+					middle.data(), middle.size());
 			}
 			if (status == B_OK)
 				status = clipboard.Commit();
@@ -3583,10 +3611,9 @@ MainWindow::_ApplyChangeInEditor(DocumentView* document,
 		error = B_TRANSLATE("The file's tab could not be shown.");
 		return false;
 	}
-	textView->SelectAll();
-	if (proposal.newText.empty())
-		textView->Clear();
-	else {
+	// An insertion is a paste over an empty selection.
+	textView->Select((int32)prefix, (int32)oldEnd);
+	if (!middle.empty()) {
 		textView->Paste(&clipboard);
 		// The text is in the tab now; the clipboard does not keep it.
 		if (clipboard.Lock()) {
@@ -3594,7 +3621,8 @@ MainWindow::_ApplyChangeInEditor(DocumentView* document,
 			clipboard.Commit();
 			clipboard.Unlock();
 		}
-	}
+	} else if (oldEnd > prefix)
+		textView->Clear();
 	if (std::string(textView->Text(), textView->TextLength())
 			!= proposal.newText) {
 		error = B_TRANSLATE("The editor holds another text than the "
@@ -3602,20 +3630,7 @@ MainWindow::_ApplyChangeInEditor(DocumentView* document,
 		return false;
 	}
 
-	size_t prefix = 0;
-	const size_t limit = std::min(proposal.oldText.size(),
-		proposal.newText.size());
-	while (prefix < limit && proposal.oldText[prefix]
-			== proposal.newText[prefix]) {
-		prefix++;
-	}
-	int32 line = 1;
-	for (size_t i = 0; i < prefix; i++) {
-		if (proposal.newText[i] == '\n')
-			line++;
-	}
-	const int32 offset = textView->OffsetOfLine(line);
-	textView->Select(offset, offset);
+	textView->Select((int32)prefix, (int32)prefix);
 	textView->ScrollToSelection();
 	return true;
 }
@@ -3800,7 +3815,8 @@ MainWindow::_ShowChatSettingsWindow()
 
 
 // The model applies from the next conversation; the key is stored at once
-// and never logged.
+// and never logged. The next request loads the key again, whether the store
+// succeeded or not, as a failed store may have removed the old key.
 void
 MainWindow::_ChatSettingsChanged(BMessage* message)
 {
@@ -3811,9 +3827,11 @@ MainWindow::_ChatSettingsChanged(BMessage* message)
 	const char* key;
 	if (message->FindString("key", &key) != B_OK)
 		return;
+	fChatKeyLoaded = false;
 	const status_t status = ApiKeyStore::Store(key);
 	if (status == B_OK) {
 		_Log(B_TRANSLATE("The API key was stored in the key store."));
+		_SendChatKeyStatus();
 		return;
 	}
 	BString line(B_TRANSLATE("Could not store the API key: %error%"));
@@ -3822,15 +3840,35 @@ MainWindow::_ChatSettingsChanged(BMessage* message)
 }
 
 
+// The key store may refuse; the settings window shows what is there
+// afterwards either way.
 void
 MainWindow::_RemoveChatKey()
 {
+	fChatKeyLoaded = false;
 	const status_t status = ApiKeyStore::Remove();
-	if (status == B_OK) {
+	if (status == B_OK)
 		_Log(B_TRANSLATE("The API key was removed from the key store."));
-		return;
+	else {
+		BString line(B_TRANSLATE("Could not remove the API key: %error%"));
+		line.ReplaceFirst("%error%", strerror(status));
+		_Log(line.String());
 	}
-	BString line(B_TRANSLATE("Could not remove the API key: %error%"));
-	line.ReplaceFirst("%error%", strerror(status));
-	_Log(line.String());
+	_SendChatKeyStatus();
+}
+
+
+// Tells the Chat Settings window, when it is open, where the key comes from
+// now. HasStoredKey() asks the key store, which may show its access dialog;
+// this follows the user's own click.
+void
+MainWindow::_SendChatKeyStatus()
+{
+	if (!fChatSettingsWindow.IsValid())
+		return;
+
+	BMessage status(kMsgChatKeyStatus);
+	status.AddBool("stored", ApiKeyStore::HasStoredKey());
+	status.AddBool("environment", ApiKeyStore::HasEnvironmentKey());
+	fChatSettingsWindow.SendMessage(&status);
 }

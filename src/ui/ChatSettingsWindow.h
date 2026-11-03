@@ -22,7 +22,9 @@ class BTextControl;
 // The key is never shown: the field starts empty and hides what is typed,
 // and a line says where the key in use comes from. OK sends
 // kMsgChatSettingsChanged to the main window, with the key only when one
-// was typed; Remove Key sends kMsgChatRemoveKey.
+// was typed; Remove Key sends kMsgChatRemoveKey and is disabled until the
+// main window says what the key store holds afterwards (kMsgChatKeyStatus),
+// which sets the line and the button, as the key store may refuse.
 class ChatSettingsWindow : public BWindow {
 public:
 								ChatSettingsWindow(BMessenger mainWindow,
