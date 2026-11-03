@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HaikuCode	2837858702
+1	English	x-vnd.Druware-HaikuCode	3068265235
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 Libraries:	ProjectEditorView		Libraries:
@@ -330,3 +330,8 @@ Step Out	MainWindow		Step Out
 Find:	FindBar		Find:
 Show Inspector	MainWindow		Show Inspector
 Open…	MainWindow		Open…
+Show Changes	MainWindow		Show Changes
+Hide Changes	MainWindow		Hide Changes
+No changes	DiffView		No changes
+Open	SourceControlNavigatorView	Context menu of the Source Control navigator	Open
+Show Changes	SourceControlNavigatorView		Show Changes

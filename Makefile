@@ -22,11 +22,13 @@ SRCS = \
 	src/core/Diagnostic.cpp \
 	src/core/FileChange.cpp \
 	src/core/GdbMi.cpp \
+	src/core/GitChanges.cpp \
 	src/core/GitStatus.cpp \
 	src/core/HaikuCodeIcon.cpp \
 	src/core/HelpPaths.cpp \
 	src/core/HvifSvg.cpp \
 	src/core/HvifWriter.cpp \
+	src/core/LineDiff.cpp \
 	src/core/MakefileGenerator.cpp \
 	src/core/NavigatorIcons.cpp \
 	src/core/PreviewSync.cpp \
@@ -47,6 +49,7 @@ SRCS = \
 	src/ui/BreakpointsNavigatorView.cpp \
 	src/ui/DebugAreaView.cpp \
 	src/ui/DebugNavigatorView.cpp \
+	src/ui/DiffView.cpp \
 	src/ui/DocumentView.cpp \
 	src/ui/EditorAreaView.cpp \
 	src/ui/FileIcons.cpp \

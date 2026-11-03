@@ -25,11 +25,13 @@ target HaikuCode
 	source src/core/Diagnostic.cpp
 	source src/core/FileChange.cpp
 	source src/core/GdbMi.cpp
+	source src/core/GitChanges.cpp
 	source src/core/GitStatus.cpp
 	source src/core/HaikuCodeIcon.cpp
 	source src/core/HelpPaths.cpp
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
+	source src/core/LineDiff.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
 	source src/core/PreviewSync.cpp
@@ -50,6 +52,7 @@ target HaikuCode
 	source src/ui/BreakpointsNavigatorView.cpp
 	source src/ui/DebugAreaView.cpp
 	source src/ui/DebugNavigatorView.cpp
+	source src/ui/DiffView.cpp
 	source src/ui/DocumentView.cpp
 	source src/ui/EditorAreaView.cpp
 	source src/ui/FileIcons.cpp
@@ -98,11 +101,13 @@ target HaikuCode
 	header src/core/Diagnostic.h
 	header src/core/FileChange.h
 	header src/core/GdbMi.h
+	header src/core/GitChanges.h
 	header src/core/GitStatus.h
 	header src/core/HaikuCodeIcon.h
 	header src/core/HelpPaths.h
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
+	header src/core/LineDiff.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
 	header src/core/PreviewSync.h
@@ -123,6 +128,7 @@ target HaikuCode
 	header src/ui/BreakpointsNavigatorView.h
 	header src/ui/DebugAreaView.h
 	header src/ui/DebugNavigatorView.h
+	header src/ui/DiffView.h
 	header src/ui/DocumentView.h
 	header src/ui/EditorAreaView.h
 	header src/ui/FileIcons.h
@@ -182,11 +188,13 @@ target CoreTests
 	source src/core/Diagnostic.cpp
 	source src/core/FileChange.cpp
 	source src/core/GdbMi.cpp
+	source src/core/GitChanges.cpp
 	source src/core/GitStatus.cpp
 	source src/core/HaikuCodeIcon.cpp
 	source src/core/HelpPaths.cpp
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
+	source src/core/LineDiff.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
 	source src/core/PreviewSync.cpp
@@ -211,11 +219,13 @@ target CoreTests
 	source tests/DogfoodProjectTest.cpp
 	source tests/FileChangeTest.cpp
 	source tests/GdbMiTest.cpp
+	source tests/GitChangesTest.cpp
 	source tests/GitStatusTest.cpp
 	source tests/HaikuCodeTests.cpp
 	source tests/HelpPathsTest.cpp
 	source tests/HvifSvgTest.cpp
 	source tests/HvifWriterTest.cpp
+	source tests/LineDiffTest.cpp
 	source tests/MakefileGeneratorTest.cpp
 	source tests/MarkedlyAdapterTest.cpp
 	source tests/MarkedlyCanonicalTextTest.cpp
@@ -250,11 +260,13 @@ target CoreTests
 	header src/core/Diagnostic.h
 	header src/core/FileChange.h
 	header src/core/GdbMi.h
+	header src/core/GitChanges.h
 	header src/core/GitStatus.h
 	header src/core/HaikuCodeIcon.h
 	header src/core/HelpPaths.h
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
+	header src/core/LineDiff.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
 	header src/core/PreviewSync.h
@@ -279,12 +291,14 @@ target CoreTests
 	header tests/DogfoodProjectTest.h
 	header tests/FileChangeTest.h
 	header tests/GdbMiTest.h
+	header tests/GitChangesTest.h
 	header tests/GitStatusTest.h
 	header tests/HaikuCodeTests.h
 	header tests/HelpPathsTest.h
 	header tests/HvifDecoder.h
 	header tests/HvifSvgTest.h
 	header tests/HvifWriterTest.h
+	header tests/LineDiffTest.h
 	header tests/MakefileGeneratorTest.h
 	header tests/MarkedlyAdapterTest.h
 	header tests/MarkedlyCanonicalTextTest.h
@@ -350,6 +364,8 @@ group Core
 	file src/core/FileChange.h
 	file src/core/GdbMi.cpp
 	file src/core/GdbMi.h
+	file src/core/GitChanges.cpp
+	file src/core/GitChanges.h
 	file src/core/GitStatus.cpp
 	file src/core/GitStatus.h
 	file src/core/HaikuCodeIcon.cpp
@@ -360,6 +376,8 @@ group Core
 	file src/core/HvifSvg.h
 	file src/core/HvifWriter.cpp
 	file src/core/HvifWriter.h
+	file src/core/LineDiff.cpp
+	file src/core/LineDiff.h
 	file src/core/MakefileGenerator.cpp
 	file src/core/MakefileGenerator.h
 	file src/core/NavigatorIcons.cpp
@@ -403,6 +421,8 @@ group UI
 	file src/ui/DebugAreaView.h
 	file src/ui/DebugNavigatorView.cpp
 	file src/ui/DebugNavigatorView.h
+	file src/ui/DiffView.cpp
+	file src/ui/DiffView.h
 	file src/ui/DocumentView.cpp
 	file src/ui/DocumentView.h
 	file src/ui/EditorAreaView.cpp
@@ -482,6 +502,8 @@ group Tests
 	file tests/FileChangeTest.h
 	file tests/GdbMiTest.cpp
 	file tests/GdbMiTest.h
+	file tests/GitChangesTest.cpp
+	file tests/GitChangesTest.h
 	file tests/GitStatusTest.cpp
 	file tests/GitStatusTest.h
 	file tests/HaikuCodeTests.cpp
@@ -493,6 +515,8 @@ group Tests
 	file tests/HvifSvgTest.h
 	file tests/HvifWriterTest.cpp
 	file tests/HvifWriterTest.h
+	file tests/LineDiffTest.cpp
+	file tests/LineDiffTest.h
 	file tests/MakefileGeneratorTest.cpp
 	file tests/MakefileGeneratorTest.h
 	file tests/MarkedlyAdapterTest.cpp

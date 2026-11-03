@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	2837858702
+1	German	x-vnd.Druware-HaikuCode	3068265235
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Libraries:	ProjectEditorView		Bibliotheken:
@@ -330,3 +330,8 @@ Step Out	MainWindow		Herausspringen
 Find:	FindBar		Suche:
 Show Inspector	MainWindow		Inspektor einblenden
 Open…	MainWindow		Öffnen …
+Show Changes	MainWindow		Änderungen anzeigen
+Hide Changes	MainWindow		Änderungen ausblenden
+No changes	DiffView		Keine Änderungen
+Open	SourceControlNavigatorView	Context menu of the Source Control navigator	Öffnen
+Show Changes	SourceControlNavigatorView		Änderungen anzeigen

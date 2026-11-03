@@ -186,6 +186,7 @@ private:
 			BMenuItem*			fMarkdownEditorOnlyItem;
 			BMenuItem*			fMarkdownEditorAndPreviewItem;
 			BMenuItem*			fMarkdownPreviewOnlyItem;
+			BMenuItem*			fShowChangesItem;
 			BMenuItem*			fRunItem;
 			BMenuItem*			fStopItem;
 			BMenuItem*			fBuildItem;

@@ -36,6 +36,8 @@ enum {
 		// Editor and Preview.
 	kMsgSetMarkdownLayout		= 'sMdL',
 		// int32 "layout" (a MarkdownLayout)
+	kMsgToggleChanges			= 'tChg',
+		// The current tab shows its Changes view, or its editor again.
 	kMsgShowHelp				= 'sHlp',
 	kMsgShowNavigator			= 'sNav',
 		// int32 "index"
@@ -115,9 +117,12 @@ enum {
 	kMsgOpenFileAtLine			= 'oFaL',
 		// string "path" (absolute), int32 "line" (1-based), optional int32
 		// "column" (0-based byte offset in the line) and int32 "length"
-		// (bytes to select)
+		// (bytes to select), optional bool "changes" (open the file in its
+		// Changes view)
 	kMsgLogLine					= 'logL',
 		// string "line", appended to the console
+	kMsgSourceControlRefreshed	= 'scRf',
+		// The Source Control navigator read the repository status again.
 	kMsgFindInProject			= 'fPrj',
 	kMsgReplaceAll				= 'rAll',
 		// strings "query" and "replacement", bool "matchCase", string

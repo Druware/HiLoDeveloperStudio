@@ -16,10 +16,12 @@
 #include "DogfoodProjectTest.h"
 #include "FileChangeTest.h"
 #include "GdbMiTest.h"
+#include "GitChangesTest.h"
 #include "GitStatusTest.h"
 #include "HelpPathsTest.h"
 #include "HvifSvgTest.h"
 #include "HvifWriterTest.h"
+#include "LineDiffTest.h"
 #include "MakefileGeneratorTest.h"
 #include "MarkedlyAdapterTest.h"
 #include "MarkedlyCanonicalTextTest.h"
@@ -54,10 +56,12 @@ addonTestFunc()
 	suite->addTest(DogfoodProjectTest::suite());
 	suite->addTest(FileChangeTest::suite());
 	suite->addTest(GdbMiTest::suite());
+	suite->addTest(GitChangesTest::suite());
 	suite->addTest(GitStatusTest::suite());
 	suite->addTest(HelpPathsTest::suite());
 	suite->addTest(HvifSvgTest::suite());
 	suite->addTest(HvifWriterTest::suite());
+	suite->addTest(LineDiffTest::suite());
 	suite->addTest(MakefileGeneratorTest::suite());
 	suite->addTest(MarkedlyAdapterTest::suite());
 	suite->addTest(MarkedlyCanonicalTextTest::suite());

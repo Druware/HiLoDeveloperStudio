@@ -9,6 +9,7 @@
 #include <GraphicsDefs.h>
 
 #include "Diagnostic.h"
+#include "LineDiff.h"
 #include "SyntaxHighlighter.h"
 
 
@@ -29,6 +30,13 @@ public:
 	static	rgb_color			ExecutionMarkerColor();
 	static	rgb_color			ExecutionLineColor();
 									// Translucent, for B_OP_ALPHA.
+	static	rgb_color			DiffAddedBackground();
+	static	rgb_color			DiffRemovedBackground();
+	static	rgb_color			DiffHunkBackground();
+	static	rgb_color			DiffHunkTextColor();
+	static	rgb_color			DiffLineNumberColor();
+	static	rgb_color			ChangeBarColor(
+									HaikuCode::LineChangeKind kind);
 
 private:
 	static	bool				_IsDarkDocument();
