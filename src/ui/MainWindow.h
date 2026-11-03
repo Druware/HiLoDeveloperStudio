@@ -105,7 +105,7 @@ private:
 			void				_TogglePane(BSplitView* splitView,
 									int32 index);
 			void				_UpdatePaneButtons();
-			void				_SetMarkdownLayout(MarkdownLayout layout);
+			void				_SetPaneLayout(MarkdownLayout layout);
 			void				_ShowHelp();
 
 			void				_OpenProject(const char* path);
@@ -226,9 +226,9 @@ private:
 			BMenuItem*			fToggleNavigatorItem;
 			BMenuItem*			fToggleInspectorItem;
 			BMenuItem*			fToggleDebugAreaItem;
-			BMenuItem*			fMarkdownEditorOnlyItem;
-			BMenuItem*			fMarkdownEditorAndPreviewItem;
-			BMenuItem*			fMarkdownPreviewOnlyItem;
+			BMenuItem*			fEditorOnlyItem;
+			BMenuItem*			fEditorAndPreviewItem;
+			BMenuItem*			fPreviewOnlyItem;
 			BMenuItem*			fRunItem;
 			BMenuItem*			fStopItem;
 			BMenuItem*			fBuildItem;

@@ -467,7 +467,7 @@ std::vector<Symbol>
 ScanSymbols(const std::string& text, SourceLanguage language)
 {
 	std::vector<Symbol> symbols;
-	if (language == SourceLanguage::None)
+	if (language == SourceLanguage::None || language == SourceLanguage::Json)
 		return symbols;
 	if (language == SourceLanguage::Markdown) {
 		ScanHeadings(text, symbols);

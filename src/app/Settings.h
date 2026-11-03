@@ -39,6 +39,9 @@ public:
 			void				SetMarkdownPaneLayout(MarkdownLayout layout);
 									// What Markdown tabs opened later
 									// show.
+			MarkdownLayout		JsonPaneLayout() const;
+			void				SetJsonPaneLayout(MarkdownLayout layout);
+									// What JSON tabs opened later show.
 
 			const char*			LastProject() const;
 			void				SetLastProject(const char* path);
@@ -64,6 +67,7 @@ private:
 			bool				fInspectorVisible;
 			bool				fDebugAreaVisible;
 			MarkdownLayout		fMarkdownPaneLayout;
+			MarkdownLayout		fJsonPaneLayout;
 			BString				fLastProject;
 			BString				fLastScheme;
 			BMessage			fBreakpoints;

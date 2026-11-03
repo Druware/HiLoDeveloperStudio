@@ -26,7 +26,8 @@ static const rgb_color kLightPalette[] = {
 	{ 109, 38, 160, 255 },
 	{ 100, 56, 32, 255 },
 	{ 14, 14, 255, 255 },
-	{ 120, 120, 120, 255 }
+	{ 120, 120, 120, 255 },
+	{ 0, 102, 90, 255 }
 };
 
 static const rgb_color kDarkPalette[] = {
@@ -41,12 +42,13 @@ static const rgb_color kDarkPalette[] = {
 	{ 161, 103, 230, 255 },
 	{ 231, 160, 110, 255 },
 	{ 84, 130, 255, 255 },
-	{ 140, 150, 160, 255 }
+	{ 140, 150, 160, 255 },
+	{ 103, 213, 170, 255 }
 };
 
 static const size_t kPaletteSize
 	= sizeof(kLightPalette) / sizeof(kLightPalette[0]);
-static_assert(kPaletteSize == size_t(HaikuCode::TokenKind::Marker) + 1
+static_assert(kPaletteSize == size_t(HaikuCode::TokenKind::Key) + 1
 	&& sizeof(kDarkPalette) == sizeof(kLightPalette),
 	"the palettes must have one entry per token kind");
 

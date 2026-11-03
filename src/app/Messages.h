@@ -32,10 +32,11 @@ enum {
 		// A pane split view's splitter was released; panes may have
 		// collapsed or expanded.
 	kMsgToggleMarkdownPreview	= 'tMdP',
-		// Editor and Preview, or Editor Only when the current tab shows
-		// Editor and Preview.
+		// For the current tab's preview, Markdown or JSON: Editor and
+		// Preview, or Editor Only when the tab shows Editor and Preview.
 	kMsgSetMarkdownLayout		= 'sMdL',
-		// int32 "layout" (a MarkdownLayout)
+		// int32 "layout" (a MarkdownLayout), for the current tab's
+		// preview, Markdown or JSON
 	kMsgShowHelp				= 'sHlp',
 	kMsgShowNavigator			= 'sNav',
 		// int32 "index"
@@ -68,6 +69,11 @@ enum {
 	kMsgRescanSymbols			= 'rSym',
 	kMsgSyncPreview				= 'pSyn',
 		// To a Markdown document: scroll its preview to the caret line
+	kMsgJsonRowSelected			= 'jRow',
+		// The JSON preview's selection changed (to its document)
+	kMsgUpdateJsonPreview		= 'jUpd',
+		// To a JSON document: parse the text, refresh the preview and the
+		// parse annotation
 	kMsgStopTimeout				= 'sTmo',
 	kMsgNavigatorSelectionChanged = 'nSel',
 	kMsgNewFile					= 'nFil',

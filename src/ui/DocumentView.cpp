@@ -35,6 +35,9 @@
 
 #include "AtomicFile.h"
 #include "GutterView.h"
+#include "Json.h"
+#include "JsonOutline.h"
+#include "JsonPreviewView.h"
 #include "MarkdownPreviewView.h"
 #include "Messages.h"
 
@@ -47,8 +50,10 @@ static const int32 kTabColumns = 4;
 static const bigtime_t kRescanDelay = 400000;
 // Caret moves and scrolling within this time make one preview sync.
 static const bigtime_t kPreviewSyncDelay = 100000;
+// Edits of a JSON document within this time make one parse.
+static const bigtime_t kJsonUpdateDelay = 100000;
 
-// The items of a Markdown document's split.
+// The items of a Markdown or a JSON document's split.
 enum {
 	kTextItem = 0,
 	kPreviewItem
@@ -91,18 +96,25 @@ StampFor(const struct stat& info)
 }
 
 
-DocumentView::DocumentView(bool markdown)
+DocumentView::DocumentView(HaikuCode::SourceLanguage language)
 	:
 	BGroupView("document", B_VERTICAL, 0),
 	fPreviewSplit(NULL),
 	fPreview(NULL),
-	fLanguage(HaikuCode::SourceLanguage::None),
+	fJsonPreview(NULL),
+	fLanguage(language),
 	fRescanRunner(NULL),
 	fPreviewSyncRunner(NULL),
+	fJsonUpdateRunner(NULL),
+	fHasParseError(false),
+	fParseAnnotation(),
 	fReportedModified(false),
 	fDiskChangedSinceLoad(false),
 	fReportedDeleted(false)
 {
+	const bool markdown = language == HaikuCode::SourceLanguage::Markdown;
+	const bool json = language == HaikuCode::SourceLanguage::Json;
+
 	// A tab must not cap the editor: its size comes from the split weights
 	// and the window frame, not from its content.
 	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
@@ -177,11 +189,29 @@ DocumentView::DocumentView(bool markdown)
 		// the size limits of the editor to the scroll view.
 		GutterView* gutter = new (std::nothrow) GutterView(fTextView);
 		fTextView->SetGutter(gutter);
-		builder
-			.AddGroup(B_HORIZONTAL, 0)
-				.Add(gutter)
-				.Add(scrollView)
-			.End();
+		if (json) {
+			// The text keeps its gutter and its unwrapped lines; the group
+			// of both is the split's text item.
+			fJsonPreview = new (std::nothrow) JsonPreviewView(this);
+			builder
+				.AddSplit(B_HORIZONTAL, 0)
+					.GetSplitView(&fPreviewSplit)
+					.AddGroup(B_HORIZONTAL, 0, 1.0f)
+						.Add(gutter)
+						.Add(scrollView)
+					.End()
+					.Add(fJsonPreview, 1.0f)
+					// Preview Only collapses the text item; a drag must not.
+					.SetCollapsible(kTextItem, false)
+					.SetCollapsible(kPreviewItem, true)
+				.End();
+		} else {
+			builder
+				.AddGroup(B_HORIZONTAL, 0)
+					.Add(gutter)
+					.Add(scrollView)
+				.End();
+		}
 	}
 
 	_RescanSymbols();
@@ -192,6 +222,7 @@ DocumentView::~DocumentView()
 {
 	delete fRescanRunner;
 	delete fPreviewSyncRunner;
+	delete fJsonUpdateRunner;
 }
 
 
@@ -226,6 +257,16 @@ DocumentView::MessageReceived(BMessage* message)
 			delete fPreviewSyncRunner;
 			fPreviewSyncRunner = NULL;
 			_SyncPreview();
+			break;
+
+		case kMsgUpdateJsonPreview:
+			delete fJsonUpdateRunner;
+			fJsonUpdateRunner = NULL;
+			_UpdateJsonPreview();
+			break;
+
+		case kMsgJsonRowSelected:
+			_JumpToSelectedRow();
 			break;
 
 		default:
@@ -294,8 +335,11 @@ DocumentView::OpenFile(const entry_ref& ref)
 	fTextView->ScrollToOffset(0);
 	fPathView->SetText(fPath.Path());
 
+	// The load's own edits scheduled these; the rescan below does both.
 	delete fRescanRunner;
 	fRescanRunner = NULL;
+	delete fJsonUpdateRunner;
+	fJsonUpdateRunner = NULL;
 	_RescanSymbols();
 	return B_OK;
 }
@@ -577,18 +621,30 @@ DocumentView::_ScrollToLine(int32 line)
 }
 
 
+// A JSON document keeps its parse error among the window's annotations.
 void
 DocumentView::SetAnnotations(
 	const std::vector<SourceTextView::Annotation>& annotations)
 {
-	fTextView->SetAnnotations(annotations);
+	if (fJsonPreview == NULL || !fHasParseError) {
+		fTextView->SetAnnotations(annotations);
+		return;
+	}
+
+	std::vector<SourceTextView::Annotation> withParseError(annotations);
+	withParseError.push_back(fParseAnnotation);
+	fTextView->SetAnnotations(withParseError);
 }
 
 
+// A JSON document keeps its parse error.
 void
 DocumentView::ClearAnnotations()
 {
-	fTextView->ClearAnnotations();
+	if (fJsonPreview != NULL)
+		_ShowParseAnnotation();
+	else
+		fTextView->ClearAnnotations();
 }
 
 
@@ -613,16 +669,24 @@ DocumentView::TextView() const
 }
 
 
-bool
-DocumentView::HasPreview() const
+HaikuCode::SourceLanguage
+DocumentView::Language() const
 {
-	return fPreview != NULL;
+	return fLanguage;
 }
 
 
-// A hidden preview is not kept up to date, so showing it renders it. A
-// hidden editor keeps no focus, so that typing does not edit unseen text;
-// showing it again focuses it.
+bool
+DocumentView::HasPreview() const
+{
+	return fPreviewSplit != NULL;
+}
+
+
+// A hidden Markdown preview is not kept up to date, so showing it renders
+// it; a hidden JSON preview is, since its parse also feeds the parse
+// annotation. A hidden editor keeps no focus, so that typing does not edit
+// unseen text; showing it again focuses it.
 void
 DocumentView::SetPaneLayout(MarkdownLayout layout)
 {
@@ -684,8 +748,9 @@ DocumentView::_IsSplitItemVisible(int32 index) const
 }
 
 
-// Rescans the symbols once typing pauses, and tells the window when the
-// document first becomes modified so that its tab label can follow.
+// Rescans the symbols once typing pauses, or parses a JSON document, and
+// tells the window when the document first becomes modified so that its tab
+// label can follow.
 void
 DocumentView::TextChanged()
 {
@@ -696,6 +761,12 @@ DocumentView::TextChanged()
 
 	if (fLanguage == HaikuCode::SourceLanguage::None || Window() == NULL)
 		return;
+
+	// JSON has no symbols to rescan.
+	if (fJsonPreview != NULL) {
+		_ScheduleJsonUpdate();
+		return;
+	}
 
 	delete fRescanRunner;
 	BMessage message(kMsgRescanSymbols);
@@ -818,11 +889,17 @@ DocumentView::_MarkSymbol()
 }
 
 
-// Renders the text into the preview, unless there is none or it is hidden.
-// Called with the symbol rescan, so after typing pauses.
+// Renders the text into the preview, unless there is none or a Markdown
+// preview is hidden; a JSON document is parsed either way, since the parse
+// also feeds the parse annotation. Called with the symbol rescan, so when a
+// file is loaded and, for Markdown, after typing pauses.
 void
 DocumentView::_RenderPreview()
 {
+	if (fJsonPreview != NULL) {
+		_UpdateJsonPreview();
+		return;
+	}
 	if (fPreview == NULL || !IsPreviewVisible())
 		return;
 
@@ -874,4 +951,85 @@ DocumentView::_SyncPreview()
 	}
 	fPreview->SyncToEditorLine(fTextView->LogicalLineAt(selectionStart),
 		fTextView->NumberedLineCount(), headingTexts, headingLines);
+}
+
+
+// One parse per burst of edits: a pending update takes the later edits
+// along, since it reads the text when it runs. A tab in the back has no
+// window and is parsed when its text next changes while it is shown, or when
+// it is loaded; without a runner the update is immediate.
+void
+DocumentView::_ScheduleJsonUpdate()
+{
+	if (fJsonPreview == NULL || fJsonUpdateRunner != NULL || Window() == NULL)
+		return;
+
+	BMessage message(kMsgUpdateJsonPreview);
+	fJsonUpdateRunner = new (std::nothrow) BMessageRunner(BMessenger(this),
+		&message, kJsonUpdateDelay, 1);
+	if (fJsonUpdateRunner == NULL || fJsonUpdateRunner->InitCheck() != B_OK) {
+		delete fJsonUpdateRunner;
+		fJsonUpdateRunner = NULL;
+		_UpdateJsonPreview();
+	}
+}
+
+
+// Shows the value tree in the preview, or the parse error there and as an
+// annotation on its line. Before a file is loaded there is nothing to parse.
+void
+DocumentView::_UpdateJsonPreview()
+{
+	if (fJsonPreview == NULL || CurrentPath() == NULL)
+		return;
+
+	HaikuCode::JsonValue value;
+	HaikuCode::JsonError error;
+	if (HaikuCode::ParseJson(
+			std::string(fTextView->Text(), fTextView->TextLength()), value,
+			error)) {
+		fJsonPreview->SetRows(HaikuCode::JsonOutlineRows(value));
+		fHasParseError = false;
+	} else {
+		fJsonPreview->SetError(error.message.c_str());
+		fHasParseError = true;
+		const int32 lastLine
+			= std::max(fTextView->NumberedLineCount() - 1, (int32)0);
+		fParseAnnotation.line
+			= std::min(std::max((int32)error.line - 1, (int32)0), lastLine);
+		fParseAnnotation.severity = HaikuCode::Severity::Error;
+		fParseAnnotation.message = error.message.c_str();
+	}
+	_ShowParseAnnotation();
+}
+
+
+// The parse error as the only annotation, or none.
+void
+DocumentView::_ShowParseAnnotation()
+{
+	if (fHasParseError) {
+		fTextView->SetAnnotations(
+			std::vector<SourceTextView::Annotation>(1, fParseAnnotation));
+	} else
+		fTextView->ClearAnnotations();
+}
+
+
+// Places the caret at the selected row's value. The focus stays in the
+// preview, so that the keyboard keeps moving through the rows; the
+// current-line tint shows the caret's line.
+void
+DocumentView::_JumpToSelectedRow()
+{
+	if (fJsonPreview == NULL)
+		return;
+
+	int32 offset = fJsonPreview->SelectedOffset();
+	if (offset < 0 || !_IsSplitItemVisible(kTextItem))
+		return;
+
+	offset = std::min(offset, fTextView->TextLength());
+	fTextView->Select(offset, offset);
+	_ScrollToLine(fTextView->LogicalLineAt(offset) + 1);
 }

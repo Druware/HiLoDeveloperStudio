@@ -53,6 +53,9 @@ public:
 			void				SetMarkdownPaneLayout(MarkdownLayout layout);
 									// The layout of the Markdown documents
 									// opened from now on.
+			void				SetJsonPaneLayout(MarkdownLayout layout);
+									// The layout of the JSON documents
+									// opened from now on.
 
 			void				ShowProjectEditor(ProjectEditorView* editor,
 									const char* label);
@@ -82,8 +85,8 @@ public:
 			void				ShowFindBar(const char* initialText);
 									// NULL uses the editor selection. The
 									// find bar and finding show the editor
-									// of a Markdown document in Preview
-									// Only.
+									// of a document with a preview in
+									// Preview Only.
 			void				HideFindBar();
 			void				FindNext();
 			void				FindPrevious();
@@ -103,6 +106,7 @@ private:
 			FindBar*			fFindBar;
 			bool				fFindBarVisible;
 			MarkdownLayout		fMarkdownPaneLayout;
+			MarkdownLayout		fJsonPaneLayout;
 };
 
 

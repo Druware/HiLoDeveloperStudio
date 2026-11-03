@@ -45,6 +45,12 @@ public:
 			void				TestMarkdownSetextTables();
 			void				TestMarkdownSetextUpdate();
 			void				TestMarkdownUpdateMatchesHighlight();
+			void				TestSourceLanguageForPathJson();
+			void				TestJsonTokenKinds();
+			void				TestJsonCoversText();
+			void				TestJsonUnterminatedString();
+			void				TestJsonKeyNeedsColonOnLine();
+			void				TestJsonUpdateMatchesHighlight();
 
 	static	CppUnit::Test*		suite();
 };

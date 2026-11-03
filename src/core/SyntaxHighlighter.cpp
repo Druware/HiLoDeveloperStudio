@@ -616,6 +616,75 @@ BareUrlEnd(const std::string& text, size_t from, size_t end)
 }
 
 
+static bool
+IsJsonNumberCharacter(char c)
+{
+	return IsDigit(c) || c == '.' || c == 'e' || c == 'E' || c == '+'
+		|| c == '-';
+}
+
+
+static bool
+IsJsonPunctuation(char c)
+{
+	return c == '{' || c == '}' || c == '[' || c == ']' || c == ':'
+		|| c == ',';
+}
+
+
+// The JSON counterpart of ScanLine(), which needs no line state: a string
+// is a key when a ':' follows it on the same line.
+static void
+ScanJsonLine(const std::string& text, size_t start, size_t end,
+	std::vector<Token>& tokens)
+{
+	size_t i = start;
+	while (i < end) {
+		char c = text[i];
+		char next = i + 1 < end ? text[i + 1] : '\0';
+
+		if (c == '"') {
+			size_t stringEnd = LiteralEnd(text, i, end, '"', true);
+			size_t after = std::min(text.find_first_not_of(" \t", stringEnd),
+				end);
+			AddToken(tokens, i, stringEnd - i,
+				after < end && text[after] == ':'
+					? TokenKind::Key : TokenKind::String);
+			i = stringEnd;
+			continue;
+		}
+
+		if (IsDigit(c) || (c == '-' && IsDigit(next))) {
+			size_t numberEnd = i + 1;
+			while (numberEnd < end && IsJsonNumberCharacter(text[numberEnd]))
+				numberEnd++;
+			AddToken(tokens, i, numberEnd - i, TokenKind::Number);
+			i = numberEnd;
+			continue;
+		}
+
+		if (IsIdentifierStart(c)) {
+			size_t wordEnd = i + 1;
+			while (wordEnd < end && IsIdentifierCharacter(text[wordEnd]))
+				wordEnd++;
+			std::string word = text.substr(i, wordEnd - i);
+			AddToken(tokens, i, wordEnd - i,
+				word == "true" || word == "false" || word == "null"
+					? TokenKind::Keyword : TokenKind::Plain);
+			i = wordEnd;
+			continue;
+		}
+
+		AddToken(tokens, i, 1, IsJsonPunctuation(c)
+			? TokenKind::Marker : TokenKind::Plain);
+		i++;
+	}
+
+	if (end < text.size())
+		AddToken(tokens, end, 1, TokenKind::Plain);
+}
+
+
 SourceLanguage
 SourceLanguageForPath(const std::string& path)
 {
@@ -641,6 +710,8 @@ SourceLanguageForPath(const std::string& path)
 	}
 	if (extension == ".md" || extension == ".markdown")
 		return SourceLanguage::Markdown;
+	if (extension == ".json")
+		return SourceLanguage::Json;
 	return SourceLanguage::None;
 }
 
@@ -778,6 +849,10 @@ SyntaxHighlighter::ScanLine(const std::string& text, size_t start,
 {
 	if (fLanguage == SourceLanguage::Markdown)
 		return ScanMarkdownLine(text, start, end, state, tokens);
+	if (fLanguage == SourceLanguage::Json) {
+		ScanJsonLine(text, start, end, tokens);
+		return LineState();
+	}
 
 	LineState result;
 	bool inDirective = false;

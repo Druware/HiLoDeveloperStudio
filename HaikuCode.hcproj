@@ -37,6 +37,7 @@ target HaikuCode
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/Json.cpp
+	source src/core/JsonOutline.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
 	source src/core/PreviewSync.cpp
@@ -71,6 +72,7 @@ target HaikuCode
 	source src/ui/InspectorView.cpp
 	source src/ui/IssueItem.cpp
 	source src/ui/IssuesNavigatorView.cpp
+	source src/ui/JsonPreviewView.cpp
 	source src/ui/MainWindow.cpp
 	source src/ui/MarkdownPreviewView.cpp
 	source src/ui/NamePromptWindow.cpp
@@ -121,6 +123,7 @@ target HaikuCode
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
 	header src/core/Json.h
+	header src/core/JsonOutline.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
 	header src/core/PreviewSync.h
@@ -155,6 +158,7 @@ target HaikuCode
 	header src/ui/InspectorView.h
 	header src/ui/IssueItem.h
 	header src/ui/IssuesNavigatorView.h
+	header src/ui/JsonPreviewView.h
 	header src/ui/MainWindow.h
 	header src/ui/MarkdownLayout.h
 	header src/ui/MarkdownPreviewView.h
@@ -214,6 +218,7 @@ target CoreTests
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/Json.cpp
+	source src/core/JsonOutline.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
 	source src/core/PreviewSync.cpp
@@ -249,6 +254,7 @@ target CoreTests
 	source tests/HelpPathsTest.cpp
 	source tests/HvifSvgTest.cpp
 	source tests/HvifWriterTest.cpp
+	source tests/JsonOutlineTest.cpp
 	source tests/JsonTest.cpp
 	source tests/MakefileGeneratorTest.cpp
 	source tests/MarkedlyAdapterTest.cpp
@@ -296,6 +302,7 @@ target CoreTests
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
 	header src/core/Json.h
+	header src/core/JsonOutline.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
 	header src/core/PreviewSync.h
@@ -333,6 +340,7 @@ target CoreTests
 	header tests/HvifDecoder.h
 	header tests/HvifSvgTest.h
 	header tests/HvifWriterTest.h
+	header tests/JsonOutlineTest.h
 	header tests/JsonTest.h
 	header tests/MakefileGeneratorTest.h
 	header tests/MarkedlyAdapterTest.h
@@ -425,6 +433,8 @@ group Core
 	file src/core/HvifWriter.h
 	file src/core/Json.cpp
 	file src/core/Json.h
+	file src/core/JsonOutline.cpp
+	file src/core/JsonOutline.h
 	file src/core/MakefileGenerator.cpp
 	file src/core/MakefileGenerator.h
 	file src/core/NavigatorIcons.cpp
@@ -496,6 +506,8 @@ group UI
 	file src/ui/IssueItem.h
 	file src/ui/IssuesNavigatorView.cpp
 	file src/ui/IssuesNavigatorView.h
+	file src/ui/JsonPreviewView.cpp
+	file src/ui/JsonPreviewView.h
 	file src/ui/MainWindow.cpp
 	file src/ui/MainWindow.h
 	file src/ui/MarkdownLayout.h
@@ -575,6 +587,8 @@ group Tests
 	file tests/HvifSvgTest.h
 	file tests/HvifWriterTest.cpp
 	file tests/HvifWriterTest.h
+	file tests/JsonOutlineTest.cpp
+	file tests/JsonOutlineTest.h
 	file tests/JsonTest.cpp
 	file tests/JsonTest.h
 	file tests/MakefileGeneratorTest.cpp
