@@ -7,7 +7,9 @@
 #include "VersionTest.h"
 
 #include <cstdlib>
+#include <cctype>
 #include <ctime>
+#include <dirent.h>
 #include <fstream>
 #include <string>
 #include <sys/stat.h>
@@ -133,6 +135,49 @@ Today()
 	char text[16];
 	std::strftime(text, sizeof(text), "%Y-%m-%d", std::localtime(&now));
 	return text;
+}
+
+
+// The version in the repository's VERSION file.
+static Version
+RepositoryVersion()
+{
+	const std::string versionText = ReadTextFile(SourcePath("VERSION"));
+	Version version;
+	std::string error;
+	bool parsed = ParseVersion(versionText, version, error);
+	CPPUNIT_ASSERT_MESSAGE("VERSION: " + error, parsed);
+	return version;
+}
+
+
+// Whether one line of text, its surrounding white space dropped and every
+// run of white space inside it read as one space, is line.
+static bool
+HasLine(const std::string& text, const std::string& line)
+{
+	size_t start = 0;
+	while (start < text.size()) {
+		size_t end = text.find('\n', start);
+		if (end == std::string::npos)
+			end = text.size();
+		std::string normalized;
+		bool space = false;
+		for (size_t i = start; i < end; i++) {
+			if (std::isspace((unsigned char)text[i])) {
+				space = true;
+				continue;
+			}
+			if (space && !normalized.empty())
+				normalized += ' ';
+			space = false;
+			normalized += text[i];
+		}
+		if (normalized == line)
+			return true;
+		start = end + 1;
+	}
+	return false;
 }
 
 
@@ -616,6 +661,110 @@ VersionTest::TestBumpVersionTool()
 }
 
 
+void
+VersionTest::TestRecipeNameAgrees()
+{
+	DIR* dir = opendir(SourcePath("packaging").c_str());
+	CPPUNIT_ASSERT_MESSAGE("packaging", dir != nullptr);
+	std::string recipes;
+	int count = 0;
+	while (dirent* entry = readdir(dir)) {
+		const std::string name = entry->d_name;
+		const std::string suffix = ".recipe";
+		if (name.compare(0, 10, "haikucode-") == 0
+			&& name.size() > 10 + suffix.size()
+			&& name.compare(name.size() - suffix.size(), suffix.size(),
+				suffix) == 0) {
+			recipes += " " + name;
+			count++;
+		}
+	}
+	closedir(dir);
+
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(recipes, 1, count);
+	const std::string expected = "haikucode-"
+		+ PackageVersion(RepositoryVersion()) + ".recipe";
+	CPPUNIT_ASSERT_EQUAL(" " + expected, recipes);
+
+	// tools/make-package takes the package revision from this line.
+	const std::string recipe = ReadTextFile(SourcePath("packaging/"
+		+ expected));
+	CPPUNIT_ASSERT(Contains(recipe, "\nREVISION=\""));
+}
+
+
+void
+VersionTest::TestPackageInfoTemplate()
+{
+	const std::string text = ReadTextFile(SourcePath(
+		"packaging/PackageInfo.in"));
+	CPPUNIT_ASSERT(!text.empty());
+	for (const char* line : { "name haikucode",
+			"version @VERSION@-@REVISION@", "architecture x86_64",
+			"haikucode = @VERSION@", "app:HaikuCode = @VERSION@",
+			"\"MIT\"", "\"GNU GPL v3\"" })
+		CPPUNIT_ASSERT_MESSAGE(line, HasLine(text, line));
+
+	// No version number written out: two digits around a dot.
+	for (size_t i = 1; i + 1 < text.size(); i++) {
+		CPPUNIT_ASSERT_MESSAGE(text.substr(i - 1, 3), text[i] != '.'
+			|| !std::isdigit((unsigned char)text[i - 1])
+			|| !std::isdigit((unsigned char)text[i + 1]));
+	}
+}
+
+
+void
+VersionTest::TestMakePackageTool()
+{
+	const std::string script = SourcePath("tools/make-package");
+	const std::string directory = FreshDirectory("MakePackageTool");
+	CPPUNIT_ASSERT(!directory.empty());
+	const std::string outputPath = directory + "/output.txt";
+
+	int status = Run("sh -n " + Quoted(script), outputPath);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(ReadTextFile(outputPath), 0, status);
+
+	status = Run(Quoted(script) + " --print-version", outputPath);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(ReadTextFile(outputPath), 0, status);
+	CPPUNIT_ASSERT_EQUAL(PackageVersion(RepositoryVersion()) + "\n",
+		ReadTextFile(outputPath));
+
+	// A copy finds its root from its own location; the version computation
+	// agrees with PackageVersion().
+	const std::string copyCommand = "mkdir -p "
+		+ Quoted(directory + "/tools") + " && cp -p " + Quoted(script) + " "
+		+ Quoted(directory + "/tools/");
+	CPPUNIT_ASSERT_EQUAL(0, std::system(copyCommand.c_str()));
+	const std::string copy = directory + "/tools/make-package";
+	for (const char* text : { "1.0.1-alpha", "1.0.2-beta.3",
+			"1.0.2-golden-master", "1.0.2-development", "2.10.0" }) {
+		CPPUNIT_ASSERT(WriteTextFile(directory + "/VERSION",
+			std::string(text) + "\n"));
+		status = Run(Quoted(copy) + " --print-version", outputPath);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(ReadTextFile(outputPath), 0, status);
+		CPPUNIT_ASSERT_EQUAL(PackageVersion(Parsed(text)) + "\n",
+			ReadTextFile(outputPath));
+	}
+	CPPUNIT_ASSERT(WriteTextFile(directory + "/VERSION", "1.0.2-beta.3\n"));
+	status = Run(Quoted(script) + " --print-version " + Quoted(directory),
+		outputPath);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(ReadTextFile(outputPath), 0, status);
+	CPPUNIT_ASSERT_EQUAL(std::string("1.0.2~beta3\n"),
+		ReadTextFile(outputPath));
+
+	// A bad VERSION or a bad option fails.
+	for (const char* bad : { "1.0.2-rc1", "1.0", "1.0.2-beta.x" }) {
+		CPPUNIT_ASSERT(WriteTextFile(directory + "/VERSION",
+			std::string(bad) + "\n"));
+		status = Run(Quoted(copy) + " --print-version", outputPath);
+		CPPUNIT_ASSERT_MESSAGE(std::string(bad) + ": "
+			+ ReadTextFile(outputPath), status != 0 && status != -1);
+	}
+	CPPUNIT_ASSERT(Run(Quoted(script) + " --bogus", outputPath) > 0);
+}
+
+
 CppUnit::Test*
 VersionTest::suite()
 {
@@ -655,5 +804,11 @@ VersionTest::suite()
 		&VersionTest::TestFilesAgree));
 	suite->addTest(new CppUnit::TestCaller<VersionTest>("BumpVersionTool",
 		&VersionTest::TestBumpVersionTool));
+	suite->addTest(new CppUnit::TestCaller<VersionTest>("RecipeNameAgrees",
+		&VersionTest::TestRecipeNameAgrees));
+	suite->addTest(new CppUnit::TestCaller<VersionTest>(
+		"PackageInfoTemplate", &VersionTest::TestPackageInfoTemplate));
+	suite->addTest(new CppUnit::TestCaller<VersionTest>("MakePackageTool",
+		&VersionTest::TestMakePackageTool));
 	return suite;
 }

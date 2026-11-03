@@ -1,0 +1,133 @@
+# HaikuCode, the HaikuPorts recipe.
+#
+# Nothing in this recipe has been run by haikuporter: haikuporter is not
+# installed on the only Haiku machine used so far, and the local package is
+# built with tools/make-package and packaging/PackageInfo.in instead. Every
+# line marked "unverified" follows other recipes (Genio's genio-6.0 in
+# haiku-apps) or memory and has not been checked in a haikuporter chroot.
+# tools/bump-version renames this file when the version changes.
+
+SUMMARY="An Xcode-style IDE for Haiku"
+DESCRIPTION="HaikuCode is a native IDE for Haiku, written in C++17 against \
+the public Haiku API and modeled on the workflow of Apple's Xcode: one window \
+with a navigator, an editor area, an inspector and a debug area, and a \
+project model of targets, configurations and schemes.
+
+- Navigators for the project, issues, find results, symbols, source control \
+and tests.
+- An editor with tabs, a jump bar, syntax highlighting and inline issue \
+annotations.
+- Build, run and stop through generated makefiles.
+- Debugging with gdb: breakpoints, stepping, variables and stack frames.
+- Project-wide find and replace.
+- Symbols from ctags, with a built-in outline when ctags is not installed.
+- Git status and commit.
+- Unit-test targets with a Tests navigator.
+- Markdown tabs with a live preview.
+- Import of a makefile-engine Makefile or a Haiku Jamfile as a project.
+
+The debugger needs gdb and the Source Control navigator needs git; neither \
+is installed with this package."
+HOMEPAGE="https://github.com/Druware/HaikuCode"
+COPYRIGHT="2026 HaikuCode contributors
+	2026 Druware Software Designs
+	2016-2026 Martin Mitáš"
+# A built HaikuCode combines HaikuCode's own MIT code with the vendored
+# Markedly code (GPLv3 or commercial) and md4c (MIT), see docs/licensing.md.
+# The licence of the distributed binary is an open decision, so both
+# licences are named and nothing here says the binary is MIT.
+LICENSE="MIT
+	GNU GPL v3"
+REVISION="1"
+
+# The git tag is v<VERSION>, spelled as in the VERSION file (1.0.1-alpha),
+# while portVersion is PackageVersion() of it (1.0.1~alpha): "-" becomes "~",
+# the "." before an internal number is dropped and golden-master is written
+# goldenmaster (src/core/Version.cpp, tools/bump-version). These lines undo
+# that: 1.0.1~alpha -> 1.0.1-alpha, 1.0.2~beta3 -> 1.0.2-beta.3,
+# 1.0.2~goldenmaster -> 1.0.2-golden-master, 1.0.2 -> 1.0.2 (checked with
+# bash 3.2 on macOS). unverified: top-level bash like this in a recipe.
+srcVersion="${portVersion/\~goldenmaster/~golden-master}"
+if [[ "$srcVersion" =~ ^(.*~[a-z-]+)([0-9]+)$ ]]; then
+	srcVersion="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+fi
+srcVersion="${srcVersion/\~/-}"
+
+# The repository is private until the licence decision (docs/licensing.md),
+# so this archive cannot be fetched yet. GitHub's archive of the tag
+# v1.0.1-alpha unpacks to HaikuCode-1.0.1-alpha (the "v" dropped), which is
+# the tag's spelling, not portVersion's.
+SOURCE_URI="https://github.com/Druware/HaikuCode/archive/refs/tags/v$srcVersion.tar.gz"
+# Filled in at release time from the published archive. haikuporter rejects
+# this placeholder, so the recipe cannot build until it is replaced.
+CHECKSUM_SHA256="<fill in at release>"
+SOURCE_FILENAME="HaikuCode-$srcVersion.tar.gz"
+SOURCE_DIR="HaikuCode-$srcVersion"
+
+# Built and run on x86_64 only so far; x86_gcc2 is excluded because the
+# code is C++17, which gcc2 cannot build. unverified: how haikuporter reads
+# the list ("?all" marking every other architecture untested).
+ARCHITECTURES="?all !x86_gcc2 x86_64"
+
+PROVIDES="
+	haikucode = $portVersion
+	app:HaikuCode = $portVersion
+	"
+# What Product > Build runs: src/core/MakefileGenerator.cpp emits gcc, g++,
+# ar, rc, xres and mimeset, and the build runs make; rc, xres and mimeset
+# come with haiku. unverified: that cmd:g++ and cmd:ar resolve to packages
+# (gcc, binutils), and whether haikuporter's policy check also wants
+# lib:libstdc++ (gcc_syslibs) listed here.
+REQUIRES="
+	haiku
+	cmd:make
+	cmd:gcc
+	cmd:g++
+	cmd:ar
+	"
+
+# HaikuCode links nothing outside haiku: md4c and Markedly are compiled from
+# third_party, and cppunit is used only by the projects HaikuCode builds.
+BUILD_REQUIRES="
+	haiku_devel
+	"
+# unverified: whether cmd:g++ is needed beside cmd:gcc (Genio lists only
+# cmd:gcc), and that rc, xres, mimeset and linkcatkeys are in the chroot.
+BUILD_PREREQUIRES="
+	makefile_engine
+	cmd:gcc
+	cmd:g++
+	cmd:make
+	"
+
+BUILD()
+{
+	# The Makefile says DEBUGGER = TRUE (-O0 -g); a release build clears it.
+	# No BUILDHOME as in Genio: the Makefile finds the makefile-engine with
+	# finddir B_SYSTEM_DEVELOP_DIRECTORY. unverified in a chroot.
+	make DEBUGGER= OPTIMIZE=FULL OBJ_DIR=objects $jobArgs
+	# Embeds the catalogs of LOCALES in objects/HaikuCode as resources.
+	make bindcatalogs DEBUGGER= OBJ_DIR=objects
+}
+
+INSTALL()
+{
+	mkdir -p "$appsDir"
+	cp objects/HaikuCode "$appsDir"
+
+	# Help > HaikuCode Help looks first in
+	# documentation/packages/haikucode (src/core/HelpPaths.h). unverified:
+	# that $docDir is that directory (from memory).
+	mkdir -p "$docDir/screenshots"
+	cp docs/user-guide.md CHANGELOG.md LICENSE "$docDir"
+	cp docs/screenshots/*.png "$docDir/screenshots"
+	cp third_party/markedly/COPYING "$docDir/COPYING-markedly"
+	cp third_party/markedly/LICENSE "$docDir/LICENSE-markedly"
+	cp third_party/markedly/kit/third_party/md4c/LICENSE.md \
+		"$docDir/LICENSE-md4c.md"
+
+	# unverified: the link it makes, from memory
+	# (data/deskbar/menu/Applications/HaikuCode -> ../../../../apps/HaikuCode,
+	# the layout of Haiku's own package, build/jam/packages/Haiku).
+	addAppDeskbarSymlink "$appsDir/HaikuCode"
+}

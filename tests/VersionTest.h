@@ -31,6 +31,9 @@ public:
 			void				TestVersionFromParts();
 			void				TestFilesAgree();
 			void				TestBumpVersionTool();
+			void				TestRecipeNameAgrees();
+			void				TestPackageInfoTemplate();
+			void				TestMakePackageTool();
 
 	static	CppUnit::Test*		suite();
 };

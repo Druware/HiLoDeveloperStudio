@@ -1,0 +1,55 @@
+# The .PackageInfo of a hand-built HaikuCode package (tools/make-package),
+# for when haikuporter is not available; the fields follow
+# packaging/haikucode-*.recipe. tools/make-package replaces @VERSION@ with
+# the package version (PackageVersion() of VERSION, the "~" spelling) and
+# @REVISION@ with the recipe's REVISION, and drops these comment lines; the
+# template itself names no version.
+# Grammar: docs/develop/packages/BuildingPackages.rst in Haiku's sources.
+#
+# The licence names are those of /boot/system/data/licenses; package create
+# does not check them. A built HaikuCode combines MIT code with the vendored
+# Markedly code (GPLv3 or commercial), see docs/licensing.md, so both are
+# named and nothing here says the binary is MIT.
+name			haikucode
+version			@VERSION@-@REVISION@
+architecture	x86_64
+summary			"An Xcode-style IDE for Haiku"
+description		"HaikuCode is a native IDE for Haiku, written in C++17 against the public Haiku API and modeled on the workflow of Apple's Xcode: one window with a navigator, an editor area, an inspector and a debug area, and a project model of targets, configurations and schemes.
+
+- Navigators for the project, issues, find results, symbols, source control and tests.
+- An editor with tabs, a jump bar, syntax highlighting and inline issue annotations.
+- Build, run and stop through generated makefiles.
+- Debugging with gdb: breakpoints, stepping, variables and stack frames.
+- Project-wide find and replace.
+- Symbols from ctags, with a built-in outline when ctags is not installed.
+- Git status and commit.
+- Unit-test targets with a Tests navigator.
+- Markdown tabs with a live preview.
+- Import of a makefile-engine Makefile or a Haiku Jamfile as a project.
+
+The debugger needs gdb and the Source Control navigator needs git; neither is installed with this package."
+packager		"Druware Software Designs <dru@openbcm.com>"
+vendor			"Druware"
+copyrights {
+	"2026 HaikuCode contributors"
+	"2026 Druware Software Designs"
+	"2016-2026 Martin Mitáš"
+}
+licenses {
+	"MIT"
+	"GNU GPL v3"
+}
+provides {
+	haikucode = @VERSION@
+	app:HaikuCode = @VERSION@
+}
+requires {
+	haiku
+	cmd:make
+	cmd:gcc
+	cmd:g++
+	cmd:ar
+}
+urls {
+	"https://github.com/Druware/HaikuCode"
+}

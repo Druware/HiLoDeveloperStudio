@@ -1,0 +1,223 @@
+#!/bin/sh
+# Copyright 2026, HaikuCode contributors.
+# All rights reserved. Distributed under the terms of the MIT License.
+#
+# Builds a HaikuCode package on Haiku without haikuporter:
+#
+#	tools/make-package [--no-build] [<repository root>]
+#	tools/make-package --print-version [<repository root>]
+#
+# The repository root defaults to the directory above this script. The
+# package version is PackageVersion() of the VERSION file (1.0.1-alpha gives
+# 1.0.1~alpha, 1.0.2-beta.3 gives 1.0.2~beta3), computed with the grammar of
+# tools/bump-version; the revision is the REVISION of
+# packaging/haikucode-<package version>.recipe.
+#
+# The script runs the release build (make DEBUGGER= OPTIMIZE=FULL
+# OBJ_DIR=objects, then make bindcatalogs) unless --no-build is given,
+# assembles build/package/ from scratch (apps/HaikuCode, its Deskbar menu
+# link, the user guide, its figures, CHANGELOG.md and the licence files under
+# documentation/packages/haikucode, and .PackageInfo from
+# packaging/PackageInfo.in), and creates
+# build/haikucode-<version>-<revision>-x86_64.hpkg with package create.
+# --print-version prints the package version and exits; it is the only part
+# that runs on another system. The script never runs git.
+
+set -e
+
+usage()
+{
+	echo "usage: tools/make-package [--no-build | --print-version]" \
+		"[<repository root>]" >&2
+	exit 2
+}
+
+
+fail()
+{
+	echo "make-package: $*" >&2
+	exit 1
+}
+
+
+# A decimal number without leading zeros, at most 9 digits.
+is_number()
+{
+	case $1 in
+		'' | *[!0-9]* | 0?*)
+			return 1
+			;;
+	esac
+	[ ${#1} -le 9 ]
+}
+
+
+build=yes
+printVersion=no
+case $1 in
+	--no-build)
+		build=no
+		shift
+		;;
+	--print-version)
+		printVersion=yes
+		shift
+		;;
+	-*)
+		usage
+		;;
+esac
+[ $# -le 1 ] || usage
+if [ $# -eq 1 ]; then
+	root=$1
+else
+	root=$(dirname "$0")/..
+fi
+[ -d "$root" ] || fail "no such directory: $root"
+root=$(cd "$root" && pwd)
+
+[ -f "$root/VERSION" ] || fail "no such file: $root/VERSION"
+version=$(sed -n 1p "$root/VERSION")
+
+# From here to packageVersion: the parsing of tools/bump-version.
+case $version in
+	*-*)
+		numbers=${version%%-*}
+		suffix=${version#*-}
+		;;
+	*)
+		numbers=$version
+		suffix=
+		;;
+esac
+
+case $numbers in
+	*.*.*.*)
+		fail "VERSION: \"$numbers\" has more than three numbers before the" \
+			"variety"
+		;;
+	*.*.*)
+		;;
+	*)
+		fail "VERSION: \"$numbers\" is not MAJOR.MIDDLE.MINOR (three numbers)"
+		;;
+esac
+major=${numbers%%.*}
+rest=${numbers#*.}
+middle=${rest%%.*}
+minor=${rest#*.}
+for part in "major:$major" "middle:$middle" "minor:$minor"; do
+	is_number "${part#*:}" || fail "VERSION: the ${part%%:*} number" \
+		"\"${part#*:}\" is not a decimal number without leading zeros of" \
+		"at most 9 digits"
+done
+
+internal=0
+if [ -z "$suffix" ]; then
+	case $version in
+		*-) fail "VERSION: unknown variety \"\" after \"-\"" ;;
+	esac
+	variety=final
+else
+	case $suffix in
+		*.*)
+			variety=${suffix%%.*}
+			internal=${suffix#*.}
+			is_number "$internal" || fail "VERSION: the internal number" \
+				"\"$internal\" is not a decimal number without leading" \
+				"zeros of at most 9 digits"
+			;;
+		*)
+			variety=$suffix
+			;;
+	esac
+fi
+
+case $variety in
+	development | alpha | beta | gamma)
+		packageVariety=$variety
+		;;
+	golden-master)
+		packageVariety=goldenmaster
+		;;
+	final)
+		;;
+	*)
+		fail "VERSION: unknown variety \"$variety\" (expected development," \
+			"alpha, beta, gamma or golden-master; a final version has no" \
+			"suffix)"
+		;;
+esac
+
+if [ "$variety" = final ]; then
+	packageVersion=$numbers
+elif [ "$internal" = 0 ]; then
+	packageVersion=$numbers~$packageVariety
+else
+	packageVersion=$numbers~$packageVariety$internal
+fi
+
+if [ $printVersion = yes ]; then
+	echo "$packageVersion"
+	exit 0
+fi
+
+recipe=$root/packaging/haikucode-$packageVersion.recipe
+template=$root/packaging/PackageInfo.in
+[ -f "$recipe" ] || fail "no such file: $recipe (VERSION says $version)"
+[ -f "$template" ] || fail "no such file: $template"
+revision=$(sed -n 's/^REVISION="\([0-9]*\)"$/\1/p' "$recipe")
+is_number "$revision" && [ "$revision" != 0 ] \
+	|| fail "$recipe: no REVISION=\"<number>\" line"
+
+# The package metadata says x86_64, the only architecture built so far.
+[ "$(uname -s)" = Haiku ] || fail "this runs on Haiku only" \
+	"(--print-version runs anywhere)"
+[ "$(uname -m)" = x86_64 ] || fail "packaging/PackageInfo.in says x86_64," \
+	"this machine is $(uname -m)"
+for tool in package mimeset; do
+	command -v $tool > /dev/null 2>&1 || fail "no $tool command"
+done
+
+product=$root/objects/HaikuCode
+if [ $build = yes ]; then
+	command -v make > /dev/null 2>&1 || fail "no make command"
+	echo "make-package: release build in $root/objects"
+	make -C "$root" DEBUGGER= OPTIMIZE=FULL OBJ_DIR=objects -j4 \
+		|| fail "the release build failed"
+	make -C "$root" bindcatalogs DEBUGGER= OBJ_DIR=objects \
+		|| fail "make bindcatalogs failed"
+fi
+[ -f "$product" ] || fail "no such file: $product (run without --no-build)"
+
+packageDir=$root/build/package
+docDir=$packageDir/documentation/packages/haikucode
+menuDir=$packageDir/data/deskbar/menu/Applications
+hpkg=$root/build/haikucode-$packageVersion-$revision-x86_64.hpkg
+
+rm -rf "$packageDir"
+mkdir -p "$packageDir/apps" "$menuDir" "$docDir/screenshots"
+
+cp "$product" "$packageDir/apps/HaikuCode"
+mimeset -f "$packageDir/apps/HaikuCode"
+# The layout of Haiku's own Deskbar links (build/jam/packages/Haiku).
+ln -s ../../../../apps/HaikuCode "$menuDir/HaikuCode"
+
+cp "$root/docs/user-guide.md" "$root/CHANGELOG.md" "$root/LICENSE" "$docDir/"
+cp "$root"/docs/screenshots/*.png "$docDir/screenshots/"
+cp "$root/third_party/markedly/COPYING" "$docDir/COPYING-markedly"
+cp "$root/third_party/markedly/LICENSE" "$docDir/LICENSE-markedly"
+cp "$root/third_party/markedly/kit/third_party/md4c/LICENSE.md" \
+	"$docDir/LICENSE-md4c.md"
+
+sed -e '/^#/d' -e "s/@VERSION@/$packageVersion/g" \
+	-e "s/@REVISION@/$revision/g" "$template" > "$packageDir/.PackageInfo"
+if grep -q '@[A-Z]*@' "$packageDir/.PackageInfo"; then
+	fail "$packageDir/.PackageInfo: a placeholder is left"
+fi
+
+rm -f "$hpkg"
+package create -C "$packageDir" "$hpkg" || fail "package create failed"
+
+echo "make-package: $hpkg"
+package list "$hpkg"

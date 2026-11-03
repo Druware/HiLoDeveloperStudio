@@ -1,6 +1,7 @@
 # Build output
 build/
 objects.*/
+objects/
 *.o
 *.d
 *.rsrc
