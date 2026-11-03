@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	3012625480
+1	German	x-vnd.Druware-HaikuCode	3435875644
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Not built yet	TestsNavigatorView		Noch nicht erstellt
@@ -30,6 +30,7 @@ Keep Mine	DocumentView		Meine behalten
 Navigate	MainWindow		Navigieren
 {0, plural, one{# warning} other{# warnings}}	MainWindow		{0, plural, one{# Warnung} other{# Warnungen}}
 Variables	DebugAreaView		Variablen
+Loading…	DebugAreaView		Wird geladen …
 OK	NamePromptWindow		OK
 Could not run \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht ausgeführt werden: %error%
 Filter:	SymbolsNavigatorView		Filter:

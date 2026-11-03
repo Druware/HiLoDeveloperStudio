@@ -38,15 +38,36 @@ using namespace HaikuCodeTest;
 static const char* kProgram =
 	"#include <stdio.h>\n"
 	"\n"
+	"struct Point {\n"
+	"\tint x;\n"
+	"\tint y;\n"
+	"};\n"
+	"\n"
+	"class Base {\n"
+	"public:\n"
+	"\tint id;\n"
+	"};\n"
+	"\n"
+	"class Derived : public Base {\n"
+	"public:\n"
+	"\tPoint where;\n"
+	"};\n"
+	"\n"
 	"int\n"
 	"main(void)\n"
 	"{\n"
 	"\tint answer = 42;\n"
+	"\tDerived item;\n"
+	"\titem.id = 7;\n"
+	"\titem.where.x = 1;\n"
+	"\titem.where.y = 2;\n"
 	"\tprintf(\"answer %d\\n\", answer);\n"
-	"\treturn 0;\n"
+	"\titem.where.x = 11;\n"
+	"\treturn item.where.x - 11;\n"
 	"}\n";
-static const int32_t kPrintLine = 7;
-static const int32_t kReturnLine = 8;
+static const int32_t kPrintLine = 26;
+static const int32_t kAssignLine = 27;
+static const int32_t kReturnLine = 28;
 
 
 static std::string
@@ -137,12 +158,12 @@ DebuggerIntegrationTest::TestWithGdb()
 			"integration test" << std::endl;
 		return;
 	}
-	std::string compiler = FindOnPath("cc");
+	std::string compiler = FindOnPath("c++");
 	if (compiler.empty())
-		compiler = FindOnPath("gcc");
+		compiler = FindOnPath("g++");
 
 	std::string directory = FreshDirectory("DebuggerIntegration");
-	std::string source = directory + "/answer.c";
+	std::string source = directory + "/answer.cpp";
 	std::ofstream(source) << kProgram;
 
 	std::string error;
@@ -150,7 +171,7 @@ DebuggerIntegrationTest::TestWithGdb()
 	Command compileCommand;
 	compileCommand.workingDirectory = directory;
 	compileCommand.arguments = { compiler, "-g", "-O0", "-o", "answer",
-		"answer.c" };
+		"answer.cpp" };
 	CPPUNIT_ASSERT(compile.Start(compileCommand, error));
 	std::string compileOutput;
 	int compileStatus = compile.Wait(
@@ -182,11 +203,16 @@ DebuggerIntegrationTest::TestWithGdb()
 	DebugSession session;
 	std::chrono::steady_clock::time_point deadline
 		= std::chrono::steady_clock::now() + std::chrono::seconds(30);
-	int32_t hitLine = -1;
-	int32_t stepLine = -1;
+	// Stop at the printf, show the locals, expand item and then its base
+	// class and member, step over twice (the second step changes
+	// item.where.x) and exit.
+	std::vector<int32_t> stopLines;
+	int32_t step = 0;
 	bool exited = false;
 	std::vector<StackFrame> frames;
 	std::vector<Variable> variables;
+	std::vector<Variable> expanded;
+	std::vector<Variable> changed;
 	pid_t inferior = -1;
 	std::string gdbErrors;
 	std::string line;
@@ -198,20 +224,52 @@ DebuggerIntegrationTest::TestWithGdb()
 
 		for (const DebugEvent& event : session.HandleLine(line)) {
 			if (event.kind == DebugEvent::Kind::StoppedAt) {
-				if (hitLine < 0) {
-					hitLine = event.frame.line;
-					runner.WriteLine(DebugSession::FramesCommand());
-					runner.WriteLine(DebugSession::VariablesCommand());
-					runner.WriteLine(DebugSession::StepOverCommand());
-				} else if (stepLine < 0) {
-					stepLine = event.frame.line;
-					runner.WriteLine(DebugSession::ExitCommand());
-				}
-			} else if (event.kind == DebugEvent::Kind::Frames)
+				stopLines.push_back(event.frame.line);
+				runner.WriteLine(DebugSession::FramesCommand());
+				runner.WriteLine(DebugSession::VariablesCommand());
+			} else if (event.kind == DebugEvent::Kind::Command)
+				runner.WriteLine(event.text);
+			else if (event.kind == DebugEvent::Kind::Frames)
 				frames = event.frames;
-			else if (event.kind == DebugEvent::Kind::Variables)
-				variables = event.variables;
-			else if (event.kind == DebugEvent::Kind::Exited)
+			else if (event.kind == DebugEvent::Kind::Variables) {
+				std::vector<std::string> commands;
+				std::string next;
+				switch (step++) {
+					case 0:
+						variables = event.variables;
+						for (const Variable& row : event.variables) {
+							if (row.name == "item")
+								commands = session.ExpandVariable(row.object,
+									true);
+						}
+						break;
+					case 1:
+						for (const Variable& row : event.variables) {
+							if (row.depth != 1)
+								continue;
+							std::vector<std::string> more
+								= session.ExpandVariable(row.object, true);
+							commands.insert(commands.end(), more.begin(),
+								more.end());
+						}
+						break;
+					case 2:
+						expanded = event.variables;
+						next = DebugSession::StepOverCommand();
+						break;
+					case 3:
+						next = DebugSession::StepOverCommand();
+						break;
+					case 4:
+						changed = event.variables;
+						next = DebugSession::ExitCommand();
+						break;
+				}
+				for (const std::string& command : commands)
+					runner.WriteLine(command);
+				if (!next.empty())
+					runner.WriteLine(next);
+			} else if (event.kind == DebugEvent::Kind::Exited)
 				exited = true;
 			else if (event.kind == DebugEvent::Kind::Error)
 				gdbErrors += "; gdb: " + event.text;
@@ -229,16 +287,23 @@ DebuggerIntegrationTest::TestWithGdb()
 	CPPUNIT_ASSERT(written);
 	CPPUNIT_ASSERT_MESSAGE("timed out; last line: " + line + gdbErrors,
 		exited);
-	CPPUNIT_ASSERT_EQUAL(kPrintLine, hitLine);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(gdbErrors, std::string(""), gdbErrors);
+	CPPUNIT_ASSERT_EQUAL(size_t(3), stopLines.size());
+	CPPUNIT_ASSERT_EQUAL(kPrintLine, stopLines[0]);
+	CPPUNIT_ASSERT_EQUAL(kAssignLine, stopLines[1]);
+	CPPUNIT_ASSERT_EQUAL(kReturnLine, stopLines[2]);
 	CPPUNIT_ASSERT(!frames.empty());
 	CPPUNIT_ASSERT_EQUAL(std::string("main"), frames[0].function);
-	bool foundAnswer = false;
-	for (const Variable& variable : variables) {
-		if (variable.name == "answer" && variable.value == "42")
-			foundAnswer = true;
-	}
-	CPPUNIT_ASSERT(foundAnswer);
-	CPPUNIT_ASSERT_EQUAL(kReturnLine, stepLine);
+	CPPUNIT_ASSERT_EQUAL(std::string("answer = 42\nitem = {...} +?\n"),
+		VariableRows(variables));
+	// The base class is a row, the public group is left out.
+	const std::string rows = "answer = 42\nitem = {...} -\n"
+		"  Base = {...} -\n    id = 7\n"
+		"  where = {...} -\n    x = 1\n    y = 2\n";
+	CPPUNIT_ASSERT_EQUAL(rows, VariableRows(expanded));
+	std::string after = rows;
+	after.replace(after.find("x = 1\n"), 6, "x = 11\n");
+	CPPUNIT_ASSERT_EQUAL(after, VariableRows(changed));
 	CPPUNIT_ASSERT_EQUAL(DebugState::Exited, session.State());
 }
 

@@ -578,6 +578,19 @@ MainWindow::MessageReceived(BMessage* message)
 			_SelectDebugFrame(message->GetInt32("index", -1));
 			break;
 
+		case kMsgDebugExpandVariable:
+		{
+			const char* object;
+			if (!fDebugging
+				|| fDebugSession.State() != HaikuCode::DebugState::Stopped
+				|| message->FindString("object", &object) != B_OK)
+				break;
+			for (const std::string& command : fDebugSession.ExpandVariable(
+					object, message->GetBool("expanded", true)))
+				_SendDebugCommand(command);
+			break;
+		}
+
 		case kMsgToggleBreakpoint:
 		case kMsgDeleteBreakpoint:
 		{
@@ -2491,6 +2504,10 @@ MainWindow::_HandleDebugEvent(const HaikuCode::DebugEvent& event)
 			fDebugArea->SetVariables(event.variables);
 			break;
 
+		case Kind::Command:
+			_SendDebugCommand(event.text);
+			break;
+
 		case Kind::Console:
 		{
 			BString text(event.text.c_str());
@@ -2582,6 +2599,7 @@ MainWindow::_SelectDebugFrame(int32 index)
 	if (frame == NULL || !fDebugging)
 		return;
 
+	fDebugSession.SelectFrame(frame->level);
 	_SendDebugCommand(
 		HaikuCode::DebugSession::SelectFrameCommand(frame->level));
 	_SendDebugCommand(HaikuCode::DebugSession::VariablesCommand());

@@ -15,14 +15,16 @@
 
 
 class BButton;
-class BListView;
+class BOutlineListView;
 class BTextControl;
 class BTextView;
 
 
 // The debug area: a row of debugger buttons, the Variables pane and the
 // console with its input field. Enter in the input field posts
-// kMsgConsoleInput with string "text" to the window.
+// kMsgConsoleInput with string "text" to the window. Expanding or
+// collapsing a row of the Variables pane posts kMsgDebugExpandVariable with
+// string "object" and bool "expanded" to the window.
 class DebugAreaView : public BGroupView {
 public:
 								DebugAreaView();
@@ -34,6 +36,8 @@ public:
 			void				Clear();
 			BString				ConsoleText() const;
 
+			// Fills the pane with the rows, keeping the scroll position and
+			// the selected row.
 			void				SetVariables(const std::vector<
 									HaikuCode::Variable>& variables);
 			void				ClearVariables();
@@ -49,7 +53,7 @@ private:
 			BButton*			fStepOverButton;
 			BButton*			fStepIntoButton;
 			BButton*			fStepOutButton;
-			BListView*			fVariablesView;
+			BOutlineListView*	fVariablesView;
 			BTextView*			fConsoleView;
 			BTextControl*		fInputControl;
 };

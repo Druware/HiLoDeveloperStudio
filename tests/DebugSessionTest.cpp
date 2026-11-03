@@ -15,9 +15,11 @@
 
 #include "DebugSession.h"
 #include "TestPrinters.h"
+#include "TestUtilities.h"
 
 
 using namespace HaikuCode;
+using namespace HaikuCodeTest;
 
 
 static const char* kMainFile = "/boot/home/Sources/stubborn/src/main.cpp";
@@ -88,6 +90,8 @@ KindName(DebugEvent::Kind kind)
 			return "Frames";
 		case DebugEvent::Kind::Variables:
 			return "Variables";
+		case DebugEvent::Kind::Command:
+			return "Command";
 		case DebugEvent::Kind::Console:
 			return "Console";
 		case DebugEvent::Kind::TargetOutput:
@@ -198,9 +202,15 @@ DebugSessionTest::TestStatesFramesAndVariables()
 			"{name=\"p\",type=\"char *\",value=\"0x0\"},"
 			"{name=\"s\",type=\"Settings\"}]"
 	});
-	CPPUNIT_ASSERT_EQUAL(std::string("StateChanged StoppedAt Frames Variables"),
-		Kinds(events, true));
+	// The locals are created as variable objects; Variables follows when
+	// gdb has answered.
+	CPPUNIT_ASSERT_EQUAL(std::string("StateChanged StoppedAt Frames Command "
+		"Command Command"), Kinds(events, true));
 	CPPUNIT_ASSERT_EQUAL(DebugState::Stopped, session.State());
+	CPPUNIT_ASSERT_EQUAL(std::string("1-var-create - * x"), events[3].text);
+	CPPUNIT_ASSERT_EQUAL(std::string("2-var-create - * p"), events[4].text);
+	CPPUNIT_ASSERT_EQUAL(std::string("3-var-create - * s"), events[5].text);
+	CPPUNIT_ASSERT(session.Variables().empty());
 
 	CPPUNIT_ASSERT_EQUAL(std::string("signal-received"), events[1].reason);
 	CPPUNIT_ASSERT_EQUAL(std::string("SIGSEGV"), events[1].text);
@@ -216,13 +226,31 @@ DebugSessionTest::TestStatesFramesAndVariables()
 	CPPUNIT_ASSERT_EQUAL(std::string(""), frames[1].file);
 	CPPUNIT_ASSERT_EQUAL(std::string("0x1"), frames[1].address);
 
+	// An object gdb cannot create stays a row of the listed value.
+	events = Feed(session, {
+		"1^done,name=\"var1\",numchild=\"0\",value=\"1\",type=\"int\","
+			"thread-id=\"1\",has_more=\"0\"",
+		"2^done,name=\"var2\",numchild=\"1\",value=\"0x0\","
+			"type=\"char *\",thread-id=\"1\",has_more=\"0\"",
+		"3^error,msg=\"-var-create: unable to create variable object\""
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("Error Variables"), Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("-var-create: unable to create variable object"),
+		events[0].text);
 	const std::vector<Variable>& variables = session.Variables();
 	CPPUNIT_ASSERT_EQUAL(size_t(3), variables.size());
 	CPPUNIT_ASSERT_EQUAL(std::string("x"), variables[0].name);
 	CPPUNIT_ASSERT_EQUAL(std::string("1"), variables[0].value);
+	CPPUNIT_ASSERT_EQUAL(std::string("var1"), variables[0].object);
+	CPPUNIT_ASSERT(!variables[0].expandable);
 	CPPUNIT_ASSERT_EQUAL(std::string("char *"), variables[1].type);
+	CPPUNIT_ASSERT(variables[1].expandable);
+	CPPUNIT_ASSERT(!variables[1].loaded);
 	CPPUNIT_ASSERT_EQUAL(std::string("Settings"), variables[2].type);
 	CPPUNIT_ASSERT_EQUAL(std::string(""), variables[2].value);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), variables[2].object);
+	CPPUNIT_ASSERT_EQUAL(size_t(3), events[1].variables.size());
 }
 
 
@@ -371,6 +399,128 @@ DebugSessionTest::TestInferiorPid()
 }
 
 
+// The variable objects of a whole session, replayed from the fixture
+// tests/fixtures/debug/variables-session.mi: the complete output of gdb 17.2
+// on Haiku (hrev60299, x86_64, 2026-11-03), run in synchronous MI mode on
+// the program of VariableTreeTest stopped at a breakpoint before
+// "point.x = 11;" in main(), fed the commands this session sends (and the
+// IDE's -stack-list-frames, -stack-list-variables, -exec-next and so on),
+// in this order: create the locals, expand shape and point, step twice,
+// step into Area(), select main's frame again, continue to the end.
+void
+DebugSessionTest::TestVariableObjects()
+{
+	std::string text = ReadTextFile(SourcePath(
+		"tests/fixtures/debug/variables-session.mi"));
+	CPPUNIT_ASSERT(!text.empty());
+
+	DebugSession session;
+	std::vector<std::string> commands;
+	std::vector<std::vector<Variable>> snapshots;
+	std::string kinds;
+	size_t start = 0;
+	while (start < text.size()) {
+		size_t end = text.find('\n', start);
+		if (end == std::string::npos)
+			end = text.size();
+		for (const DebugEvent& event : session.HandleLine(
+				text.substr(start, end - start))) {
+			if (event.kind == DebugEvent::Kind::Command)
+				commands.push_back(event.text);
+			else if (event.kind == DebugEvent::Kind::Error)
+				kinds += " Error(" + event.text + ")";
+			else if (event.kind == DebugEvent::Kind::Exited)
+				kinds += " Exited";
+			if (event.kind != DebugEvent::Kind::Variables)
+				continue;
+
+			kinds += " Variables";
+			snapshots.push_back(event.variables);
+			// What the user did once the pane showed the rows.
+			std::vector<std::string> more;
+			if (snapshots.size() == 1)
+				more = session.ExpandVariable("var4", true);
+			else if (snapshots.size() == 2)
+				more = session.ExpandVariable("var1", true);
+			else if (snapshots.size() == 6)
+				session.SelectFrame(1);
+			commands.insert(commands.end(), more.begin(), more.end());
+		}
+		start = end + 1;
+	}
+
+	const std::vector<std::string> expected = {
+		"1-var-create - * point", "2-var-create - * rect",
+		"3-var-create - * circle", "4-var-create - * shape",
+		"5-var-create - * pointer", "6-var-create - * numbers",
+		"7-var-create - * text", "8-var-create - * bstring",
+		"9-var-create - * area",
+		"10-var-list-children --all-values var4",
+		"11-var-list-children --all-values var4.public",
+		"12-var-list-children --all-values var4.protected",
+		"13-var-list-children --all-values var1",
+		"14-var-list-children --all-values var1.public",
+		"15-var-update --all-values *",
+		"16-var-update --all-values *",
+		"17-var-delete var1", "18-var-delete var2", "19-var-delete var3",
+		"20-var-delete var4", "21-var-delete var5", "22-var-delete var6",
+		"23-var-delete var7", "24-var-delete var8", "25-var-delete var9",
+		"26-var-create - * rect", "27-var-create - * area",
+		"28-var-delete var10", "29-var-delete var11",
+		"30-var-create - * point", "31-var-create - * rect",
+		"32-var-create - * circle", "33-var-create - * shape",
+		"34-var-create - * pointer", "35-var-create - * numbers",
+		"36-var-create - * text", "37-var-create - * bstring",
+		"38-var-create - * area",
+		"39-var-list-children --all-values var12",
+		"40-var-list-children --all-values var15",
+		"41-var-list-children --all-values var12.public",
+		"42-var-list-children --all-values var15.public",
+		"43-var-list-children --all-values var15.protected",
+		"44-var-delete var12", "45-var-delete var13", "46-var-delete var14",
+		"47-var-delete var15", "48-var-delete var16", "49-var-delete var17",
+		"50-var-delete var18", "51-var-delete var19", "52-var-delete var20"
+	};
+	CPPUNIT_ASSERT_EQUAL(expected.size(), commands.size());
+	for (size_t i = 0; i < expected.size(); i++)
+		CPPUNIT_ASSERT_EQUAL(expected[i], commands[i]);
+	CPPUNIT_ASSERT_EQUAL(std::string(" Variables Variables Variables "
+		"Variables Variables Variables Variables Exited Variables"), kinds);
+	CPPUNIT_ASSERT_EQUAL(DebugState::Exited, session.State());
+
+	const std::string locals = "point = {...} +?\nrect = {...} +?\n"
+		"circle = {...} +?\nshape = 0x7f00040830e0 +?\n"
+		"pointer = 0x7f0004083124 +?\nnumbers = [3] +?\n"
+		"text = {...} +?\nbstring = {...} +?\narea = 115125334\n";
+	CPPUNIT_ASSERT_EQUAL(locals, VariableRows(snapshots[0]));
+	CPPUNIT_ASSERT_EQUAL(std::string("Shape *"), snapshots[0][3].type);
+	CPPUNIT_ASSERT_EQUAL(std::string("var4"), snapshots[0][3].object);
+
+	const std::string expanded = "point = {...} -\n  x = 1\n  y = 2\n"
+		"rect = {...} +?\ncircle = {...} +?\nshape = 0x7f00040830e0 -\n"
+		"  fName = 0x601e61 \"circle\" +?\n  fId = 7\n"
+		"pointer = 0x7f0004083124 +?\nnumbers = [3] +?\n"
+		"text = {...} +?\nbstring = {...} +?\narea = 115125334\n";
+	CPPUNIT_ASSERT_EQUAL(expanded, VariableRows(snapshots[2]));
+
+	// Stepped over "point.x = 11;": the value changed, the rows stayed
+	// expanded.
+	std::string changed = expanded;
+	changed.replace(changed.find("x = 1\n"), 6, "x = 11\n");
+	CPPUNIT_ASSERT_EQUAL(changed, VariableRows(snapshots[3]));
+	CPPUNIT_ASSERT_EQUAL(changed, VariableRows(snapshots[4]));
+
+	// Area()'s locals, then main's again, expanded as they were.
+	CPPUNIT_ASSERT_EQUAL(std::string("rect = {...} +?\narea = 32512\n"),
+		VariableRows(snapshots[5]));
+	CPPUNIT_ASSERT_EQUAL(changed, VariableRows(snapshots[6]));
+	CPPUNIT_ASSERT_EQUAL(std::string("var12.public.x"),
+		snapshots[6][1].object);
+	CPPUNIT_ASSERT(snapshots[7].empty());
+	CPPUNIT_ASSERT(session.Variables().empty());
+}
+
+
 CppUnit::Test*
 DebugSessionTest::suite()
 {
@@ -389,5 +539,7 @@ DebugSessionTest::suite()
 		&DebugSessionTest::TestCommands));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("InferiorPid",
 		&DebugSessionTest::TestInferiorPid));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
+		"VariableObjects", &DebugSessionTest::TestVariableObjects));
 	return suite;
 }

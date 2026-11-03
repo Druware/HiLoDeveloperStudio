@@ -1,0 +1,186 @@
+=thread-group-added,id="i1"
+~"Reading symbols from ./shapes...\n"
+(gdb) 
+^done
+(gdb) 
+^done
+(gdb) 
+^done,bkpt={number="1",type="breakpoint",disp="keep",enabled="y",addr="0x00000000000018b5",func="main()",file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="50",thread-groups=["i1"],times="0",original-location="shapes.cpp:50"}
+(gdb) 
+=thread-group-started,id="i1",pid="136877"
+setpgrp failed in child: No such process
+=thread-created,id="1",group-id="i1"
+=breakpoint-modified,bkpt={number="1",type="breakpoint",disp="keep",enabled="y",addr="0x00000000006018b5",func="main()",file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="50",thread-groups=["i1"],times="0",original-location="shapes.cpp:50"}
+=library-loaded,id="commpage",target-name="commpage",host-name="commpage",symbols-loaded="0",thread-group="i1",ranges=[{from="0x00007ffffd509000",to="0x00007ffffd511000"}]
+=library-loaded,id="/boot/system/runtime_loader",target-name="/boot/system/runtime_loader",host-name="/boot/system/runtime_loader",symbols-loaded="0",thread-group="i1",ranges=[{from="0x0000000000100000",to="0x000000000011fc50"}]
+=library-loaded,id="/boot/system/lib/libbe.so",target-name="/boot/system/lib/libbe.so",host-name="/boot/system/lib/libbe.so",symbols-loaded="0",thread-group="i1",ranges=[{from="0x0000000000604000",to="0x000000000096cca0"}]
+=library-loaded,id="/boot/system/lib/libstdc++.so.6.0.32",target-name="/boot/system/lib/libstdc++.so.6.0.32",host-name="/boot/system/lib/libstdc++.so.6.0.32",symbols-loaded="0",thread-group="i1",ranges=[{from="0x000000000096d000",to="0x0000000000bb5c80"}]
+=library-loaded,id="/boot/system/lib/libgcc_s.so.1",target-name="/boot/system/lib/libgcc_s.so.1",host-name="/boot/system/lib/libgcc_s.so.1",symbols-loaded="0",thread-group="i1",ranges=[{from="0x0000000000bb6000",to="0x0000000000bd5f08"}]
+=library-loaded,id="/boot/system/lib/libroot.so",target-name="/boot/system/lib/libroot.so",host-name="/boot/system/lib/libroot.so",symbols-loaded="0",thread-group="i1",ranges=[{from="0x0000000000bd6000",to="0x0000000000cfa2f8"}]
+=library-loaded,id="/boot/system/lib/libicudata.so.74.1",target-name="/boot/system/lib/libicudata.so.74.1",host-name="/boot/system/lib/libicudata.so.74.1",symbols-loaded="0",thread-group="i1",ranges=[{from="0x0000000000cfb000",to="0x0000000000cfc6d0"}]
+=library-loaded,id="/boot/system/lib/libicui18n.so.74.1",target-name="/boot/system/lib/libicui18n.so.74.1",host-name="/boot/system/lib/libicui18n.so.74.1",symbols-loaded="0",thread-group="i1",ranges=[{from="0x0000000000cfd000",to="0x000000000104db88"}]
+=library-loaded,id="/boot/system/lib/libicuio.so.74.1",target-name="/boot/system/lib/libicuio.so.74.1",host-name="/boot/system/lib/libicuio.so.74.1",symbols-loaded="0",thread-group="i1",ranges=[{from="0x000000000104e000",to="0x000000000105b670"}]
+=library-loaded,id="/boot/system/lib/libicuuc.so.74.1",target-name="/boot/system/lib/libicuuc.so.74.1",host-name="/boot/system/lib/libicuuc.so.74.1",symbols-loaded="0",thread-group="i1",ranges=[{from="0x000000000105c000",to="0x000000000125f9a0"}]
+=library-loaded,id="/boot/system/lib/libz.so.1.3.2",target-name="/boot/system/lib/libz.so.1.3.2",host-name="/boot/system/lib/libz.so.1.3.2",symbols-loaded="0",thread-group="i1",ranges=[{from="0x0000000001260000",to="0x0000000001276530"}]
+=library-loaded,id="/boot/system/lib/libzstd.so.1.5.7",target-name="/boot/system/lib/libzstd.so.1.5.7",host-name="/boot/system/lib/libzstd.so.1.5.7",symbols-loaded="0",thread-group="i1",ranges=[{from="0x0000000001277000",to="0x000000000136c818"}]
+^running
+*running,thread-id="all"
+(gdb) 
+=library-loaded,id="/boot/system/add-ons/locale/catalogs/plaintext",target-name="/boot/system/add-ons/locale/catalogs/plaintext",host-name="/boot/system/add-ons/locale/catalogs/plaintext",symbols-loaded="0",thread-group="i1",ranges=[{from="0x00000000430c9000",to="0x00000000430d1850"}]
+=library-unloaded,id="/boot/system/add-ons/locale/catalogs/plaintext",target-name="/boot/system/add-ons/locale/catalogs/plaintext",host-name="/boot/system/add-ons/locale/catalogs/plaintext",thread-group="i1",ranges=[{from="0x00000000430c9000",to="0x00000000430d1850"}],still-in-use="false"
+=library-loaded,id="/boot/system/add-ons/locale/catalogs/plaintext",target-name="/boot/system/add-ons/locale/catalogs/plaintext",host-name="/boot/system/add-ons/locale/catalogs/plaintext",symbols-loaded="0",thread-group="i1",ranges=[{from="0x00000000430c9000",to="0x00000000430d1850"}]
+=breakpoint-modified,bkpt={number="1",type="breakpoint",disp="keep",enabled="y",addr="0x00000000006018b5",func="main()",file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="50",thread-groups=["i1"],times="1",original-location="shapes.cpp:50"}
+~"\n"
+~"Breakpoint 1, main () at shapes.cpp:50\n"
+~"50\t\tpoint.x = 11;\n"
+*stopped,reason="breakpoint-hit",disp="keep",bkptno="1",frame={addr="0x00000000006018b5",func="main",args=[],file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="50",arch="i386:x86-64"},thread-id="1",stopped-threads="all"
+(gdb) 
+^done,stack=[frame={level="0",addr="0x00000000006018b5",func="main",file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="50",arch="i386:x86-64"}]
+(gdb) 
+^done,variables=[{name="point",type="Point"},{name="rect",type="Rect"},{name="circle",type="Circle"},{name="shape",type="Shape *",value="0x7f00040830e0"},{name="pointer",type="Point *",value="0x7f0004083124"},{name="numbers",type="int [3]"},{name="text",type="std::string"},{name="bstring",type="BString"},{name="area",type="int",value="115125334"}]
+(gdb) 
+1^done,name="var1",numchild="1",value="{...}",type="Point",thread-id="1",has_more="0"
+(gdb) 
+2^done,name="var2",numchild="1",value="{...}",type="Rect",thread-id="1",has_more="0"
+(gdb) 
+3^done,name="var3",numchild="3",value="{...}",type="Circle",thread-id="1",has_more="0"
+(gdb) 
+4^done,name="var4",numchild="2",value="0x7f00040830e0",type="Shape *",thread-id="1",has_more="0"
+(gdb) 
+5^done,name="var5",numchild="1",value="0x7f0004083124",type="Point *",thread-id="1",has_more="0"
+(gdb) 
+6^done,name="var6",numchild="3",value="[3]",type="int [3]",thread-id="1",has_more="0"
+(gdb) 
+7^done,name="var7",numchild="2",value="{...}",type="std::string",thread-id="1",has_more="0"
+(gdb) 
+8^done,name="var8",numchild="1",value="{...}",type="BString",thread-id="1",has_more="0"
+(gdb) 
+9^done,name="var9",numchild="0",value="115125334",type="int",thread-id="1",has_more="0"
+(gdb) 
+10^done,numchild="2",children=[child={name="var4.public",exp="public",numchild="1",value="",thread-id="1"},child={name="var4.protected",exp="protected",numchild="1",value="",thread-id="1"}],has_more="0"
+(gdb) 
+11^done,numchild="1",children=[child={name="var4.public.fName",exp="fName",numchild="1",value="0x601e61 \"circle\"",type="const char *",thread-id="1"}],has_more="0"
+(gdb) 
+12^done,numchild="1",children=[child={name="var4.protected.fId",exp="fId",numchild="0",value="7",type="int",thread-id="1"}],has_more="0"
+(gdb) 
+13^done,numchild="1",children=[child={name="var1.public",exp="public",numchild="2",value="",thread-id="1"}],has_more="0"
+(gdb) 
+14^done,numchild="2",children=[child={name="var1.public.x",exp="x",numchild="0",value="1",type="int",thread-id="1"},child={name="var1.public.y",exp="y",numchild="0",value="2",type="int",thread-id="1"}],has_more="0"
+(gdb) 
+^running
+*running,thread-id="all"
+(gdb) 
+*stopped,reason="end-stepping-range",frame={addr="0x00000000006018bc",func="main",args=[],file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="51",arch="i386:x86-64"},thread-id="1",stopped-threads="all"
+(gdb) 
+^done,stack=[frame={level="0",addr="0x00000000006018bc",func="main",file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="51",arch="i386:x86-64"}]
+(gdb) 
+^done,variables=[{name="point",type="Point"},{name="rect",type="Rect"},{name="circle",type="Circle"},{name="shape",type="Shape *",value="0x7f00040830e0"},{name="pointer",type="Point *",value="0x7f0004083124"},{name="numbers",type="int [3]"},{name="text",type="std::string"},{name="bstring",type="BString"},{name="area",type="int",value="115125334"}]
+(gdb) 
+15^done,changelist=[{name="var1.public.x",value="11",in_scope="true",type_changed="false",has_more="0"}]
+(gdb) 
+^running
+*running,thread-id="all"
+(gdb) 
+*stopped,reason="end-stepping-range",frame={addr="0x00000000006018c6",func="main",args=[],file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="52",arch="i386:x86-64"},thread-id="1",stopped-threads="all"
+(gdb) 
+^done,stack=[frame={level="0",addr="0x00000000006018c6",func="main",file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="52",arch="i386:x86-64"}]
+(gdb) 
+^done,variables=[{name="point",type="Point"},{name="rect",type="Rect"},{name="circle",type="Circle"},{name="shape",type="Shape *",value="0x7f00040830e0"},{name="pointer",type="Point *",value="0x7f0004083124"},{name="numbers",type="int [3]"},{name="text",type="std::string"},{name="bstring",type="BString"},{name="area",type="int",value="115125334"}]
+(gdb) 
+16^done,changelist=[]
+(gdb) 
+^running
+*running,thread-id="all"
+(gdb) 
+*stopped,reason="end-stepping-range",frame={addr="0x00000000006017dd",func="Area",args=[{name="rect",value="..."}],file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="35",arch="i386:x86-64"},thread-id="1",stopped-threads="all"
+(gdb) 
+^done,stack=[frame={level="0",addr="0x00000000006017dd",func="Area",file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="35",arch="i386:x86-64"},frame={level="1",addr="0x00000000006018d2",func="main",file="shapes.cpp",fullname="/boot/home/Sources/wip/debug-watches/probe/shapes.cpp",line="52",arch="i386:x86-64"}]
+(gdb) 
+^done,variables=[{name="rect",arg="1",type="const Rect &"},{name="area",type="int",value="32512"}]
+(gdb) 
+17^done,ndeleted="4"
+(gdb) 
+18^done,ndeleted="1"
+(gdb) 
+19^done,ndeleted="1"
+(gdb) 
+20^done,ndeleted="5"
+(gdb) 
+21^done,ndeleted="1"
+(gdb) 
+22^done,ndeleted="1"
+(gdb) 
+23^done,ndeleted="1"
+(gdb) 
+24^done,ndeleted="1"
+(gdb) 
+25^done,ndeleted="1"
+(gdb) 
+26^done,name="var10",numchild="1",value="{...}",type="const Rect &",thread-id="1",has_more="0"
+(gdb) 
+27^done,name="var11",numchild="0",value="32512",type="int",thread-id="1",has_more="0"
+(gdb) 
+^done
+(gdb) 
+^done,variables=[{name="point",type="Point"},{name="rect",type="Rect"},{name="circle",type="Circle"},{name="shape",type="Shape *",value="0x7f00040830e0"},{name="pointer",type="Point *",value="0x7f0004083124"},{name="numbers",type="int [3]"},{name="text",type="std::string"},{name="bstring",type="BString"},{name="area",type="int",value="115125334"}]
+(gdb) 
+28^done,ndeleted="1"
+(gdb) 
+29^done,ndeleted="1"
+(gdb) 
+30^done,name="var12",numchild="1",value="{...}",type="Point",thread-id="1",has_more="0"
+(gdb) 
+31^done,name="var13",numchild="1",value="{...}",type="Rect",thread-id="1",has_more="0"
+(gdb) 
+32^done,name="var14",numchild="3",value="{...}",type="Circle",thread-id="1",has_more="0"
+(gdb) 
+33^done,name="var15",numchild="2",value="0x7f00040830e0",type="Shape *",thread-id="1",has_more="0"
+(gdb) 
+34^done,name="var16",numchild="1",value="0x7f0004083124",type="Point *",thread-id="1",has_more="0"
+(gdb) 
+35^done,name="var17",numchild="3",value="[3]",type="int [3]",thread-id="1",has_more="0"
+(gdb) 
+36^done,name="var18",numchild="2",value="{...}",type="std::string",thread-id="1",has_more="0"
+(gdb) 
+37^done,name="var19",numchild="1",value="{...}",type="BString",thread-id="1",has_more="0"
+(gdb) 
+38^done,name="var20",numchild="0",value="115125334",type="int",thread-id="1",has_more="0"
+(gdb) 
+39^done,numchild="1",children=[child={name="var12.public",exp="public",numchild="2",value="",thread-id="1"}],has_more="0"
+(gdb) 
+40^done,numchild="2",children=[child={name="var15.public",exp="public",numchild="1",value="",thread-id="1"},child={name="var15.protected",exp="protected",numchild="1",value="",thread-id="1"}],has_more="0"
+(gdb) 
+41^done,numchild="2",children=[child={name="var12.public.x",exp="x",numchild="0",value="11",type="int",thread-id="1"},child={name="var12.public.y",exp="y",numchild="0",value="2",type="int",thread-id="1"}],has_more="0"
+(gdb) 
+42^done,numchild="1",children=[child={name="var15.public.fName",exp="fName",numchild="1",value="0x601e61 \"circle\"",type="const char *",thread-id="1"}],has_more="0"
+(gdb) 
+43^done,numchild="1",children=[child={name="var15.protected.fId",exp="fId",numchild="0",value="7",type="int",thread-id="1"}],has_more="0"
+(gdb) 
+^running
+*running,thread-id="all"
+(gdb) 
+11 66 hello world 301
+~"[Inferior 1 (team 136877) exited normally]\n"
+=thread-exited,id="1",group-id="i1"
+=thread-group-exited,id="i1",exit-code="0"
+*stopped,reason="exited-normally"
+(gdb) 
+44^done,ndeleted="4"
+(gdb) 
+45^done,ndeleted="1"
+(gdb) 
+46^done,ndeleted="1"
+(gdb) 
+47^done,ndeleted="5"
+(gdb) 
+48^done,ndeleted="1"
+(gdb) 
+49^done,ndeleted="1"
+(gdb) 
+50^done,ndeleted="1"
+(gdb) 
+51^done,ndeleted="1"
+(gdb) 
+52^done,ndeleted="1"
+(gdb) 
+^exit

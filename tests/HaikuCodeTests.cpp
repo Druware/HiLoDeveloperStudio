@@ -50,6 +50,7 @@
 #include "TestOutputTest.h"
 #include "TextDiffTest.h"
 #include "ToolBarIconsTest.h"
+#include "VariableTreeTest.h"
 #include "VersionTest.h"
 
 
@@ -99,6 +100,7 @@ addonTestFunc()
 	suite->addTest(TestOutputTest::suite());
 	suite->addTest(TextDiffTest::suite());
 	suite->addTest(ToolBarIconsTest::suite());
+	suite->addTest(VariableTreeTest::suite());
 	suite->addTest(VersionTest::suite());
 	return suite;
 }

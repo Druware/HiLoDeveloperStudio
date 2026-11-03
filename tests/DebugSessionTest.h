@@ -21,6 +21,7 @@ public:
 			void				TestBreakpointNotifications();
 			void				TestCommands();
 			void				TestInferiorPid();
+			void				TestVariableObjects();
 
 	static	CppUnit::Test*		suite();
 };
