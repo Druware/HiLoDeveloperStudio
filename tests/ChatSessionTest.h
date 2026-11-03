@@ -27,6 +27,7 @@ public:
 			void				TestFailure();
 			void				TestNote();
 			void				TestTranscript();
+			void				TestTranscriptOneHeadingPerTurn();
 			void				TestClear();
 
 	static	CppUnit::Test*		suite();

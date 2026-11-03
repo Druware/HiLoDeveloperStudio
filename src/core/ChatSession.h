@@ -145,15 +145,19 @@ public:
 
 			// The conversation as Markdown, a paragraph per text and per
 			// note, each followed by a blank line: "### <user>" and the
-			// texts of a user message (tool results show nothing), "###
-			// <assistant>", the texts of an assistant message and an
-			// italic line per tool_use block (its note, or the calling
-			// line), then the declined line after a refusal (the one
-			// without a category when it has none) or the cut-off line
-			// after a reply that hit the token limit; a failure or a note
-			// as an italic line where it happened, after the user text it
-			// followed; and when streamingText is not empty, "###
-			// <assistant>" and that text.
+			// texts of a user message (tool results show nothing), the
+			// texts of an assistant message and an italic line per
+			// tool_use block (its note, or the calling line), then the
+			// declined line after a refusal (the one without a category
+			// when it has none) or the cut-off line after a reply that hit
+			// the token limit; a failure or a note as an italic line where
+			// it happened, after the user text it followed; and when
+			// streamingText is not empty, that text. "### <assistant>"
+			// comes before an assistant message, before the refusal or
+			// cut-off of a reply without blocks and before the streaming
+			// text, unless the section before is the assistant's already:
+			// a user text ends that section, tool results do not, so that
+			// the replies of a turn that calls tools share one heading.
 			std::string			TranscriptMarkdown(
 									const std::string& streamingText,
 									const ChatTranscriptLabels& labels)
@@ -193,11 +197,12 @@ private:
 			void				_AnswerPendingCalls(
 									const std::string& reason);
 			void				_AppendMessage(std::string& markdown,
-									size_t index,
+									size_t index, bool& assistantSection,
 									const ChatTranscriptLabels& labels)
 									const;
 			void				_AppendNotes(std::string& markdown,
 									size_t messageCount, size_t blockCount,
+									bool& assistantSection,
 									const ChatTranscriptLabels& labels)
 									const;
 

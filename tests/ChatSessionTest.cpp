@@ -574,6 +574,8 @@ ChatSessionTest::TestTranscript()
 	session.AddUserMessage("Write a test for it.\n");
 	session.AddFailure("overloaded_error:\nOverloaded ");
 
+	// The tool results do not end the assistant's section: one heading
+	// covers the reply before them and the reply after them.
 	CPPUNIT_ASSERT_EQUAL(std::string(
 		"### You\n\n"
 		"Read main.cpp.\n\n"
@@ -581,7 +583,6 @@ ChatSessionTest::TestTranscript()
 		"I'll search for the function and read the main file.\n\n"
 		"_Calling search_project\xe2\x80\xa6_\n\n"
 		"_Read src/app/main.cpp_\n\n"
-		"### Claude\n\n"
 		"It creates the application object and runs it.\n\n"
 		"### You\n\n"
 		"Write a test for it.\n\n"
@@ -595,6 +596,66 @@ ChatSessionTest::TestTranscript()
 		"Overloaded_\n\n"));
 	CPPUNIT_ASSERT(!Contains(session.TranscriptMarkdown("", Labels()),
 		"Here is"));
+}
+
+
+// A turn that calls tools, as the service sends it: assistant messages
+// with only a tool_use block, separated by user messages with only tool
+// results. One heading covers the turn, until the next user text.
+void
+ChatSessionTest::TestTranscriptOneHeadingPerTurn()
+{
+	static const char* const kCallId = "toolu_01Tw8KcN3vRm6ZqL2xPbYh7D";
+
+	ChatSession session;
+	session.AddUserMessage("Read main.cpp.");
+	ChatMessage call;
+	call.role = "assistant";
+	call.stopReason = "tool_use";
+	ChatContentBlock use;
+	use.type = "tool_use";
+	use.id = kCallId;
+	use.name = "read_file";
+	use.inputJson = "{\"path\":\"src/main.cpp\"}";
+	use.input = Parsed(use.inputJson);
+	call.blocks.push_back(use);
+	session.AddAssistantMessage(call);
+	session.SetToolNote(kCallId, "Read src/main.cpp");
+	session.AddToolResult(kCallId, "int main() {}", false);
+	CPPUNIT_ASSERT_EQUAL(std::string("user:text assistant:tool_use "
+		"user:tool_result "), Describe(session.Messages()));
+
+	// The reply that streams after the results has no heading of its own
+	// either.
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"### You\n\nRead main.cpp.\n\n"
+		"### Claude\n\n"
+		"_Read src/main.cpp_\n\n"
+		"It creates\n\n"),
+		session.TranscriptMarkdown("It creates", Labels()));
+
+	session.AddAssistantMessage(ChatFixtureMessage("thinking-reply.sse"));
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"### You\n\nRead main.cpp.\n\n"
+		"### Claude\n\n"
+		"_Read src/main.cpp_\n\n"
+		"It creates the application object and runs it.\n\n"),
+		session.TranscriptMarkdown("", Labels()));
+
+	// The next user text ends the assistant's section: the reply to it has
+	// a heading again.
+	session.AddUserMessage("And App.cpp?");
+	session.AddAssistantMessage(ChatFixtureMessage("text-reply.sse"));
+	CheckConversation(session.BuildRequest());
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"### You\n\nRead main.cpp.\n\n"
+		"### Claude\n\n"
+		"_Read src/main.cpp_\n\n"
+		"It creates the application object and runs it.\n\n"
+		"### You\n\nAnd App.cpp?\n\n"
+		"### Claude\n\n"
+		"Hello! I can read, search and edit the files of this project.\n\n"),
+		session.TranscriptMarkdown("", Labels()));
 }
 
 
@@ -661,6 +722,9 @@ ChatSessionTest::suite()
 		&ChatSessionTest::TestNote));
 	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Transcript",
 		&ChatSessionTest::TestTranscript));
+	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>(
+		"TranscriptOneHeadingPerTurn",
+		&ChatSessionTest::TestTranscriptOneHeadingPerTurn));
 	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Clear",
 		&ChatSessionTest::TestClear));
 	return suite;

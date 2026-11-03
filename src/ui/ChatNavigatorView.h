@@ -154,6 +154,7 @@ private:
 									const HaikuCode::ChangeProposal&
 										proposal);
 			void				_HideProposal();
+			void				_FollowEndAfterLayout();
 			std::string			_StreamingText() const;
 			void				_ScheduleRender();
 			void				_Render();
@@ -177,6 +178,11 @@ private:
 			BuildRunner*		fRunner;
 			BMessageRunner*		fRenderRunner;
 									// Pending while a render waits.
+			bool				fFollowEnd;
+									// The transcript was at its end when
+									// the proposal panel was shown or
+									// hidden: the waiting render scrolls to
+									// the end after the layout.
 
 			bool				fHasProject;
 			HaikuCode::Project	fProject;

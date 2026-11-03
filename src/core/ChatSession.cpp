@@ -78,6 +78,19 @@ DeclinedLine(const ChatTranscriptLabels& labels, const std::string& category)
 }
 
 
+// Appends the assistant's heading unless the last section is the
+// assistant's already, so that one heading covers the replies of a turn
+// that calls tools; the last section is the assistant's afterwards.
+static void
+AppendAssistantHeading(std::string& markdown, bool& assistantSection,
+	const ChatTranscriptLabels& labels)
+{
+	if (!assistantSection)
+		AppendParagraph(markdown, "### " + labels.assistant);
+	assistantSection = true;
+}
+
+
 ChatSession::ChatSession()
 	:
 	fModel(kDefaultChatModel),
@@ -292,11 +305,14 @@ ChatSession::TranscriptMarkdown(const std::string& streamingText,
 	const ChatTranscriptLabels& labels) const
 {
 	std::string markdown;
-	_AppendNotes(markdown, 0, 0, labels);
+	// Whether the last section is the assistant's: a user text ends it,
+	// tool results, which show nothing, do not.
+	bool assistantSection = false;
+	_AppendNotes(markdown, 0, 0, assistantSection, labels);
 	for (size_t i = 0; i < fMessages.size(); i++)
-		_AppendMessage(markdown, i, labels);
+		_AppendMessage(markdown, i, assistantSection, labels);
 	if (!streamingText.empty()) {
-		AppendParagraph(markdown, "### " + labels.assistant);
+		AppendAssistantHeading(markdown, assistantSection, labels);
 		AppendParagraph(markdown, streamingText);
 	}
 	return markdown;
@@ -337,31 +353,36 @@ ChatSession::_AnswerPendingCalls(const std::string& reason)
 
 
 // Appends the message at index and the notes made while it was the last
-// one.
+// one; assistantSection is whether the last section is the assistant's,
+// before and after.
 void
 ChatSession::_AppendMessage(std::string& markdown, size_t index,
-	const ChatTranscriptLabels& labels) const
+	bool& assistantSection, const ChatTranscriptLabels& labels) const
 {
 	const ChatMessage& message = fMessages[index];
 	if (message.role == "user") {
-		// The heading comes with the first text; tool results show
-		// nothing.
+		// The heading comes with the first text, and every text ends the
+		// assistant's section; tool results show nothing.
 		bool headed = false;
 		for (size_t i = 0; i < message.blocks.size(); i++) {
 			std::string text;
 			if (message.blocks[i].type == "text")
 				AppendParagraph(text, message.blocks[i].text);
-			if (!text.empty() && !headed) {
-				AppendParagraph(markdown, "### " + labels.user);
-				headed = true;
+			if (!text.empty()) {
+				if (!headed) {
+					AppendParagraph(markdown, "### " + labels.user);
+					headed = true;
+				}
+				assistantSection = false;
 			}
 			markdown += text;
-			_AppendNotes(markdown, index + 1, i + 1, labels);
+			_AppendNotes(markdown, index + 1, i + 1, assistantSection,
+				labels);
 		}
 		return;
 	}
 
-	AppendParagraph(markdown, "### " + labels.assistant);
+	AppendAssistantHeading(markdown, assistantSection, labels);
 	for (const ChatContentBlock& block : message.blocks) {
 		if (block.type == "text")
 			AppendParagraph(markdown, block.text);
@@ -379,13 +400,15 @@ ChatSession::_AppendMessage(std::string& markdown, size_t index,
 		AppendItalic(markdown, DeclinedLine(labels, message.stopCategory));
 	else if (message.stopReason == "max_tokens")
 		AppendItalic(markdown, labels.cutOff);
-	_AppendNotes(markdown, index + 1, message.blocks.size(), labels);
+	_AppendNotes(markdown, index + 1, message.blocks.size(), assistantSection,
+		labels);
 }
 
 
 void
 ChatSession::_AppendNotes(std::string& markdown, size_t messageCount,
-	size_t blockCount, const ChatTranscriptLabels& labels) const
+	size_t blockCount, bool& assistantSection,
+	const ChatTranscriptLabels& labels) const
 {
 	for (const TranscriptNote& note : fNotes) {
 		if (note.messageCount != messageCount
@@ -400,7 +423,7 @@ ChatSession::_AppendNotes(std::string& markdown, size_t messageCount,
 			AppendItalic(markdown, note.text);
 			continue;
 		}
-		AppendParagraph(markdown, "### " + labels.assistant);
+		AppendAssistantHeading(markdown, assistantSection, labels);
 		if (note.kind == NoteKind::Declined)
 			AppendItalic(markdown, DeclinedLine(labels, note.text));
 		else

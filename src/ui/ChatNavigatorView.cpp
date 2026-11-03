@@ -309,6 +309,7 @@ ChatNavigatorView::ChatNavigatorView()
 	fHost(NULL),
 	fRunner(NULL),
 	fRenderRunner(NULL),
+	fFollowEnd(false),
 	fHasProject(false),
 	fState(kIdle),
 	fStopRequested(false),
@@ -479,7 +480,12 @@ ChatNavigatorView::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgChatRender:
+			// The runner fired. _Render() does not delete it while it waits
+			// to follow the end after the layout, so it is deleted here.
+			delete fRenderRunner;
+			fRenderRunner = NULL;
 			_Render();
+			fFollowEnd = false;
 			break;
 
 		case kMsgChatSend:
@@ -1282,6 +1288,7 @@ ChatNavigatorView::_ShowProposal(const std::string& id,
 	fDiffView->SetText(proposal.diff.c_str(), (int32)proposal.diff.size());
 	fDiffView->ScrollTo(B_ORIGIN);
 	if (!fProposalShown) {
+		_FollowEndAfterLayout();
 		fProposalPanel->Show();
 		fProposalShown = true;
 	}
@@ -1296,6 +1303,7 @@ void
 ChatNavigatorView::_HideProposal()
 {
 	if (fProposalShown) {
+		_FollowEndAfterLayout();
 		fProposalPanel->Hide();
 		fProposalShown = false;
 	}
@@ -1303,6 +1311,28 @@ ChatNavigatorView::_HideProposal()
 	fProposal = HaikuCode::ChangeProposal();
 	fProposalDescriptionView->SetText("");
 	fDiffView->SetText("");
+}
+
+
+// Showing or hiding the proposal panel changes the transcript's height only
+// when the window lays its views out again, after the current message. A
+// render before that scrolls to the old end; when the panel appears, the
+// shrunk transcript then has the last lines below its bottom and is no
+// longer within a line of its end, so that no later render would follow
+// the end either. So when the transcript is at its end before the change,
+// a render is deferred, by the render runner, until the layout settled,
+// and it scrolls to the new end; a render before it updates the text and
+// leaves it waiting. A reader who scrolled up is not moved.
+void
+ChatNavigatorView::_FollowEndAfterLayout()
+{
+	if (Window() == NULL || !fTranscript->IsScrolledToBottom())
+		return;
+	fFollowEnd = true;
+	_ScheduleRender();
+	// Without a runner the render ran at once; none waits.
+	if (fRenderRunner == NULL)
+		fFollowEnd = false;
 }
 
 
@@ -1361,12 +1391,15 @@ ChatNavigatorView::_ScheduleRender()
 
 
 // Renders the whole transcript; it follows the end unless the reader had
-// scrolled up.
+// scrolled up. While the render that follows the end after a change of the
+// proposal panel waits, that render stays scheduled.
 void
 ChatNavigatorView::_Render()
 {
-	delete fRenderRunner;
-	fRenderRunner = NULL;
+	if (!fFollowEnd) {
+		delete fRenderRunner;
+		fRenderRunner = NULL;
+	}
 
 	HaikuCode::ChatTranscriptLabels labels;
 	labels.user = B_TRANSLATE_COMMENT("You",
@@ -1382,7 +1415,7 @@ ChatNavigatorView::_Render()
 	std::string markdown = fSession.TranscriptMarkdown(_StreamingText(),
 		labels);
 
-	const bool atBottom = fTranscript->IsScrolledToBottom();
+	const bool atBottom = fFollowEnd || fTranscript->IsScrolledToBottom();
 	fTranscript->SetMarkdown(markdown.c_str(), (int32)markdown.size());
 	if (atBottom)
 		fTranscript->ScrollToBottom();
