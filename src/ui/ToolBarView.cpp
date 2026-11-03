@@ -38,6 +38,11 @@ ToolBarView::ToolBarView()
 	// The buttons are as tall as the scheme field.
 	const float height = IconButtonHeight();
 
+	BButton* buildButton = NewIconButton("build",
+		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Build),
+		B_TRANSLATE_COMMENT("Build",
+			"Tool bar button: build the program without running it"),
+		kMsgBuild, height);
 	BButton* runButton = NewIconButton("run",
 		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Run),
 		B_TRANSLATE_COMMENT("Run", "Tool bar button: run the program"),
@@ -79,6 +84,7 @@ ToolBarView::ToolBarView()
 
 	BLayoutBuilder::Group<>(this)
 		.SetInsets(B_USE_HALF_ITEM_INSETS)
+		.Add(buildButton)
 		.Add(runButton)
 		.Add(stopButton)
 		.Add(debugButton)

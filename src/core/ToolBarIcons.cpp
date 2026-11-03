@@ -280,6 +280,34 @@ StopIcon()
 }
 
 
+// Build: a hammer tilted to the right, a wooden handle with a round end
+// under a steel head, like Xcode's.
+static HvifIcon
+BuildIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+	const int kHandleWidth = 8;
+
+	uint8_t handlePath = AddPath(icon, { { 37, 27 }, { 11, 53 } }, false);
+	AddLineOutline(icon, black, handlePath, kHandleWidth,
+		kHvifLineCapRound);
+	uint8_t handleStyle = AddGradient(icon, 0, 27, 0xe8b070, 0, 57,
+		0x9a5a24);
+	AddStroke(icon, handleStyle, handlePath, kHandleWidth,
+		kHvifLineJoinRound, kHvifLineCapRound);
+
+	uint8_t headPath = AddPath(icon,
+		{ { 32, 6 }, { 58, 32 }, { 48, 42 }, { 22, 16 } }, true);
+	AddOutline(icon, black, headPath, kHvifLineJoinMiter);
+	uint8_t headStyle = AddGradient(icon, 0, 6, 0xe4e8ee, 0, 42,
+		0x5c6672);
+	AddFill(icon, headStyle, headPath);
+
+	return icon;
+}
+
+
 // The pane toggles: a light window with rounded corners whose left, bottom
 // or right pane is filled dark, like Xcode's.
 static HvifIcon
@@ -458,6 +486,8 @@ HvifIcon
 ToolBarIconShapes(ToolBarIcon icon)
 {
 	switch (icon) {
+		case ToolBarIcon::Build:
+			return BuildIcon();
 		case ToolBarIcon::Run:
 			return RunIcon();
 		case ToolBarIcon::Stop:
@@ -501,6 +531,8 @@ const char*
 ToolBarIconName(ToolBarIcon icon)
 {
 	switch (icon) {
+		case ToolBarIcon::Build:
+			return "build";
 		case ToolBarIcon::Run:
 			return "run";
 		case ToolBarIcon::Stop:

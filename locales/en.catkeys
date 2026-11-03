@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HaikuCode	4140341295
+1	English	x-vnd.Druware-HaikuCode	3012625480
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 Not built yet	TestsNavigatorView		Not built yet
@@ -9,6 +9,7 @@ HaikuCode	System name		HaikuCode
 Step Into	MainWindow		Step Into
 Hide Changes	MainWindow		Hide Changes
 Editor and Preview	MainWindow		Editor and Preview
+Build	ToolBarView	Tool bar button: build the program without running it	Build
 error	IssueItem		error
 Remove from Project	ProjectNavigatorView		Remove from Project
 Stop Debugging	MainWindow		Stop Debugging
