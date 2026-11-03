@@ -67,6 +67,9 @@ SettingDescription(const HaikuCode::BuildSettingInfo& info)
 		return B_TRANSLATE("Additional flags for the C++ compiler.");
 	if (strcmp(info.name, "LDFLAGS") == 0)
 		return B_TRANSLATE("Additional flags for the linker.");
+	if (strcmp(info.name, "LIBPATHS") == 0)
+		return B_TRANSLATE("Library directories, each word passed as "
+			"-L<word>, relative to the project directory unless absolute.");
 	if (strcmp(info.name, "CC") == 0)
 		return B_TRANSLATE("The C compiler.");
 	if (strcmp(info.name, "CXX") == 0)

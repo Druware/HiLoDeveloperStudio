@@ -19,6 +19,8 @@ public:
 			void				TestEngineTemplate();
 			void				TestMakefileVariables();
 			void				TestMakefileWarnings();
+			void				TestMakefileSiblingLibrary();
+			void				TestMakefileFunctions();
 			void				TestHaikuCodeMakefile();
 			void				TestJamfileNetworkStatus();
 			void				TestJamfileTelnet();

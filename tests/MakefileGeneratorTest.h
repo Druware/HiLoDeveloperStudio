@@ -17,9 +17,11 @@ public:
 
 			void				TestFlagsPerConfiguration();
 			void				TestDefinesCompilersAndLinkerFlags();
+			void				TestIncludeAndLibraryDirectories();
 			void				TestProductRulePerTargetType();
 			void				TestValidate();
 			void				TestDryRunsWithMake();
+			void				TestDryRunsImportedSiblingLibrary();
 
 	static	CppUnit::Test*		suite();
 };

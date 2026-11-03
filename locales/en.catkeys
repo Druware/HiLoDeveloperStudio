@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HaikuCode	4223873618
+1	English	x-vnd.Druware-HaikuCode	4140341295
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 Not built yet	TestsNavigatorView		Not built yet
@@ -194,6 +194,7 @@ Select All	MainWindow		Select All
 Window	MainWindow		Window
 Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debug
 Name:	MainWindow		Name:
+Library directories, each word passed as -L<word>, relative to the project directory unless absolute.	ProjectEditorView		Library directories, each word passed as -L<word>, relative to the project directory unless absolute.
 Building…	ChatNavigatorView		Building…
 Find	MainWindow	View > Navigators item: find in project	Find
 File Inspector	InspectorView		File Inspector

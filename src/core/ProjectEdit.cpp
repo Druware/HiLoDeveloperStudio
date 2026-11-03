@@ -327,6 +327,8 @@ KnownBuildSettings()
 		{ "CFLAGS", "Additional flags for the C compiler.", "" },
 		{ "CXXFLAGS", "Additional flags for the C++ compiler.", "" },
 		{ "LDFLAGS", "Additional flags for the linker.", "" },
+		{ "LIBPATHS", "Library directories, each word passed as -L<word>, "
+			"relative to the project directory unless absolute.", "" },
 		{ "CC", "The C compiler.", "gcc" },
 		{ "CXX", "The C++ compiler.", "g++" }
 	};

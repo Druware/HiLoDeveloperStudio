@@ -7,11 +7,13 @@
 
 
 #include <cstdlib>
+#include <dirent.h>
 #include <fstream>
 #include <limits.h>
 #include <sstream>
 #include <string>
 #include <unistd.h>
+#include <vector>
 
 
 // HAIKUCODE_SOURCE_DIR (the HaikuCode checkout) and HAIKUCODE_TEST_DIR (the
@@ -90,6 +92,26 @@ inline bool
 Contains(const std::string& text, const std::string& part)
 {
 	return text.find(part) != std::string::npos;
+}
+
+
+// The names of the entries of a directory without "." and "..", in the
+// order readdir() returns them; empty when it cannot be opened.
+inline std::vector<std::string>
+DirectoryEntries(const std::string& path)
+{
+	std::vector<std::string> names;
+	DIR* dir = opendir(path.c_str());
+	if (dir == nullptr)
+		return names;
+
+	while (dirent* entry = readdir(dir)) {
+		std::string name = entry->d_name;
+		if (name != "." && name != "..")
+			names.push_back(name);
+	}
+	closedir(dir);
+	return names;
 }
 
 

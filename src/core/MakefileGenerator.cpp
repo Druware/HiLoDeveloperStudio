@@ -78,6 +78,17 @@ SplitWords(const std::string& text)
 }
 
 
+// A directory of the project as the Makefile names it: a relative one is
+// below $(SRCDIR), an absolute one stays as it is.
+static std::string
+MakefileDirectory(const std::string& directory)
+{
+	if (!directory.empty() && directory[0] == '/')
+		return directory;
+	return "$(SRCDIR)/" + directory;
+}
+
+
 static std::string
 JoinFlags(const std::string& first, const std::string& second)
 {
@@ -129,9 +140,12 @@ MakefileGenerator::Generate(const Project& project, const Target& target,
 			: SplitWords(SettingValue(settings, "DEFINES", "")))
 		common += " -D" + define;
 	for (const std::string& include : target.includePaths)
-		common += " -I$(SRCDIR)/" + include;
+		common += " -I" + MakefileDirectory(include);
 
 	std::string libraries;
+	for (const std::string& directory
+			: SplitWords(SettingValue(settings, "LIBPATHS", "")))
+		libraries = JoinFlags(libraries, "-L" + MakefileDirectory(directory));
 	for (const std::string& library : target.libraries)
 		libraries = JoinFlags(libraries, "-l" + library);
 

@@ -8,6 +8,7 @@
 
 #include <fstream>
 #include <string>
+#include <vector>
 
 #include <cppunit/TestAssert.h>
 #include <cppunit/TestCaller.h>
@@ -16,6 +17,7 @@
 #include "MakefileGenerator.h"
 #include "ProcessRunner.h"
 #include "ProjectFile.h"
+#include "ProjectImport.h"
 #include "TestUtilities.h"
 
 
@@ -145,6 +147,31 @@ MakefileGeneratorTest::TestDefinesCompilersAndLinkerFlags()
 	CPPUNIT_ASSERT(Contains(makefile,
 		"objects/tool.o: $(SRCDIR)/src/tool.c $(MAKEFILE) | objects\n"
 		"\t$(CC) $(CFLAGS) -MMD -MP -c -o $@ $<\n"));
+}
+
+
+// Relative include and library directories are below $(SRCDIR), absolute
+// ones stay as they are; LIBPATHS adds up from the configuration on.
+void
+MakefileGeneratorTest::TestIncludeAndLibraryDirectories()
+{
+	Project project;
+	project.directory = "/boot/home/Project";
+	Configuration configuration = MakeConfiguration("Debug", "0", "1");
+	configuration.settings["LIBPATHS"] = "../more";
+	Target target = MakeTarget("App", TargetType::Application,
+		"src/main.cpp");
+	target.includePaths = { "src",
+		"/boot/system/develop/headers/private/interface" };
+	target.libraries = { "be", "helper" };
+	target.settings["LIBPATHS"] = "../prebuilt /boot/home/lib";
+
+	std::string makefile = MakefileGenerator().Generate(project, target,
+		configuration);
+	CPPUNIT_ASSERT(Contains(makefile, "CXXFLAGS := -std=c++17 -O0 -g "
+		"-I$(SRCDIR)/src -I/boot/system/develop/headers/private/interface\n"));
+	CPPUNIT_ASSERT(Contains(makefile, "LIBS := -L$(SRCDIR)/../more "
+		"-L$(SRCDIR)/../prebuilt -L/boot/home/lib -lbe -lhelper\n"));
 }
 
 
@@ -285,6 +312,37 @@ MakefileGeneratorTest::TestDryRunsWithMake()
 }
 
 
+// The sibling fixture of ProjectImportTest, imported, compiles the sources
+// of its library in ../lib and links with its library directories.
+void
+MakefileGeneratorTest::TestDryRunsImportedSiblingLibrary()
+{
+	const std::string directory
+		= SourcePath("tests/fixtures/import/sibling/app");
+	Project project;
+	std::vector<std::string> warnings;
+	std::string error;
+	bool imported = ImportMakefile(ReadTextFile(directory + "/Makefile"),
+		"SiblingApp", project, warnings, error, ImportFileExists(),
+		[&directory](const std::string& relativeDirectory) {
+			return DirectoryEntries(directory + "/" + relativeDirectory);
+		});
+	CPPUNIT_ASSERT_MESSAGE(error, imported);
+	project.directory = directory;
+
+	std::string output;
+	CPPUNIT_ASSERT_EQUAL(0, DryRun("DryRun-SiblingApp",
+		MakefileGenerator().Generate(project, project.targets.at(0),
+			*project.FindConfiguration("Debug")), output));
+	CPPUNIT_ASSERT_MESSAGE(output, Contains(output, "-L" + directory
+		+ "/../lib/build -L" + directory + "/../prebuilt -lbe -lhelper"));
+	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
+		directory + "/../lib/src/Alpha.cpp"));
+	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
+		"-I/boot/system/develop/headers/private/interface"));
+}
+
+
 CppUnit::Test*
 MakefileGeneratorTest::suite()
 {
@@ -296,11 +354,17 @@ MakefileGeneratorTest::suite()
 		"DefinesCompilersAndLinkerFlags",
 		&MakefileGeneratorTest::TestDefinesCompilersAndLinkerFlags));
 	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
+		"IncludeAndLibraryDirectories",
+		&MakefileGeneratorTest::TestIncludeAndLibraryDirectories));
+	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
 		"ProductRulePerTargetType",
 		&MakefileGeneratorTest::TestProductRulePerTargetType));
 	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>("Validate",
 		&MakefileGeneratorTest::TestValidate));
 	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
 		"DryRunsWithMake", &MakefileGeneratorTest::TestDryRunsWithMake));
+	suite->addTest(new CppUnit::TestCaller<MakefileGeneratorTest>(
+		"DryRunsImportedSiblingLibrary",
+		&MakefileGeneratorTest::TestDryRunsImportedSiblingLibrary));
 	return suite;
 }
