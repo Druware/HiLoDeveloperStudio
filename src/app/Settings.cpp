@@ -13,6 +13,7 @@
 #include <Path.h>
 
 #include "ChatProtocol.h"
+#include "RecentPaths.h"
 
 
 static const char* const kSettingsDirectory = "HaikuCode";
@@ -29,6 +30,7 @@ static const char* const kFieldMarkdownPreviewVisible
 		// and false for Editor Only.
 static const char* const kFieldJsonLayout = "json_layout";
 static const char* const kFieldLastProject = "last_project";
+static const char* const kFieldRecentPaths = "recent_paths";
 static const char* const kFieldLastScheme = "last_scheme";
 static const char* const kFieldBreakpoints = "breakpoints";
 static const char* const kFieldChatModel = "chat_model";
@@ -92,6 +94,13 @@ Settings::Load()
 	// Left as it is without a known layout.
 	FindLayout(archive, kFieldJsonLayout, fJsonPaneLayout);
 	fLastProject = archive.GetString(kFieldLastProject, fLastProject.String());
+	std::vector<std::string> recentPaths;
+	const char* recentPath;
+	for (int32 i = 0; archive.FindString(kFieldRecentPaths, i, &recentPath)
+			== B_OK; i++) {
+		recentPaths.push_back(recentPath);
+	}
+	fRecentPaths = HaikuCode::TidyRecentPaths(recentPaths);
 	fLastScheme = archive.GetString(kFieldLastScheme, fLastScheme.String());
 	BMessage breakpoints;
 	if (archive.FindMessage(kFieldBreakpoints, &breakpoints) == B_OK)
@@ -125,6 +134,8 @@ Settings::Save() const
 		status = archive.AddInt32(kFieldJsonLayout, fJsonPaneLayout);
 	if (status == B_OK)
 		status = archive.AddString(kFieldLastProject, fLastProject);
+	for (size_t i = 0; status == B_OK && i < fRecentPaths.size(); i++)
+		status = archive.AddString(kFieldRecentPaths, fRecentPaths[i].c_str());
 	if (status == B_OK)
 		status = archive.AddString(kFieldLastScheme, fLastScheme);
 	if (status == B_OK)
@@ -238,6 +249,20 @@ void
 Settings::SetLastProject(const char* path)
 {
 	fLastProject = path;
+}
+
+
+const std::vector<std::string>&
+Settings::RecentPaths() const
+{
+	return fRecentPaths;
+}
+
+
+void
+Settings::SetRecentPaths(const std::vector<std::string>& paths)
+{
+	fRecentPaths = paths;
 }
 
 

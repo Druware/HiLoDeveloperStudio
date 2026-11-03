@@ -110,6 +110,8 @@ private:
 			void				_ShowHelp();
 
 			void				_OpenProject(const char* path);
+			void				_AddRecentPath(const char* path);
+			void				_UpdateRecentMenu();
 			void				_ShowNewProjectWindow();
 			bool				_SaveProject();
 			void				_RefreshProjectTree();
@@ -217,6 +219,7 @@ private:
 			BSplitView*			fCenterSplit;
 
 			BMenuItem*			fCloseProjectItem;
+			BMenu*				fRecentMenu;
 			BMenuItem*			fSaveItem;
 			BMenuItem*			fSaveAllItem;
 			BMenuItem*			fCloseFileItem;
