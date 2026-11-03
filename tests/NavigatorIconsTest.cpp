@@ -83,7 +83,7 @@ void
 NavigatorIconsTest::TestNames()
 {
 	const char* kNames[] = { "project", "source-control", "symbols", "find",
-		"issues", "tests", "debug", "breakpoints" };
+		"issues", "tests", "debug", "breakpoints", "chat" };
 	CPPUNIT_ASSERT_EQUAL(kNavigatorIconCount,
 		(int)(sizeof(kNames) / sizeof(kNames[0])));
 	for (int i = 0; i < kNavigatorIconCount; i++) {

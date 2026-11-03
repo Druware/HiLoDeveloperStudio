@@ -423,6 +423,46 @@ BreakpointsIcon()
 }
 
 
+// Chat: a pale speech bubble, a rounded rectangle with its tail at the
+// bottom left, and three grey lines of text inside it at 32 pixels and up.
+static HvifIcon
+ChatIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	// Clockwise from the top left; the corners have a radius of 10 units.
+	uint8_t bubblePath = AddCurvedPath(icon, {
+		{ { 14, 8 }, { 8, 8 }, { 14, 8 } },
+		{ { 50, 8 }, { 50, 8 }, { 56, 8 } },
+		{ { 60, 18 }, { 60, 12 }, { 60, 18 } },
+		{ { 60, 34 }, { 60, 34 }, { 60, 40 } },
+		{ { 50, 44 }, { 56, 44 }, { 50, 44 } },
+		{ { 30, 44 }, { 30, 44 }, { 30, 44 } },
+		{ { 10, 58 }, { 10, 58 }, { 10, 58 } },
+		{ { 14, 44 }, { 14, 44 }, { 8, 44 } },
+		{ { 4, 34 }, { 4, 40 }, { 4, 34 } },
+		{ { 4, 18 }, { 4, 18 }, { 4, 12 } }
+	}, true);
+	AddOutline(icon, black, bubblePath, kHvifLineJoinRound);
+	uint8_t bubbleStyle = AddGradient(icon, 0, 8, 0xffffff, 0, 58,
+		0xa9c3e6);
+	AddFill(icon, bubbleStyle, bubblePath);
+
+	uint8_t textStyle = AddSolid(icon, 0x5c6c84);
+	const float kTextEnd[] = { 50, 50, 36 };
+	for (int i = 0; i < 3; i++) {
+		float y = 18 + 8 * i;
+		uint8_t linePath = AddPath(icon, { { 14, y }, { kTextEnd[i], y } },
+			false);
+		LargeOnly(AddStroke(icon, textStyle, linePath, 4,
+			kHvifLineJoinRound, kHvifLineCapRound));
+	}
+
+	return icon;
+}
+
+
 HvifIcon
 NavigatorIconShapes(NavigatorIcon icon)
 {
@@ -443,6 +483,8 @@ NavigatorIconShapes(NavigatorIcon icon)
 			return DebugIcon();
 		case NavigatorIcon::Breakpoints:
 			return BreakpointsIcon();
+		case NavigatorIcon::Chat:
+			return ChatIcon();
 	}
 	return HvifIcon();
 }
@@ -478,6 +520,8 @@ NavigatorIconName(NavigatorIcon icon)
 			return "debug";
 		case NavigatorIcon::Breakpoints:
 			return "breakpoints";
+		case NavigatorIcon::Chat:
+			return "chat";
 	}
 	return "";
 }

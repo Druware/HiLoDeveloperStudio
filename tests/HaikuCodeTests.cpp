@@ -35,10 +35,12 @@
 #include "ProjectImportTest.h"
 #include "ProjectSearchTest.h"
 #include "ProjectTemplatesTest.h"
+#include "SseParserTest.h"
 #include "SymbolIndexTest.h"
 #include "SymbolScannerTest.h"
 #include "SyntaxHighlighterTest.h"
 #include "TestOutputTest.h"
+#include "TextDiffTest.h"
 #include "ToolBarIconsTest.h"
 #include "VersionTest.h"
 
@@ -74,10 +76,12 @@ addonTestFunc()
 	suite->addTest(ProjectImportTest::suite());
 	suite->addTest(ProjectSearchTest::suite());
 	suite->addTest(ProjectTemplatesTest::suite());
+	suite->addTest(SseParserTest::suite());
 	suite->addTest(SymbolIndexTest::suite());
 	suite->addTest(SymbolScannerTest::suite());
 	suite->addTest(SyntaxHighlighterTest::suite());
 	suite->addTest(TestOutputTest::suite());
+	suite->addTest(TextDiffTest::suite());
 	suite->addTest(ToolBarIconsTest::suite());
 	suite->addTest(VersionTest::suite());
 	return suite;

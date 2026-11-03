@@ -24,10 +24,11 @@ enum class NavigatorIcon {
 	Issues,
 	Tests,
 	Debug,
-	Breakpoints
+	Breakpoints,
+	Chat
 };
 
-static const int kNavigatorIconCount = 8;
+static const int kNavigatorIconCount = 9;
 
 
 // The icon as an HvifIcon description, for previews and tests.

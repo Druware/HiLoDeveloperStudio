@@ -41,10 +41,12 @@ target HaikuCode
 	source src/core/ProjectImport.cpp
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
+	source src/core/SseParser.cpp
 	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
 	source src/core/SyntaxHighlighter.cpp
 	source src/core/TestOutput.cpp
+	source src/core/TextDiff.cpp
 	source src/core/ToolBarIcons.cpp
 	source src/core/Version.cpp
 	source src/ui/BreakpointItem.cpp
@@ -115,10 +117,12 @@ target HaikuCode
 	header src/core/ProjectImport.h
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
+	header src/core/SseParser.h
 	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
 	header src/core/SyntaxHighlighter.h
 	header src/core/TestOutput.h
+	header src/core/TextDiff.h
 	header src/core/ToolBarIcons.h
 	header src/core/Version.h
 	header src/ui/BreakpointItem.h
@@ -200,10 +204,12 @@ target CoreTests
 	source src/core/ProjectImport.cpp
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
+	source src/core/SseParser.cpp
 	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
 	source src/core/SyntaxHighlighter.cpp
 	source src/core/TestOutput.cpp
+	source src/core/TextDiff.cpp
 	source src/core/ToolBarIcons.cpp
 	source src/core/Version.cpp
 	source tests/BuildPlannerTest.cpp
@@ -234,11 +240,13 @@ target CoreTests
 	source tests/ProjectImportTest.cpp
 	source tests/ProjectSearchTest.cpp
 	source tests/ProjectTemplatesTest.cpp
+	source tests/SseParserTest.cpp
 	source tests/SymbolIndexTest.cpp
 	source tests/SymbolScannerTest.cpp
 	source tests/SyntaxHighlighterTest.cpp
 	source tests/TestOutputTest.cpp
 	source tests/TestRunner.cpp
+	source tests/TextDiffTest.cpp
 	source tests/ToolBarIconsTest.cpp
 	source tests/VersionTest.cpp
 	source third_party/markedly/kit/src/CanonicalText.cpp
@@ -270,10 +278,12 @@ target CoreTests
 	header src/core/ProjectImport.h
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
+	header src/core/SseParser.h
 	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
 	header src/core/SyntaxHighlighter.h
 	header src/core/TestOutput.h
+	header src/core/TextDiff.h
 	header src/core/ToolBarIcons.h
 	header src/core/Version.h
 	header tests/BuildPlannerTest.h
@@ -306,12 +316,14 @@ target CoreTests
 	header tests/ProjectImportTest.h
 	header tests/ProjectSearchTest.h
 	header tests/ProjectTemplatesTest.h
+	header tests/SseParserTest.h
 	header tests/SymbolIndexTest.h
 	header tests/SymbolScannerTest.h
 	header tests/SyntaxHighlighterTest.h
 	header tests/TestOutputTest.h
 	header tests/TestPrinters.h
 	header tests/TestUtilities.h
+	header tests/TextDiffTest.h
 	header tests/ToolBarIconsTest.h
 	header tests/VersionTest.h
 	header third_party/markedly/kit/include/markedlykit/CanonicalText.h
@@ -388,6 +400,8 @@ group Core
 	file src/core/ProjectSearch.h
 	file src/core/ProjectTemplates.cpp
 	file src/core/ProjectTemplates.h
+	file src/core/SseParser.cpp
+	file src/core/SseParser.h
 	file src/core/SymbolIndex.cpp
 	file src/core/SymbolIndex.h
 	file src/core/SymbolScanner.cpp
@@ -396,6 +410,8 @@ group Core
 	file src/core/SyntaxHighlighter.h
 	file src/core/TestOutput.cpp
 	file src/core/TestOutput.h
+	file src/core/TextDiff.cpp
+	file src/core/TextDiff.h
 	file src/core/ToolBarIcons.cpp
 	file src/core/ToolBarIcons.h
 	file src/core/Version.cpp
@@ -532,6 +548,8 @@ group Tests
 	file tests/ProjectSearchTest.h
 	file tests/ProjectTemplatesTest.cpp
 	file tests/ProjectTemplatesTest.h
+	file tests/SseParserTest.cpp
+	file tests/SseParserTest.h
 	file tests/SymbolIndexTest.cpp
 	file tests/SymbolIndexTest.h
 	file tests/SymbolScannerTest.cpp
@@ -543,6 +561,8 @@ group Tests
 	file tests/TestPrinters.h
 	file tests/TestRunner.cpp
 	file tests/TestUtilities.h
+	file tests/TextDiffTest.cpp
+	file tests/TextDiffTest.h
 	file tests/ToolBarIconsTest.cpp
 	file tests/ToolBarIconsTest.h
 	file tests/VersionTest.cpp

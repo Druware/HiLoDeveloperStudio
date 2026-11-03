@@ -38,10 +38,12 @@ SRCS = \
 	src/core/ProjectImport.cpp \
 	src/core/ProjectSearch.cpp \
 	src/core/ProjectTemplates.cpp \
+	src/core/SseParser.cpp \
 	src/core/SymbolIndex.cpp \
 	src/core/SymbolScanner.cpp \
 	src/core/SyntaxHighlighter.cpp \
 	src/core/TestOutput.cpp \
+	src/core/TextDiff.cpp \
 	src/core/ToolBarIcons.cpp \
 	src/core/Version.cpp \
 	src/ui/BreakpointItem.cpp \
