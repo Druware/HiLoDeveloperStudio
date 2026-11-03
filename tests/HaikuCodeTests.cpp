@@ -21,6 +21,7 @@
 #include "HvifSvgTest.h"
 #include "HvifWriterTest.h"
 #include "JsonOutlineTest.h"
+#include "JsonTest.h"
 #include "MakefileGeneratorTest.h"
 #include "MarkedlyAdapterTest.h"
 #include "MarkedlyCanonicalTextTest.h"
@@ -60,6 +61,7 @@ addonTestFunc()
 	suite->addTest(HvifSvgTest::suite());
 	suite->addTest(HvifWriterTest::suite());
 	suite->addTest(JsonOutlineTest::suite());
+	suite->addTest(JsonTest::suite());
 	suite->addTest(MakefileGeneratorTest::suite());
 	suite->addTest(MarkedlyAdapterTest::suite());
 	suite->addTest(MarkedlyCanonicalTextTest::suite());

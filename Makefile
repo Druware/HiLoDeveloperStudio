@@ -27,6 +27,7 @@ SRCS = \
 	src/core/HelpPaths.cpp \
 	src/core/HvifSvg.cpp \
 	src/core/HvifWriter.cpp \
+	src/core/Json.cpp \
 	src/core/JsonOutline.cpp \
 	src/core/MakefileGenerator.cpp \
 	src/core/NavigatorIcons.cpp \
