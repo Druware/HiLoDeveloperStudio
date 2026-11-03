@@ -14,8 +14,10 @@ error	IssueItem		error
 Remove from Project	ProjectNavigatorView		Remove from Project
 Stop Debugging	MainWindow		Stop Debugging
 Scanning…	SymbolsNavigatorView		Scanning…
+Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.	ChatNavigatorView		Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.
 {0, plural, one{# symbol} other{# symbols}}	SymbolsNavigatorView		{0, plural, one{# symbol} other{# symbols}}
 OK	ChatSettingsWindow		OK
+Change to %path% (+%added% −%removed%): applied automatically	ChatNavigatorView		Change to %path% (+%added% −%removed%): applied automatically
 Could not write \"%path%\": %error%	MainWindow		Could not write \"%path%\": %error%
 Could not import %name%: %error%	MainWindow		Could not import %name%: %error%
 Find	NavigatorView	Navigator tab tooltip: find in project	Find
@@ -27,19 +29,21 @@ Previous	FindBar		Previous
 Type	ProjectEditorView		Type
 Find:	FindNavigatorView		Find:
 Keep Mine	DocumentView		Keep Mine
+Auto: nothing asks; each proposed change is applied at once, and Undo reverts it in an open tab.	ChatNavigatorView		Auto: nothing asks; each proposed change is applied at once, and Undo reverts it in an open tab.
 Navigate	MainWindow		Navigate
+Claude wants to run the tests	ChatNavigatorView		Claude wants to run the tests
 {0, plural, one{# warning} other{# warnings}}	MainWindow		{0, plural, one{# warning} other{# warnings}}
 Variables	DebugAreaView		Variables
-Loading…	DebugAreaView		Loading…
 OK	NamePromptWindow		OK
 Could not run \"%path%\": %error%	MainWindow		Could not run \"%path%\": %error%
 Filter:	SymbolsNavigatorView		Filter:
 No project	FindNavigatorView		No project
 %test%: ERROR: %message%	TestsNavigatorView		%test%: ERROR: %message%
+Waiting for your approval	ChatNavigatorView		Waiting for your approval
 {0, plural, one{# test} other{# tests}}	TestsNavigatorView		{0, plural, one{# test} other{# tests}}
 Next	FindBar		Next
-Chat Settings…	MainWindow		Chat Settings…
 The test run was stopped	ChatNavigatorView		The test run was stopped
+Chat Settings…	MainWindow		Chat Settings…
 Hide Debug Area	MainWindow		Hide Debug Area
 API key:	ChatSettingsWindow		API key:
 Debugging %target%	MainWindow		Debugging %target%
@@ -47,6 +51,8 @@ Cancel	NamePromptWindow		Cancel
 Zoom	MainWindow		Zoom
 The file's tab could not be shown.	MainWindow		The file's tab could not be shown.
 No scheme is selected.	MainWindow		No scheme is selected.
+Claude wants to clean the project	ChatNavigatorView		Claude wants to clean the project
+Claude wants to build the project	ChatNavigatorView		Claude wants to build the project
 Type:	ProjectEditorView		Type:
 Waiting for Claude…	ChatNavigatorView		Waiting for Claude…
 New Group…	ProjectNavigatorView		New Group…
@@ -56,6 +62,7 @@ New Group…	MainWindow		New Group…
 Close File	MainWindow		Close File
 Change to %path%: invalid	ChatNavigatorView		Change to %path%: invalid
 Open Recent	MainWindow		Open Recent
+Ask	ChatNavigatorView	Chat mode: builds, test runs and changes are approved first	Ask
 Replace:	FindNavigatorView		Replace:
 %target% (not built yet)	TestsNavigatorView		%target% (not built yet)
 No changes	DiffView		No changes
@@ -67,10 +74,12 @@ Preview disabled for large files	MarkdownPreviewView		Preview disabled for large
 Default:	ProjectEditorView		Default:
 Step Out	DebugAreaView		Step Out
 Reject	ChatNavigatorView	Button: reject the proposed change	Reject
+Ask: Claude asks before each build and test run; you review each proposed change.	ChatNavigatorView		Ask: Claude asks before each build and test run; you review each proposed change.
 Building %target% (%configuration%)…	MainWindow		Building %target% (%configuration%)…
 Clean Failed	MainWindow		Clean Failed
 Could not save the project: %error%	MainWindow		Could not save the project: %error%
 Target Membership	InspectorView		Target Membership
+%tool% was refused: the chat is in Plan mode	ChatNavigatorView		%tool% was refused: the chat is in Plan mode
 Close Project	MainWindow		Close Project
 Preprocessor macros, each word passed as -D<word>.	ProjectEditorView		Preprocessor macros, each word passed as -D<word>.
 File Changed on Disk	DocumentView		File Changed on Disk
@@ -78,12 +87,13 @@ The project has no unit-test target.	MainWindow		The project has no unit-test ta
 Navigator	ToolBarView		Navigator
 Delete All Breakpoints	MainWindow		Delete All Breakpoints
 {0, plural, one{# match} other{# matches}}	ChatNavigatorView		{0, plural, one{# match} other{# matches}}
+Allow: builds and test runs start without asking; you review each proposed change.	ChatNavigatorView		Allow: builds and test runs start without asking; you review each proposed change.
 When not 0, adds -g for debugging information.	ProjectEditorView		When not 0, adds -g for debugging information.
 note	IssueItem		note
 Send	ChatNavigatorView	Button: send the message to Claude	Send
 View	MainWindow		View
-Find Next	MainWindow		Find Next
 Could not read the saved breakpoints.	MainWindow		Could not read the saved breakpoints.
+Find Next	MainWindow		Find Next
 %passed% passed, %failed% failed, %errors% errors	TestsNavigatorView		%passed% passed, %failed% failed, %errors% errors
 Could not change %setting%: %error%	MainWindow		Could not change %setting%: %error%
 Could not save the breakpoints: %error%	MainWindow		Could not save the breakpoints: %error%
@@ -97,6 +107,7 @@ Breakpoints	MainWindow		Breakpoints
 Clean finished.	MainWindow		Clean finished.
 Listing tests…	TestsNavigatorView		Listing tests…
 Not found	EditorAreaView		Not found
+Loading…	DebugAreaView		Loading…
 warning	IssueItem		warning
 Stop	ChatNavigatorView	Button: stop Claude's turn	Stop
 Optimization level, passed as -O<value>.	ProjectEditorView		Optimization level, passed as -O<value>.
@@ -121,8 +132,8 @@ gdb not found. Install it with: pkgman install gdb	MainWindow		gdb not found. In
 Claude is replying…	ChatNavigatorView		Claude is replying…
 Could not change the membership of \"%path%\": %error%	MainWindow		Could not change the membership of \"%path%\": %error%
 Paused	MainWindow		Paused
-Could not remove the API key: %error%	MainWindow		Could not remove the API key: %error%
 ctags is not installed; built-in outline	SymbolsNavigatorView		ctags is not installed; built-in outline
+Could not remove the API key: %error%	MainWindow		Could not remove the API key: %error%
 %severity%: %message%	IssueItem		%severity%: %message%
 Could not read %path%	ChatNavigatorView		Could not read %path%
 %product% exited with code %code%.	MainWindow		%product% exited with code %code%.
@@ -135,6 +146,7 @@ Inspector	ToolBarView		Inspector
 Could not create the project editor.	MainWindow		Could not create the project editor.
 Running	MainWindow		Running
 Breakpoints	NavigatorView		Breakpoints
+You denied the build	ChatNavigatorView		You denied the build
 Could not add unit-test target \"%name%\": %error%	MainWindow		Could not add unit-test target \"%name%\": %error%
 Clean failed: %error%	MainWindow		Clean failed: %error%
 Branch: %branch%, %upstream% is gone	SourceControlNavigatorView		Branch: %branch%, %upstream% is gone
@@ -153,8 +165,8 @@ Symbols	NavigatorView	Navigator tab tooltip	Symbols
 Build failed: %error%	MainWindow		Build failed: %error%
 Read %path%	ChatNavigatorView		Read %path%
 Searched for “%query%”: %matches%	ChatNavigatorView		Searched for “%query%”: %matches%
-Change to %path%: stopped	ChatNavigatorView		Change to %path%: stopped
 Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Tests are already running; the tests of %target% were not run.
+Change to %path%: stopped	ChatNavigatorView		Change to %path%: stopped
 Remove from Project	MainWindow		Remove from Project
 %matches% in %files%	FindNavigatorView	Find navigator status, such as \"3 matches in 2 files\"	%matches% in %files%
 HaikuCode project	App		HaikuCode project
@@ -169,8 +181,8 @@ No Selection	DocumentView		No Selection
 Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.	MainWindow		Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.
 Full Path	InspectorView		Full Path
 Proposed change to %path% (+%added% −%removed%)	ChatNavigatorView		Proposed change to %path% (+%added% −%removed%)
-Import Makefile or Jamfile…	MainWindow		Import Makefile or Jamfile…
 No project	SymbolsNavigatorView		No project
+Import Makefile or Jamfile…	MainWindow		Import Makefile or Jamfile…
 Quit	MainWindow		Quit
 The test runner of %target% has not been built.	TestsNavigatorView		The test runner of %target% has not been built.
 Project Settings	MainWindow		Project Settings
@@ -218,6 +230,7 @@ Could not reload \"%path%\": %error%	DocumentView		Could not reload \"%path%\": 
 Find in Project…	MainWindow		Find in Project…
 Build failed (%errors%, %warnings%).	MainWindow	Such as \"Build failed (2 errors, 1 warning).\"	Build failed (%errors%, %warnings%).
 Could not send a command to gdb.	MainWindow		Could not send a command to gdb.
+Run	ChatNavigatorView	Button: run the build or tests Claude asked for	Run
 No project	TestsNavigatorView		No project
 Signature:	NewProjectWindow		Signature:
 the key store	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	the key store
@@ -228,6 +241,7 @@ The API key was stored in the key store.	MainWindow		The API key was stored in t
 %name%: %warning%	MainWindow		%name%: %warning%
 Build Failed	MainWindow		Build Failed
 Listing the tests of %target% failed with exit code %code%.	TestsNavigatorView		Listing the tests of %target% failed with exit code %code%.
+Deny	ChatNavigatorView	Button: do not run the build or tests Claude asked for	Deny
 Program exited with code %code%.	MainWindow		Program exited with code %code%.
 Edit	MainWindow		Edit
 New File	MainWindow		New File
@@ -235,31 +249,11 @@ No Scheme	ToolBarView		No Scheme
 Console	DebugAreaView		Console
 Ran the tests: %passed% passed, %failed% failed, %errors% errors	ChatNavigatorView		Ran the tests: %passed% passed, %failed% failed, %errors% errors
 \"%path%\" is not in the project.	MainWindow		\"%path%\" is not in the project.
-Ready	ChatNavigatorView	Chat status: nothing is running	Ready
 Branch: %branch%, %behind% behind %upstream%	SourceControlNavigatorView		Branch: %branch%, %behind% behind %upstream%
+Ready	ChatNavigatorView	Chat status: nothing is running	Ready
 Shared Library	NewProjectWindow		Shared Library
 git is not installed	SourceControlNavigatorView		git is not installed
 Change to %path%: applied	ChatNavigatorView		Change to %path%: applied
-Plan	ChatNavigatorView	Chat mode: Claude only reads and answers with a plan	Plan
-Ask	ChatNavigatorView	Chat mode: builds, test runs and changes are approved first	Ask
-Allow	ChatNavigatorView	Chat mode: builds and tests run, changes are reviewed	Allow
-Auto	ChatNavigatorView	Chat mode: nothing asks	Auto
-Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.	ChatNavigatorView		Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.
-Ask: Claude asks before each build and test run; you review each proposed change.	ChatNavigatorView		Ask: Claude asks before each build and test run; you review each proposed change.
-Allow: builds and test runs start without asking; you review each proposed change.	ChatNavigatorView		Allow: builds and test runs start without asking; you review each proposed change.
-Auto: nothing asks; each proposed change is applied at once, and Undo reverts it in an open tab.	ChatNavigatorView		Auto: nothing asks; each proposed change is applied at once, and Undo reverts it in an open tab.
-Run	ChatNavigatorView	Button: run the build or tests Claude asked for	Run
-Deny	ChatNavigatorView	Button: do not run the build or tests Claude asked for	Deny
-Mode:	ChatNavigatorView	Chat: label of the mode menu	Mode:
-%tool% was refused: the chat is in Plan mode	ChatNavigatorView		%tool% was refused: the chat is in Plan mode
-Change to %path% (+%added% −%removed%): applied automatically	ChatNavigatorView		Change to %path% (+%added% −%removed%): applied automatically
-You denied the test run	ChatNavigatorView		You denied the test run
-You denied the clean	ChatNavigatorView		You denied the clean
-You denied the build	ChatNavigatorView		You denied the build
-Claude wants to run the tests	ChatNavigatorView		Claude wants to run the tests
-Claude wants to clean the project	ChatNavigatorView		Claude wants to clean the project
-Claude wants to build the project	ChatNavigatorView		Claude wants to build the project
-Waiting for your approval	ChatNavigatorView		Waiting for your approval
 Add Files to Project…	ProjectNavigatorView		Add Files to Project…
 Unknown	InspectorView		Unknown
 Undo	MainWindow		Undo
@@ -286,6 +280,7 @@ About HaikuCode	MainWindow		About HaikuCode
 Done	FindBar		Done
 Test	MainWindow	Product menu item: run the unit tests	Test
 %name% was changed on disk since you opened it. Overwrite it?	DocumentView		%name% was changed on disk since you opened it. Overwrite it?
+Auto	ChatNavigatorView	Chat mode: nothing asks	Auto
 Chat	MainWindow	View > Navigators item	Chat
 Calling %tool%…	ChatNavigatorView		Calling %tool%…
 The file changed after the change was proposed; it was not applied.	MainWindow		The file changed after the change was proposed; it was not applied.
@@ -323,8 +318,8 @@ Continue	MainWindow		Continue
 Name	InspectorView		Name
 %name% — %file%:%line%	SymbolsNavigatorView		%name% — %file%:%line%
 git failed	SourceControlNavigatorView		git failed
-unknown scope	MainWindow		unknown scope
 ctags is not installed; install it with \"pkgman install ctags\" for a complete Symbols navigator.	SymbolsNavigatorView		ctags is not installed; install it with \"pkgman install ctags\" for a complete Symbols navigator.
+unknown scope	MainWindow		unknown scope
 Symbols	DocumentView	Pop-up menu of the symbols in the file	Symbols
 Chat	NavigatorView	Navigator tab tooltip	Chat
 git is not installed; install it with \"pkgman install git\".	SourceControlNavigatorView		git is not installed; install it with \"pkgman install git\".
@@ -352,8 +347,8 @@ Show Navigator	MainWindow		Show Navigator
 New Unit Test Target…	MainWindow		New Unit Test Target…
 Claude declined this request.	ChatNavigatorView		Claude declined this request.
 Chat: the API key comes from %source%.	ChatNavigatorView		Chat: the API key comes from %source%.
-The reply ended before it was complete.	ChatNavigatorView		The reply ended before it was complete.
 Reload	DocumentView		Reload
+The reply ended before it was complete.	ChatNavigatorView		The reply ended before it was complete.
 No project is open.	MainWindow		No project is open.
 Claude declined this request (%category%).	ChatNavigatorView		Claude declined this request (%category%).
 Could not create the New Project window.	MainWindow		Could not create the New Project window.
@@ -377,8 +372,8 @@ The build was stopped	ChatNavigatorView		The build was stopped
 \"%name%\" is not a valid file name.	MainWindow		\"%name%\" is not a valid file name.
 Cancel	ChatSettingsWindow		Cancel
 Setting	ProjectEditorView		Setting
-Stop	MainWindow	Product menu item: stop the program, build or tests	Stop
 Find	MainWindow	Menu title	Find
+Stop	MainWindow	Product menu item: stop the program, build or tests	Stop
 Find…	MainWindow		Find…
 Input:	DebugAreaView		Input:
 The C++ compiler.	ProjectEditorView		The C++ compiler.
@@ -388,6 +383,7 @@ Could not delete the group: %error%	MainWindow		Could not delete the group: %err
 unknown target	MainWindow		unknown target
 Paste	MainWindow		Paste
 The C compiler.	ProjectEditorView		The C compiler.
+Plan	ChatNavigatorView	Chat mode: Claude only reads and answers with a plan	Plan
 The reply was cut off at the token limit.	ChatNavigatorView		The reply was cut off at the token limit.
 Location:	NewProjectWindow		Location:
 Could not write the request: %error%	ChatNavigatorView		Could not write the request: %error%
@@ -396,6 +392,7 @@ Change to %path%: failed	ChatNavigatorView		Change to %path%: failed
 Could not apply the change to %path%: %error%	ChatNavigatorView		Could not apply the change to %path%: %error%
 The process does not accept input.	MainWindow		The process does not accept input.
 Could not save \"%path%\": %error%	MainWindow		Could not save \"%path%\": %error%
+Mode:	ChatNavigatorView	Chat: label of the mode menu	Mode:
 ANTHROPIC_API_KEY from the environment is used.	ChatSettingsWindow		ANTHROPIC_API_KEY from the environment is used.
 Chat: %error%	ChatNavigatorView		Chat: %error%
 Ready	MainWindow	Activity status: nothing is running	Ready
@@ -404,13 +401,14 @@ Read Only	DocumentView	In the jump bar of a document that cannot be edited	Read 
 Waiting for your decision on the proposed change	ChatNavigatorView		Waiting for your decision on the proposed change
 Choose…	NewProjectWindow		Choose…
 Debug	MainWindow	Menu title	Debug
-Building %target%: %configuration%	MainWindow		Building %target%: %configuration%
 Could not run ctags: %error%	SymbolsNavigatorView		Could not run ctags: %error%
+Building %target%: %configuration%	MainWindow		Building %target%: %configuration%
 Delete Group	ProjectNavigatorView		Delete Group
 Could not create the open panel.	MainWindow		Could not create the open panel.
 Hide Inspector	MainWindow		Hide Inspector
 Minimize	MainWindow		Minimize
 Could not list the tests of %target%: %error%	TestsNavigatorView		Could not list the tests of %target%: %error%
+You denied the test run	ChatNavigatorView		You denied the test run
 Debug	MainWindow	Product menu item: run the program in the debugger	Debug
 ctags failed; built-in outline	SymbolsNavigatorView		ctags failed; built-in outline
 Editor Only	MainWindow		Editor Only
@@ -421,8 +419,9 @@ Refresh	SourceControlNavigatorView	Button: read the repository status again	Refr
 Could not create the file panel.	MainWindow		Could not create the file panel.
 Clear	DebugAreaView	Debug area button: clear the console	Clear
 Could not open project \"%path%\": %error%	MainWindow		Could not open project \"%path%\": %error%
-Use Selection for Find	MainWindow		Use Selection for Find
+You denied the clean	ChatNavigatorView		You denied the clean
 Model:	ChatSettingsWindow		Model:
+Use Selection for Find	MainWindow		Use Selection for Find
 Configuration Defaults	ProjectEditorView		Configuration Defaults
 Cleaning…	ChatNavigatorView		Cleaning…
 Cleaning %target%	MainWindow		Cleaning %target%
@@ -435,11 +434,12 @@ Testing %target%	MainWindow		Testing %target%
 HaikuCode Help	MainWindow		HaikuCode Help
 New Group	MainWindow		New Group
 Branch: %branch%, %ahead% ahead of %upstream%	SourceControlNavigatorView		Branch: %branch%, %ahead% ahead of %upstream%
+Allow	ChatNavigatorView	Chat mode: builds and tests run, changes are reviewed	Allow
 Remove Key	ChatSettingsWindow		Remove Key
 Tests Passed	MainWindow		Tests Passed
 %index% of %count%	EditorAreaView		%index% of %count%
-Run	MainWindow	Product menu item: run the program	Run
 The build could not start: %error%	ChatNavigatorView		The build could not start: %error%
+Run	MainWindow	Product menu item: run the program	Run
 Jump to Definition	MainWindow		Jump to Definition
 Project	MainWindow	View > Navigators item	Project
 Show Changes	MainWindow		Show Changes
