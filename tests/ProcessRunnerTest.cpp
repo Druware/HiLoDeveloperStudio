@@ -8,6 +8,7 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <pthread.h>
 #include <signal.h>
 #include <string>
 #include <sys/wait.h>
@@ -46,6 +47,34 @@ RunAndCollect(ProcessRunner& runner, std::vector<std::string>& lines)
 }
 
 
+// Ignores SIGINT and blocks SIGTERM in the test process, as a background job
+// started by a non-interactive shell would, and restores both when it goes
+// out of scope, also when an assertion fails.
+struct IgnoredSignalsGuard {
+	IgnoredSignalsGuard()
+	{
+		struct sigaction ignore = {};
+		ignore.sa_handler = SIG_IGN;
+		sigemptyset(&ignore.sa_mask);
+		sigaction(SIGINT, &ignore, &fSavedInterrupt);
+
+		sigset_t terminate;
+		sigemptyset(&terminate);
+		sigaddset(&terminate, SIGTERM);
+		pthread_sigmask(SIG_BLOCK, &terminate, &fSavedMask);
+	}
+
+	~IgnoredSignalsGuard()
+	{
+		pthread_sigmask(SIG_SETMASK, &fSavedMask, nullptr);
+		sigaction(SIGINT, &fSavedInterrupt, nullptr);
+	}
+
+	struct sigaction	fSavedInterrupt;
+	sigset_t			fSavedMask;
+};
+
+
 ProcessRunnerTest::ProcessRunnerTest(std::string name)
 	:
 	CppUnit::TestCase(name)
@@ -82,7 +111,7 @@ ProcessRunnerTest::TestKillTerminatesPromptly()
 		= std::chrono::steady_clock::now();
 	runner.Kill();
 	std::vector<std::string> lines;
-	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + 15);
+	CPPUNIT_ASSERT_EQUAL(128 + 15, RunAndCollect(runner, lines));
 	std::chrono::steady_clock::duration elapsed
 		= std::chrono::steady_clock::now() - start;
 	CPPUNIT_ASSERT(elapsed < std::chrono::seconds(5));
@@ -147,7 +176,7 @@ ProcessRunnerTest::TestRejectsInvalidUse()
 	CPPUNIT_ASSERT(!runner.Start(MakeCommand({ "true" }), error));
 	CPPUNIT_ASSERT(!error.empty());
 	runner.Kill();
-	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + 15);
+	CPPUNIT_ASSERT_EQUAL(128 + 15, RunAndCollect(runner, lines));
 }
 
 
@@ -171,7 +200,7 @@ ProcessRunnerTest::TestKillHardStopsChildIgnoringTerm()
 	std::chrono::steady_clock::time_point start
 		= std::chrono::steady_clock::now();
 	runner.KillHard();
-	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + SIGKILL);
+	CPPUNIT_ASSERT_EQUAL(128 + SIGKILL, RunAndCollect(runner, lines));
 	std::chrono::steady_clock::duration elapsed
 		= std::chrono::steady_clock::now() - start;
 	CPPUNIT_ASSERT(elapsed < std::chrono::seconds(2));
@@ -262,7 +291,7 @@ ProcessRunnerTest::TestInterrupt()
 		= std::chrono::steady_clock::now();
 	runner.Interrupt();
 	std::vector<std::string> lines;
-	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + SIGINT);
+	CPPUNIT_ASSERT_EQUAL(128 + SIGINT, RunAndCollect(runner, lines));
 	CPPUNIT_ASSERT(std::chrono::steady_clock::now() - start
 		< std::chrono::seconds(2));
 	runner.Interrupt();
@@ -288,11 +317,42 @@ ProcessRunnerTest::TestInterruptChild()
 		= std::chrono::steady_clock::now();
 	runner.InterruptChild(runner.Pid());
 	std::vector<std::string> lines;
-	CPPUNIT_ASSERT_EQUAL(RunAndCollect(runner, lines), 128 + SIGINT);
+	CPPUNIT_ASSERT_EQUAL(128 + SIGINT, RunAndCollect(runner, lines));
 	CPPUNIT_ASSERT(std::chrono::steady_clock::now() - start
 		< std::chrono::seconds(2));
 	runner.InterruptChild(1);
 	CPPUNIT_ASSERT(!runner.IsRunning());
+}
+
+
+void
+ProcessRunnerTest::TestChildResetsIgnoredSignals()
+{
+	IgnoredSignalsGuard guard;
+
+	ProcessRunner runner;
+	std::string error;
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c", "sleep 30" }),
+		error));
+	usleep(200 * 1000);
+	std::chrono::steady_clock::time_point start
+		= std::chrono::steady_clock::now();
+	runner.Interrupt();
+	std::vector<std::string> lines;
+	CPPUNIT_ASSERT_EQUAL(128 + SIGINT, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT(std::chrono::steady_clock::now() - start
+		< std::chrono::seconds(2));
+
+	// The blocked SIGTERM is not inherited either.
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c", "sleep 30" }),
+		error));
+	usleep(200 * 1000);
+	start = std::chrono::steady_clock::now();
+	runner.Kill();
+	lines.clear();
+	CPPUNIT_ASSERT_EQUAL(128 + SIGTERM, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT(std::chrono::steady_clock::now() - start
+		< std::chrono::seconds(2));
 }
 
 
@@ -326,5 +386,8 @@ ProcessRunnerTest::suite()
 		&ProcessRunnerTest::TestInterrupt));
 	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>("InterruptChild",
 		&ProcessRunnerTest::TestInterruptChild));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"ChildResetsIgnoredSignals",
+		&ProcessRunnerTest::TestChildResetsIgnoredSignals));
 	return suite;
 }

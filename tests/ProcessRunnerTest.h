@@ -26,6 +26,7 @@ public:
 			void				TestStdinIsOptional();
 			void				TestInterrupt();
 			void				TestInterruptChild();
+			void				TestChildResetsIgnoredSignals();
 
 	static	CppUnit::Test*		suite();
 };

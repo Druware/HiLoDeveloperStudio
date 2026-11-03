@@ -123,6 +123,20 @@ ProcessRunner::Start(const Command& command, std::string& error,
 		// Own process group, so that Kill() also reaches grandchildren
 		// such as the compilers started by make.
 		setpgid(0, 0);
+
+		// A child inherits the parent's ignored signals and signal mask.
+		// Started in the background by a non-interactive shell, the IDE
+		// ignores SIGINT, and so would every child: Interrupt() and
+		// Debug > Pause would do nothing. Restore the defaults, using only
+		// async-signal-safe calls, since the parent may be multithreaded.
+		const int kResetSignals[]
+			= { SIGINT, SIGQUIT, SIGTERM, SIGHUP, SIGPIPE };
+		for (int resetSignal : kResetSignals)
+			signal(resetSignal, SIG_DFL);
+		sigset_t noSignals;
+		sigemptyset(&noSignals);
+		sigprocmask(SIG_SETMASK, &noSignals, nullptr);
+
 		close(fds[0]);
 		dup2(fds[1], STDOUT_FILENO);
 		dup2(fds[1], STDERR_FILENO);
