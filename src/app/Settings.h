@@ -10,6 +10,8 @@
 #include <Rect.h>
 #include <String.h>
 #include <SupportDefs.h>
+#include <string>
+#include <vector>
 
 #include "MarkdownLayout.h"
 
@@ -45,6 +47,11 @@ public:
 
 			const char*			LastProject() const;
 			void				SetLastProject(const char* path);
+			const std::vector<std::string>& RecentPaths() const;
+			void				SetRecentPaths(
+									const std::vector<std::string>& paths);
+									// File > Open Recent, most recent
+									// first.
 			const char*			LastScheme() const;
 			void				SetLastScheme(const char* name);
 			const BMessage&		Breakpoints() const;
@@ -69,6 +76,7 @@ private:
 			MarkdownLayout		fMarkdownPaneLayout;
 			MarkdownLayout		fJsonPaneLayout;
 			BString				fLastProject;
+			std::vector<std::string> fRecentPaths;
 			BString				fLastScheme;
 			BMessage			fBreakpoints;
 			BString				fChatModel;

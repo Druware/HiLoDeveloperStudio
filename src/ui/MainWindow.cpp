@@ -59,6 +59,7 @@
 #include "ProjectNavigatorView.h"
 #include "ProjectSearch.h"
 #include "ProjectTemplates.h"
+#include "RecentPaths.h"
 #include "Settings.h"
 #include "SourceControlNavigatorView.h"
 #include "SymbolsNavigatorView.h"
@@ -861,6 +862,8 @@ MainWindow::MenusBeginning()
 {
 	BWindow::MenusBeginning();
 
+	// Drops the entries whose file is gone since the last update.
+	_UpdateRecentMenu();
 	fCloseProjectItem->SetEnabled(fHasProject);
 	ProjectItem* selected = fNavigator->ProjectNavigator()->SelectedItem();
 	fNewFileItem->SetEnabled(fHasProject);
@@ -1000,8 +1003,9 @@ MainWindow::_BuildMenuBar()
 	AddMenuItem(menu,
 		B_TRANSLATE("Import Makefile or Jamfile" B_UTF8_ELLIPSIS),
 		kMsgImportBuildFile);
-	AddDisabledSubmenu(menu,
-		new (std::nothrow) BMenu(B_TRANSLATE("Open Recent")));
+	fRecentMenu = new (std::nothrow) BMenu(B_TRANSLATE("Open Recent"));
+	AddDisabledSubmenu(menu, fRecentMenu);
+	_UpdateRecentMenu();
 	fCloseProjectItem = AddMenuItem(menu, B_TRANSLATE("Close Project"),
 		kMsgCloseProject);
 	menu->AddSeparatorItem();
@@ -1190,14 +1194,18 @@ MainWindow::_Log(const char* line)
 }
 
 
+// File > Open, File > Open Recent, the command line, Tracker, a drop on
+// the window, New Project, Import and the reopened last project all come
+// here; a file opened from here is remembered in File > Open Recent, and
+// _OpenProject() remembers the projects.
 void
 MainWindow::_HandleRef(const entry_ref& ref)
 {
 	BPath path(&ref);
 	if (path.InitCheck() == B_OK && HasProjectExtension(path.Path()))
 		_OpenProject(path.Path());
-	else
-		_OpenRef(ref);
+	else if (_OpenRef(ref) == B_OK && path.InitCheck() == B_OK)
+		_AddRecentPath(path.Path());
 }
 
 
@@ -1623,7 +1631,47 @@ MainWindow::_OpenProject(const char* path)
 	// After the schemes: the product paths follow the active one.
 	_SetTestsProject();
 	fSettings->SetLastProject(path);
+	_AddRecentPath(path);
 	fToolBar->SetActivity(ReadyText());
+}
+
+
+void
+MainWindow::_AddRecentPath(const char* path)
+{
+	fSettings->SetRecentPaths(
+		HaikuCode::AddRecentPath(fSettings->RecentPaths(), path));
+	_UpdateRecentMenu();
+}
+
+
+// One item per remembered project or file that still exists, sending
+// kMsgOpenRef as File > Open does; the others are dropped from the list.
+void
+MainWindow::_UpdateRecentMenu()
+{
+	const std::vector<std::string> paths = HaikuCode::ExistingRecentPaths(
+		fSettings->RecentPaths(), [](const std::string& path) {
+			return BEntry(path.c_str()).Exists();
+		});
+	fSettings->SetRecentPaths(paths);
+
+	const std::vector<std::string> labels
+		= HaikuCode::RecentPathLabels(paths);
+	for (int32 i = fRecentMenu->CountItems() - 1; i >= 0; i--)
+		delete fRecentMenu->RemoveItem(i);
+	for (size_t i = 0; i < paths.size(); i++) {
+		entry_ref ref;
+		if (get_ref_for_path(paths[i].c_str(), &ref) != B_OK)
+			continue;
+		BMessage* message = new (std::nothrow) BMessage(kMsgOpenRef);
+		if (message != NULL)
+			message->AddRef("refs", &ref);
+		fRecentMenu->AddItem(new (std::nothrow) BMenuItem(labels[i].c_str(),
+			message));
+	}
+	fRecentMenu->SetTargetForItems(this);
+	fRecentMenu->Superitem()->SetEnabled(fRecentMenu->CountItems() > 0);
 }
 
 

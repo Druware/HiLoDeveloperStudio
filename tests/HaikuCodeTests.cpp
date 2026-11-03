@@ -43,6 +43,7 @@
 #include "ProjectImportTest.h"
 #include "ProjectSearchTest.h"
 #include "ProjectTemplatesTest.h"
+#include "RecentPathsTest.h"
 #include "SseParserTest.h"
 #include "SymbolIndexTest.h"
 #include "SymbolScannerTest.h"
@@ -93,6 +94,7 @@ addonTestFunc()
 	suite->addTest(ProjectImportTest::suite());
 	suite->addTest(ProjectSearchTest::suite());
 	suite->addTest(ProjectTemplatesTest::suite());
+	suite->addTest(RecentPathsTest::suite());
 	suite->addTest(SseParserTest::suite());
 	suite->addTest(SymbolIndexTest::suite());
 	suite->addTest(SymbolScannerTest::suite());
