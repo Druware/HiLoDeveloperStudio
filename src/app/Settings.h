@@ -46,6 +46,11 @@ public:
 			void				SetLastScheme(const char* name);
 			const BMessage&		Breakpoints() const;
 			void				SetBreakpoints(const BMessage& breakpoints);
+			const char*			ChatModel() const;
+			void				SetChatModel(const char* model);
+									// The model id of new chat
+									// conversations; an id the chat does
+									// not list is kept as it is.
 
 	static	BRect				DefaultWindowFrame();
 
@@ -62,6 +67,7 @@ private:
 			BString				fLastProject;
 			BString				fLastScheme;
 			BMessage			fBreakpoints;
+			BString				fChatModel;
 };
 
 

@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "BreakpointsNavigatorView.h"
+#include "ChatNavigatorView.h"
 #include "DebugNavigatorView.h"
 #include "FindNavigatorView.h"
 #include "IssuesNavigatorView.h"
@@ -282,6 +283,7 @@ NavigatorView::NavigatorView()
 	fTestsNavigator = new (std::nothrow) TestsNavigatorView();
 	fDebugNavigator = new (std::nothrow) DebugNavigatorView();
 	fBreakpointsNavigator = new (std::nothrow) BreakpointsNavigatorView();
+	fChatNavigator = new (std::nothrow) ChatNavigatorView();
 
 	// In the order of the enum, which is also the order of the tabs.
 	BView* views[kNavigatorCount] = {
@@ -292,7 +294,8 @@ NavigatorView::NavigatorView()
 		fIssuesNavigator,
 		fTestsNavigator,
 		fDebugNavigator,
-		fBreakpointsNavigator
+		fBreakpointsNavigator,
+		fChatNavigator
 	};
 	const char* labels[kNavigatorCount] = {
 		B_TRANSLATE_COMMENT("Project", "Navigator tab tooltip"),
@@ -304,7 +307,8 @@ NavigatorView::NavigatorView()
 		B_TRANSLATE_COMMENT("Tests", "Navigator tab tooltip"),
 		B_TRANSLATE_COMMENT("Debug",
 			"Navigator tab tooltip: the call stack while debugging"),
-		B_TRANSLATE("Breakpoints")
+		B_TRANSLATE("Breakpoints"),
+		B_TRANSLATE_COMMENT("Chat", "Navigator tab tooltip")
 	};
 	const HaikuCode::NavigatorIcon icons[kNavigatorCount] = {
 		HaikuCode::NavigatorIcon::Project,
@@ -314,7 +318,8 @@ NavigatorView::NavigatorView()
 		HaikuCode::NavigatorIcon::Issues,
 		HaikuCode::NavigatorIcon::Tests,
 		HaikuCode::NavigatorIcon::Debug,
-		HaikuCode::NavigatorIcon::Breakpoints
+		HaikuCode::NavigatorIcon::Breakpoints,
+		HaikuCode::NavigatorIcon::Chat
 	};
 
 	fTabView = new (std::nothrow) NavigatorTabView();
@@ -408,4 +413,11 @@ DebugNavigatorView*
 NavigatorView::DebugNavigator() const
 {
 	return fDebugNavigator;
+}
+
+
+ChatNavigatorView*
+NavigatorView::ChatNavigator() const
+{
+	return fChatNavigator;
 }

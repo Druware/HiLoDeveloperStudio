@@ -12,7 +12,9 @@ TYPE = APP
 APP_MIME_SIG = x-vnd.Druware-HaikuCode
 
 SRCS = \
+	src/app/ApiKeyStore.cpp \
 	src/app/App.cpp \
+	src/app/AtomicFile.cpp \
 	src/app/BreakpointStore.cpp \
 	src/app/BuildRunner.cpp \
 	src/app/Settings.cpp \
@@ -52,6 +54,8 @@ SRCS = \
 	src/core/Version.cpp \
 	src/ui/BreakpointItem.cpp \
 	src/ui/BreakpointsNavigatorView.cpp \
+	src/ui/ChatNavigatorView.cpp \
+	src/ui/ChatSettingsWindow.cpp \
 	src/ui/DebugAreaView.cpp \
 	src/ui/DebugNavigatorView.cpp \
 	src/ui/DocumentView.cpp \

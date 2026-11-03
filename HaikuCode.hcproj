@@ -15,7 +15,9 @@ end
 target HaikuCode
 	type application
 	signature application/x-vnd.Druware-HaikuCode
+	source src/app/ApiKeyStore.cpp
 	source src/app/App.cpp
+	source src/app/AtomicFile.cpp
 	source src/app/BreakpointStore.cpp
 	source src/app/BuildRunner.cpp
 	source src/app/Settings.cpp
@@ -55,6 +57,8 @@ target HaikuCode
 	source src/core/Version.cpp
 	source src/ui/BreakpointItem.cpp
 	source src/ui/BreakpointsNavigatorView.cpp
+	source src/ui/ChatNavigatorView.cpp
+	source src/ui/ChatSettingsWindow.cpp
 	source src/ui/DebugAreaView.cpp
 	source src/ui/DebugNavigatorView.cpp
 	source src/ui/DocumentView.cpp
@@ -95,7 +99,9 @@ target HaikuCode
 	source third_party/markedly/kit/src/RenderTree.cpp
 	source third_party/markedly/kit/third_party/md4c/entity.c
 	source third_party/markedly/kit/third_party/md4c/md4c.c
+	header src/app/ApiKeyStore.h
 	header src/app/App.h
+	header src/app/AtomicFile.h
 	header src/app/BreakpointStore.h
 	header src/app/BuildRunner.h
 	header src/app/Messages.h
@@ -135,6 +141,8 @@ target HaikuCode
 	header src/core/Version.h
 	header src/ui/BreakpointItem.h
 	header src/ui/BreakpointsNavigatorView.h
+	header src/ui/ChatNavigatorView.h
+	header src/ui/ChatSettingsWindow.h
 	header src/ui/DebugAreaView.h
 	header src/ui/DebugNavigatorView.h
 	header src/ui/DocumentView.h
@@ -370,8 +378,12 @@ scheme HaikuCode
 end
 
 group App
+	file src/app/ApiKeyStore.cpp
+	file src/app/ApiKeyStore.h
 	file src/app/App.cpp
 	file src/app/App.h
+	file src/app/AtomicFile.cpp
+	file src/app/AtomicFile.h
 	file src/app/BreakpointStore.cpp
 	file src/app/BreakpointStore.h
 	file src/app/BuildRunner.cpp
@@ -456,6 +468,10 @@ group UI
 	file src/ui/BreakpointItem.h
 	file src/ui/BreakpointsNavigatorView.cpp
 	file src/ui/BreakpointsNavigatorView.h
+	file src/ui/ChatNavigatorView.cpp
+	file src/ui/ChatNavigatorView.h
+	file src/ui/ChatSettingsWindow.cpp
+	file src/ui/ChatSettingsWindow.h
 	file src/ui/DebugAreaView.cpp
 	file src/ui/DebugAreaView.h
 	file src/ui/DebugNavigatorView.cpp

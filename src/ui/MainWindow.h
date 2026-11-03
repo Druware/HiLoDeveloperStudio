@@ -15,6 +15,7 @@
 
 #include "BreakpointStore.h"
 #include "BuildPlanner.h"
+#include "ChatNavigatorView.h"
 #include "DebugSession.h"
 #include "MarkdownLayout.h"
 #include "Project.h"
@@ -38,7 +39,7 @@ class Settings;
 class ToolBarView;
 
 
-class MainWindow : public BWindow {
+class MainWindow : public BWindow, private ChatHost {
 public:
 								MainWindow(Settings* settings);
 	virtual						~MainWindow();
@@ -63,6 +64,28 @@ private:
 				std::string		name;
 					// Empty for all of the target's tests.
 			};
+
+	// ChatHost
+	virtual	bool				ReadProjectFile(const std::string& relativePath,
+									std::string& text, bool& exists,
+									std::string& error);
+	virtual	std::vector<HaikuCode::SearchMatch> SearchProject(
+									const std::string& query,
+									bool matchCase);
+	virtual	std::vector<HaikuCode::Diagnostic> BuildIssues();
+	virtual	BString				ConsoleText();
+	virtual	bool				StartChatBuild(const std::string& action,
+									std::string& error);
+	virtual	bool				StartChatTests(std::string& error);
+	virtual	void				StopChatAction();
+	virtual	bool				ApplyChange(
+									const HaikuCode::ChangeProposal&
+										proposal,
+									std::string& error);
+	virtual	bool				ChatApiKey(BString& key, BString& source);
+	virtual	BString				ChatModel();
+	virtual	BString				ChatRequestDirectory();
+	virtual	void				Log(const char* line);
 
 	static	BRect				_InitialFrame(const Settings* settings);
 
@@ -140,6 +163,7 @@ private:
 			void				_ReplaceAll(BMessage* message);
 			void				_UpdateAnnotations();
 
+			bool				_CanStartAction(BString& reason) const;
 			bool				_CheckIdle();
 			void				_StartBuild(HaikuCode::BuildAction action,
 									bool runAfterBuild,
@@ -160,6 +184,24 @@ private:
 			void				_StartNextTest();
 			void				_StartTestRun();
 			void				_TestsFinished(BMessage* message);
+
+			bool				_DocumentText(const std::string& path,
+									std::string& text) const;
+			bool				_ApplyChangeInEditor(DocumentView* document,
+									const HaikuCode::ChangeProposal&
+										proposal,
+									std::string& error);
+			bool				_ApplyChangeOnDisk(const std::string& path,
+									const HaikuCode::ChangeProposal&
+										proposal,
+									std::string& error);
+			void				_ChatActionFinished(Action action,
+									int32 exitCode);
+			void				_ChatTestsFinished(BMessage* message);
+			void				_ChatTestsDone();
+			void				_ShowChatSettingsWindow();
+			void				_ChatSettingsChanged(BMessage* message);
+			void				_RemoveChatKey();
 
 			Settings*			fSettings;
 
@@ -216,6 +258,7 @@ private:
 				// Shows directories and build files; the panel does not
 				// own it.
 			BMessenger			fNewProjectWindow;
+			BMessenger			fChatSettingsWindow;
 
 			HaikuCode::Project	fProject;
 			BString				fProjectFilePath;
@@ -252,6 +295,19 @@ private:
 			BString				fBuildDirectory;
 			int32				fErrorCount;
 			int32				fWarningCount;
+
+			bool				fChatActionPending;
+				// The build, clean or test run in progress was started by
+				// the Chat navigator, which is told how it ended.
+			Action				fChatAction;
+			int32				fChatTestRuns;
+			int32				fChatTestExitCode;
+				// The first that was not 0, a failed build's among them.
+			int32				fChatTestsPassed;
+			int32				fChatTestsFailed;
+			int32				fChatTestsErrors;
+			bool				fChatTestsSummarized;
+				// Every run of the chat's test targets had a summary.
 };
 
 

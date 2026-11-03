@@ -205,6 +205,13 @@ DebugAreaView::Clear()
 }
 
 
+BString
+DebugAreaView::ConsoleText() const
+{
+	return BString(fConsoleView->Text(), fConsoleView->TextLength());
+}
+
+
 void
 DebugAreaView::SetVariables(const std::vector<HaikuCode::Variable>& variables)
 {
