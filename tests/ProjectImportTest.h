@@ -28,6 +28,11 @@ public:
 			void				TestJamfileSeveralTargets();
 			void				TestJamfileConditional();
 			void				TestJamfileNothingUsable();
+			void				TestJamfileSourcePaths();
+			void				TestJamfileSearchSource();
+			void				TestJamfileNetworkPreferences();
+			void				TestJamfileSubInclude();
+			void				TestJamfileSubIncludeLimits();
 			void				TestRoundTrip();
 			void				TestImportBuildFile();
 

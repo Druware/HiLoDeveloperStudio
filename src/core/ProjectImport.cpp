@@ -20,15 +20,21 @@ namespace HaikuCode {
 
 static const char* kWhitespace = " \t\r\n";
 static const int kMaxExpansionDepth = 32;
+// Haiku's own tree nests SubInclude 7 levels below src; a Jamfile that
+// reaches itself again through a symbolic link under a new path would
+// otherwise recurse until the stack overflows.
+static const int kMaxIncludeDepth = 32;
 static const size_t kMaxQuotedLength = 60;
 static const char* kCxxLibraryNote = "HaikuCode links C++ targets with g++, "
 	"which adds the C++ standard library";
 
 
-// A path or name from the build file and the line it is on.
+// A path or name from the build file and the line it is on; file is the
+// Jamfile it is in when SubInclude named that one, else empty.
 struct ImportItem {
 	std::string		text;
 	int				line;
+	std::string		file;
 };
 
 
@@ -36,6 +42,7 @@ struct ImportItem {
 struct ImportedTarget {
 	std::string		name;
 	int				line = 0;
+	std::string		file;
 	TargetType		type = TargetType::Application;
 	std::string		signature;
 	std::vector<ImportItem> sources;
@@ -151,6 +158,23 @@ AddWarning(std::vector<std::string>& warnings, int line,
 }
 
 
+// AddWarning() for a line of file, a Jamfile that SubInclude named; just
+// AddWarning() when file is empty.
+static void
+AddFileWarning(std::vector<std::string>& warnings, const std::string& file,
+	int line, const std::string& message)
+{
+	if (file.empty()) {
+		AddWarning(warnings, line, message);
+		return;
+	}
+	std::string text = file + ": ";
+	if (line > 0)
+		text += "line " + std::to_string(line) + ": ";
+	AddUnique(warnings, text + message);
+}
+
+
 static std::vector<std::string>
 PathComponents(const std::string& path)
 {
@@ -262,9 +286,9 @@ RelativePath(const ImportItem& item, const std::string& what,
 {
 	path = NormalizePath(item.text);
 	if (!path.empty() && path[0] == '/') {
-		AddWarning(warnings, item.line, what + " " + Quoted(item.text)
-			+ " is an absolute path; dropped (the project file stores paths "
-			"relative to the project directory)");
+		AddFileWarning(warnings, item.file, item.line, what + " "
+			+ Quoted(item.text) + " is an absolute path; dropped (the project "
+			"file stores paths relative to the project directory)");
 		return false;
 	}
 	return true;
@@ -300,8 +324,8 @@ BuildProject(const std::vector<ImportedTarget>& imported,
 
 	for (const ImportedTarget& source : imported) {
 		if (result.FindTarget(source.name) != nullptr) {
-			AddWarning(warnings, source.line, "a second target named "
-				+ Quoted(source.name) + " was not imported");
+			AddFileWarning(warnings, source.file, source.line, "a second "
+				"target named " + Quoted(source.name) + " was not imported");
 			continue;
 		}
 
@@ -318,13 +342,13 @@ BuildProject(const std::vector<ImportedTarget>& imported,
 			if (!RelativePath(item, "source", warnings, path))
 				continue;
 			if (FileRoleForPath(path) != FileRole::Source) {
-				AddWarning(warnings, item.line, Quoted(item.text)
+				AddFileWarning(warnings, item.file, item.line, Quoted(item.text)
 					+ " is not a C or C++ source (.c, .cpp, .cc, .cxx); "
 					"dropped");
 				continue;
 			}
 			if (Contains(target.sources, path)) {
-				AddWarning(warnings, item.line, Quoted(item.text)
+				AddFileWarning(warnings, item.file, item.line, Quoted(item.text)
 					+ " is listed twice; the second entry was dropped");
 				continue;
 			}
@@ -333,13 +357,14 @@ BuildProject(const std::vector<ImportedTarget>& imported,
 			std::string validationError;
 			if (!MakefileGenerator::Validate(target, validationError)) {
 				target.sources.pop_back();
-				AddWarning(warnings, item.line, Quoted(item.text)
+				AddFileWarning(warnings, item.file, item.line, Quoted(item.text)
 					+ " was dropped: " + validationError);
 			}
 		}
 		if (target.sources.empty()) {
-			AddWarning(warnings, source.line, "target " + Quoted(source.name)
-				+ " has no C or C++ sources; not imported");
+			AddFileWarning(warnings, source.file, source.line, "target "
+				+ Quoted(source.name) + " has no C or C++ sources; not "
+				"imported");
 			continue;
 		}
 		sources.swap(target.sources);
@@ -350,12 +375,12 @@ BuildProject(const std::vector<ImportedTarget>& imported,
 			if (!RelativePath(item, "resource", warnings, path))
 				continue;
 			if (Contains(resources, path)) {
-				AddWarning(warnings, item.line, Quoted(item.text)
+				AddFileWarning(warnings, item.file, item.line, Quoted(item.text)
 					+ " is listed twice; the second entry was dropped");
 				continue;
 			}
 			if (FileRoleForPath(path) != FileRole::Resource) {
-				AddWarning(warnings, item.line, Quoted(item.text)
+				AddFileWarning(warnings, item.file, item.line, Quoted(item.text)
 					+ " is not a resource definition (.rdef); HaikuCode "
 					"compiles resources with rc, which reads .rdef files");
 			}
@@ -1215,7 +1240,7 @@ MakeItems(MakefileReader& reader, const std::string& name)
 	std::vector<ImportItem> items;
 	int line = reader.Line(name);
 	for (const std::string& word : SplitWords(reader.Value(name)))
-		items.push_back({ word, line });
+		items.push_back({ word, line, std::string() });
 	return items;
 }
 
@@ -1477,10 +1502,15 @@ LibraryTargetName(const std::string& name)
 }
 
 
+// Reads a Jamfile and the Jamfiles that SubInclude names below it. Every
+// path it returns is relative to the directory of the Jamfile read first,
+// as jam run in that directory makes them.
 class JamfileReader {
 public:
 								JamfileReader(
-									std::vector<std::string>& warnings);
+									std::vector<std::string>& warnings,
+									const ImportFileExists& fileExists,
+									const ImportReadFile& readFile);
 
 			void				Read(const std::string& text);
 
@@ -1492,6 +1522,7 @@ private:
 			std::string			targetName;
 			int					line;
 			std::vector<ImportItem> items;
+			std::string			file;
 	};
 
 			bool				AtEnd() const;
@@ -1517,6 +1548,13 @@ private:
 									const std::vector<ImportItem>& items);
 			void				AddInclude(const std::string& path,
 									int line);
+			void				Include(const std::string& statement,
+									const std::vector<std::string>& tokens,
+									int line);
+			std::vector<ImportItem> Locate(
+									const std::vector<ImportItem>& names);
+			std::vector<std::string> SearchDirectories() const;
+			std::string			SubDirectory() const;
 			void				ApplyPending();
 			ImportedTarget*		FindTarget(const std::string& name);
 
@@ -1532,11 +1570,21 @@ private:
 			void				Warn(int line, const std::string& message);
 
 			std::vector<std::string>& fWarnings;
+			const ImportFileExists& fFileExists;
+			const ImportReadFile& fReadFile;
 			std::vector<JamToken> fTokens;
 			size_t				fIndex;
+			// The Jamfile being read, relative to the first one; empty for
+			// that one.
+			std::string			fFile;
+			std::vector<std::string> fIncludedFiles;
+			int					fIncludeDepth;
 			std::map<std::string, std::vector<std::string>> fVariables;
 			bool				fHasSubDir;
 			std::string			fTopVariable;
+			// The directories below $(TOP) of the first Jamfile's SubDir and
+			// of the current one.
+			std::vector<std::string> fRootComponents;
 			std::vector<std::string> fSubDirComponents;
 			std::vector<ImportItem> fIncludes;
 			std::vector<ImportedTarget> fTargets;
@@ -1548,10 +1596,14 @@ private:
 };
 
 
-JamfileReader::JamfileReader(std::vector<std::string>& warnings)
+JamfileReader::JamfileReader(std::vector<std::string>& warnings,
+	const ImportFileExists& fileExists, const ImportReadFile& readFile)
 	:
 	fWarnings(warnings),
+	fFileExists(fileExists),
+	fReadFile(readFile),
 	fIndex(0),
+	fIncludeDepth(0),
 	fHasSubDir(false)
 {
 }
@@ -1691,11 +1743,6 @@ JamfileReader::ReadAssignment(const JamToken& name, const std::string& op)
 	std::vector<std::string> values;
 	for (const ImportItem& item : Evaluate(arguments, 0))
 		values.push_back(item.text);
-
-	if (name.text == "SEARCH_SOURCE") {
-		Warn(name.line, "SEARCH_SOURCE is not imported; sources are looked "
-			"up in the Jamfile's directory");
-	}
 
 	std::map<std::string, std::vector<std::string>>::iterator found
 		= fVariables.find(name.text);
@@ -1846,9 +1893,14 @@ JamfileReader::Invoke(const JamToken& rule, const JamArguments& arguments)
 	if (name == "SubDir") {
 		std::vector<std::string> list = words(0);
 		if (!list.empty()) {
+			if (!fHasSubDir)
+				fRootComponents.assign(list.begin() + 1, list.end());
 			fHasSubDir = true;
 			fTopVariable = list[0];
 			fSubDirComponents.assign(list.begin() + 1, list.end());
+			// As jam's SubDir: SEARCH_SOURCE = $(SUBDIR), SUBDIRHDRS = .
+			fVariables["SEARCH_SOURCE"] = { SubDirectory() };
+			fIncludes.clear();
 		}
 	} else if (name.find("SupportedPlatforms") != std::string::npos) {
 		// Which platforms the directory builds for, always Haiku here.
@@ -1865,8 +1917,11 @@ JamfileReader::Invoke(const JamToken& rule, const JamArguments& arguments)
 		std::vector<PendingItems>& pending = name == "AddResources"
 			? fPendingResources : fPendingLibraries;
 		std::vector<ImportItem> items = Evaluate(arguments, 1);
+		// Haiku's AddResources searches SEARCH_SOURCE as it is now.
+		if (name == "AddResources")
+			items = Locate(items);
 		for (const std::string& target : words(0))
-			pending.push_back({ target, line, items });
+			pending.push_back({ target, line, items, fFile });
 	} else if (name == "DoCatalogs") {
 		std::vector<std::string> targets = words(0);
 		std::vector<ImportItem> signature = Evaluate(arguments, 1);
@@ -1874,7 +1929,8 @@ JamfileReader::Invoke(const JamToken& rule, const JamArguments& arguments)
 			"not imported");
 		if (!signature.empty()) {
 			for (const std::string& target : targets)
-				fPendingSignatures.push_back({ target, line, signature });
+				fPendingSignatures.push_back({ target, line, signature,
+					fFile });
 		}
 	} else if (StartsWith(name, "UsePrivate")) {
 		Warn(line, name + " " + Join(words(0), " ") + ": Haiku's private "
@@ -1890,8 +1946,15 @@ JamfileReader::Invoke(const JamToken& rule, const JamArguments& arguments)
 		if (!components.empty())
 			AddInclude(Join(components, "/"), line);
 	} else if (name == "SubInclude" || name == "HaikuSubInclude") {
-		Warn(line, name + " " + Join(words(0), " ") + ": subdirectories "
-			"are not followed; import their Jamfiles separately");
+		std::vector<std::string> tokens = words(0);
+		std::string statement = name + " " + Join(tokens, " ");
+		if (name == "HaikuSubInclude" && fHasSubDir) {
+			// Haiku's rule names a directory below the current one.
+			tokens.insert(tokens.begin(), fSubDirComponents.begin(),
+				fSubDirComponents.end());
+			tokens.insert(tokens.begin(), fTopVariable);
+		}
+		Include(statement, tokens, line);
 	} else
 		Warn(line, "the rule " + Quoted(name) + " is not imported");
 }
@@ -1911,12 +1974,33 @@ JamfileReader::AddTarget(const JamToken& rule, const JamArguments& arguments,
 	std::string jamName = names[0].text;
 	ImportedTarget target;
 	target.line = rule.line;
+	target.file = fFile;
 	target.type = type;
 	target.name = StripGrist(jamName);
 	if (type != TargetType::Application)
 		target.name = LibraryTargetName(target.name);
-	target.sources = Evaluate(arguments, 1);
-	target.includePaths = fIncludes;
+	target.sources = Locate(Evaluate(arguments, 1));
+
+	// Jam compiles with -I for each SEARCH_SOURCE directory, then for the
+	// SubDirHdrs ones. A single SEARCH_SOURCE directory that holds every
+	// source adds nothing to what the compiler searches for "file.h".
+	std::vector<std::string> searched = SearchDirectories();
+	bool searchedIncluded = searched.size() > 1;
+	for (size_t i = 0; searched.size() == 1 && !searchedIncluded
+			&& i < target.sources.size(); i++) {
+		const std::string& source = target.sources[i].text;
+		size_t slash = source.rfind('/');
+		searchedIncluded = NormalizePath(slash == std::string::npos
+			? std::string(".") : source.substr(0, slash)) != searched[0];
+	}
+	if (searchedIncluded) {
+		for (const std::string& directory : searched)
+			target.includePaths.push_back({ directory, rule.line, fFile });
+	}
+	for (const ImportItem& include : fIncludes) {
+		if (!Contains(searched, include.text))
+			target.includePaths.push_back(include);
+	}
 
 	std::map<std::string, std::vector<std::string>>::const_iterator defines
 		= fVariables.find("DEFINES");
@@ -1935,9 +2019,9 @@ JamfileReader::AddTarget(const JamToken& rule, const JamArguments& arguments,
 
 	if (ruleName == "Application" || ruleName == "UnitTest"
 		|| ruleName == "SimpleTest")
-		target.resources = Evaluate(arguments, 3);
+		target.resources = Locate(Evaluate(arguments, 3));
 	else if (unitTestLibrary)
-		target.resources = Evaluate(arguments, 4);
+		target.resources = Locate(Evaluate(arguments, 4));
 
 	if (ruleName == "Addon") {
 		Warn(rule.line, "the add-on " + Quoted(jamName) + " is imported as "
@@ -1996,7 +2080,183 @@ JamfileReader::AddInclude(const std::string& path, int line)
 		if (include.text == resolved)
 			return;
 	}
-	fIncludes.push_back({ resolved, line });
+	fIncludes.push_back({ resolved, line, fFile });
+}
+
+
+// Reads the Jamfile of the directory that "SubInclude <tokens>" names, as
+// jam includes it, when that directory is below the first Jamfile's and the
+// Jamfile was not read yet. The including Jamfile's directory settings come
+// back afterwards, as Haiku's SubInclude restores SUBDIR_TOKENS.
+void
+JamfileReader::Include(const std::string& statement,
+	const std::vector<std::string>& tokens, int line)
+{
+	if (!fReadFile) {
+		Warn(line, statement + ": subdirectories are not followed; import "
+			"their Jamfiles separately");
+		return;
+	}
+	if (tokens.empty())
+		return;
+	if (!fHasSubDir) {
+		Warn(line, statement + ": no SubDir comes before it; not followed");
+		return;
+	}
+	if (tokens[0] != fTopVariable) {
+		Warn(line, statement + ": no SubDir before it names " + tokens[0]
+			+ "; not followed");
+		return;
+	}
+
+	// Below means the first Jamfile's components and then plain directory
+	// names: ".." or "." would leave it or name it again.
+	std::vector<std::string> components(tokens.begin() + 1, tokens.end());
+	bool below = components.size() > fRootComponents.size()
+		&& std::equal(fRootComponents.begin(), fRootComponents.end(),
+			components.begin());
+	for (size_t i = fRootComponents.size(); below && i < components.size();
+			i++) {
+		const std::string& component = components[i];
+		below = !component.empty() && component != "." && component != ".."
+			&& component.find('/') == std::string::npos;
+	}
+	if (!below) {
+		Warn(line, statement + ": the directory is not below this "
+			"Jamfile's; not followed");
+		return;
+	}
+	if (fIncludeDepth >= kMaxIncludeDepth) {
+		Warn(line, statement + ": SubInclude nests deeper than "
+			+ std::to_string(kMaxIncludeDepth) + " levels; not followed");
+		return;
+	}
+
+	std::string file = NormalizePath(Join(std::vector<std::string>(
+		components.begin() + fRootComponents.size(), components.end()), "/")
+		+ "/Jamfile");
+	if (Contains(fIncludedFiles, file)) {
+		Warn(line, statement + ": " + file + " was read already; not "
+			"followed again");
+		return;
+	}
+	std::string text;
+	if (!fReadFile(file, text)) {
+		Warn(line, statement + ": " + file + " could not be read; not "
+			"followed");
+		return;
+	}
+	fIncludedFiles.push_back(file);
+
+	// Read the included Jamfile's tokens in place of the including one's.
+	std::vector<JamToken> tokensBefore = TokenizeJam(text);
+	fTokens.swap(tokensBefore);
+	size_t indexBefore = fIndex;
+	std::string fileBefore = fFile;
+	bool hasSubDirBefore = fHasSubDir;
+	std::string topBefore = fTopVariable;
+	std::vector<std::string> componentsBefore = fSubDirComponents;
+	std::vector<ImportItem> includesBefore = fIncludes;
+	std::vector<std::string> searchBefore = fVariables["SEARCH_SOURCE"];
+
+	fIndex = 0;
+	fFile = file;
+	fIncludeDepth++;
+	ReadStatements(false);
+	fIncludeDepth--;
+
+	fTokens.swap(tokensBefore);
+	fIndex = indexBefore;
+	fFile = fileBefore;
+	fHasSubDir = hasSubDirBefore;
+	fTopVariable = topBefore;
+	fSubDirComponents = componentsBefore;
+	fIncludes = includesBefore;
+	fVariables["SEARCH_SOURCE"] = searchBefore;
+}
+
+
+// Binds source or resource names as jam does: the first SEARCH_SOURCE
+// directory that holds the file wins, and a file that none holds is bound
+// in the directory jam runs in. A name is kept as it is when there is
+// nothing else to search, and without a file check the first directory is
+// taken.
+std::vector<ImportItem>
+JamfileReader::Locate(const std::vector<ImportItem>& names)
+{
+	std::vector<std::string> searched = SearchDirectories();
+	std::vector<std::string> candidates = searched;
+	AddUnique(candidates, ".");
+	if (candidates.size() == 1)
+		return names;
+
+	std::vector<ImportItem> result;
+	bool warned = false;
+	for (const ImportItem& name : names) {
+		ImportItem located = name;
+		if (name.text.empty() || name.text[0] == '/') {
+			result.push_back(located);
+			continue;
+		}
+
+		bool found = false;
+		for (size_t i = 0; fFileExists && !found && i < candidates.size();
+				i++) {
+			located.text = NormalizePath(candidates[i] + "/" + name.text);
+			found = fFileExists(located.text);
+		}
+		if (!found) {
+			located.text = NormalizePath(candidates[0] + "/" + name.text);
+			if (fFileExists) {
+				Warn(name.line, Quoted(name.text) + " is in none of the "
+					"SEARCH_SOURCE directories " + Join(candidates, ", ")
+					+ "; imported as " + Quoted(located.text));
+			} else if (searched.size() > 1 && !warned) {
+				Warn(name.line, "SEARCH_SOURCE names several directories, "
+					"which cannot be searched without a file check; the "
+					"sources were taken from the first, "
+					+ Quoted(candidates[0]));
+				warned = true;
+			}
+		}
+		result.push_back(located);
+	}
+	return result;
+}
+
+
+// The directories of SEARCH_SOURCE, relative to the first Jamfile's.
+std::vector<std::string>
+JamfileReader::SearchDirectories() const
+{
+	std::vector<std::string> directories;
+	std::map<std::string, std::vector<std::string>>::const_iterator found
+		= fVariables.find("SEARCH_SOURCE");
+	if (found != fVariables.end()) {
+		for (const std::string& directory : found->second) {
+			if (!directory.empty())
+				AddUnique(directories, ResolvePath(directory));
+		}
+	}
+	return directories;
+}
+
+
+// $(SUBDIR): the current SubDir's directory relative to the first
+// Jamfile's.
+std::string
+JamfileReader::SubDirectory() const
+{
+	size_t common = 0;
+	while (common < fRootComponents.size()
+		&& common < fSubDirComponents.size()
+		&& fRootComponents[common] == fSubDirComponents[common])
+		common++;
+
+	std::vector<std::string> result(fRootComponents.size() - common, "..");
+	result.insert(result.end(), fSubDirComponents.begin() + common,
+		fSubDirComponents.end());
+	return result.empty() ? std::string(".") : Join(result, "/");
 }
 
 
@@ -2019,8 +2279,9 @@ JamfileReader::ApplyPending()
 	for (const PendingItems& pending : fPendingResources) {
 		ImportedTarget* target = FindTarget(pending.targetName);
 		if (target == nullptr) {
-			Warn(pending.line, "AddResources: no target "
-				+ Quoted(pending.targetName) + " in this Jamfile; ignored");
+			AddFileWarning(fWarnings, pending.file, pending.line,
+				"AddResources: no target " + Quoted(pending.targetName)
+				+ " in this Jamfile; ignored");
 			continue;
 		}
 		target->resources.insert(target->resources.end(),
@@ -2029,8 +2290,9 @@ JamfileReader::ApplyPending()
 	for (const PendingItems& pending : fPendingLibraries) {
 		ImportedTarget* target = FindTarget(pending.targetName);
 		if (target == nullptr) {
-			Warn(pending.line, "LinkAgainst: no target "
-				+ Quoted(pending.targetName) + " in this Jamfile; ignored");
+			AddFileWarning(fWarnings, pending.file, pending.line,
+				"LinkAgainst: no target " + Quoted(pending.targetName)
+				+ " in this Jamfile; ignored");
 			continue;
 		}
 		AddLibraries(*target, pending.items);
@@ -2062,7 +2324,7 @@ JamfileReader::Evaluate(const JamItemList& items)
 			? EvaluateBracket(item) : ExpandWord(item.token.text,
 				item.token.line, 0);
 		for (const std::string& value : values)
-			result.push_back({ value, item.token.line });
+			result.push_back({ value, item.token.line, fFile });
 	}
 	return result;
 }
@@ -2152,11 +2414,11 @@ std::vector<std::string>
 JamfileReader::Lookup(const std::string& name, int line)
 {
 	if (name == "SUBDIR")
-		return { "." };
+		return { SubDirectory() };
 	if (name == "DOTDOT")
 		return { ".." };
 	if (fHasSubDir && name == fTopVariable) {
-		std::vector<std::string> up(fSubDirComponents.size(), "..");
+		std::vector<std::string> up(fRootComponents.size(), "..");
 		return { up.empty() ? std::string(".") : Join(up, "/") };
 	}
 
@@ -2176,8 +2438,8 @@ JamfileReader::Lookup(const std::string& name, int line)
 }
 
 
-// Makes a path relative to the Jamfile's directory as short as the SubDir
-// statement allows: "../../../headers" from "src/bin/x" with
+// Makes a path relative to the first Jamfile's directory as short as its
+// SubDir statement allows: "../../../headers" from "src/bin/x" with
 // "../.." from "src/bin" becomes "../../headers".
 std::string
 JamfileReader::ResolvePath(const std::string& path) const
@@ -2186,7 +2448,7 @@ JamfileReader::ResolvePath(const std::string& path) const
 	if (!fHasSubDir || normalized[0] == '/')
 		return normalized;
 
-	std::vector<std::string> full = fSubDirComponents;
+	std::vector<std::string> full = fRootComponents;
 	for (const std::string& component : PathComponents(normalized)) {
 		if (component != "..")
 			full.push_back(component);
@@ -2197,11 +2459,11 @@ JamfileReader::ResolvePath(const std::string& path) const
 	}
 
 	size_t common = 0;
-	while (common < full.size() && common < fSubDirComponents.size()
-		&& full[common] == fSubDirComponents[common])
+	while (common < full.size() && common < fRootComponents.size()
+		&& full[common] == fRootComponents[common])
 		common++;
 
-	std::vector<std::string> result(fSubDirComponents.size() - common, "..");
+	std::vector<std::string> result(fRootComponents.size() - common, "..");
 	result.insert(result.end(), full.begin() + common, full.end());
 	return result.empty() ? std::string(".") : Join(result, "/");
 }
@@ -2210,19 +2472,19 @@ JamfileReader::ResolvePath(const std::string& path) const
 void
 JamfileReader::Warn(int line, const std::string& message)
 {
-	AddWarning(fWarnings, line, message);
+	AddFileWarning(fWarnings, fFile, line, message);
 }
 
 
 bool
 ImportJamfile(const std::string& text, const std::string& projectName,
 	Project& project, std::vector<std::string>& warnings, std::string& error,
-	const ImportFileExists& fileExists)
+	const ImportFileExists& fileExists, const ImportReadFile& readFile)
 {
 	warnings.clear();
 	error.clear();
 
-	JamfileReader reader(warnings);
+	JamfileReader reader(warnings, fileExists, readFile);
 	reader.Read(text);
 
 	std::string name = projectName;
@@ -2265,7 +2527,7 @@ ImportBuildFile(ImportKind kind, const std::string& text,
 	const std::string& projectName, Project& project,
 	std::vector<std::string>& warnings, std::string& error,
 	const ImportFileExists& fileExists,
-	const ImportListDirectory& listDirectory)
+	const ImportListDirectory& listDirectory, const ImportReadFile& readFile)
 {
 	switch (kind) {
 		case ImportKind::Makefile:
@@ -2273,7 +2535,7 @@ ImportBuildFile(ImportKind kind, const std::string& text,
 				error, fileExists, listDirectory);
 		case ImportKind::Jamfile:
 			return ImportJamfile(text, projectName, project, warnings, error,
-				fileExists);
+				fileExists, readFile);
 		case ImportKind::Unknown:
 			break;
 	}

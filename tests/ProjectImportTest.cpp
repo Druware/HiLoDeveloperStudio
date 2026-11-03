@@ -7,6 +7,7 @@
 #include "ProjectImportTest.h"
 
 #include <algorithm>
+#include <map>
 #include <string>
 #include <sys/stat.h>
 #include <vector>
@@ -71,12 +72,13 @@ CheckValidates(const Project& project)
 static Project
 Import(ImportKind kind, const std::string& text, Strings& warnings,
 	const ImportFileExists& fileExists = ImportFileExists(),
-	const ImportListDirectory& listDirectory = ImportListDirectory())
+	const ImportListDirectory& listDirectory = ImportListDirectory(),
+	const ImportReadFile& readFile = ImportReadFile())
 {
 	Project project;
 	std::string error;
 	bool imported = ImportBuildFile(kind, text, "Fallback", project,
-		warnings, error, fileExists, listDirectory);
+		warnings, error, fileExists, listDirectory, readFile);
 	CPPUNIT_ASSERT_MESSAGE(error, imported);
 	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
 	CheckValidates(project);
@@ -97,6 +99,49 @@ IsRegularFile(const std::string& path)
 {
 	struct stat status;
 	return stat(path.c_str(), &status) == 0 && S_ISREG(status.st_mode);
+}
+
+
+// A file check that knows just the given files.
+static ImportFileExists
+FilesExist(const Strings& files)
+{
+	return [files](const std::string& path) {
+		return std::find(files.begin(), files.end(), path) != files.end();
+	};
+}
+
+
+// Reads the files below directory, which ends in '/', as MainWindow does.
+static ImportReadFile
+ReadBelow(const std::string& directory)
+{
+	return [directory](const std::string& path, std::string& text) {
+		if (!IsRegularFile(directory + path))
+			return false;
+		text = ReadTextFile(directory + path);
+		return true;
+	};
+}
+
+
+// text, count times over.
+static std::string
+Repeat(const std::string& text, int count)
+{
+	std::string result;
+	for (int i = 0; i < count; i++)
+		result += text;
+	return result;
+}
+
+
+// The part of a serialized project from its first target on.
+static std::string
+FromFirstTarget(const Project& project)
+{
+	std::string text = ProjectFile::Serialize(project);
+	return text.substr(std::min(text.find("target "), text.size()));
 }
 
 
@@ -739,10 +784,14 @@ ProjectImportTest::TestJamfileSeveralTargets()
 
 	CPPUNIT_ASSERT_EQUAL(std::string("Demo"), project.name);
 	CPPUNIT_ASSERT_EQUAL((size_t)6, project.targets.size());
+	// A target with a source in a subdirectory also gets the Jamfile's
+	// directory, which jam passes with -I as SEARCH_SOURCE.
 	const Strings includes = { "../headers", "../../../headers/os" };
-	for (const Target& target : project.targets) {
-		CPPUNIT_ASSERT_EQUAL(Describe(includes),
-			Describe(target.includePaths));
+	const Strings withSubDir = { ".", "../headers", "../../../headers/os" };
+	for (size_t i = 0; i < project.targets.size(); i++) {
+		const Target& target = project.targets[i];
+		CPPUNIT_ASSERT_EQUAL(Describe(i == 2 || i >= 4 ? withSubDir
+			: includes), Describe(target.includePaths));
 		CPPUNIT_ASSERT_EQUAL(std::string("DEMO=1"),
 			target.settings.at("DEFINES"));
 	}
@@ -881,6 +930,457 @@ ProjectImportTest::TestJamfileNothingUsable()
 }
 
 
+// A source named with its directory keeps it and goes into that group, and
+// the Jamfile's directory becomes an include directory, as jam passes it
+// with -I; two sources that would both be compiled to the same object are
+// not both kept, because the generated Makefile puts every object into one
+// directory.
+void
+ProjectImportTest::TestJamfileSourcePaths()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		"SubDir TOP ;\n"
+		"Application Paths : src/main.cpp src/ui/View.cpp a/Util.cpp\n"
+		"\tb/Util.cpp : be : rsrc/Paths.rdef ;\n", warnings,
+		FilesExist({ "src/ui/View.h" }));
+
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"target Paths\n"
+		"\ttype application\n"
+		"\tsource src/main.cpp\n"
+		"\tsource src/ui/View.cpp\n"
+		"\tsource a/Util.cpp\n"
+		"\theader src/ui/View.h\n"
+		"\tresource rsrc/Paths.rdef\n"
+		"\tlibrary be\n"
+		"\tinclude .\n"
+		"end\n"
+		"\n"
+		"scheme Paths\n"
+		"\ttarget Paths\n"
+		"\tconfiguration Debug\n"
+		"end\n"
+		"\n"
+		"group src\n"
+		"\tfile src/main.cpp\n"
+		"\tgroup ui\n"
+		"\t\tfile src/ui/View.cpp\n"
+		"\t\tfile src/ui/View.h\n"
+		"\tend\n"
+		"end\n"
+		"\n"
+		"group a\n"
+		"\tfile a/Util.cpp\n"
+		"end\n"
+		"\n"
+		"group rsrc\n"
+		"\tfile rsrc/Paths.rdef\n"
+		"end\n"), FromFirstTarget(project));
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 3: 'b/Util.cpp' was dropped: sources 'a/Util.cpp' and "
+			"'b/Util.cpp' would both be compiled to 'objects/Util.o'"
+	}), Describe(warnings));
+
+	project.directory = "/boot/home/Paths";
+	std::string makefile = MakefileGenerator().Generate(project,
+		project.targets[0], *project.FindConfiguration("Debug"));
+	CPPUNIT_ASSERT_MESSAGE(makefile, Contains(makefile,
+		"objects/View.o: $(SRCDIR)/src/ui/View.cpp $(MAKEFILE) | objects\n"));
+	CPPUNIT_ASSERT_MESSAGE(makefile, Contains(makefile,
+		"RDEFS := $(SRCDIR)/rsrc/Paths.rdef\n"));
+}
+
+
+// SEARCH_SOURCE is a search path: SubDir starts it with the Jamfile's
+// directory, += adds to it, and each source and resource comes from the
+// first directory that holds it, else from the directory jam runs in. Its
+// directories are passed to the compiler with -I, as jam does, unless the
+// only one holds every source.
+void
+ProjectImportTest::TestJamfileSearchSource()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		"SubDir TOP ;\n"
+		"SEARCH_SOURCE += [ FDirName $(SUBDIR) src ] ;\n"
+		"SEARCH_SOURCE += [ FDirName $(TOP) lib common ] ;\n"
+		"Application Demo : main.cpp Both.cpp ui/View.cpp Common.cpp\n"
+		"\tMissing.cpp : be : Demo.rdef ;\n"
+		"AddResources Demo : Icons.rdef ;\n", warnings,
+		FilesExist({ "src/main.cpp", "Both.cpp", "src/Both.cpp",
+			"src/ui/View.cpp", "lib/common/Common.cpp",
+			"lib/common/Common.h", "src/Demo.rdef", "Icons.rdef" }));
+
+	const Target& target = OnlyTarget(project);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/main.cpp", "Both.cpp",
+		"src/ui/View.cpp", "lib/common/Common.cpp", "Missing.cpp" }),
+		Describe(target.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "lib/common/Common.h" }),
+		Describe(target.headers));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/Demo.rdef", "Icons.rdef" }),
+		Describe(target.resources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ ".", "src", "lib/common" }),
+		Describe(target.includePaths));
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 5: 'Missing.cpp' is in none of the SEARCH_SOURCE directories "
+			"., src, lib/common; imported as 'Missing.cpp'"
+	}), Describe(warnings));
+
+	// Without SubDir, SEARCH_SOURCE is only what the Jamfile sets, and a
+	// file that none of its directories holds is looked for where jam runs.
+	project = Import(ImportKind::Jamfile,
+		"SEARCH_SOURCE = src ;\n"
+		"Application Demo : main.cpp Top.cpp ;\n", warnings,
+		FilesExist({ "src/main.cpp", "Top.cpp" }));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/main.cpp", "Top.cpp" }),
+		Describe(OnlyTarget(project).sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src" }),
+		Describe(OnlyTarget(project).includePaths));
+	CPPUNIT_ASSERT(warnings.empty());
+
+	// The value SEARCH_SOURCE has when the rule is invoked counts.
+	project = Import(ImportKind::Jamfile,
+		"SubDir TOP ;\n"
+		"Application Early : early.cpp ;\n"
+		"SEARCH_SOURCE += src ;\n"
+		"Application Late : late.cpp ;\n", warnings,
+		FilesExist({ "early.cpp", "src/late.cpp" }));
+	CPPUNIT_ASSERT_EQUAL((size_t)2, project.targets.size());
+	CPPUNIT_ASSERT_EQUAL(Describe({ "early.cpp" }),
+		Describe(project.targets[0].sources));
+	CPPUNIT_ASSERT(project.targets[0].includePaths.empty());
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/late.cpp" }),
+		Describe(project.targets[1].sources));
+	CPPUNIT_ASSERT(warnings.empty());
+
+	// Without a file check nothing can be searched: the first directory is
+	// taken, and a warning says so.
+	project = Import(ImportKind::Jamfile,
+		"SubDir TOP ;\n"
+		"SEARCH_SOURCE += src ;\n"
+		"Application Demo : main.cpp App.cpp ;\n", warnings);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "main.cpp", "App.cpp" }),
+		Describe(OnlyTarget(project).sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 3: SEARCH_SOURCE names several directories, which cannot be "
+			"searched without a file check; the sources were taken from the "
+			"first, '.'"
+	}), Describe(warnings));
+}
+
+
+// haiku/src/preferences/network takes two of its sources from the
+// directory of NetworkStatus through SEARCH_SOURCE, and includes their
+// headers through it.
+void
+ProjectImportTest::TestJamfileNetworkPreferences()
+{
+	// The files of the three directories at 7aa66482ecdd, relative to
+	// src/preferences/network.
+	Strings files = { "IPAddressControl.cpp", "IPAddressControl.h",
+		"InterfaceAddressView.cpp", "InterfaceAddressView.h",
+		"InterfaceIcons.rdef", "InterfaceListItem.cpp", "InterfaceListItem.h",
+		"InterfaceView.cpp", "InterfaceView.h", "Jamfile", "Network.cpp",
+		"Network.rdef", "NetworkProfile.cpp", "NetworkSettingsAddOn.cpp",
+		"NetworkWindow.cpp", "NetworkWindow.h", "ServiceListItem.cpp",
+		"ServiceListItem.h", "ServiceView.cpp", "ServiceView.h" };
+	for (const char* name : { "Jamfile", "NetworkStatus.cpp",
+			"NetworkStatus.h", "NetworkStatus.rdef", "NetworkStatusIcons.h",
+			"NetworkStatusIcons.rdef", "NetworkStatusView.cpp",
+			"NetworkStatusView.h", "NetworkStatusWindow.cpp",
+			"NetworkStatusWindow.h", "RadioView.cpp", "RadioView.h",
+			"WirelessNetworkMenuItem.cpp", "WirelessNetworkMenuItem.h" })
+		files.push_back(std::string("../../apps/networkstatus/") + name);
+	for (const char* name : { "Jamfile", "MediaTypes.cpp", "MediaTypes.h",
+			"ifconfig.cpp" })
+		files.push_back(std::string("../../bin/network/ifconfig/") + name);
+
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		Fixture("jam/network/Jamfile"), warnings, FilesExist(files));
+
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"target Network\n"
+		"\ttype application\n"
+		"\tsignature application/x-vnd.Haiku-Network\n"
+		"\tsource Network.cpp\n"
+		"\tsource NetworkWindow.cpp\n"
+		"\tsource NetworkProfile.cpp\n"
+		"\tsource NetworkSettingsAddOn.cpp\n"
+		"\tsource InterfaceListItem.cpp\n"
+		"\tsource InterfaceView.cpp\n"
+		"\tsource IPAddressControl.cpp\n"
+		"\tsource InterfaceAddressView.cpp\n"
+		"\tsource ServiceListItem.cpp\n"
+		"\tsource ServiceView.cpp\n"
+		"\tsource ../../apps/networkstatus/RadioView.cpp\n"
+		"\tsource ../../apps/networkstatus/WirelessNetworkMenuItem.cpp\n"
+		"\theader NetworkWindow.h\n"
+		"\theader InterfaceListItem.h\n"
+		"\theader InterfaceView.h\n"
+		"\theader IPAddressControl.h\n"
+		"\theader InterfaceAddressView.h\n"
+		"\theader ServiceListItem.h\n"
+		"\theader ServiceView.h\n"
+		"\theader ../../apps/networkstatus/RadioView.h\n"
+		"\theader ../../apps/networkstatus/WirelessNetworkMenuItem.h\n"
+		"\tresource Network.rdef\n"
+		"\tresource InterfaceIcons.rdef\n"
+		"\tlibrary be\n"
+		"\tlibrary bnetapi\n"
+		"\tlibrary shared\n"
+		"\tlibrary localestub\n"
+		"\tinclude .\n"
+		"\tinclude ../../apps/networkstatus\n"
+		"\tinclude ../../bin/network/ifconfig\n"
+		"end\n"
+		"\n"
+		"scheme Network\n"
+		"\ttarget Network\n"
+		"\tconfiguration Debug\n"
+		"end\n"
+		"\n"
+		"file Network.cpp\n"
+		"file NetworkWindow.cpp\n"
+		"file NetworkWindow.h\n"
+		"file NetworkProfile.cpp\n"
+		"file NetworkSettingsAddOn.cpp\n"
+		"file InterfaceListItem.cpp\n"
+		"file InterfaceListItem.h\n"
+		"file InterfaceView.cpp\n"
+		"file InterfaceView.h\n"
+		"file IPAddressControl.cpp\n"
+		"file IPAddressControl.h\n"
+		"file InterfaceAddressView.cpp\n"
+		"file InterfaceAddressView.h\n"
+		"file ServiceListItem.cpp\n"
+		"file ServiceListItem.h\n"
+		"file ServiceView.cpp\n"
+		"file ServiceView.h\n"
+		"file Network.rdef\n"
+		"file InterfaceIcons.rdef\n"
+		"\n"
+		"group apps\n"
+		"\tgroup networkstatus\n"
+		"\t\tfile ../../apps/networkstatus/RadioView.cpp\n"
+		"\t\tfile ../../apps/networkstatus/RadioView.h\n"
+		"\t\tfile ../../apps/networkstatus/WirelessNetworkMenuItem.cpp\n"
+		"\t\tfile ../../apps/networkstatus/WirelessNetworkMenuItem.h\n"
+		"\tend\n"
+		"end\n"), FromFirstTarget(project));
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 4: UsePublicHeaders add-ons/network_settings: not imported; "
+			"Haiku's gcc searches the public headers by default",
+		"line 5: UsePrivateHeaders net shared storage: Haiku's private "
+			"headers are not available to a makefile build; not imported",
+		std::string("line 29: '[ TargetLibstdc++ ]' was dropped: ")
+			+ kCxxLibraryNote,
+		"line 28: the library '<src!bin!network!ifconfig>MediaTypes.o' is a "
+			"file of another directory, not a library name; dropped",
+		"line 33: DoCatalogs Network: catalogs are not imported"
+	}), Describe(warnings));
+}
+
+
+// The top Jamfile of tests/fixtures/import/jam/subdirs lists no source and
+// includes the Jamfiles of app and tool, whose paths become relative to the
+// top directory, as jam run there makes them.
+void
+ProjectImportTest::TestJamfileSubInclude()
+{
+	const std::string directory
+		= SourcePath("tests/fixtures/import/jam/subdirs/");
+	ImportFileExists exists = [&directory](const std::string& path) {
+		return IsRegularFile(directory + path);
+	};
+
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		Fixture("jam/subdirs/Jamfile"), warnings, exists,
+		ImportListDirectory(), ReadBelow(directory));
+
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"# HaikuCode project file\n"
+		"project SubDirApp\n"
+		"format 1\n"
+		"\n"
+		"configuration Debug\n"
+		"\tsetting OPTIMIZE 0\n"
+		"\tsetting DEBUG 1\n"
+		"end\n"
+		"\n"
+		"configuration Release\n"
+		"\tsetting OPTIMIZE 2\n"
+		"\tsetting DEBUG 0\n"
+		"end\n"
+		"\n"
+		"target SubDirApp\n"
+		"\ttype application\n"
+		"\tsource app/src/main.cpp\n"
+		"\tsource app/src/App.cpp\n"
+		"\tsource shared/Shared.cpp\n"
+		"\theader app/src/App.h\n"
+		"\theader shared/Shared.h\n"
+		"\tlibrary be\n"
+		"\tinclude app\n"
+		"\tinclude app/src\n"
+		"\tinclude shared\n"
+		"end\n"
+		"\n"
+		"target subdirtool\n"
+		"\ttype application\n"
+		"\tsource tool/src/main.cpp\n"
+		"\tlibrary root\n"
+		"\tinclude tool\n"
+		"end\n"
+		"\n"
+		"scheme SubDirApp\n"
+		"\ttarget SubDirApp\n"
+		"\tconfiguration Debug\n"
+		"end\n"
+		"\n"
+		"scheme subdirtool\n"
+		"\ttarget subdirtool\n"
+		"\tconfiguration Debug\n"
+		"end\n"
+		"\n"
+		"group app\n"
+		"\tgroup src\n"
+		"\t\tfile app/src/main.cpp\n"
+		"\t\tfile app/src/App.cpp\n"
+		"\t\tfile app/src/App.h\n"
+		"\tend\n"
+		"end\n"
+		"\n"
+		"group shared\n"
+		"\tfile shared/Shared.cpp\n"
+		"\tfile shared/Shared.h\n"
+		"end\n"
+		"\n"
+		"group tool\n"
+		"\tgroup src\n"
+		"\t\tfile tool/src/main.cpp\n"
+		"\tend\n"
+		"end\n"), ProjectFile::Serialize(project));
+	CPPUNIT_ASSERT_EQUAL(Describe({}), Describe(warnings));
+
+	// Imported on its own, app/Jamfile reaches shared through $(TOP).
+	const std::string app = directory + "app/";
+	project = Import(ImportKind::Jamfile, Fixture("jam/subdirs/app/Jamfile"),
+		warnings, [&app](const std::string& path) {
+			return IsRegularFile(app + path);
+		});
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/main.cpp", "src/App.cpp",
+		"../shared/Shared.cpp" }), Describe(OnlyTarget(project).sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ ".", "src", "../shared" }),
+		Describe(OnlyTarget(project).includePaths));
+	CPPUNIT_ASSERT_EQUAL(Describe({}), Describe(warnings));
+}
+
+
+// Only Jamfiles below the imported one are read, each once; SubDir starts
+// a directory's include directories and SEARCH_SOURCE afresh, and those of
+// the including Jamfile come back after SubInclude.
+void
+ProjectImportTest::TestJamfileSubIncludeLimits()
+{
+	const std::map<std::string, std::string> jamfiles = {
+		{ "sub/Jamfile",
+			"SubDir TOP apps demo sub ;\n"
+			"SubDirHdrs $(SUBDIR) include ;\n"
+			"Application Sub : sub.cpp : $(missing) ;\n" },
+		{ "other/Jamfile",
+			"SubDir TOP apps demo other ;\n"
+			"Application Other : other.cpp ;\n" },
+		// Outside the imported directory: never to be read.
+		{ "../Jamfile",
+			"SubDir TOP apps ;\n"
+			"Application Outside : outside.cpp ;\n" }
+	};
+	ImportReadFile readFile = [&jamfiles](const std::string& path,
+			std::string& text) {
+		std::map<std::string, std::string>::const_iterator found
+			= jamfiles.find(path);
+		if (found == jamfiles.end())
+			return false;
+		text = found->second;
+		return true;
+	};
+
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		"SubDir TOP apps demo ;\n"
+		"SubDirHdrs $(SUBDIR) include ;\n"
+		"SEARCH_SOURCE += src ;\n"
+		"SubInclude TOP apps demo sub ;\n"
+		"HaikuSubInclude other ;\n"
+		"SubInclude TOP apps elsewhere ;\n"
+		"SubInclude TOP apps demo missing ;\n"
+		"SubInclude TOP apps demo sub ;\n"
+		"SubInclude OTHER_TOP x ;\n"
+		"SubInclude TOP apps demo sub .. .. ;\n"
+		"SubInclude TOP apps demo . ;\n"
+		"Application Demo : main.cpp ;\n", warnings,
+		FilesExist({ "src/main.cpp", "sub/sub.cpp", "other/other.cpp" }),
+		ImportListDirectory(), readFile);
+
+	CPPUNIT_ASSERT_EQUAL((size_t)3, project.targets.size());
+	const Target& sub = project.targets[0];
+	CPPUNIT_ASSERT_EQUAL(std::string("Sub"), sub.name);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "sub/sub.cpp" }), Describe(sub.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "sub/include" }),
+		Describe(sub.includePaths));
+	const Target& other = project.targets[1];
+	CPPUNIT_ASSERT_EQUAL(Describe({ "other/other.cpp" }),
+		Describe(other.sources));
+	CPPUNIT_ASSERT(other.includePaths.empty());
+	const Target& demo = project.targets[2];
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/main.cpp" }),
+		Describe(demo.sources));
+	CPPUNIT_ASSERT_EQUAL(Describe({ ".", "src", "include" }),
+		Describe(demo.includePaths));
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"sub/Jamfile: line 3: $(missing) is not defined in this Jamfile; "
+			"dropped",
+		"line 6: SubInclude TOP apps elsewhere: the directory is not below "
+			"this Jamfile's; not followed",
+		"line 7: SubInclude TOP apps demo missing: missing/Jamfile could not "
+			"be read; not followed",
+		"line 8: SubInclude TOP apps demo sub: sub/Jamfile was read already; "
+			"not followed again",
+		"line 9: SubInclude OTHER_TOP x: no SubDir before it names OTHER_TOP; "
+			"not followed",
+		"line 10: SubInclude TOP apps demo sub .. ..: the directory is not "
+			"below this Jamfile's; not followed",
+		"line 11: SubInclude TOP apps demo .: the directory is not below "
+			"this Jamfile's; not followed"
+	}), Describe(warnings));
+
+	// Through a directory that links back to its parent, a Jamfile that
+	// adds to its own SubInclude path is a new path on every level; the
+	// nesting stops at 32 levels.
+	readFile = [](const std::string&, std::string& text) {
+		text = "X += loop ;\nSubInclude TOP $(X) ;\n";
+		return true;
+	};
+	project = Import(ImportKind::Jamfile,
+		"SubDir TOP ;\n"
+		"X = loop ;\n"
+		"SubInclude TOP $(X) ;\n"
+		"Application Demo : main.cpp ;\n", warnings, ImportFileExists(),
+		ImportListDirectory(), readFile);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "main.cpp" }),
+		Describe(OnlyTarget(project).sources));
+	CPPUNIT_ASSERT_EQUAL((size_t)1, warnings.size());
+	CPPUNIT_ASSERT_EQUAL(Repeat("loop/", 32) + "Jamfile: line 2: SubInclude "
+		"TOP" + Repeat(" loop", 33) + ": SubInclude nests deeper than 32 "
+		"levels; not followed", warnings[0]);
+}
+
+
 // An imported project is written and read back unchanged.
 void
 ProjectImportTest::TestRoundTrip()
@@ -973,6 +1473,18 @@ ProjectImportTest::suite()
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"JamfileNothingUsable",
 		&ProjectImportTest::TestJamfileNothingUsable));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileSourcePaths", &ProjectImportTest::TestJamfileSourcePaths));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileSearchSource", &ProjectImportTest::TestJamfileSearchSource));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileNetworkPreferences",
+		&ProjectImportTest::TestJamfileNetworkPreferences));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileSubInclude", &ProjectImportTest::TestJamfileSubInclude));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileSubIncludeLimits",
+		&ProjectImportTest::TestJamfileSubIncludeLimits));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"RoundTrip", &ProjectImportTest::TestRoundTrip));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(

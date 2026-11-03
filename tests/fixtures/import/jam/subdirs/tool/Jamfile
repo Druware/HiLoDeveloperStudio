@@ -1,0 +1,4 @@
+# The tool names its source with the directory.
+SubDir TOP tool ;
+
+Application subdirtool : src/main.cpp : root ;

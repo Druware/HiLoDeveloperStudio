@@ -22,6 +22,7 @@ public:
 			void				TestValidate();
 			void				TestDryRunsWithMake();
 			void				TestDryRunsImportedSiblingLibrary();
+			void				TestDryRunsImportedJamSubdirectories();
 
 	static	CppUnit::Test*		suite();
 };

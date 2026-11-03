@@ -1392,9 +1392,20 @@ MainWindow::_ImportBuildFile(const entry_ref& ref)
 		const std::string directoryPath = directory.Path();
 		HaikuCode::ImportFileExists fileExists
 			= [&directoryPath](const std::string& relativePath) {
-				const std::string candidate = directoryPath + "/"
-					+ relativePath;
+				const std::string candidate = relativePath[0] == '/'
+					? relativePath : directoryPath + "/" + relativePath;
 				return BEntry(candidate.c_str()).Exists();
+			};
+		HaikuCode::ImportReadFile readFile
+			= [&directoryPath](const std::string& relativePath,
+				std::string& fileText) {
+				const std::string path = directoryPath + "/" + relativePath;
+				BFile file(path.c_str(), B_READ_ONLY);
+				off_t size = 0;
+				if (file.InitCheck() != B_OK || file.GetSize(&size) != B_OK)
+					return false;
+				fileText.assign(size, '\0');
+				return size == 0 || file.Read(&fileText[0], size) == size;
 			};
 		HaikuCode::ImportListDirectory listDirectory
 			= [&directoryPath](const std::string& relativeDirectory) {
@@ -1416,7 +1427,7 @@ MainWindow::_ImportBuildFile(const entry_ref& ref)
 		imported = HaikuCode::ImportBuildFile(
 			HaikuCode::ImportKindForFileName(ref.name), text,
 			directory.Leaf(), project, warnings, error, fileExists,
-			listDirectory);
+			listDirectory, readFile);
 	}
 
 	std::string projectPath;
