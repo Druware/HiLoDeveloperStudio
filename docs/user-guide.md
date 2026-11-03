@@ -1,6 +1,6 @@
 # HaikuCode user guide
 
-This guide describes HaikuCode 1.0.1 alpha, a native IDE for Haiku OS modeled on the workflow of Xcode: one window with a Navigator, an Editor area, an Inspector and a Debug area. It is organised by task, so each section starts from something you want to do. HaikuCode is early software. It has been built, exercised and packaged on one real Haiku machine (R1/beta6, hrev60299, x86_64, gcc 13.3.0). Where this guide says "not yet verified on Haiku", the code is there but nobody has seen it work on a Haiku machine: that is mostly what needs a physical pointer or a system setting, such as tooltips, real mouse clicks, the keyboard shortcuts themselves and the dark palette. The itemised test results are in the Status table of `README.md`, and the design is in `docs/architecture.md`.
+This guide describes HaikuCode 1.0.1 alpha, a native IDE for Haiku OS modeled on the workflow of Xcode: one window with a Navigator, an Editor area, an Inspector and a Debug area. It is organised by task, so each section starts from something you want to do. HaikuCode is early software. It has been built, exercised and packaged on one real Haiku machine (R1/beta6, hrev60299, x86_64, gcc 13.3.0). Where this guide says "not yet verified on Haiku", the code is there but nobody has seen it work on a Haiku machine: that is mostly what needs a physical pointer or a system setting, such as tooltips, real mouse clicks, the keyboard shortcuts themselves and the dark palette. The itemised test results are in the Status table of `README.md`, and the design is in `docs/architecture.md`. The one exception is the Claude chat (see "Chat"): it was added later, it has been tested on macOS only, nothing of it has been compiled or run on a Haiku machine yet, and no conversation with the real service has been tried, so that section describes what the code is meant to do.
 
 In this guide "Cmd" is Haiku's Command key, which is the Alt key by default on a PC keyboard, and "Opt" is the Option key.
 
@@ -31,6 +31,7 @@ HaikuCode itself needs nothing else at run time. The tasks below use other progr
 | Symbols navigator (complete index) | ctags | `pkgman install ctags` |
 | Source Control navigator | git | `pkgman install git` |
 | Unit-test targets | cppunit | `pkgman install cppunit_devel` |
+| Chat | curl, a network connection and an Anthropic API key (the chat can be tried without a key against a mock server, which needs Python 3.7 or later) | `pkgman install curl` |
 
 Start with a project from `examples/HelloHaiku/HelloHaiku.hcproj` in the source tree (the examples are not part of the package): open it as described in the next section, press Run, and a "Hello, Haiku!" window appears.
 
@@ -40,7 +41,7 @@ Start with a project from `examples/HelloHaiku/HelloHaiku.hcproj` in the source 
 
 HaikuCode has one window with four areas:
 
-- The Navigator, on the left, is a strip of eight icon tabs above the list for the selected tab. In order, the tabs are Project, Source Control, Symbols, Find, Issues, Tests, Debug and Breakpoints. Hold the pointer over a tab to see its name (the tooltips are not yet verified on Haiku).
+- The Navigator, on the left, is a strip of nine icon tabs above the list for the selected tab. In order, the tabs are Project, Source Control, Symbols, Find, Issues, Tests, Debug, Breakpoints and Chat. Hold the pointer over a tab to see its name (the tooltips are not yet verified on Haiku). Whether nine icons fit the strip in the default window has not been seen on Haiku either; the figures in this guide were captured before the Chat tab was added, so they show eight.
 - The Editor area, in the middle, has one tab per open file. Above each file's text is the jump bar, which shows the file path and a pop-up of the symbols in the file.
 - The Inspector, on the right, shows facts about the selected file: its name, type, full path and which targets include it.
 - The Debug area, at the bottom, has a row of icon buttons (Continue, Pause, Step Over, Step Into, Step Out, and Clear at the right), a Variables list and the Console, which shows build, run and debug output. Under the Console is an Input line.
@@ -49,13 +50,15 @@ HaikuCode has one window with four areas:
 
 The toolbar holds, from the left: the Run, Stop and Debug icon buttons, the scheme pop-up, the activity text and three pane toggle buttons. Run builds the active scheme and then runs its product, Stop stops whatever is running (a build, a program, a test run or a debug session) and Debug builds and runs the product under gdb. The scheme pop-up shows "No Scheme" until a project is open. The activity text reports what HaikuCode is doing: Ready, Building, Build Succeeded, Build Failed (N errors), Running, Stopped, Debugging, Paused at file:line, Testing, Tests Passed or Tests Failed (N). The three toggle buttons at the right show and hide the Navigator (left), the Debug area (bottom) and the Inspector (right); a pane that is shown has its button drawn pressed. A real mouse click on these buttons, and their tooltips, are not yet verified on Haiku. When you collapse or restore a pane by dragging its splitter, the window is told when you let go of the mouse button and the pane's toggle button follows; dragging a splitter that far has not yet been tried on Haiku, so that is not yet verified.
 
-The View menu does the same with the keyboard. View > Navigators lists the eight navigators, with the current one marked. Hide Navigator, Hide Inspector and Hide Debug Area (the label changes to Show when the pane is hidden) toggle the panes, the three Markdown items (Markdown: Editor Only, Markdown: Editor and Preview and Markdown: Preview Only) set the layout of a Markdown tab (see "Markdown"), and View > Project Settings opens the Build Settings editor.
+The View menu does the same with the keyboard. View > Navigators lists the nine navigators, with the current one marked. Hide Navigator, Hide Inspector and Hide Debug Area (the label changes to Show when the pane is hidden) toggle the panes, the three Markdown items (Markdown: Editor Only, Markdown: Editor and Preview and Markdown: Preview Only) set the layout of a Markdown tab (see "Markdown"), View > Project Settings opens the Build Settings editor, and View > Chat Settings opens the window for the chat's model and API key (see "Chat").
 
 ### Keyboard shortcuts
 
 | Action | Menu | Shortcut |
 |---|---|---|
-| Show Project, Source Control, Symbols, Find, Issues, Tests, Debug, Breakpoints navigator | View > Navigators | Cmd+1 to Cmd+8, in that order |
+| Show Project, Source Control, Symbols, Find, Issues, Tests, Debug, Breakpoints, Chat navigator | View > Navigators | Cmd+1 to Cmd+9, in that order |
+| Send the message in the Chat navigator | none (the Send button does the same) | Enter |
+| New line in the message | none | Shift+Enter |
 | Hide or show the Navigator | View | Cmd+0 |
 | Hide or show the Inspector | View | Opt+Cmd+0 |
 | Hide or show the Debug area | View | Shift+Cmd+Y |
@@ -87,7 +90,7 @@ The View menu does the same with the keyboard. View > Navigators lists the eight
 | Next Tab, Previous Tab | Window | Shift+Cmd+], Shift+Cmd+[ |
 | Minimize | Window | Cmd+M |
 
-The shortcuts Cmd+1 to Cmd+8, Cmd+U, Shift+Cmd+F, Shift+Cmd+P and Opt+Shift+Cmd+P are not yet verified as keystrokes on Haiku; the menu items and the messages they send were exercised. Markdown: Editor Only, Stop Debugging, Delete All Breakpoints, Project Settings, Close Project, Import Makefile or Jamfile, HaikuCode Help and the other menu items not listed here have no shortcut. Opening the Find menu with the mouse is not yet verified on Haiku. Two menu entries are placeholders that are disabled in this release: File > Open Recent and Navigate > Jump to Definition.
+The shortcuts Cmd+1 to Cmd+9, Cmd+U, Shift+Cmd+F, Shift+Cmd+P and Opt+Shift+Cmd+P are not yet verified as keystrokes on Haiku; the menu items and the messages they send were exercised, except those of the Chat navigator (Cmd+9, Enter and Shift+Enter in its message field), which have never been run on Haiku at all. Markdown: Editor Only, Stop Debugging, Delete All Breakpoints, Project Settings, Chat Settings, Close Project, Import Makefile or Jamfile, HaikuCode Help and the other menu items not listed here have no shortcut. Opening the Find menu with the mouse is not yet verified on Haiku. Two menu entries are placeholders that are disabled in this release: File > Open Recent and Navigate > Jump to Definition.
 
 ## Open or create a project
 
@@ -364,7 +367,7 @@ A unit-test target that fails to build has not been tried on Haiku. Two smaller 
 
 ![The Tests navigator of HaikuCode after a run of HaikuCode's own tests. The tree shows the unit-test target CoreTests and its suites, among them BuildPlannerTest, CatkeysTest, DebugSessionTest and DiagnosticParserTest, with each suite's tests below it, every one marked with a green dot. The status line under the tree reads 285 passed, 0 failed, 0 errors, and a Run button is at the bottom of the pane. The Editor area has two tabs, main.cpp and BuildPlannerTest.cpp, and BuildPlannerTest.cpp is selected, showing its comment and include lines. The toolbar activity text reads Tests Passed, and the Console ends with Ran 285 tests, 285 passed, 0 failed, 0 errors.](screenshots/tests-navigator.png)
 
-HaikuCode's own 285 tests follow this model. They are the `CoreTests` unit-test target of `HaikuCode.hcproj` (one CppUnit test case class per area, a root suite in `tests/HaikuCodeTests.cpp` and a `tests/TestRunner.cpp` identical to the generated one), so with HaikuCode's project open Product > Test builds and runs them, as the figure shows; on Haiku they pass this way, under `-Werror` with gcc 13, and through `make test`. On the Mac they run with `make -f Makefile.host test`, which needs Homebrew's cppunit.
+HaikuCode's own tests follow this model: 376 of them now. They are the `CoreTests` unit-test target of `HaikuCode.hcproj` (one CppUnit test case class per area, a root suite in `tests/HaikuCodeTests.cpp` and a `tests/TestRunner.cpp` identical to the generated one), so with HaikuCode's project open Product > Test builds and runs them, as the figure (taken when there were 285) shows; the 285 of the first release passed this way on Haiku, under `-Werror` with gcc 13, and through `make test`, while the 91 added with the chat have run on the Mac only. On the Mac all 376 run with `make -f Makefile.host test`, which needs Homebrew's cppunit. One of the chat's tests, `ChatTransportTest/WithCurl`, runs curl against the mock server of "Chat" and needs curl and `python3` on the PATH; without them it prints a note and passes without running.
 
 ## Markdown
 
@@ -390,6 +393,109 @@ The preview understands CommonMark plus GitHub-style tables, strikethrough, task
 
 The preview pads each table column to its widest cell, so a table with very long cells shows its rules and the text of its first column wrapped over many lines before the rest of its content; nothing is lost. Keep table cells short, or read that table in the editor. Because the editor's colouring is a simple line-based rule and the preview follows a full Markdown parser, the two can occasionally disagree about what is a heading or a list.
 
+## Chat
+
+The Chat navigator is a conversation with Claude, Anthropic's model, about the project you have open. You ask, Claude answers, and while it answers it can look at your project through a small set of tools that HaikuCode runs for it: it can list and read your files, search them, read the build issues and the Console, and build the project and run its tests. When Claude wants to change a file it proposes the change; you see it as a diff and choose Apply or Reject, and nothing is written to a file before you apply it. The chat talks to the Anthropic Messages API over the internet through `curl`, so it needs a network connection, curl and an API key of your own, and what it uses is billed to your Anthropic account.
+
+Status of this feature, plainly: it was added on 2026-11-03. Its portable parts have unit tests that pass on macOS, and its Haiku code has been syntax-checked against the Haiku headers on a Mac, but nothing of it has been compiled, linked or run on a Haiku machine yet, and a real conversation with the Anthropic service has not been tried. A check on Haiku is planned (build, the tests, and the IDE against the mock server described at the end of this section, because no API key is available on the Haiku machine). Expect to find bugs, and read every "not yet verified" below as "never seen on Haiku".
+
+### Set up the key and the model
+
+Choose View > Chat Settings. The window has:
+
+- Model: a pop-up with Claude Opus 5.5 (the default), Claude Sonnet 5.5, Claude Haiku 5.5 and Claude Fable 5.1. The choice is saved, and it applies from the next conversation: a conversation keeps the model it started with, and New Conversation starts one with the model chosen now.
+- API key: a field that starts empty and hides what you type. Under it a line says where the key in use comes from: "A key is stored in the key store.", "ANTHROPIC_API_KEY from the environment is used." or "No key is configured." OK stores a key you typed in Haiku's key store (as a password with the identifiers `api.anthropic.com` and `HaikuCode`), replacing the stored one; OK with an empty field leaves the stored key as it is. Remove Key deletes the stored key at once (Cancel does not bring it back) and is enabled only when one is stored. Cancel closes the window without changing the model or storing a typed key.
+
+You get an API key from your Anthropic account; HaikuCode cannot make one. Instead of storing a key you can start HaikuCode from a shell where `ANTHROPIC_API_KEY` is set, which is used while no key is stored: a stored key wins over the environment variable, so a wrong stored key hides a right variable.
+
+The key is never shown, written to the Console or put on a command line. HaikuCode hands it to curl in a private configuration file in the system temp directory (readable by you only) that is deleted when the request ends, and the Console says only where the key in use comes from ("Chat: the API key comes from the key store."). If HaikuCode is killed during a request, its directory in the temp directory (named `chat-` and six characters) stays behind with the key in it; delete it. The first time HaikuCode reads or stores the key, Haiku's key store may ask you to allow it; that dialog has not been seen yet.
+
+Install curl if it is missing: `pkgman install curl`. Without it a message fails with "curl could not be run. Install it with "pkgman install curl"."
+
+Two things to know before you send anything. First, everything Claude sees is sent to the Anthropic API: your messages, the project's name and directory, and the text of every file, search result, issue list and piece of Console output that a tool returns. Do not use the chat on a project whose files must not leave your machine. Second, every message sends the whole conversation again, with the tool results in it, and asks for a high reasoning effort and up to 64,000 output tokens; HaikuCode shows no token counts and no cost, so watch the usage in your Anthropic account. A conversation that grows past the model's limit presumably fails with the service's own error message, which is shown as it comes; that has not been tried.
+
+### Ask a question
+
+Open a project (the chat needs one), then choose View > Navigators > Chat, press Cmd+9 or click the speech-bubble tab. The pane has the transcript on top, then the message field with the buttons Send, Stop and New Conversation at its right, and a status line at the bottom. Type a question. Enter sends it and Shift+Enter inserts a newline; Send is enabled when the field holds text and nothing is running.
+
+The reply streams into the transcript. Your messages are headed "You" and Claude's "Claude", and the text is drawn by the same Markdown preview as a Markdown tab, with the same limits: tables are padded, images are not loaded and only `http`, `https` and `mailto` links open. The transcript follows the end of the text while a reply streams, unless you have scrolled up; scroll back down to follow again. It is drawn again at most every 150 ms while text arrives. The status line says what is happening: "Waiting for Claude…", "Claude is replying…", "Calling read_file…", "Building…", "Running tests…", "Waiting for your decision on the proposed change", and "Ready" at the end. Claude's thinking is not shown.
+
+Between the paragraphs an italic line says what each tool call did, for example "Listed the project's files", "Read src/main.cpp", "Searched for “foo”: 3 matches", "Read the build issues", "Read the Console", "The build succeeded (0 errors, 2 warnings)", "Ran the tests: 12 passed, 0 failed, 0 errors" or "Change to src/main.cpp: applied". A call with an input that does not fit the tool says "<tool> was called with an invalid input". A reply that reached the token limit says "The reply was cut off at the token limit." and runs no tool; one that Claude declined says "Claude declined this request" with the service's category in parentheses, and runs no tool. A failed request says "The request failed:" with the reason, and the Console repeats it as "Chat: <reason>"; the conversation stays as it was, and your next message asks again.
+
+### What Claude can see and do
+
+Claude has these eight tools and nothing else: no shell, no network, no access outside the project directory.
+
+| Tool | What it does | Limits |
+|---|---|---|
+| list_files | Lists the files of the project's groups, each with the targets it belongs to | Only files that are in the Project navigator, not every file in the directory |
+| read_file | Returns a file's text, or a range of lines. Unsaved edits in an open tab are included | Any path inside the project directory, in a group or not; not files over 16 MB, not files that are not UTF-8 text; a result over 200 KB is cut, with a note, and Claude reads the rest by line range |
+| search_project | Plain-text search over the project, like the Find navigator, unsaved edits included | Files of the project's groups; at most 200 matches are listed |
+| build_issues | The errors, warnings and notes of the last build, as the Issues navigator lists them | None |
+| build_output | The end of the Console | The last 64 KB |
+| build | Builds the active scheme's target, or cleans it | See "Build and tests from the chat" |
+| run_tests | Builds and runs every unit-test target | See "Build and tests from the chat" |
+| propose_change | Proposes a change to a file, or a new file | See "Proposed changes: Apply and Reject" |
+
+Claude does not see your project in advance; it asks for what it wants, and each call and its result are part of the conversation. Files that are not text, or are too large, come back as an error that Claude reads and can work around.
+
+### Proposed changes: Apply and Reject
+
+When Claude calls propose_change, a panel appears between the transcript and the message field. Its title reads "Proposed change to <path> (+added -removed)", under it are Claude's one-sentence description and the change as a unified diff in the fixed font (the lines with `-` are removed and those with `+` added, with three lines of context), and below are Reject and Apply. While it is there the status line says "Waiting for your decision on the proposed change" and Send is disabled. If one reply proposes several changes they come one after another, in the order Claude called them, and the tools called after a proposal run once you have decided.
+
+- Reject tells Claude "The user rejected this change." and nothing changes.
+- Apply makes the change:
+  - If the file is open in an editor tab, the tab's whole text is replaced by the new text. The tab comes to the front with the caret on the first changed line, and it is modified and unsaved: save it with Cmd+S, or take it back with Edit > Undo (Cmd+Z), which is meant to undo the whole change in one step. Undo goes to the view that has the keyboard focus, which is still the message field after a click on Apply, so click into the editor text first. That one-step undo has not been seen on Haiku.
+  - If the file exists but is not open, it is rewritten at once, atomically, as Save does (permissions and BFS attributes are kept). There is no Undo for it; the Source Control navigator shows the change and git or your own copy is the way back.
+  - If the file is new, it is created (with any missing directories), added to the project's root group and, if it is a source, header or `.rdef` file, to the default target, the project file is saved, the file is selected in the Project navigator and it opens in a tab.
+- Apply refuses when the file is no longer as it was when the change was proposed, because you edited that tab in the meantime, another program changed the file, or a new file has appeared. Nothing is written; the Console says "Could not apply the change to <path>:" with the reason ("The file changed after the change was proposed; it was not applied.") and Claude is told, so that it can propose again. It refuses in the same way when the write fails.
+
+Claude is told what happened to every proposal (applied, rejected, invalid or failed) and has been instructed never to claim a change that was not applied.
+
+### Build and tests from the chat
+
+Claude can build the project and run its tests to check a change. These go through the normal Product actions, so the output is in the Console and the activity text in the toolbar changes as usual, but HaikuCode does not switch to the Issues or Tests navigator: you stay in the conversation, and Claude reads the issues and the Console through its tools.
+
+- A build saves every modified tab first, as Product > Build does, so an unsaved change you applied (and any other unsaved edit) is written to disk by it. A clean does not save anything.
+- Both are refused, with the reason, when no project or scheme is open, when a debug session or another action is running, or (for tests) when the project has no unit-test target. Only one action runs at a time; the chat waits for it to end and then goes on.
+- The build uses the active scheme. The tests are all unit-test targets, as Product > Test runs them.
+
+### Stop and New Conversation
+
+Stop is enabled whenever Claude's turn is in progress, and it ends the turn in every state: it stops the request (and the reply that was streaming), stops a build or test run the chat started the way Product > Stop does, or, when a proposal is waiting, drops it without applying it. The transcript then says "The request failed: Stopped." for a stopped request, "The build was stopped" or "The test run was stopped" for those, and "Change to <path>: stopped" for a proposal; the status line reads Stopped. There is no overall time limit on a request, only 30 seconds to connect, so Stop is how you end a reply that stalls. Your next message continues the conversation.
+
+New Conversation (enabled once there are messages) stops whatever is running and forgets the conversation: the transcript, any waiting proposal and everything Claude knew. The next message starts a new conversation with the model chosen in Chat Settings.
+
+### What is not saved
+
+A conversation belongs to the open project in the window. It is kept while the project is open (also when you save it or change its files), and it is lost when you start New Conversation, close the project, open another project or quit. HaikuCode does not save or export conversations. The model is saved in the settings and the key in the key store; the text in the message field is not saved.
+
+### Try it without a key
+
+The repository has a mock of the Anthropic endpoint, `tools/mock-claude-server.py`, which answers with canned replies so that you can see the chat work without a key and without spending anything. It needs Python 3.7 or later (standard library only). It ignores what you ask: the n-th request gets the n-th fixture and the last one repeats.
+
+1. In a shell, in the source tree, start the mock with a reply that reads a file followed by a plain text reply:
+
+```
+python3 tools/mock-claude-server.py --port 8089 --fixture tests/fixtures/chat/tool-use-reply.sse --fixture tests/fixtures/chat/text-reply.sse
+```
+
+It prints "listening on 8089" and logs each request to the shell.
+
+2. Quit HaikuCode if it is running (it is a single instance, so a new start would hand the work to the running window, which has the old environment). Start it from a shell with the two variables set; the key can be any text:
+
+```
+ANTHROPIC_BASE_URL=http://127.0.0.1:8089 ANTHROPIC_API_KEY=mock /boot/system/apps/HaikuCode
+```
+
+(Use the path of your own build, such as `objects.x86_64-cc13-debug/HaikuCode`, if HaikuCode is not installed from the package.)
+
+Open a project, for example `examples/HelloHaiku/HelloHaiku.hcproj`, and send any message. The Console says "Chat: the API key comes from the environment variable ANTHROPIC_API_KEY." and "Chat: requests go to http://127.0.0.1:8089 (ANTHROPIC_BASE_URL)."; the transcript shows "I'll read the file.", the line "Read src/main.cpp" and then "Hello! I can read, search and edit the files of this project."
+
+A key stored in the key store is used before `ANTHROPIC_API_KEY`, and it would be sent to the mock; choose Remove Key in Chat Settings first if you do not want that (the mock listens on the loopback address only). The key goes to whatever `ANTHROPIC_BASE_URL` names, so set that variable only for a server you trust.
+
+Other fixtures are in `tests/fixtures/chat/`: `error-event.sse` makes a message fail with "overloaded_error: Overloaded", `refusal.sse` shows a declined request, `two-tool-uses.sse` a search followed by a file read, `max-tokens-tool-use.sse` a reply cut off at the token limit, and `thinking-reply.sse` a reply with a thinking block. `--status 401 --fixture tests/fixtures/chat/auth-error.json` makes the mock answer with an HTTP error body. None of the fixtures proposes a change, so you cannot see the Apply panel with them as they are; copy `tool-use-reply.sse` and replace the tool call to make one. The fixtures show the stream format the code expects; they say nothing about what the real service sends.
+
 ## Settings, files and troubleshooting
 
 ### Settings
@@ -400,9 +506,10 @@ HaikuCode keeps its settings in `~/config/settings/HaikuCode/settings` (`B_USER_
 - whether the Navigator, the Inspector and the Debug area are shown (restoring these panes across a restart is not recorded as verified on Haiku);
 - the Markdown layout (Editor Only, Editor and Preview or Preview Only; the field is `markdown_layout`, and a settings file from before the layouts, which has only an on/off value for the preview, is still read);
 - the path of the last project you opened and the name of the last scheme you selected, which are used to reopen the project at the next start;
-- your breakpoints, as file paths and line numbers.
+- your breakpoints, as file paths and line numbers;
+- the model of new chat conversations (the field is `chat_model`, an id such as `claude-opus-5-5`; the default is Claude Opus 5.5). The chat's API key is not in this file: it is in Haiku's key store (see "Chat").
 
-Nothing else is remembered: open tabs, the selected navigator, the Console text and the Find fields are not saved. Delete the settings file while HaikuCode is not running to go back to the defaults (a window of 1000 x 650 pixels with every pane shown).
+Nothing else is remembered: open tabs, the selected navigator, the Console text, the Find fields and the chat conversation are not saved. Delete the settings file while HaikuCode is not running to go back to the defaults (a window of 1000 x 650 pixels with every pane shown).
 
 ### Known limitations you may meet
 
@@ -419,7 +526,9 @@ Nothing else is remembered: open tabs, the selected navigator, the Console text 
 - In the Tests navigator the scheme pop-up offers no Release scheme for a unit-test target, a crashed runner makes Haiku show an alert that blocks the run, and a unit-test target that fails to build has not been tried (see "Tests").
 - The installed guide opens as an editable tab on a read-only file system (see "Help and About").
 - File > Import leaves out what a project file cannot represent, and a Jamfile whose sources are missing builds nothing and reads "Build Failed (0 errors)" (see "Import a Makefile or Jamfile").
-- Only English and German are translated. About 40 error messages from the portable core and the warnings of File > Import are English only whatever the language.
+- Only English and German are translated. About 40 error messages from the portable core and the warnings of File > Import are English only whatever the language. The chat's system prompt, tool descriptions and tool results are English on purpose, because Claude reads them.
+- The chat has never been run on Haiku, and no conversation with the real service has been tried (see "Chat"). Whether the nine navigator tabs and the proposal panel fit the default window has not been seen.
+- Chat: it needs curl, a network connection and your own API key, and shows no token counts or cost. A conversation is kept only while the project is open and is not saved or exported. The model cannot be changed within a conversation. One proposed change is shown at a time. Claude has eight tools and nothing else; `list_files` and `search_project` see only files in the project's groups; files over 16 MB and files that are not UTF-8 are not read; a file result over 200 KB is cut, a search lists 200 matches at most and `build_output` the last 64 KB of the Console. A chat build saves every modified tab, as Product > Build does. A change written to a file that was not open has no Undo. Everything a tool returns is sent to the Anthropic API. There is no overall time limit on a request, only 30 seconds to connect (Stop ends a stalled one). If HaikuCode is killed while a request runs, the private directory with the request stays in the system temp directory.
 
 ### Troubleshooting
 
@@ -439,6 +548,13 @@ Nothing else is remembered: open tabs, the selected navigator, the Console text 
 | gdb prints "No source file named ..." | A breakpoint of another project was sent to gdb. Harmless; Product > Delete All Breakpoints starts clean. |
 | Help > HaikuCode Help shows nothing | The Console lists the four places that were tried (see "Help and About"). |
 | "... was changed on disk" | Another program changed or deleted the file: see "Files changed on disk". |
+| In the chat: "No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY." | Store a key in View > Chat Settings, or start HaikuCode from a shell where `ANTHROPIC_API_KEY` is set (see "Set up the key and the model"). |
+| In the chat: "curl could not be run. Install it with "pkgman install curl"." | Install curl: `pkgman install curl`. |
+| Haiku asks whether HaikuCode may use a key from the key store | That is Haiku's key store asking for permission the first time the chat reads or stores the key; allow it (this dialog has not been seen yet). |
+| In the chat: "The request failed: HTTP 401", or "authentication_error" | The service refused the key. Check it in View > Chat Settings; remember that a key in the key store is used before `ANTHROPIC_API_KEY`, so a wrong stored key hides a right variable (Remove Key). |
+| In the chat: "The request failed: curl: (6) Could not resolve host: api.anthropic.com", or "The connection ended without a response." | The network or DNS is not reachable from the machine; the chat needs a connection. |
+| In the chat: the status stays at "Waiting for Claude…" | Press Stop. A request has no time limit once connected. |
+| In the chat: "The file changed after the change was proposed; it was not applied." | You edited the tab, or another program changed the file, after the proposal. Ask Claude to propose it again. |
 
 ### Help and About
 
