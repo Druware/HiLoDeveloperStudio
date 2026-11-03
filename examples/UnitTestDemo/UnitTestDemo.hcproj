@@ -1,0 +1,50 @@
+# HaikuCode project file
+project UnitTestDemo
+format 1
+
+configuration Debug
+	setting OPTIMIZE 0
+	setting DEBUG 1
+end
+
+configuration Release
+	setting OPTIMIZE 2
+	setting DEBUG 0
+end
+
+target DemoTests
+	type unit-test
+	source tests/DemoTests/DemoTestsTest.cpp
+	source tests/DemoTests/TestRunner.cpp
+	header tests/DemoTests/DemoTestsTest.h
+	library cppunit
+	include tests/DemoTests
+end
+
+target HangTests
+	type unit-test
+	source tests/HangTests/HangTestsTest.cpp
+	source tests/HangTests/TestRunner.cpp
+	header tests/HangTests/HangTestsTest.h
+	library cppunit
+	include tests/HangTests
+end
+
+scheme DemoTests
+	target DemoTests
+	configuration Debug
+end
+
+scheme HangTests
+	target HangTests
+	configuration Debug
+end
+
+group Tests
+	file tests/DemoTests/DemoTestsTest.h
+	file tests/DemoTests/DemoTestsTest.cpp
+	file tests/DemoTests/TestRunner.cpp
+	file tests/HangTests/HangTestsTest.h
+	file tests/HangTests/HangTestsTest.cpp
+	file tests/HangTests/TestRunner.cpp
+end
