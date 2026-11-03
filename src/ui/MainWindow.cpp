@@ -3384,6 +3384,22 @@ MainWindow::_TestsFinished(BMessage* message)
 }
 
 
+// The absolute path of the chat's project-relative path, as the rest of the
+// window joins one with BPath, so that a listed file outside the project
+// directory (a path with ".." components) is found in its open tab: a tab
+// keeps the normalized path of its entry_ref, and BPath normalizes a joined
+// path with ".." components. When BPath fails, as when a directory on the
+// way does not exist, the plain join, which then does not open either.
+std::string
+MainWindow::_ChatFilePath(const std::string& relativePath) const
+{
+	BPath path(fProject.directory.c_str(), relativePath.c_str());
+	if (path.InitCheck() == B_OK)
+		return path.Path();
+	return fProject.directory + "/" + relativePath;
+}
+
+
 // The text of the open tab of the absolute path; false when it is not open.
 bool
 MainWindow::_DocumentText(const std::string& path, std::string& text) const
@@ -3412,7 +3428,7 @@ MainWindow::ReadProjectFile(const std::string& relativePath,
 	}
 
 	// The open tab's text, so that unsaved edits count.
-	const std::string path = fProject.directory + "/" + relativePath;
+	const std::string path = _ChatFilePath(relativePath);
 	if (_DocumentText(path, text)) {
 		exists = true;
 		return true;
@@ -3570,7 +3586,7 @@ MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
 		return false;
 	}
 
-	const std::string path = fProject.directory + "/" + proposal.path;
+	const std::string path = _ChatFilePath(proposal.path);
 	DocumentView* document = fEditor->DocumentForPath(path.c_str());
 	if (document != NULL && document->IsReadOnly()) {
 		// As in Replace All, a read-only tab is not edited; the chat logs

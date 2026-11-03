@@ -187,6 +187,8 @@ private:
 			void				_StartTestRun();
 			void				_TestsFinished(BMessage* message);
 
+			std::string			_ChatFilePath(
+									const std::string& relativePath) const;
 			bool				_DocumentText(const std::string& path,
 									std::string& text) const;
 			bool				_ApplyChangeInEditor(DocumentView* document,
