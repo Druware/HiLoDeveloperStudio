@@ -224,6 +224,64 @@ TestOutputTest::TestParserReset()
 
 
 void
+TestOutputTest::TestParserProcessEnded()
+{
+	// A process that died at Crashes: no result for it, no summary.
+	TestOutputParser crashed;
+	crashed.Expect({"Demo/Passes", "Demo/Fails", "Demo/Crashes",
+		"Demo/PassesToo"});
+	AddLines(crashed, "Demo/Passes: OK (3 us)\n"
+		"Demo/Fails: FAILED (4 us)\n"
+		"  Demo.cpp:57: equality assertion failed\n");
+	CPPUNIT_ASSERT_EQUAL(int32_t(2), crashed.ProcessEnded(false));
+	const std::vector<TestOutcome>& outcomes = crashed.Outcomes();
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Passed, outcomes[0].status);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Failed, outcomes[1].status);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), outcomes[1].failures.size());
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Error, outcomes[2].status);
+	CPPUNIT_ASSERT(outcomes[2].failures.empty());
+	CPPUNIT_ASSERT_EQUAL(TestStatus::NotRun, outcomes[3].status);
+	CPPUNIT_ASSERT(crashed.Summary().seen);
+	CPPUNIT_ASSERT_EQUAL(3, crashed.Summary().ran);
+	CPPUNIT_ASSERT_EQUAL(1, crashed.Summary().passed);
+	CPPUNIT_ASSERT_EQUAL(1, crashed.Summary().failed);
+	CPPUNIT_ASSERT_EQUAL(1, crashed.Summary().errors);
+	CPPUNIT_ASSERT(!crashed.AddLine("  no outcome to attach to"));
+
+	// Stopped: what was not reported was not run.
+	TestOutputParser stopped;
+	stopped.Expect({"Hang/Passes", "Hang/HangsForever"});
+	CPPUNIT_ASSERT(stopped.AddLine("Hang/Passes: OK (2 us)"));
+	CPPUNIT_ASSERT_EQUAL(int32_t(-1), stopped.ProcessEnded(true));
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Passed, stopped.Outcomes()[0].status);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::NotRun, stopped.Outcomes()[1].status);
+	CPPUNIT_ASSERT(!stopped.Summary().seen);
+
+	// A complete run: nothing is left Running and the summary stays.
+	TestOutputParser complete;
+	complete.Expect({"Suite/A", "Suite/B"});
+	AddLines(complete, "Suite/A: OK (1 us)\n"
+		"Suite/B: FAILED (1 us)\n"
+		"Ran 2 tests, 1 passed, 1 failed, 0 errors\n");
+	CPPUNIT_ASSERT_EQUAL(int32_t(-1), complete.ProcessEnded(false));
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Passed, complete.Outcomes()[0].status);
+	CPPUNIT_ASSERT_EQUAL(TestStatus::Failed, complete.Outcomes()[1].status);
+	CPPUNIT_ASSERT_EQUAL(2, complete.Summary().ran);
+	CPPUNIT_ASSERT_EQUAL(0, complete.Summary().errors);
+
+	// A summary without every expected result (a name that is gone):
+	// the rest were not run, nobody is blamed.
+	TestOutputParser partial;
+	partial.Expect({"Suite/A", "Suite/Gone"});
+	AddLines(partial, "Suite/A: OK (1 us)\n"
+		"Ran 1 tests, 1 passed, 0 failed, 0 errors\n");
+	CPPUNIT_ASSERT_EQUAL(int32_t(-1), partial.ProcessEnded(false));
+	CPPUNIT_ASSERT_EQUAL(TestStatus::NotRun, partial.Outcomes()[1].status);
+	CPPUNIT_ASSERT_EQUAL(1, partial.Summary().ran);
+}
+
+
+void
 TestOutputTest::TestCommands()
 {
 	Command list = TestListCommand("/boot/home/project",
@@ -273,6 +331,8 @@ TestOutputTest::suite()
 		&TestOutputTest::TestParserExpectThenResults));
 	suite->addTest(new CppUnit::TestCaller<TestOutputTest>("ParserReset",
 		&TestOutputTest::TestParserReset));
+	suite->addTest(new CppUnit::TestCaller<TestOutputTest>(
+		"ParserProcessEnded", &TestOutputTest::TestParserProcessEnded));
 	suite->addTest(new CppUnit::TestCaller<TestOutputTest>("Commands",
 		&TestOutputTest::TestCommands));
 	return suite;

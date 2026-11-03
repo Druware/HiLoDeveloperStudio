@@ -94,6 +94,15 @@ public:
 			// adding outcomes for names not seen yet.
 			void				Expect(const std::vector<std::string>& names);
 
+			// Ends the run once its process has exited; the tests still
+			// Running were never reported. Unless the run was stopped,
+			// a process without a summary line died while it ran the
+			// first of them (the runner runs them in list order): that
+			// one becomes Error and Summary() gets the counts of the
+			// outcomes. The others become NotRun. Returns the index of
+			// the outcome that became Error, or -1.
+			int32_t				ProcessEnded(bool stopped);
+
 private:
 			// The index of the outcome of that name, added when missing.
 			int32_t				_OutcomeIndex(const std::string& name);

@@ -820,7 +820,7 @@ TestsNavigatorView::_ProcessFinished(int32 exitCode)
 		}
 	} else if (job == kJobRun) {
 		if (current)
-			_RunProcessFinished();
+			_RunProcessFinished(exitCode);
 		if (fRunActive)
 			_EndRun(exitCode, current);
 	}
@@ -935,21 +935,40 @@ TestsNavigatorView::_RunOutput(const std::string& line)
 }
 
 
-// Tests that were expected but never reported, as after a crash, are not
-// run after all.
+// Tests that were expected but never reported are not run after all,
+// except, when the process died, the one it was running: an error.
 void
-TestsNavigatorView::_RunProcessFinished()
+TestsNavigatorView::_RunProcessFinished(int32 exitCode)
 {
 	TargetTests* tests = _FindTarget(fJobTarget);
 	if (tests == NULL)
 		return;
 
-	for (const TestOutcome& outcome : fParser.Outcomes()) {
-		if (outcome.status != TestStatus::Running)
-			continue;
-		TestOutcome notRun = outcome;
-		notRun.status = TestStatus::NotRun;
-		_ApplyOutcome(*tests, notRun);
+	std::vector<size_t> running;
+	const std::vector<TestOutcome>& outcomes = fParser.Outcomes();
+	for (size_t i = 0; i < outcomes.size(); i++) {
+		if (outcomes[i].status == TestStatus::Running)
+			running.push_back(i);
+	}
+
+	const int32 errorIndex = fParser.ProcessEnded(fJobStopped
+		|| fRunStopped);
+	for (size_t index : running) {
+		TestOutcome outcome = outcomes[index];
+		if ((int32)index == errorIndex) {
+			BString text(B_TRANSLATE("The test runner ended while running "
+				"this test (exit code %code%)."));
+			text.ReplaceFirst("%code%", CountText(exitCode));
+			TestFailure failure;
+			failure.message = text.String();
+			outcome.failures.push_back(failure);
+
+			BString line(B_TRANSLATE("%test%: ERROR: %message%"));
+			line.ReplaceFirst("%test%", outcome.name.c_str());
+			line.ReplaceFirst("%message%", text.String());
+			_Log(line.String());
+		}
+		_ApplyOutcome(*tests, outcome);
 	}
 }
 

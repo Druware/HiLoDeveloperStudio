@@ -316,6 +316,41 @@ TestOutputParser::Expect(const std::vector<std::string>& names)
 
 
 int32_t
+TestOutputParser::ProcessEnded(bool stopped)
+{
+	const bool died = !stopped && !fSummary.seen;
+	int32_t errorIndex = -1;
+	for (size_t i = 0; i < fOutcomes.size(); i++) {
+		TestOutcome& outcome = fOutcomes[i];
+		if (outcome.status != TestStatus::Running)
+			continue;
+		if (died && errorIndex < 0) {
+			outcome.status = TestStatus::Error;
+			errorIndex = static_cast<int32_t>(i);
+		} else
+			outcome.status = TestStatus::NotRun;
+	}
+	fDetailTarget = -1;
+
+	if (errorIndex >= 0) {
+		TestSummary counts;
+		for (const TestOutcome& outcome : fOutcomes) {
+			if (outcome.status == TestStatus::Passed)
+				counts.passed++;
+			else if (outcome.status == TestStatus::Failed)
+				counts.failed++;
+			else if (outcome.status == TestStatus::Error)
+				counts.errors++;
+		}
+		counts.ran = counts.passed + counts.failed + counts.errors;
+		counts.seen = true;
+		fSummary = counts;
+	}
+	return errorIndex;
+}
+
+
+int32_t
 TestOutputParser::_OutcomeIndex(const std::string& name)
 {
 	for (size_t i = 0; i < fOutcomes.size(); i++) {

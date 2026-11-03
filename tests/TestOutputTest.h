@@ -23,6 +23,7 @@ public:
 			void				TestParserAddLineReportsUnderstoodLines();
 			void				TestParserExpectThenResults();
 			void				TestParserReset();
+			void				TestParserProcessEnded();
 			void				TestCommands();
 
 	static	CppUnit::Test*		suite();

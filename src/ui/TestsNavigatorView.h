@@ -106,7 +106,7 @@ private:
 			void				_ProcessFinished(int32 exitCode);
 			void				_ListFinished(int32 exitCode);
 			void				_RunOutput(const std::string& line);
-			void				_RunProcessFinished();
+			void				_RunProcessFinished(int32 exitCode);
 			void				_EndRun(int32 exitCode, bool ran);
 			void				_PostFinished(const char* target,
 									int32 exitCode,
