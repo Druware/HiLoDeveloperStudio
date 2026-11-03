@@ -91,7 +91,7 @@ ToolBarIconsTest::TestDebugIsTheNavigatorLadybug()
 void
 ToolBarIconsTest::TestNames()
 {
-	const char* kNames[] = { "run", "stop", "debug", "navigator",
+	const char* kNames[] = { "build", "run", "stop", "debug", "navigator",
 		"debug-area", "inspector", "continue", "pause", "step-over",
 		"step-into", "step-out", "clear" };
 	CPPUNIT_ASSERT_EQUAL(kToolBarIconCount,
