@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HaikuCode	2139615643
+1	English	x-vnd.Druware-HaikuCode	1200591875
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 Libraries:	ProjectEditorView		Libraries:
@@ -196,6 +196,7 @@ ctags is not installed; built-in outline	SymbolsNavigatorView		ctags is not inst
 This project has no targets.	ProjectEditorView		This project has no targets.
 Could not create the New Project window.	MainWindow		Could not create the New Project window.
 Target:	ProjectEditorView		Target:
+%severity%: %message%	IssueItem		%severity%: %message%
 Command-Line Tool	NewProjectWindow		Command-Line Tool
 \"%path%\" is outside the project directory.	MainWindow		\"%path%\" is outside the project directory.
 %product% exited with code %code%.	MainWindow		%product% exited with code %code%.
@@ -205,9 +206,9 @@ Could not start the debugger: %error%	MainWindow		Could not start the debugger: 
 No unit-test target	TestsNavigatorView		No unit-test target
 Build Settings	ProjectEditorView		Build Settings
 Static Library	NewProjectWindow		Static Library
-Symbols	MainWindow	View > Navigators item	Symbols
 Save	MainWindow		Save
 Cancel	DocumentView		Cancel
+Symbols	MainWindow	View > Navigators item	Symbols
 Inspector	ToolBarView		Inspector
 Could not create the project editor.	MainWindow		Could not create the project editor.
 Running	MainWindow		Running
@@ -215,8 +216,8 @@ Name:	NewProjectWindow		Name:
 Breakpoints	NavigatorView		Breakpoints
 a process is already running	BuildRunner		a process is already running
 HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); see docs/licensing.md.	App		HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); see docs/licensing.md.
-Could not add unit-test target \"%name%\": %error%	MainWindow		Could not add unit-test target \"%name%\": %error%
 Clean failed: %error%	MainWindow		Clean failed: %error%
+Could not add unit-test target \"%name%\": %error%	MainWindow		Could not add unit-test target \"%name%\": %error%
 Branch: %branch%, %upstream% is gone	SourceControlNavigatorView		Branch: %branch%, %upstream% is gone
 %path% (%count%)	FindNavigatorView		%path% (%count%)
 The test runner ended while running this test (exit code %code%).	TestsNavigatorView		The test runner ended while running this test (exit code %code%).
@@ -261,6 +262,7 @@ Could not save \"%path%\": %error%	MainWindow		Could not save \"%path%\": %error
 Ready	MainWindow	Activity status: nothing is running	Ready
 No Selection	DocumentView		No Selection
 OK	MainWindow		OK
+Read Only	DocumentView	In the jump bar of a document that cannot be edited	Read Only
 Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.	MainWindow		Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.
 Choose…	NewProjectWindow		Choose…
 Full Path	InspectorView		Full Path
@@ -268,8 +270,8 @@ No project	SymbolsNavigatorView		No project
 Import Makefile or Jamfile…	MainWindow		Import Makefile or Jamfile…
 Debug	MainWindow	Menu title	Debug
 Could not run ctags: %error%	SymbolsNavigatorView		Could not run ctags: %error%
-Quit	MainWindow		Quit
 Building %target%: %configuration%	MainWindow		Building %target%: %configuration%
+Quit	MainWindow		Quit
 Delete Group	ProjectNavigatorView		Delete Group
 Could not create the open panel.	MainWindow		Could not create the open panel.
 The test runner of %target% has not been built.	TestsNavigatorView		The test runner of %target% has not been built.
@@ -290,6 +292,7 @@ Refresh	SourceControlNavigatorView	Button: read the repository status again	Refr
 %path% was deleted on disk; Save recreates it.	DocumentView		%path% was deleted on disk; Save recreates it.
 Find Previous	MainWindow		Find Previous
 Could not create the file panel.	MainWindow		Could not create the file panel.
+\"%path%\" is open read-only and was left unchanged.	MainWindow		\"%path%\" is open read-only and was left unchanged.
 Clear	DebugAreaView	Debug area button: clear the console	Clear
 Could not open project \"%path%\": %error%	MainWindow		Could not open project \"%path%\": %error%
 Use Selection for Find	MainWindow		Use Selection for Find
@@ -312,8 +315,8 @@ Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debug
 New Group	MainWindow		New Group
 Branch: %branch%, %ahead% ahead of %upstream%	SourceControlNavigatorView		Branch: %branch%, %ahead% ahead of %upstream%
 Name:	MainWindow		Name:
-Find	MainWindow	View > Navigators item: find in project	Find
 File Inspector	InspectorView		File Inspector
+Find	MainWindow	View > Navigators item: find in project	Find
 Could not run the tests: out of memory.	TestsNavigatorView		Could not run the tests: out of memory.
 Tests Passed	MainWindow		Tests Passed
 %index% of %count%	EditorAreaView		%index% of %count%

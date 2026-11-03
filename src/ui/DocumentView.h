@@ -32,10 +32,13 @@ class MarkdownPreviewView;
 // One open file in an editor tab: the jump bar (path and symbols), the
 // gutter and the source text view. A Markdown document has no gutter, wraps
 // its lines and shows its rendered preview beside the text in a split; its
-// pane layout shows the text, the preview or both.
+// pane layout shows the text, the preview or both. A read-only document
+// cannot be edited, so it never becomes modified, and its jump bar says
+// that it is read-only.
 class DocumentView : public BGroupView {
 public:
-								DocumentView(bool markdown = false);
+								DocumentView(bool markdown = false,
+									bool readOnly = false);
 	virtual						~DocumentView();
 
 	virtual	void				AttachedToWindow();
@@ -47,6 +50,7 @@ public:
 									// disk since it was loaded or saved;
 									// B_CANCELED when the user cancels.
 			bool				IsModified() const;
+			bool				IsReadOnly() const;
 			const char*			CurrentPath() const;
 									// NULL until a file is open.
 			const entry_ref&	Ref() const;
@@ -126,6 +130,7 @@ private:
 			BMessageRunner*		fRescanRunner;
 			BMessageRunner*		fPreviewSyncRunner;
 									// Pending while a preview sync waits.
+			bool				fReadOnly;
 			bool				fReportedModified;
 			HaikuCode::FileStamp fDiskStamp;
 									// Of the file as loaded or saved last,

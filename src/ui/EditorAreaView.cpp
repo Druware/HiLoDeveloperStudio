@@ -273,7 +273,7 @@ EditorAreaView::WindowActivated(bool active)
 
 
 status_t
-EditorAreaView::OpenFile(const entry_ref& ref)
+EditorAreaView::OpenFile(const entry_ref& ref, bool readOnly)
 {
 	BPath path(&ref);
 	status_t status = path.InitCheck();
@@ -288,7 +288,8 @@ EditorAreaView::OpenFile(const entry_ref& ref)
 
 	const bool markdown = HaikuCode::SourceLanguageForPath(path.Path())
 		== HaikuCode::SourceLanguage::Markdown;
-	DocumentView* document = new (std::nothrow) DocumentView(markdown);
+	DocumentView* document = new (std::nothrow) DocumentView(markdown,
+		readOnly);
 	BTab* tab = new (std::nothrow) DocumentTab(document);
 	if (document == NULL || tab == NULL) {
 		delete tab;

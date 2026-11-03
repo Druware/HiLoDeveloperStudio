@@ -12,8 +12,9 @@
 #include "Diagnostic.h"
 
 
-// An item of the Issues navigator: one compiler diagnostic, labelled like
-// "error: main.cpp:12: message".
+// An item of the Issues navigator: one compiler, linker or make diagnostic,
+// labelled like "error: main.cpp:12: message", or "error: message" when it
+// names no file.
 class IssueItem : public BStringItem {
 public:
 								IssueItem(const char* path, int32 line,
@@ -22,7 +23,7 @@ public:
 									const char* message);
 
 			const char*			Path() const;
-									// Absolute.
+									// Absolute, or "" for no file.
 			int32				Line() const;
 			int32				Column() const;
 			HaikuCode::Severity	Severity() const;

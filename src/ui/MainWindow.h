@@ -69,7 +69,8 @@ private:
 			BMenuBar*			_BuildMenuBar();
 			void				_Log(const char* line);
 			void				_HandleRef(const entry_ref& ref);
-			status_t			_OpenRef(const entry_ref& ref);
+			status_t			_OpenRef(const entry_ref& ref,
+									bool readOnly = false);
 			status_t			_SaveDocument(DocumentView* document);
 			bool				_SaveAllModified();
 			void				_CloseCurrentFile();

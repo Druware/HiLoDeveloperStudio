@@ -12,6 +12,7 @@
 #include <Directory.h>
 #include <File.h>
 #include <Font.h>
+#include <GroupLayout.h>
 #include <Layout.h>
 #include <LayoutBuilder.h>
 #include <LayoutItem.h>
@@ -92,7 +93,7 @@ StampFor(const struct stat& info)
 }
 
 
-DocumentView::DocumentView(bool markdown)
+DocumentView::DocumentView(bool markdown, bool readOnly)
 	:
 	BGroupView("document", B_VERTICAL, 0),
 	fPreviewSplit(NULL),
@@ -100,6 +101,7 @@ DocumentView::DocumentView(bool markdown)
 	fLanguage(HaikuCode::SourceLanguage::None),
 	fRescanRunner(NULL),
 	fPreviewSyncRunner(NULL),
+	fReadOnly(readOnly),
 	fReportedModified(false),
 	fDiskChangedSinceLoad(false),
 	fReportedDeleted(false)
@@ -151,14 +153,21 @@ DocumentView::DocumentView(bool markdown)
 	BScrollView* scrollView = new (std::nothrow) BScrollView("editorScroll",
 		fTextView, 0, !markdown, true, B_NO_BORDER);
 
+	BGroupLayout* jumpBar;
 	BLayoutBuilder::Group<> builder(this);
 	builder
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
+			.GetLayout(&jumpBar)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
 			.Add(fPathView)
 			.Add(separator)
 			.Add(fSymbolField)
 		.End();
+	if (readOnly) {
+		jumpBar->AddView(new (std::nothrow) BStringView("readOnly",
+			B_TRANSLATE_COMMENT("Read Only",
+				"In the jump bar of a document that cannot be edited")));
+	}
 
 	if (markdown) {
 		// Line numbers of wrapped lines would not match the rows, so a
@@ -289,7 +298,7 @@ DocumentView::OpenFile(const entry_ref& ref)
 	fTextView->SetDoesUndo(true);
 	fTextView->SetModified(false);
 	fReportedModified = false;
-	fTextView->MakeEditable(true);
+	fTextView->MakeEditable(!fReadOnly);
 	fTextView->MakeSelectable(true);
 	fTextView->Select(0, 0);
 	fTextView->ScrollToOffset(0);
@@ -418,6 +427,13 @@ bool
 DocumentView::IsModified() const
 {
 	return fTextView->IsModified();
+}
+
+
+bool
+DocumentView::IsReadOnly() const
+{
+	return fReadOnly;
 }
 
 

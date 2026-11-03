@@ -130,6 +130,58 @@ DiagnosticParserTest::TestParsesLinkerErrors()
 
 
 void
+DiagnosticParserTest::TestParsesMakeErrors()
+{
+	DiagnosticParser parser;
+	Diagnostic diagnostic;
+	CPPUNIT_ASSERT(parser.ParseLine(
+		"/boot/home/My Project/build/App-Debug/Makefile:12: *** missing "
+		"separator.  Stop.", diagnostic));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/My Project/build/App-Debug/Makefile"),
+		diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(12, diagnostic.line);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.column);
+	CPPUNIT_ASSERT_EQUAL(Severity::Error, diagnostic.severity);
+	CPPUNIT_ASSERT_EQUAL(std::string("missing separator.  Stop."),
+		diagnostic.message);
+
+	// No file: the previous diagnostic's location must not stay.
+	CPPUNIT_ASSERT(parser.ParseLine(
+		"make: *** No rule to make target 'src/main.cpp', needed by "
+		"'objects/main.o'.  Stop.", diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.line);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.column);
+	CPPUNIT_ASSERT_EQUAL(Severity::Error, diagnostic.severity);
+	CPPUNIT_ASSERT_EQUAL(std::string("No rule to make target 'src/main.cpp', "
+		"needed by 'objects/main.o'.  Stop."), diagnostic.message);
+
+	CPPUNIT_ASSERT(parser.ParseLine(
+		"make[1]: *** No targets specified and no makefile found.  Stop.",
+		diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(Severity::Error, diagnostic.severity);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("No targets specified and no makefile found.  Stop."),
+		diagnostic.message);
+
+	CPPUNIT_ASSERT(parser.ParseLine("Makefile:3: *** recipe commences "
+		"before first target.  Stop.\r", diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string("Makefile"), diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(3, diagnostic.line);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("recipe commences before first target.  Stop."),
+		diagnostic.message);
+
+	CPPUNIT_ASSERT(parser.ParseLine("gmake: *** No targets.  Stop.",
+		diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string("No targets.  Stop."),
+		diagnostic.message);
+}
+
+
+void
 DiagnosticParserTest::TestStripsCarriageReturn()
 {
 	Diagnostic diagnostic;
@@ -146,6 +198,25 @@ DiagnosticParserTest::TestRejectsNonDiagnostics()
 	Diagnostic diagnostic;
 	CPPUNIT_ASSERT(!parser.ParseLine("make: *** [all] Error 1", diagnostic));
 	CPPUNIT_ASSERT(!parser.ParseLine("make: *** [Makefile:12: all] Error 1",
+		diagnostic));
+	// make's follow-ups to an error reported before them.
+	CPPUNIT_ASSERT(!parser.ParseLine(
+		"make[1]: *** [Makefile:20: objects/main.o] Error 1", diagnostic));
+	CPPUNIT_ASSERT(!parser.ParseLine(
+		"make: *** Waiting for unfinished jobs....", diagnostic));
+	CPPUNIT_ASSERT(!parser.ParseLine(
+		"make: *** Deleting file 'objects/main.o'", diagnostic));
+	CPPUNIT_ASSERT(!parser.ParseLine(
+		"make: *** [Makefile:20: objects/main.o] Interrupt", diagnostic));
+	CPPUNIT_ASSERT(!parser.ParseLine("make[2]: Entering directory '/x'",
+		diagnostic));
+	CPPUNIT_ASSERT(!parser.ParseLine("make: Nothing to be done for 'all'.",
+		diagnostic));
+	// Not make.
+	CPPUNIT_ASSERT(!parser.ParseLine("rc: *** bad resource", diagnostic));
+	CPPUNIT_ASSERT(!parser.ParseLine("make[x]: *** No targets.  Stop.",
+		diagnostic));
+	CPPUNIT_ASSERT(!parser.ParseLine(":12: *** missing separator.  Stop.",
 		diagnostic));
 	CPPUNIT_ASSERT(!parser.ParseLine("In file included from src/a.cpp:3:",
 		diagnostic));
@@ -179,6 +250,8 @@ DiagnosticParserTest::suite()
 		&DiagnosticParserTest::TestParsesErrorWithoutColumn));
 	suite->addTest(new CppUnit::TestCaller<DiagnosticParserTest>(
 		"ParsesLinkerErrors", &DiagnosticParserTest::TestParsesLinkerErrors));
+	suite->addTest(new CppUnit::TestCaller<DiagnosticParserTest>(
+		"ParsesMakeErrors", &DiagnosticParserTest::TestParsesMakeErrors));
 	suite->addTest(new CppUnit::TestCaller<DiagnosticParserTest>(
 		"StripsCarriageReturn",
 		&DiagnosticParserTest::TestStripsCarriageReturn));
