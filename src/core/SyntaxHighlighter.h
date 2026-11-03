@@ -15,13 +15,14 @@ namespace HaikuCode {
 
 
 // Rdef resource definitions are scanned with the C++ rules and an rdef
-// keyword table. Markdown has a scanner of its own.
+// keyword table. Markdown and JSON have scanners of their own.
 enum class SourceLanguage {
 	None,
 	C,
 	CPlusPlus,
 	Rdef,
-	Markdown
+	Markdown,
+	Json
 };
 
 
@@ -40,7 +41,8 @@ enum class TokenKind {
 	Emphasis,
 	Code,
 	Link,
-	Marker
+	Marker,
+	Key
 };
 
 
@@ -67,6 +69,15 @@ struct Token {
 // block quotes or list items, and block markers after a list bullet are not
 // recognized; tables are followed only so that their rows and delimiter row
 // do not become setext headings.
+//
+// JSON is scanned line by line with no state carried across lines, since a
+// JSON string cannot span lines: the state after every line is the initial
+// one, so Update() rescans the edited lines only. Strings are String, or Key
+// when the next non-blank character after the closing quote on the same
+// line is ':'; numbers are Number, true, false and null are Keyword, and
+// the punctuation { } [ ] : , is Marker. Everything else, including what
+// looks like a comment (JSON has none), is Plain. A key whose colon is on
+// the next line is coloured as a string.
 class SyntaxHighlighter {
 public:
 	explicit					SyntaxHighlighter(

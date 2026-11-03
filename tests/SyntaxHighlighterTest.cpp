@@ -52,6 +52,8 @@ KindName(TokenKind kind)
 			return "Link";
 		case TokenKind::Marker:
 			return "Marker";
+		case TokenKind::Key:
+			return "Key";
 	}
 	return "?";
 }
@@ -139,6 +141,13 @@ HighlightMarkdown(const std::string& text)
 }
 
 
+static std::vector<Token>
+HighlightJson(const std::string& text)
+{
+	return SyntaxHighlighter(SourceLanguage::Json).Highlight(text);
+}
+
+
 // Update() must produce what a full Highlight() of the new text produces
 // for the rescanned range.
 static bool
@@ -183,7 +192,7 @@ EditMatchesFullHighlight(SyntaxHighlighter& highlighter, std::string& text,
 			kinds.begin() + token.offset + token.length, token.kind);
 	}
 	return kinds == KindsPerByte(
-		SyntaxHighlighter(SourceLanguage::Markdown).Highlight(text), 0,
+		SyntaxHighlighter(highlighter.Language()).Highlight(text), 0,
 		(int32_t)text.size());
 }
 
@@ -1407,6 +1416,219 @@ SyntaxHighlighterTest::TestMarkdownUpdateMatchesHighlight()
 }
 
 
+void
+SyntaxHighlighterTest::TestSourceLanguageForPathJson()
+{
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Json,
+		SourceLanguageForPath("package.json"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Json,
+		SourceLanguageForPath("config/SETTINGS.JSON"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Json, SourceLanguageForPath("a.Json"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None,
+		SourceLanguageForPath("a.jsonc"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None,
+		SourceLanguageForPath("a.json5"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None, SourceLanguageForPath("json"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None,
+		SourceLanguageForPath("dir.json/README"));
+}
+
+
+void
+SyntaxHighlighterTest::TestJsonTokenKinds()
+{
+	std::string text =
+		"{\n"
+		"\t\"name\": \"HaikuCode\",\n"
+		"\t\"version\": { \"major\": 1, \"scale\": -1.5e+3 },\n"
+		"\t\"tags\": [\"ide\", true, false, null],\n"
+		"\t\"other\" : word\n"
+		"}\n";
+	std::vector<Token> tokens = HighlightJson(text);
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "{"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"), KindOf(tokens, text, "\"name\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, ":"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"HaikuCode\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, ","));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"),
+		KindOf(tokens, text, "\"version\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "{", text.find("\"version\"")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"),
+		KindOf(tokens, text, "\"major\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"),
+		KindOf(tokens, text, "1", text.find("\"major\"")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"),
+		KindOf(tokens, text, "\"scale\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"),
+		KindOf(tokens, text, "-1.5e+3"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "},"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"), KindOf(tokens, text, "\"tags\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "["));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"ide\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"), KindOf(tokens, text, "true"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"),
+		KindOf(tokens, text, "false"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Keyword"), KindOf(tokens, text, "null"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, "],"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"),
+		KindOf(tokens, text, "\"other\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "word"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "\t"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "}", text.find("word")));
+}
+
+
+void
+SyntaxHighlighterTest::TestJsonCoversText()
+{
+	std::string text =
+		"// not a comment\r\n"
+		"/* nor this */ [ -, -x, 2-3, .5, truex, \"\\u00e9 caf\xc3\xa9\" ]\r\n"
+		"\n"
+		"\t{\"a\":{\"b\":[[]]}}";
+	std::vector<Token> tokens = HighlightJson(text);
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+	CPPUNIT_ASSERT(CoversText(HighlightJson(text + "\n"), text + "\n"));
+	CPPUNIT_ASSERT(HighlightJson("").empty());
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "// not a comment\r\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "/* nor this */ "));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "-x"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"), KindOf(tokens, text, "2-3"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, ".", text.find(".5")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"),
+		KindOf(tokens, text, "5", text.find(".5")));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "truex"));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"\\u00e9 caf\xc3\xa9\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"), KindOf(tokens, text, "\"a\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"), KindOf(tokens, text, "\"b\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Marker"),
+		KindOf(tokens, text, "[[]]}}"));
+}
+
+
+void
+SyntaxHighlighterTest::TestJsonUnterminatedString()
+{
+	std::string text =
+		"\"open \\\" still: open\n"
+		"\"key\": \"value\n"
+		"next \"ends in \\\n"
+		"\"a\\\\\": 1";
+	std::vector<Token> tokens = HighlightJson(text);
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"open \\\" still: open"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"), KindOf(tokens, text, "\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"), KindOf(tokens, text, "\"key\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"value"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
+		KindOf(tokens, text, "\nnext "));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"ends in \\"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"),
+		KindOf(tokens, text, "\"a\\\\\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Number"),
+		KindOf(tokens, text, "1", text.find("\"a\\\\\"")));
+}
+
+
+void
+SyntaxHighlighterTest::TestJsonKeyNeedsColonOnLine()
+{
+	std::string text =
+		"{ \"split\"\n"
+		"\t: 1, \"spaced\" \t : 2, \"value\": \"x\" ,\n"
+		"\"a\" \"b\": 3, \"last\":\n"
+		"\"colon \\\":\" }";
+	std::vector<Token> tokens = HighlightJson(text);
+	CPPUNIT_ASSERT(CoversText(tokens, text));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"split\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"),
+		KindOf(tokens, text, "\"spaced\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"),
+		KindOf(tokens, text, "\"value\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"x\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"a\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"), KindOf(tokens, text, "\"b\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("Key"),
+		KindOf(tokens, text, "\"last\""));
+	CPPUNIT_ASSERT_EQUAL(std::string("String"),
+		KindOf(tokens, text, "\"colon \\\":\""));
+}
+
+
+void
+SyntaxHighlighterTest::TestJsonUpdateMatchesHighlight()
+{
+	const std::string document =
+		"{\n"
+		"\t\"name\": \"HaikuCode\",\n"
+		"\t\"list\": [1, -2.5e-3, true, false, null],\n"
+		"\t\"nested\": { \"escaped \\\" quote\": \"a\\\\b\" },\n"
+		"\t\"open\": \"unterminated\n"
+		"\t\"split\"\n"
+		"\t: 0\n"
+		"}\n";
+
+	// Typing the document character by character.
+	SyntaxHighlighter highlighter(SourceLanguage::Json);
+	std::string text;
+	highlighter.Highlight(text);
+	std::vector<TokenKind> kinds;
+	for (size_t i = 0; i < document.size(); i++) {
+		CPPUNIT_ASSERT_MESSAGE("typing byte " + std::to_string(i),
+			EditMatchesFullHighlight(highlighter, text, kinds, i, 0,
+				document.substr(i, 1)));
+	}
+	CPPUNIT_ASSERT_EQUAL(document, text);
+
+	// Inserting and removing a character and a line break everywhere.
+	for (size_t i = 0; i <= document.size(); i++) {
+		for (const char* insert : { "x", "\"", ":", "\n" }) {
+			std::string where = std::to_string(i) + " " + insert;
+			CPPUNIT_ASSERT_MESSAGE("inserting at " + where,
+				EditMatchesFullHighlight(highlighter, text, kinds, i, 0,
+					insert));
+			CPPUNIT_ASSERT_MESSAGE("removing at " + where,
+				EditMatchesFullHighlight(highlighter, text, kinds, i, 1,
+					""));
+		}
+	}
+
+	// Removing every line break once, and the document from the front.
+	for (size_t i = 0; i < document.size(); i++) {
+		if (document[i] != '\n')
+			continue;
+		CPPUNIT_ASSERT_MESSAGE("joining at " + std::to_string(i),
+			EditMatchesFullHighlight(highlighter, text, kinds, i, 1, ""));
+		CPPUNIT_ASSERT_MESSAGE("splitting at " + std::to_string(i),
+			EditMatchesFullHighlight(highlighter, text, kinds, i, 0, "\n"));
+	}
+	while (!text.empty()) {
+		CPPUNIT_ASSERT_MESSAGE("removing the first of "
+				+ std::to_string(text.size()),
+			EditMatchesFullHighlight(highlighter, text, kinds, 0, 1, ""));
+	}
+}
+
+
 CppUnit::Test*
 SyntaxHighlighterTest::suite()
 {
@@ -1490,5 +1712,21 @@ SyntaxHighlighterTest::suite()
 	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
 		"MarkdownUpdateMatchesHighlight",
 		&SyntaxHighlighterTest::TestMarkdownUpdateMatchesHighlight));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"SourceLanguageForPathJson",
+		&SyntaxHighlighterTest::TestSourceLanguageForPathJson));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"JsonTokenKinds", &SyntaxHighlighterTest::TestJsonTokenKinds));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"JsonCoversText", &SyntaxHighlighterTest::TestJsonCoversText));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"JsonUnterminatedString",
+		&SyntaxHighlighterTest::TestJsonUnterminatedString));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"JsonKeyNeedsColonOnLine",
+		&SyntaxHighlighterTest::TestJsonKeyNeedsColonOnLine));
+	suite->addTest(new CppUnit::TestCaller<SyntaxHighlighterTest>(
+		"JsonUpdateMatchesHighlight",
+		&SyntaxHighlighterTest::TestJsonUpdateMatchesHighlight));
 	return suite;
 }

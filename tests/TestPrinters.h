@@ -170,6 +170,8 @@ EnumeratorName(HaikuCode::SourceLanguage language)
 			return "SourceLanguage::Rdef";
 		case HaikuCode::SourceLanguage::Markdown:
 			return "SourceLanguage::Markdown";
+		case HaikuCode::SourceLanguage::Json:
+			return "SourceLanguage::Json";
 	}
 	return nullptr;
 }
