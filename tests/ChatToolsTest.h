@@ -25,6 +25,7 @@ public:
 			void				TestReadFileTruncated();
 			void				TestSearchResultText();
 			void				TestIssuesText();
+			void				TestIssuesTextWithoutFile();
 			void				TestTailText();
 			void				TestOutcomeTexts();
 			void				TestProposalApplies();

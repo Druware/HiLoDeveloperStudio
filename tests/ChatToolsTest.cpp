@@ -513,6 +513,22 @@ ChatToolsTest::TestIssuesText()
 
 
 void
+ChatToolsTest::TestIssuesTextWithoutFile()
+{
+	std::vector<Diagnostic> issues = {
+		{ "", 0, 0, Severity::Error, "No rule to make target "
+			"'src/main.cpp', needed by 'objects/main.o'.  Stop." },
+		{ "src/a.cpp", 7, 3, Severity::Error, "'x' was not declared" }
+	};
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"error: No rule to make target 'src/main.cpp', needed by "
+		"'objects/main.o'.  Stop.\n"
+		"src/a.cpp:7:3: error: 'x' was not declared\n"),
+		IssuesResultText(issues));
+}
+
+
+void
 ChatToolsTest::TestTailText()
 {
 	std::string text = "first line\nsecond line\nthird\n";
@@ -755,6 +771,9 @@ ChatToolsTest::suite()
 		"SearchResultText", &ChatToolsTest::TestSearchResultText));
 	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>("IssuesText",
 		&ChatToolsTest::TestIssuesText));
+	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>(
+		"IssuesTextWithoutFile",
+		&ChatToolsTest::TestIssuesTextWithoutFile));
 	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>("TailText",
 		&ChatToolsTest::TestTailText));
 	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>("OutcomeTexts",

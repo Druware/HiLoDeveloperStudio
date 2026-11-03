@@ -62,14 +62,18 @@ static const char* kSearchProjectDescription =
 static const char* kBuildIssuesDescription =
 	"Returns the errors, warnings and notes of the last build, one per "
 	"line as \"file:line:column: severity: message\", or \"No issues.\". "
-	"Call it after a build, and when the user asks about compiler errors "
-	"or warnings, before reading the files they point to.";
+	"They are the compiler's diagnostics, the linker's undefined "
+	"references and make's own errors; an error of make that names no "
+	"file is listed as \"error: message\". Call it after a build, and "
+	"when the user asks about build errors or warnings, before reading "
+	"the files they point to.";
 
 static const char* kBuildOutputDescription =
 	"Returns the end of the Console's text, where HaikuCode shows the "
 	"output of builds, test runs and the running program. Call it when "
-	"build_issues does not explain a failure, such as a make or linker "
-	"error or a failing test, or when the user asks about that output.";
+	"build_issues does not explain a failure, such as a command that "
+	"failed without a diagnostic or a failing test, or when the user asks "
+	"about that output.";
 
 static const char* kBuildDescription =
 	"Builds the project's current target with make, or cleans its build "
@@ -643,13 +647,16 @@ IssuesResultText(const std::vector<Diagnostic>& issues)
 
 	std::string result;
 	for (const Diagnostic& issue : issues) {
-		result += issue.file;
-		if (issue.line > 0) {
-			result += ":" + std::to_string(issue.line);
-			if (issue.column > 0)
-				result += ":" + std::to_string(issue.column);
+		if (!issue.file.empty()) {
+			result += issue.file;
+			if (issue.line > 0) {
+				result += ":" + std::to_string(issue.line);
+				if (issue.column > 0)
+					result += ":" + std::to_string(issue.column);
+			}
+			result += ": ";
 		}
-		result += std::string(": ") + SeverityName(issue.severity) + ": "
+		result += std::string(SeverityName(issue.severity)) + ": "
 			+ issue.message + "\n";
 	}
 	return result;
