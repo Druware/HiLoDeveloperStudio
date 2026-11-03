@@ -32,10 +32,14 @@ HOMEPAGE="https://github.com/Druware/HaikuCode"
 COPYRIGHT="2026 HaikuCode contributors
 	2026 Druware Software Designs
 	2016-2026 Martin Mitáš"
-# A built HaikuCode combines HaikuCode's own MIT code with the vendored
-# Markedly code (GPLv3 or commercial) and md4c (MIT), see docs/licensing.md.
-# The licence of the distributed binary is an open decision, so both
-# licences are named and nothing here says the binary is MIT.
+# A HaikuPorts build is a third party's build from source, bound by the
+# tree's licences: HaikuCode's own code and md4c are MIT, the vendored
+# Markedly code is GPLv3 (or commercial, by agreement with Druware).
+# The binaries Druware distributes are under a commercial licence for now
+# (decided 2026-11-03, docs/licensing.md), so this recipe is parked and not
+# submitted while that stands; packaging/PackageInfo.in names Markedly
+# Commercial Licence instead. If the GPLv3 route is ever taken, these two
+# names are what such a build carries.
 LICENSE="MIT
 	GNU GPL v3"
 REVISION="1"
@@ -53,10 +57,11 @@ if [[ "$srcVersion" =~ ^(.*~[a-z-]+)([0-9]+)$ ]]; then
 fi
 srcVersion="${srcVersion/\~/-}"
 
-# The repository is private until the licence decision (docs/licensing.md),
-# so haikuporter cannot fetch this archive without access to it. GitHub's
-# archive of the tag v1.0.1-alpha unpacks to HaikuCode-1.0.1-alpha (the "v"
-# dropped), which is the tag's spelling, not portVersion's.
+# The repository is private and the binary is commercial for now
+# (docs/licensing.md), so haikuporter cannot fetch this archive without
+# access to it. GitHub's archive of the tag v1.0.1-alpha unpacks to
+# HaikuCode-1.0.1-alpha (the "v" dropped), which is the tag's spelling, not
+# portVersion's.
 SOURCE_URI="https://github.com/Druware/HaikuCode/archive/refs/tags/v$srcVersion.tar.gz"
 CHECKSUM_SHA256="52e07b2deab4be1f3b85113dbae771dad98fe3819fe5e06f9b350da9024385b3"
 SOURCE_FILENAME="HaikuCode-$srcVersion.tar.gz"

@@ -87,7 +87,7 @@ HaikuCode is written by Druware (Dru Satori), who builds native software for Hai
 
 **Is it available?** Not yet. HaikuCode is pre-alpha (version 0.1.0). The repository is private for now, and there is no download and no release date.
 
-**What is the licence?** It is being settled. HaikuCode's own sources are MIT, chosen provisionally, but the vendored Markedly code used for the Markdown preview is GPLv3 or commercial, and the long-term licensing of the two projects is undecided. A distributable build is not available until that is resolved. `docs/licensing.md` has the details.
+**What is the licence?** The binaries are under a commercial licence for now (decided 2026-11-03), and its terms are not written yet, so they go only to people with access to the private repository. HaikuCode's own sources are MIT, chosen provisionally, and the vendored Markedly code used for the Markdown preview is GPLv3 or commercial; the binaries include it under the commercial option. `docs/licensing.md` has the details.
 
 **Which Haiku does it run on?** It has been built and verified on Haiku R1/beta6 (hrev60299), 64-bit, with gcc 13.3. That is one machine; nothing else has been tried.
 
@@ -118,7 +118,7 @@ Check every post against this list before it goes out.
 
 - [ ] No download link, no installer, no package, no "try it now". It is not available.
 - [ ] No release date, no "coming soon", no "next week", no version promise beyond "pre-alpha, 0.1.0".
-- [ ] No licence promise: do not say it is "open source", "free", "MIT" or "GPL" in a post. If asked, say it is being settled and point to `docs/licensing.md`.
+- [ ] No licence promise: do not say it is "open source", "free", "MIT" or "GPL" in a post. If asked, say the binaries are under a commercial licence for now (decided 2026-11-03; the sources are MIT, provisionally, and the vendored Markedly code is GPLv3 or commercial) and point to `docs/licensing.md`.
 - [ ] No claim beyond the Status table in `README.md`: it has been built and verified on one Haiku R1/beta6 machine only. Do not say it "works on Haiku" in general, "is stable", or "is ready for real projects".
 - [ ] Do not claim a public repository exists. The repository at https://github.com/Druware/HaikuCode is private; a public one is only planned.
 - [ ] Do not claim features the docs mark as unverified or missing: no code folding, no completion, no expandable variables, no watchpoints, no regular-expression find, no git diff, pull or push, no scroll sync in Markdown, no loading of images in the preview, no packaging or localisation yet.

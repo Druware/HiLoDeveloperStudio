@@ -702,8 +702,10 @@ VersionTest::TestPackageInfoTemplate()
 	for (const char* line : { "name haikucode",
 			"version @VERSION@-@REVISION@", "architecture x86_64",
 			"haikucode = @VERSION@", "app:HaikuCode = @VERSION@",
-			"\"MIT\"", "\"GNU GPL v3\"" })
+			"\"MIT\"", "\"Markedly Commercial Licence\"" })
 		CPPUNIT_ASSERT_MESSAGE(line, HasLine(text, line));
+	// The binary is not offered under the GPLv3 (docs/licensing.md).
+	CPPUNIT_ASSERT(!HasLine(text, "\"GNU GPL v3\""));
 
 	// No version number written out: two digits around a dot.
 	for (size_t i = 1; i + 1 < text.size(); i++) {
@@ -729,6 +731,14 @@ VersionTest::TestMakePackageTool()
 	CPPUNIT_ASSERT_EQUAL_MESSAGE(ReadTextFile(outputPath), 0, status);
 	CPPUNIT_ASSERT_EQUAL(PackageVersion(RepositoryVersion()) + "\n",
 		ReadTextFile(outputPath));
+
+	// The licence named in packaging/PackageInfo.in ships as a file in the
+	// package, or package create refuses the name.
+	const std::string statement = ReadTextFile(SourcePath(
+		"packaging/Markedly-Commercial-Licence.txt"));
+	CPPUNIT_ASSERT(Contains(statement, "commercial licence"));
+	CPPUNIT_ASSERT(Contains(ReadTextFile(script),
+		"data/licenses/Markedly Commercial Licence"));
 
 	// A copy finds its root from its own location; the version computation
 	// agrees with PackageVersion().

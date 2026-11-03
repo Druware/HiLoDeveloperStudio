@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HaikuCode	2139615643
+1	English	x-vnd.Druware-HaikuCode	2837858702
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 Libraries:	ProjectEditorView		Libraries:
@@ -214,7 +214,7 @@ Running	MainWindow		Running
 Name:	NewProjectWindow		Name:
 Breakpoints	NavigatorView		Breakpoints
 a process is already running	BuildRunner		a process is already running
-HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); see docs/licensing.md.	App		HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); see docs/licensing.md.
+HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.
 Could not add unit-test target \"%name%\": %error%	MainWindow		Could not add unit-test target \"%name%\": %error%
 Clean failed: %error%	MainWindow		Clean failed: %error%
 Branch: %branch%, %upstream% is gone	SourceControlNavigatorView		Branch: %branch%, %upstream% is gone

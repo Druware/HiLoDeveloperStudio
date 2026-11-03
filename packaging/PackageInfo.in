@@ -6,10 +6,13 @@
 # template itself names no version.
 # Grammar: docs/develop/packages/BuildingPackages.rst in Haiku's sources.
 #
-# The licence names are those of /boot/system/data/licenses; package create
-# does not check them. A built HaikuCode combines MIT code with the vendored
-# Markedly code (GPLv3 or commercial), see docs/licensing.md, so both are
-# named and nothing here says the binary is MIT.
+# The licence names must be those of /boot/system/data/licenses or of a
+# file under data/licenses in the package; package create checks them. MIT
+# is HaikuCode's own code and md4c. Markedly Commercial Licence is
+# packaging/Markedly-Commercial-Licence.txt, which tools/make-package
+# installs at data/licenses/Markedly Commercial Licence, because the
+# binaries Druware distributes include the vendored Markedly code under its
+# commercial option (decided 2026-11-03, see docs/licensing.md).
 name			haikucode
 version			@VERSION@-@REVISION@
 architecture	x86_64
@@ -37,7 +40,7 @@ copyrights {
 }
 licenses {
 	"MIT"
-	"GNU GPL v3"
+	"Markedly Commercial Licence"
 }
 provides {
 	haikucode = @VERSION@

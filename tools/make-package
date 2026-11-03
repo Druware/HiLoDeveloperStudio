@@ -17,7 +17,10 @@
 # OBJ_DIR=objects, then make bindcatalogs) unless --no-build is given,
 # assembles build/package/ from scratch (apps/HaikuCode, its Deskbar menu
 # link, the user guide, its figures, CHANGELOG.md and the licence files under
-# documentation/packages/haikucode, and .PackageInfo from
+# documentation/packages/haikucode, the statement
+# packaging/Markedly-Commercial-Licence.txt as
+# data/licenses/Markedly Commercial Licence (package create accepts only
+# licence names of the system or of a file there), and .PackageInfo from
 # packaging/PackageInfo.in), and creates
 # build/haikucode-<version>-<revision>-x86_64.hpkg with package create.
 # --print-version prints the package version and exits; it is the only part
@@ -209,6 +212,9 @@ cp "$root/third_party/markedly/COPYING" "$docDir/COPYING-markedly"
 cp "$root/third_party/markedly/LICENSE" "$docDir/LICENSE-markedly"
 cp "$root/third_party/markedly/kit/third_party/md4c/LICENSE.md" \
 	"$docDir/LICENSE-md4c.md"
+mkdir -p "$packageDir/data/licenses"
+cp "$root/packaging/Markedly-Commercial-Licence.txt" \
+	"$packageDir/data/licenses/Markedly Commercial Licence"
 
 sed -e '/^#/d' -e "s/@VERSION@/$packageVersion/g" \
 	-e "s/@REVISION@/$revision/g" "$template" > "$packageDir/.PackageInfo"

@@ -1,0 +1,28 @@
+Markedly Commercial Licence
+===========================
+
+This package contains code from Markedly, a Markdown editor by Druware
+Software Designs (Copyright 2026 Druware Software Designs): the portable
+Markdown kit and the Haiku preview that HaikuCode's Markdown preview is
+built on. Markedly is offered under two licences, the GNU General Public
+License version 3 or a commercial licence. The choice and what each option
+asks are described in COPYING-markedly, installed with this package's
+documentation under documentation/packages/haikucode, next to the GPLv3
+text (LICENSE-markedly).
+
+Druware Software Designs, which owns both HaikuCode and Markedly, includes
+that code in the HaikuCode binaries it distributes under the commercial
+licence, not under the GPLv3. The permissions of the GPLv3, among them the
+right to pass this binary on and to obtain its corresponding source under
+the GPLv3, therefore do not come with this package. The terms on which
+this package may be used and passed on are those Druware Software Designs
+states when it provides the package; while no such terms have been
+published, the package is provided only to people who have been given
+access to its private repository. Contact: dru@druware.com.
+
+HaikuCode's own code is under the MIT License (LICENSE, in the same
+documentation directory), and md4c, the Markdown parser Markedly uses, is
+MIT as well (LICENSE-md4c.md there).
+
+This file states which of Markedly's two options applies to this package.
+It is not the licence terms themselves, and it is not legal advice.
