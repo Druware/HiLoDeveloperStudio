@@ -24,7 +24,9 @@ public:
 			void				TestShapeBytes();
 			void				TestRejectsInvalidIcons();
 			void				TestRdefResource();
+			void				TestNamedRdefResource();
 			void				TestHaikuCodeIcon();
+			void				TestHaikuCodeProjectIcon();
 
 	static	CppUnit::Test*		suite();
 };

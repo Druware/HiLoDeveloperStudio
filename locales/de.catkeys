@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	4140341295
+1	German	x-vnd.Druware-HaikuCode	3466683279
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Not built yet	TestsNavigatorView		Noch nicht erstellt
@@ -155,6 +155,7 @@ Change to %path%: stopped	ChatNavigatorView		Änderung an %path%: gestoppt
 Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Es laufen bereits Tests; die Tests von %target% wurden nicht ausgeführt.
 Remove from Project	MainWindow		Aus Projekt entfernen
 %matches% in %files%	FindNavigatorView	Find navigator status, such as \"3 matches in 2 files\"	%matches% in %files%
+HaikuCode project	App		HaikuCode-Projekt
 Cancel	NewProjectWindow		Abbrechen
 Tests finished with exit code %code%.	MainWindow		Die Tests wurden mit Exit-Code %code% beendet.
 %line%: %text%	FindNavigatorView		%line%: %text%
@@ -204,6 +205,7 @@ Project	NavigatorView	Navigator tab tooltip	Projekt
 Find	FindNavigatorView	Button: search the project	Suchen
 Tests: %passed% passed, %failed% failed, %errors% errors	MainWindow		Tests: %passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
 The request failed: %error%	ChatNavigatorView		Die Anfrage ist fehlgeschlagen: %error%
+HaikuCode project file	App		HaikuCode-Projektdatei
 {0, plural, one{# item} other{# items}}	JsonPreviewView		{0, plural, one{# Element} other{# Elemente}}
 Find:	FindBar		Suche:
 No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY.	ChatNavigatorView		Es ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Chat-Einstellungen … fest oder exportieren Sie ANTHROPIC_API_KEY.

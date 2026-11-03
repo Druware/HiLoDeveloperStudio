@@ -438,12 +438,13 @@ EncodeHvif(const HvifIcon& icon)
 }
 
 
-std::string
-HvifToRdefResource(const std::vector<uint8_t>& bytes)
+// The bytes as $"..." lines and the closing brace of an rdef resource.
+static std::string
+RdefHexBody(const std::vector<uint8_t>& bytes)
 {
 	static const char kHexDigits[] = "0123456789ABCDEF";
 
-	std::string text = "resource vector_icon {\n";
+	std::string text;
 	for (size_t start = 0; start < bytes.size(); start += kBytesPerLine) {
 		text += "\t$\"";
 		for (size_t i = start; i < bytes.size() && i < start + kBytesPerLine;
@@ -455,6 +456,22 @@ HvifToRdefResource(const std::vector<uint8_t>& bytes)
 	}
 	text += "};\n";
 	return text;
+}
+
+
+std::string
+HvifToRdefResource(const std::vector<uint8_t>& bytes)
+{
+	return "resource vector_icon {\n" + RdefHexBody(bytes);
+}
+
+
+std::string
+HvifToRdefResource(const std::vector<uint8_t>& bytes, int32_t id,
+	const std::string& name)
+{
+	return "resource(" + std::to_string(id) + ", \"" + name
+		+ "\") #'VICN' array {\n" + RdefHexBody(bytes);
 }
 
 

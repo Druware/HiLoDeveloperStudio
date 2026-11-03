@@ -13,6 +13,13 @@
 //						visible at the given render scale (bitmap width /
 //						64, default 1.0), with Haiku's gradient easing and
 //						gamma handling; see HvifSvg.h
+//	make-icon project	the rdef resource block of the project file icon
+//						("BEOS:" + kProjectFileMimeType) for
+//						resources/HaikuCode.rdef
+//	make-icon project hvif
+//						its raw HVIF bytes
+//	make-icon project svg [scale]
+//						it as an SVG file, for previews
 //	make-icon navigator <name> svg [scale]
 //						the navigator tab icon of that name (see
 //						NavigatorIconName()) as an SVG file, for previews
@@ -32,6 +39,7 @@
 #include "HvifSvg.h"
 #include "HvifWriter.h"
 #include "NavigatorIcons.h"
+#include "ProjectFile.h"
 #include "ToolBarIcons.h"
 
 
@@ -84,9 +92,48 @@ PrintToolBarIcon(const char* name, float scale)
 }
 
 
+// The resource id of the project file icon in resources/HaikuCode.rdef;
+// BAppFileInfo finds the icon by its name, so the id only has to be unique.
+static const int32_t kProjectIconResourceID = 1;
+
+
+static int
+PrintProjectIcon(int argc, char** argv)
+{
+	HvifIcon icon = HaikuCodeProjectIcon();
+	std::vector<uint8_t> bytes = EncodeHvif(icon);
+	if (bytes.empty()) {
+		fprintf(stderr, "make-icon: the project icon cannot be encoded\n");
+		return 1;
+	}
+
+	if (argc == 2) {
+		fputs(HvifToRdefResource(bytes, kProjectIconResourceID,
+			std::string("BEOS:") + kProjectFileMimeType).c_str(), stdout);
+		return 0;
+	}
+	if (argc == 3 && strcmp(argv[2], "hvif") == 0) {
+		if (fwrite(bytes.data(), 1, bytes.size(), stdout) != bytes.size())
+			return 1;
+		return 0;
+	}
+	if ((argc == 3 || argc == 4) && strcmp(argv[2], "svg") == 0) {
+		float scale = argc == 4 ? strtof(argv[3], NULL) : 1.0f;
+		fputs(HvifIconToSvg(icon, scale).c_str(), stdout);
+		return 0;
+	}
+	return -1;
+}
+
+
 int
 main(int argc, char** argv)
 {
+	if (argc >= 2 && strcmp(argv[1], "project") == 0) {
+		int status = PrintProjectIcon(argc, argv);
+		if (status >= 0)
+			return status;
+	}
 	if ((argc == 4 || argc == 5) && strcmp(argv[1], "navigator") == 0
 		&& strcmp(argv[3], "svg") == 0) {
 		float scale = argc == 5 ? strtof(argv[4], NULL) : 1.0f;
@@ -121,6 +168,7 @@ main(int argc, char** argv)
 	}
 
 	fprintf(stderr, "usage: make-icon [hvif | svg [scale]\n"
+		"\t| project [hvif | svg [scale]]\n"
 		"\t| navigator <name> svg [scale]\n"
 		"\t| toolbar <name> svg [scale]]\n");
 	return 1;

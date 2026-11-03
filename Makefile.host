@@ -26,8 +26,14 @@
 #		build/host/HaikuCode-icon.rdef (also printed), to be pasted into
 #		resources/HaikuCode.rdef, as raw HVIF to build/host/HaikuCode.hvif
 #		and as the publishable SVG resources/HaikuCode.svg (checked in;
-#		the core tests check that both resources match the icon). Also
-#		writes the navigator tab icons as previews to
+#		the core tests check that both resources match the icon). Writes
+#		the project file icon the same way: the rdef block (the "BEOS:"
+#		resource named after the project file type) to
+#		build/host/HaikuCode-project-icon.rdef (also printed), to be
+#		pasted into resources/HaikuCode.rdef, the raw HVIF to
+#		build/host/HaikuCodeProject.hvif and an SVG preview per render
+#		scale to build/host/HaikuCodeProject-<size>.svg (16, 32, 64 and
+#		256 pixels). Also writes the navigator tab icons as previews to
 #		build/host/navigator-<name>.svg and the tool bar button icons to
 #		build/host/toolbar-<name>.svg.
 #
@@ -97,6 +103,8 @@ ICON_TOOL := build/host/make-icon
 ICON_RDEF := build/host/HaikuCode-icon.rdef
 ICON_HVIF := build/host/HaikuCode.hvif
 ICON_SVG := resources/HaikuCode.svg
+PROJECT_ICON_RDEF := build/host/HaikuCode-project-icon.rdef
+PROJECT_ICON_HVIF := build/host/HaikuCodeProject.hvif
 ICON_SOURCES := tools/make-icon.cpp src/core/HaikuCodeIcon.cpp \
 	src/core/HvifSvg.cpp src/core/HvifWriter.cpp \
 	src/core/NavigatorIcons.cpp src/core/ToolBarIcons.cpp
@@ -151,6 +159,12 @@ icon:
 	$(ICON_TOOL) > $(ICON_RDEF)
 	$(ICON_TOOL) hvif > $(ICON_HVIF)
 	$(ICON_TOOL) svg > $(ICON_SVG)
+	$(ICON_TOOL) project > $(PROJECT_ICON_RDEF)
+	$(ICON_TOOL) project hvif > $(PROJECT_ICON_HVIF)
+	$(ICON_TOOL) project svg 0.25 > build/host/HaikuCodeProject-16.svg
+	$(ICON_TOOL) project svg 0.5 > build/host/HaikuCodeProject-32.svg
+	$(ICON_TOOL) project svg 1.0 > build/host/HaikuCodeProject-64.svg
+	$(ICON_TOOL) project svg 4.0 > build/host/HaikuCodeProject-256.svg
 	for name in $(NAVIGATOR_ICONS); do \
 		$(ICON_TOOL) navigator $$name svg 1.0 \
 			> build/host/navigator-$$name.svg || exit 1; \
@@ -159,7 +173,7 @@ icon:
 		$(ICON_TOOL) toolbar $$name svg 1.0 \
 			> build/host/toolbar-$$name.svg || exit 1; \
 	done
-	cat $(ICON_RDEF)
+	cat $(ICON_RDEF) $(PROJECT_ICON_RDEF)
 
 clean:
 	$(MAKE) -C tests clean

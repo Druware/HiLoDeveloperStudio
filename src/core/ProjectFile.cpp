@@ -615,10 +615,18 @@ ProjectFile::Parse(const std::string& text, Project& project,
 }
 
 
+bool
+ProjectFile::ShouldSetType(const std::string& currentType)
+{
+	return currentType.empty() || currentType == "text/plain"
+		|| currentType == "application/octet-stream";
+}
+
+
 std::string
 ProjectFile::Serialize(const Project& project)
 {
-	std::string out = "# HaikuCode project file\n";
+	std::string out = std::string(kProjectFileHeader) + "\n";
 	if (!project.name.empty())
 		out += "project " + project.name + "\n";
 	out += "format " + std::to_string(project.formatVersion) + "\n";

@@ -22,11 +22,15 @@
 #include <MenuBar.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
+#include <MimeType.h>
+#include <Node.h>
+#include <NodeInfo.h>
 #include <Path.h>
 #include <Roster.h>
 #include <Screen.h>
 #include <SplitView.h>
 #include <new>
+#include <stdio.h>
 #include <string.h>
 
 #include "ApiKeyStore.h"
@@ -162,6 +166,34 @@ HasProjectExtension(const char* path)
 	size_t extensionLength = strlen(kProjectExtension);
 	return length > extensionLength
 		&& strcmp(path + length - extensionLength, kProjectExtension) == 0;
+}
+
+
+// Gives an opened project file the project file type when it has no type or
+// the generic one that the registrar gave it before the type was installed,
+// so that Tracker shows its icon; any other type is left alone.
+static void
+SetProjectFileType(const char* path)
+{
+	if (!BMimeType(HaikuCode::kProjectFileMimeType).IsInstalled())
+		return;
+
+	BNode node(path);
+	BNodeInfo info(&node);
+	if (info.InitCheck() != B_OK)
+		return;
+
+	char type[B_MIME_TYPE_LENGTH];
+	if (info.GetType(type) != B_OK)
+		type[0] = '\0';
+	if (!HaikuCode::ProjectFile::ShouldSetType(type))
+		return;
+
+	status_t status = info.SetType(HaikuCode::kProjectFileMimeType);
+	if (status != B_OK) {
+		fprintf(stderr, "HaikuCode: could not set the type of %s: %s\n",
+			path, strerror(status));
+	}
 }
 
 
@@ -1583,6 +1615,7 @@ MainWindow::_OpenProject(const char* path)
 	fProject = project;
 	fHasProject = true;
 	fProjectFilePath = path;
+	SetProjectFileType(path);
 	fBreakpoints.SetProject(path);
 	_ShowBreakpoints();
 
