@@ -14,6 +14,9 @@ enum {
 	kMsgOpenProject				= 'oPrj',
 	kMsgOpenRef					= 'oRef',
 		// entry_ref "refs" (one or more)
+	kMsgImportBuildFile			= 'impB',
+	kMsgImportRefs				= 'impR',
+		// entry_ref "refs" (one Makefile or Jamfile)
 	kMsgCloseProject			= 'cPrj',
 	kMsgSave					= 'save',
 	kMsgSaveAll					= 'savA',

@@ -26,6 +26,7 @@ class BMenu;
 class BMenuBar;
 class BMenuItem;
 class BMessageRunner;
+class BRefFilter;
 class BSplitView;
 class BuildRunner;
 class DebugAreaView;
@@ -75,6 +76,9 @@ private:
 			void				_CloseTab(int32 index);
 			void				_DocumentSelected();
 			void				_ShowOpenPanel();
+			void				_ShowImportPanel();
+			void				_ImportBuildFile(const entry_ref& ref);
+			void				_ShowAlert(const char* text);
 			void				_TogglePane(BSplitView* splitView,
 									int32 index);
 			void				_UpdatePaneButtons();
@@ -207,6 +211,10 @@ private:
 
 			BFilePanel*			fOpenPanel;
 			BFilePanel*			fAddFilesPanel;
+			BFilePanel*			fImportPanel;
+			BRefFilter*			fImportFilter;
+				// Shows directories and build files; the panel does not
+				// own it.
 			BMessenger			fNewProjectWindow;
 
 			HaikuCode::Project	fProject;

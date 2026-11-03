@@ -6,6 +6,7 @@
 
 #include "MainWindow.h"
 
+#include <Alert.h>
 #include <Application.h>
 #include <Catalog.h>
 #include <Directory.h>
@@ -48,6 +49,7 @@
 #include "ProjectEdit.h"
 #include "ProjectEditorView.h"
 #include "ProjectFile.h"
+#include "ProjectImport.h"
 #include "ProjectItem.h"
 #include "ProjectNavigatorView.h"
 #include "ProjectTemplates.h"
@@ -124,6 +126,29 @@ HasProjectExtension(const char* path)
 }
 
 
+// The import panel shows directories, so that the user can browse, and the
+// files that the importer understands.
+class BuildFileFilter : public BRefFilter {
+public:
+	virtual	bool				Filter(const entry_ref* ref, BNode* node,
+									struct stat_beos* stat,
+									const char* mimeType);
+};
+
+
+bool
+BuildFileFilter::Filter(const entry_ref* ref, BNode* node,
+	struct stat_beos* /*stat*/, const char* /*mimeType*/)
+{
+	if (node->IsDirectory())
+		return true;
+	if (node->IsSymLink() && BEntry(ref, true).IsDirectory())
+		return true;
+	return HaikuCode::ImportKindForFileName(ref->name)
+		!= HaikuCode::ImportKind::Unknown;
+}
+
+
 static BString
 NumberText(int32 number)
 {
@@ -152,6 +177,8 @@ MainWindow::MainWindow(Settings* settings)
 	fSettings(settings),
 	fOpenPanel(NULL),
 	fAddFilesPanel(NULL),
+	fImportPanel(NULL),
+	fImportFilter(NULL),
 	fHasProject(false),
 	fAction(kNoAction),
 	fRunAfterBuild(false),
@@ -238,6 +265,8 @@ MainWindow::~MainWindow()
 	delete fDebugRunner;
 	delete fOpenPanel;
 	delete fAddFilesPanel;
+	delete fImportPanel;
+	delete fImportFilter;
 }
 
 
@@ -252,6 +281,18 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgNewProject:
 			_ShowNewProjectWindow();
 			break;
+
+		case kMsgImportBuildFile:
+			_ShowImportPanel();
+			break;
+
+		case kMsgImportRefs:
+		{
+			entry_ref ref;
+			if (message->FindRef("refs", &ref) == B_OK)
+				_ImportBuildFile(ref);
+			break;
+		}
 
 		case kMsgNavigatorSelectionChanged:
 			_NavigatorSelectionChanged();
@@ -844,6 +885,9 @@ MainWindow::_BuildMenuBar()
 		kMsgNewProject, 'N', B_SHIFT_KEY);
 	AddMenuItem(menu, B_TRANSLATE("Open" B_UTF8_ELLIPSIS), kMsgOpenProject,
 		'O');
+	AddMenuItem(menu,
+		B_TRANSLATE("Import Makefile or Jamfile" B_UTF8_ELLIPSIS),
+		kMsgImportBuildFile);
 	AddDisabledSubmenu(menu,
 		new (std::nothrow) BMenu(B_TRANSLATE("Open Recent")));
 	fCloseProjectItem = AddMenuItem(menu, B_TRANSLATE("Close Project"),
@@ -1068,6 +1112,10 @@ MainWindow::_SaveDocument(DocumentView* document)
 		return B_OK;
 	}
 
+	// The user answered Cancel to the changed-on-disk alert.
+	if (status == B_CANCELED)
+		return status;
+
 	BString line(B_TRANSLATE("Could not save \"%path%\": %error%"));
 	const char* path = document->CurrentPath();
 	line.ReplaceFirst("%path%", path != NULL ? path : "");
@@ -1153,6 +1201,142 @@ MainWindow::_ShowOpenPanel()
 		}
 	}
 	fOpenPanel->Show();
+}
+
+
+void
+MainWindow::_ShowImportPanel()
+{
+	if (fImportPanel == NULL) {
+		if (fImportFilter == NULL)
+			fImportFilter = new (std::nothrow) BuildFileFilter();
+		BMessenger target(this);
+		BMessage message(kMsgImportRefs);
+		fImportPanel = new (std::nothrow) BFilePanel(B_OPEN_PANEL, &target,
+			NULL, B_FILE_NODE, false, &message, fImportFilter);
+		if (fImportPanel == NULL) {
+			_Log(B_TRANSLATE("Could not create the file panel."));
+			return;
+		}
+		BWindow* window = fImportPanel->Window();
+		if (window != NULL && window->Lock()) {
+			window->SetTitle(B_TRANSLATE("Import Makefile or Jamfile"));
+			window->Unlock();
+		}
+	}
+	fImportPanel->Show();
+}
+
+
+// Writes <directory>/<project name>.hcproj next to the build file, unless
+// that exists, and opens it as File > Open does. The importer's warnings go
+// to the console.
+void
+MainWindow::_ImportBuildFile(const entry_ref& ref)
+{
+	BPath path(&ref);
+	BPath directory;
+	status_t status = path.InitCheck();
+	if (status == B_OK)
+		status = path.GetParent(&directory);
+
+	std::string text;
+	if (status == B_OK) {
+		BFile file(&ref, B_READ_ONLY);
+		status = file.InitCheck();
+		off_t size = 0;
+		if (status == B_OK)
+			status = file.GetSize(&size);
+		if (status == B_OK && size > 0) {
+			text.resize(size);
+			ssize_t bytesRead = file.Read(&text[0], size);
+			if (bytesRead < 0)
+				status = bytesRead;
+			else if (bytesRead != size)
+				status = B_IO_ERROR;
+		}
+	}
+
+	std::string error;
+	std::vector<std::string> warnings;
+	HaikuCode::Project project;
+	bool imported = false;
+	if (status != B_OK)
+		error = strerror(status);
+	else {
+		const std::string directoryPath = directory.Path();
+		HaikuCode::ImportFileExists fileExists
+			= [&directoryPath](const std::string& relativePath) {
+				const std::string candidate = directoryPath + "/"
+					+ relativePath;
+				return BEntry(candidate.c_str()).Exists();
+			};
+		imported = HaikuCode::ImportBuildFile(
+			HaikuCode::ImportKindForFileName(ref.name), text,
+			directory.Leaf(), project, warnings, error, fileExists);
+	}
+
+	std::string projectPath;
+	if (imported) {
+		const std::string projectFileName = project.name + kProjectExtension;
+		projectPath = std::string(directory.Path()) + "/" + projectFileName;
+		if (BEntry(projectPath.c_str()).Exists()) {
+			BString alert(B_TRANSLATE("%file% already exists in %directory%. "
+				"Nothing was written."));
+			alert.ReplaceFirst("%file%", projectFileName.c_str());
+			alert.ReplaceFirst("%directory%", directory.Path());
+			_ShowAlert(alert.String());
+			return;
+		}
+		if (HaikuCode::ProjectFile::Save(project, projectPath, error)) {
+			BString line(B_TRANSLATE("Imported %name% as %project%"));
+			line.ReplaceFirst("%name%", ref.name);
+			line.ReplaceFirst("%project%", projectFileName.c_str());
+			_Log(line.String());
+		} else
+			imported = false;
+	}
+
+	for (const std::string& warning : warnings) {
+		BString line(B_TRANSLATE("%name%: %warning%"));
+		line.ReplaceFirst("%name%", ref.name);
+		line.ReplaceFirst("%warning%", warning.c_str());
+		_Log(line.String());
+	}
+
+	if (!imported) {
+		BString alert(B_TRANSLATE("Could not import %name%: %error%"));
+		alert.ReplaceFirst("%name%", ref.name);
+		alert.ReplaceFirst("%error%", error.c_str());
+		_ShowAlert(alert.String());
+		return;
+	}
+
+	// The same path as File > Open, so that the last project, the
+	// navigators and the window title follow.
+	entry_ref projectRef;
+	status = get_ref_for_path(projectPath.c_str(), &projectRef);
+	if (status != B_OK) {
+		BString line(B_TRANSLATE("Could not open project \"%path%\": "
+			"%error%"));
+		line.ReplaceFirst("%path%", projectPath.c_str());
+		line.ReplaceFirst("%error%", strerror(status));
+		_Log(line.String());
+		return;
+	}
+	_HandleRef(projectRef);
+}
+
+
+// Asynchronous, so that the window keeps handling messages.
+void
+MainWindow::_ShowAlert(const char* text)
+{
+	BAlert* alert = new (std::nothrow) BAlert(
+		B_TRANSLATE("Import Makefile or Jamfile"), text, B_TRANSLATE("OK"),
+		NULL, NULL, B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	if (alert != NULL)
+		alert->Go(NULL);
 }
 
 
