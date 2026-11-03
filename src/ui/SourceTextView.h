@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "Diagnostic.h"
+#include "LineDiff.h"
 #include "SyntaxHighlighter.h"
 
 
@@ -92,6 +93,13 @@ public:
 			void				SetExecutionLine(int32 line);
 									// 1-based; 0 for none.
 			int32				ExecutionLine() const;
+			void				SetLineChanges(
+									const std::vector<
+										HaikuCode::LineChange>& changes);
+			const std::vector<HaikuCode::LineChange>& LineChanges() const;
+									// 1-based and sorted, for the gutter's
+									// change bars; they follow edits like
+									// breakpoints do.
 			DocumentView*		Document() const;
 
 			bool				Find(const char* needle, bool forward,
@@ -120,6 +128,8 @@ private:
 									int32 lineDelta);
 			void				_ShiftBreakpoints(int32 firstLine,
 									int32 lineDelta);
+			void				_ShiftLineChanges(int32 firstLine,
+									int32 lineDelta);
 			void				_InvalidateLine(int32 line);
 			void				_DrawAnnotation(const Annotation& annotation,
 									BRect updateRect);
@@ -137,6 +147,7 @@ private:
 			bool				fHighlightPending;
 			std::vector<Annotation> fAnnotations;
 			std::set<int32>		fBreakpointLines;
+			std::vector<HaikuCode::LineChange> fLineChanges;
 			int32				fExecutionLine;
 };
 

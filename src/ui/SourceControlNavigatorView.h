@@ -24,8 +24,10 @@ class BuildRunner;
 
 // The Source Control navigator: the git branch and the changed files of
 // the project's repository, with a commit field. Double-clicking a file
-// posts kMsgOpenFileAtLine to the window; git output goes out as
-// kMsgLogLine. The list's selection only chooses what Commit commits.
+// posts kMsgOpenFileAtLine to the window, and so do the context menu's
+// Open and Show Changes; git output goes out as kMsgLogLine, and every
+// status read as kMsgSourceControlRefreshed. The list's selection only
+// chooses what Commit commits.
 class SourceControlNavigatorView : public BGroupView {
 public:
 								SourceControlNavigatorView();
@@ -68,7 +70,10 @@ private:
 									const HaikuCode::RepositoryStatus&
 										status);
 			void				_RemoveItems();
-			void				_OpenItems(BMessage* message);
+			void				_OpenItems(const std::vector<int32>& indexes,
+									bool changes);
+									// changes: in their Changes view.
+			std::vector<int32>	_SelectedIndexes() const;
 			void				_UpdateCommitButton();
 			void				_LogOutput();
 			void				_LogExitCode(int32 exitCode);

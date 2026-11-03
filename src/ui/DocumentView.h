@@ -11,20 +11,25 @@
 #include <Path.h>
 
 #include <set>
+#include <string>
 #include <vector>
 
 #include "FileChange.h"
+#include "LineDiff.h"
 #include "MarkdownLayout.h"
 #include "SourceTextView.h"
 #include "SymbolScanner.h"
 
 
+class BCardView;
 class BMenuField;
 class BMessageRunner;
 class BPopUpMenu;
 class BSplitView;
 class BString;
 class BStringView;
+class BuildRunner;
+class DiffView;
 class JsonPreviewView;
 class MarkdownPreviewView;
 
@@ -33,7 +38,10 @@ class MarkdownPreviewView;
 // gutter and the source text view. A Markdown document has no gutter, wraps
 // its lines and shows its rendered preview beside the text in a split; a
 // JSON document shows the structured preview of its value tree beside the
-// text. The pane layout of either shows the text, the preview or both.
+// text. The pane layout of either shows the text, the preview or both. In
+// a git repository the text is compared with HEAD: the gutter marks the
+// changed lines, and the Changes view, shown instead of the editor, lists
+// the diff.
 class DocumentView : public BGroupView {
 public:
 								DocumentView(HaikuCode::SourceLanguage language
@@ -90,7 +98,19 @@ public:
 									// False without a preview.
 			void				RevealEditor();
 									// Preview Only becomes Editor and
-									// Preview; for what acts on the text.
+									// Preview, and the Changes view gives
+									// way to the editor; for what acts on
+									// the text.
+
+			void				RefreshChanges();
+									// Reads the file from HEAD again, in
+									// the background; coalesced while git
+									// runs.
+			bool				HasChanges() const;
+									// The text, unsaved edits included,
+									// differs from HEAD.
+			bool				IsShowingChanges() const;
+			void				SetChangesVisible(bool visible);
 
 			void				TextChanged();
 			void				CaretMoved();
@@ -99,6 +119,14 @@ public:
 									// All called by the text view.
 
 private:
+			// One git process at a time: file info finds the repository
+			// and the file's path in it, show reads the file from HEAD.
+			enum ChangesStep {
+				kChangesStepNone,
+				kChangesStepFileInfo,
+				kChangesStepShow
+			};
+
 			void				_ScrollToLine(int32 line);
 			void				_RescanSymbols();
 			void				_MarkSymbol();
@@ -117,6 +145,16 @@ private:
 			bool				_AskToReload();
 			bool				_ConfirmOverwrite();
 			status_t			_Reload();
+			void				_StartChangesRefresh();
+			void				_StartChangesStep(ChangesStep step);
+			void				_ChangesStepFinished(int32 exitCode);
+			void				_FileInfoFinished(int32 exitCode);
+			void				_ShowFinished(int32 exitCode);
+			void				_ChangesFailed(const char* error);
+			void				_ChangesSequenceEnded();
+			void				_ScheduleChangesUpdate();
+			void				_UpdateChanges();
+			void				_RecomputeChanges();
 
 			BStringView*		fPathView;
 			BPopUpMenu*			fSymbolMenu;
@@ -148,6 +186,33 @@ private:
 			bool				fDiskChangedSinceLoad;
 									// Keep Mine: the next Save warns.
 			bool				fReportedDeleted;
+
+			BCardView*			fCards;
+				// The editor, or the Changes view.
+			DiffView*			fDiffView;
+			BuildRunner*		fGitRunner;
+				// Created on attachment.
+			BMessageRunner*		fChangesRunner;
+				// Pending while a recomputation waits for typing to pause.
+			std::string			fGitRoot;
+			std::string			fGitPath;
+				// Relative to fGitRoot.
+			std::vector<std::string> fCommittedLines;
+			std::vector<std::string> fGitOutput;
+				// The lines of the running step.
+			bool				fCommittedKnown;
+				// fCommittedLines are those of HEAD (none for a file not
+				// in HEAD), or the file is in no repository.
+			bool				fInRepository;
+			bool				fChangesErrorLogged;
+				// git's failure was logged for this file.
+			HaikuCode::LineDiff	fChanges;
+			ChangesStep			fChangesStep;
+			int32				fChangesGeneration;
+				// Bumped when a file is opened or reloaded.
+			int32				fChangesRunGeneration;
+				// fChangesGeneration when the running sequence started.
+			bool				fChangesRefreshPending;
 };
 
 

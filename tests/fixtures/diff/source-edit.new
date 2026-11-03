@@ -1,0 +1,44 @@
+/*
+ * Copyright 2026, HaikuCode contributors.
+ * All rights reserved. Distributed under the terms of the MIT License.
+ */
+
+
+#include "Greeter.h"
+
+#include <iostream>
+#include <string>
+
+
+namespace Example {
+
+
+Greeter::Greeter(const std::string& name)
+	:
+	fName(name)
+{
+}
+
+
+std::string
+Greeter::Greeting() const
+{
+	return "Hello, " + fName + "!";
+}
+
+
+std::string
+Greeter::Farewell() const
+{
+	return "Goodbye, " + fName + ".";
+}
+
+
+void
+Greeter::Print() const
+{
+	std::cout << Greeting() << std::endl;
+}
+
+
+} // namespace Example

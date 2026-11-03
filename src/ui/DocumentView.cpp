@@ -7,6 +7,8 @@
 #include "DocumentView.h"
 
 #include <Alert.h>
+#include <CardLayout.h>
+#include <CardView.h>
 #include <Catalog.h>
 #include <ControlLook.h>
 #include <File.h>
@@ -34,6 +36,9 @@
 #include <vector>
 
 #include "AtomicFile.h"
+#include "BuildRunner.h"
+#include "DiffView.h"
+#include "GitChanges.h"
 #include "GutterView.h"
 #include "Json.h"
 #include "JsonOutline.h"
@@ -53,10 +58,27 @@ static const bigtime_t kPreviewSyncDelay = 100000;
 // Edits of a JSON document within this time make one parse.
 static const bigtime_t kJsonUpdateDelay = 100000;
 
+// Typing that pauses this long diffs the text against HEAD again.
+static const bigtime_t kChangesDelay = 400000;
+
 // The items of a Markdown or a JSON document's split.
 enum {
 	kTextItem = 0,
 	kPreviewItem
+};
+
+// The cards below the jump bar.
+enum {
+	kEditorCard = 0,
+	kChangesCard
+};
+
+enum {
+	kMsgChangesOutput			= 'dcOt',
+		// string "line"
+	kMsgChangesFinished			= 'dcFn',
+		// int32 "exit_code"
+	kMsgUpdateChanges			= 'dcUp'
 };
 
 
@@ -110,7 +132,18 @@ DocumentView::DocumentView(HaikuCode::SourceLanguage language)
 	fParseAnnotation(),
 	fReportedModified(false),
 	fDiskChangedSinceLoad(false),
-	fReportedDeleted(false)
+	fReportedDeleted(false),
+	fCards(NULL),
+	fDiffView(NULL),
+	fGitRunner(NULL),
+	fChangesRunner(NULL),
+	fCommittedKnown(false),
+	fInRepository(false),
+	fChangesErrorLogged(false),
+	fChangesStep(kChangesStepNone),
+	fChangesGeneration(0),
+	fChangesRunGeneration(0),
+	fChangesRefreshPending(false)
 {
 	const bool markdown = language == HaikuCode::SourceLanguage::Markdown;
 	const bool json = language == HaikuCode::SourceLanguage::Json;
@@ -162,20 +195,28 @@ DocumentView::DocumentView(HaikuCode::SourceLanguage language)
 	BScrollView* scrollView = new (std::nothrow) BScrollView("editorScroll",
 		fTextView, 0, !markdown, true, B_NO_BORDER);
 
-	BLayoutBuilder::Group<> builder(this);
-	builder
+	fDiffView = new (std::nothrow) DiffView();
+	BScrollView* diffScrollView = new (std::nothrow) BScrollView(
+		"diffScroll", fDiffView, 0, true, true, B_NO_BORDER);
+
+	fCards = new (std::nothrow) BCardView("documentCards");
+
+	// The jump bar stays above both cards.
+	BLayoutBuilder::Group<>(this)
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
 			.Add(fPathView)
 			.Add(separator)
 			.Add(fSymbolField)
-		.End();
+		.End()
+		.Add(fCards);
 
+	BLayoutBuilder::Cards<> cards(fCards);
 	if (markdown) {
 		// Line numbers of wrapped lines would not match the rows, so a
 		// Markdown document has no gutter.
 		fPreview = new (std::nothrow) MarkdownPreviewView();
-		builder
+		cards
 			.AddSplit(B_HORIZONTAL, 0)
 				.GetSplitView(&fPreviewSplit)
 				.Add(scrollView, 1.0f)
@@ -193,7 +234,7 @@ DocumentView::DocumentView(HaikuCode::SourceLanguage language)
 			// The text keeps its gutter and its unwrapped lines; the group
 			// of both is the split's text item.
 			fJsonPreview = new (std::nothrow) JsonPreviewView(this);
-			builder
+			cards
 				.AddSplit(B_HORIZONTAL, 0)
 					.GetSplitView(&fPreviewSplit)
 					.AddGroup(B_HORIZONTAL, 0, 1.0f)
@@ -206,13 +247,18 @@ DocumentView::DocumentView(HaikuCode::SourceLanguage language)
 					.SetCollapsible(kPreviewItem, true)
 				.End();
 		} else {
-			builder
+			cards
 				.AddGroup(B_HORIZONTAL, 0)
 					.Add(gutter)
 					.Add(scrollView)
 				.End();
 		}
 	}
+	// A card layout's maximum is the smallest maximum of its cards; the
+	// diff's is unlimited, like the editor's.
+	cards
+		.Add(diffScrollView)
+		.SetVisibleItem(kEditorCard);
 
 	_RescanSymbols();
 }
@@ -223,6 +269,9 @@ DocumentView::~DocumentView()
 	delete fRescanRunner;
 	delete fPreviewSyncRunner;
 	delete fJsonUpdateRunner;
+	delete fChangesRunner;
+	// Waits for a git process that still runs.
+	delete fGitRunner;
 }
 
 
@@ -232,6 +281,11 @@ DocumentView::AttachedToWindow()
 	BGroupView::AttachedToWindow();
 	// Menu items can only target a handler that has a looper.
 	fSymbolMenu->SetTargetForItems(this);
+
+	// Its messenger needs the looper too.
+	if (fGitRunner == NULL)
+		fGitRunner = new (std::nothrow) BuildRunner(BMessenger(this));
+	RefreshChanges();
 }
 
 
@@ -267,6 +321,26 @@ DocumentView::MessageReceived(BMessage* message)
 
 		case kMsgJsonRowSelected:
 			_JumpToSelectedRow();
+			break;
+
+		case kMsgChangesOutput:
+		{
+			const char* line;
+			if (fChangesStep != kChangesStepNone
+				&& message->FindString("line", &line) == B_OK) {
+				fGitOutput.push_back(line);
+			}
+			break;
+		}
+
+		case kMsgChangesFinished:
+			_ChangesStepFinished(message->GetInt32("exit_code", -1));
+			break;
+
+		case kMsgUpdateChanges:
+			delete fChangesRunner;
+			fChangesRunner = NULL;
+			_UpdateChanges();
 			break;
 
 		default:
@@ -341,6 +415,20 @@ DocumentView::OpenFile(const entry_ref& ref)
 	delete fJsonUpdateRunner;
 	fJsonUpdateRunner = NULL;
 	_RescanSymbols();
+
+	// Another file, or this one reloaded: HEAD is read again, and a run
+	// still in flight is ignored. Until then nothing counts as changed.
+	delete fChangesRunner;
+	fChangesRunner = NULL;
+	fChangesGeneration++;
+	fGitRoot.clear();
+	fGitPath.clear();
+	fCommittedLines.clear();
+	fCommittedKnown = false;
+	fInRepository = false;
+	fChangesErrorLogged = false;
+	_RecomputeChanges();
+	RefreshChanges();
 	return B_OK;
 }
 
@@ -369,6 +457,8 @@ DocumentView::Save()
 		fDiskStamp = HaikuCode::FileStamp();
 	fDiskChangedSinceLoad = false;
 	fReportedDeleted = false;
+	// A save often follows a commit or a checkout made elsewhere.
+	RefreshChanges();
 	return B_OK;
 }
 
@@ -690,7 +780,11 @@ DocumentView::HasPreview() const
 void
 DocumentView::SetPaneLayout(MarkdownLayout layout)
 {
-	if (fPreviewSplit == NULL || layout == PaneLayout())
+	if (fPreviewSplit == NULL)
+		return;
+	// A layout is chosen to be seen, so the editor card comes back.
+	SetChangesVisible(false);
+	if (layout == PaneLayout())
 		return;
 
 	const bool editorWasVisible = _IsSplitItemVisible(kTextItem);
@@ -732,8 +826,68 @@ DocumentView::IsPreviewVisible() const
 void
 DocumentView::RevealEditor()
 {
+	SetChangesVisible(false);
 	if (PaneLayout() == kPreviewOnly)
 		SetPaneLayout(kEditorAndPreview);
+}
+
+
+void
+DocumentView::RefreshChanges()
+{
+	if (CurrentPath() == NULL)
+		return;
+
+	// Detached, its messenger would lose the results; AttachedToWindow()
+	// refreshes.
+	if (fGitRunner == NULL || Window() == NULL
+		|| fChangesStep != kChangesStepNone) {
+		fChangesRefreshPending = true;
+		return;
+	}
+	_StartChangesRefresh();
+}
+
+
+bool
+DocumentView::HasChanges() const
+{
+	return !fChanges.IsEmpty();
+}
+
+
+bool
+DocumentView::IsShowingChanges() const
+{
+	return fCards->CardLayout()->VisibleIndex() == kChangesCard;
+}
+
+
+// The editor keeps its selection and scroll position while the Changes view
+// is shown, so switching back returns to the same place. A hidden editor
+// keeps no focus, as with Preview Only, so that typing does not edit unseen
+// text.
+void
+DocumentView::SetChangesVisible(bool visible)
+{
+	if (visible == IsShowingChanges())
+		return;
+
+	if (visible) {
+		fCards->CardLayout()->SetVisibleItem(kChangesCard);
+		if (fTextView->IsFocus())
+			fTextView->MakeFocus(false);
+		// The edits of the last moments may not be diffed yet.
+		if (fCommittedKnown)
+			_RecomputeChanges();
+		else
+			fDiffView->SetDiff(fChanges);
+		return;
+	}
+
+	fCards->CardLayout()->SetVisibleItem(kEditorCard);
+	if (Window() != NULL && PaneLayout() != kPreviewOnly)
+		fTextView->MakeFocus(true);
 }
 
 
@@ -758,6 +912,8 @@ DocumentView::TextChanged()
 		fReportedModified = true;
 		Window()->PostMessage(kMsgDocumentModified);
 	}
+
+	_ScheduleChangesUpdate();
 
 	if (fLanguage == HaikuCode::SourceLanguage::None || Window() == NULL)
 		return;
@@ -1032,4 +1188,210 @@ DocumentView::_JumpToSelectedRow()
 	offset = std::min(offset, fTextView->TextLength());
 	fTextView->Select(offset, offset);
 	_ScrollToLine(fTextView->LogicalLineAt(offset) + 1);
+}
+
+
+void
+DocumentView::_StartChangesRefresh()
+{
+	fChangesRefreshPending = false;
+	fChangesRunGeneration = fChangesGeneration;
+	_StartChangesStep(kChangesStepFileInfo);
+}
+
+
+// File info runs in the file's directory, which need not be inside the
+// project; show runs at the root, where the path is relative to.
+void
+DocumentView::_StartChangesStep(ChangesStep step)
+{
+	HaikuCode::Command command;
+	if (step == kChangesStepFileInfo) {
+		BPath directory;
+		if (fPath.GetParent(&directory) != B_OK) {
+			_ChangesFailed(NULL);
+			return;
+		}
+		command = HaikuCode::GitFileInfoCommand(directory.Path());
+	} else
+		command = HaikuCode::GitShowHeadCommand(fGitRoot, fGitPath);
+
+	fGitOutput.clear();
+	std::string error;
+	if (fGitRunner->Start(command, kMsgChangesFinished, error, false,
+			kMsgChangesOutput) != B_OK) {
+		_ChangesFailed(error.c_str());
+		return;
+	}
+	fChangesStep = step;
+}
+
+
+void
+DocumentView::_ChangesStepFinished(int32 exitCode)
+{
+	const ChangesStep step = fChangesStep;
+	fChangesStep = kChangesStepNone;
+	if (fChangesRunGeneration != fChangesGeneration) {
+		// Another file was opened, or this one reloaded, while git ran.
+		fGitOutput.clear();
+		_ChangesSequenceEnded();
+		return;
+	}
+
+	switch (step) {
+		case kChangesStepFileInfo:
+			_FileInfoFinished(exitCode);
+			break;
+		case kChangesStepShow:
+			_ShowFinished(exitCode);
+			break;
+		case kChangesStepNone:
+			break;
+	}
+}
+
+
+// Outside a repository, or without git, there is nothing to compare with
+// and nothing to report; that is known until the file is opened again.
+void
+DocumentView::_FileInfoFinished(int32 exitCode)
+{
+	if (exitCode == 0) {
+		std::string output;
+		for (const std::string& line : fGitOutput)
+			output += line + "\n";
+		std::string root;
+		std::string prefix;
+		if (HaikuCode::ParseGitFileInfo(output, root, prefix)) {
+			fInRepository = true;
+			fGitRoot = root;
+			fGitPath = prefix + fPath.Leaf();
+			_StartChangesStep(kChangesStepShow);
+			return;
+		}
+	} else if (exitCode == 128 || exitCode == 127) {
+		fInRepository = false;
+		fGitRoot.clear();
+		fGitPath.clear();
+		fCommittedLines.clear();
+		fCommittedKnown = true;
+		fGitOutput.clear();
+		_RecomputeChanges();
+		_ChangesSequenceEnded();
+		return;
+	}
+	_ChangesFailed(NULL);
+}
+
+
+// The output lines are the file's lines in HEAD. Exit code 128: the file
+// is not in HEAD (untracked, newly added, or no commit yet), so all of it
+// counts as added.
+void
+DocumentView::_ShowFinished(int32 exitCode)
+{
+	if (exitCode == 0)
+		fCommittedLines.swap(fGitOutput);
+	else if (exitCode == 128)
+		fCommittedLines.clear();
+	else {
+		_ChangesFailed(NULL);
+		return;
+	}
+
+	fGitOutput.clear();
+	fCommittedKnown = true;
+	_RecomputeChanges();
+	_ChangesSequenceEnded();
+}
+
+
+// The committed lines stay unknown, so the next refresh tries again, and
+// nothing counts as changed. git's messages reach the console once per
+// file, not with every refresh.
+void
+DocumentView::_ChangesFailed(const char* error)
+{
+	fCommittedLines.clear();
+	fCommittedKnown = false;
+
+	std::vector<std::string> lines;
+	lines.swap(fGitOutput);
+	if (error != NULL && error[0] != '\0')
+		lines.push_back(error);
+	if (!fChangesErrorLogged && !lines.empty() && Window() != NULL) {
+		fChangesErrorLogged = true;
+		for (const std::string& line : lines) {
+			BMessage message(kMsgLogLine);
+			message.AddString("line", line.c_str());
+			Window()->PostMessage(&message);
+		}
+	}
+
+	_RecomputeChanges();
+	_ChangesSequenceEnded();
+}
+
+
+// Runs the refresh that was asked for while git ran.
+void
+DocumentView::_ChangesSequenceEnded()
+{
+	if (fChangesRefreshPending && fChangesStep == kChangesStepNone
+		&& fGitRunner != NULL && Window() != NULL && CurrentPath() != NULL) {
+		_StartChangesRefresh();
+	}
+}
+
+
+// One recomputation per burst of typing, as for the symbol rescan; outside
+// a repository there is nothing to recompute.
+void
+DocumentView::_ScheduleChangesUpdate()
+{
+	if (Window() == NULL || CurrentPath() == NULL
+		|| (fCommittedKnown && !fInRepository)) {
+		return;
+	}
+
+	delete fChangesRunner;
+	BMessage message(kMsgUpdateChanges);
+	fChangesRunner = new (std::nothrow) BMessageRunner(BMessenger(this),
+		&message, kChangesDelay, 1);
+	if (fChangesRunner != NULL && fChangesRunner->InitCheck() != B_OK) {
+		delete fChangesRunner;
+		fChangesRunner = NULL;
+		_UpdateChanges();
+	}
+}
+
+
+// Typing diffs the cached lines of HEAD again and does not run git. Only
+// when a failure left them unknown is HEAD read again; a run in flight
+// diffs the text as it is when it ends.
+void
+DocumentView::_UpdateChanges()
+{
+	if (fCommittedKnown)
+		_RecomputeChanges();
+	else if (fChangesStep == kChangesStepNone)
+		RefreshChanges();
+}
+
+
+// Diffs the editor's text, unsaved edits included, against the committed
+// lines; the gutter and a shown Changes view follow.
+void
+DocumentView::_RecomputeChanges()
+{
+	fChanges = HaikuCode::LineDiff();
+	if (fInRepository && fCommittedKnown) {
+		fChanges = HaikuCode::DiffLines(fCommittedLines,
+			HaikuCode::SplitLines(
+				std::string(fTextView->Text(), fTextView->TextLength())));
+	}
+	fTextView->SetLineChanges(HaikuCode::ChangedLines(fChanges));
+	if (IsShowingChanges())
+		fDiffView->SetDiff(fChanges);
 }

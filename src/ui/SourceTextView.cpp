@@ -401,6 +401,32 @@ SourceTextView::ExecutionLine() const
 }
 
 
+void
+SourceTextView::SetLineChanges(
+	const std::vector<HaikuCode::LineChange>& changes)
+{
+	if (changes.size() == fLineChanges.size()
+		&& std::equal(changes.begin(), changes.end(), fLineChanges.begin(),
+			[](const HaikuCode::LineChange& a,
+				const HaikuCode::LineChange& b) {
+				return a.line == b.line && a.kind == b.kind;
+			})) {
+		return;
+	}
+
+	fLineChanges = changes;
+	if (fGutter != NULL)
+		fGutter->Invalidate();
+}
+
+
+const std::vector<HaikuCode::LineChange>&
+SourceTextView::LineChanges() const
+{
+	return fLineChanges;
+}
+
+
 DocumentView*
 SourceTextView::Document() const
 {
@@ -531,7 +557,7 @@ SourceTextView::InsertText(const char* text, int32 length, int32 offset,
 
 	const bool track = !fLoading && length > 0
 		&& (_IsHighlighting() || !fAnnotations.empty()
-			|| !fBreakpointLines.empty());
+			|| !fBreakpointLines.empty() || !fLineChanges.empty());
 	int32 firstLine = 0;
 	int32 addedLines = 0;
 	if (track) {
@@ -545,6 +571,7 @@ SourceTextView::InsertText(const char* text, int32 length, int32 offset,
 	if (track) {
 		_ShiftAnnotations(firstLine, addedLines);
 		_ShiftBreakpoints(firstLine, addedLines);
+		_ShiftLineChanges(firstLine, addedLines);
 		if (_IsHighlighting())
 			_Update(firstLine, addedLines);
 	}
@@ -564,7 +591,7 @@ SourceTextView::DeleteText(int32 fromOffset, int32 toOffset)
 	toOffset = std::min(std::max(toOffset, (int32)0), TextLength());
 	const bool track = !fLoading && fromOffset < toOffset
 		&& (_IsHighlighting() || !fAnnotations.empty()
-			|| !fBreakpointLines.empty());
+			|| !fBreakpointLines.empty() || !fLineChanges.empty());
 	int32 firstLine = 0;
 	int32 removedLines = 0;
 	if (track) {
@@ -578,6 +605,7 @@ SourceTextView::DeleteText(int32 fromOffset, int32 toOffset)
 	if (track) {
 		_ShiftAnnotations(firstLine, -removedLines);
 		_ShiftBreakpoints(firstLine, -removedLines);
+		_ShiftLineChanges(firstLine, -removedLines);
 		if (_IsHighlighting())
 			_Update(firstLine, -removedLines);
 	}
@@ -675,6 +703,30 @@ SourceTextView::_ShiftBreakpoints(int32 firstLine, int32 lineDelta)
 		fGutter->Invalidate();
 	if (fDocument != NULL)
 		fDocument->BreakpointsMoved();
+}
+
+
+// Same rule as for breakpoints, so that the bars stay on their lines until
+// the document diffs the text again once typing pauses.
+void
+SourceTextView::_ShiftLineChanges(int32 firstLine, int32 lineDelta)
+{
+	if (lineDelta == 0 || fLineChanges.empty())
+		return;
+
+	std::vector<HaikuCode::LineChange> shifted;
+	for (HaikuCode::LineChange change : fLineChanges) {
+		const int32 index = change.line - 1;
+		if (index > firstLine) {
+			if (lineDelta < 0 && index <= firstLine - lineDelta)
+				continue;
+			change.line += lineDelta;
+		}
+		shifted.push_back(change);
+	}
+	fLineChanges.swap(shifted);
+	if (fGutter != NULL)
+		fGutter->Invalidate();
 }
 
 

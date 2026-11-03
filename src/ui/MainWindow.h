@@ -229,6 +229,7 @@ private:
 			BMenuItem*			fEditorOnlyItem;
 			BMenuItem*			fEditorAndPreviewItem;
 			BMenuItem*			fPreviewOnlyItem;
+			BMenuItem*			fShowChangesItem;
 			BMenuItem*			fRunItem;
 			BMenuItem*			fStopItem;
 			BMenuItem*			fBuildItem;

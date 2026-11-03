@@ -709,6 +709,15 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
+		case kMsgSourceControlRefreshed:
+		{
+			// After a commit the Changes view and the change bars empty.
+			DocumentView* document = fEditor->CurrentDocument();
+			if (document != NULL)
+				document->RefreshChanges();
+			break;
+		}
+
 		case kMsgShowFindBar:
 			fEditor->ShowFindBar(NULL);
 			break;
@@ -785,6 +794,14 @@ MainWindow::MessageReceived(BMessage* message)
 					|| layout == kPreviewOnly)) {
 				_SetPaneLayout((MarkdownLayout)layout);
 			}
+			break;
+		}
+
+		case kMsgToggleChanges:
+		{
+			DocumentView* document = fEditor->CurrentDocument();
+			if (document != NULL)
+				document->SetChangesVisible(!document->IsShowingChanges());
 			break;
 		}
 
@@ -910,6 +927,13 @@ MainWindow::MenusBeginning()
 	fEditorAndPreviewItem->SetMarked(layout == kEditorAndPreview);
 	fPreviewOnlyItem->SetEnabled(hasPreview);
 	fPreviewOnlyItem->SetMarked(layout == kPreviewOnly);
+
+	const bool showingChanges = document != NULL
+		&& document->IsShowingChanges();
+	fShowChangesItem->SetLabel(showingChanges
+		? B_TRANSLATE("Hide Changes") : B_TRANSLATE("Show Changes"));
+	fShowChangesItem->SetEnabled(document != NULL
+		&& (showingChanges || document->HasChanges()));
 }
 
 
@@ -1046,6 +1070,10 @@ MainWindow::_BuildMenuBar()
 	previewOnly->AddInt32("layout", kPreviewOnly);
 	fPreviewOnlyItem = AddMenuItem(menu, B_TRANSLATE("Preview Only"),
 		previewOnly, 'P', B_SHIFT_KEY | B_OPTION_KEY);
+	menu->AddSeparatorItem();
+	// Opt+Cmd+Return, as in Xcode.
+	fShowChangesItem = AddMenuItem(menu, B_TRANSLATE("Show Changes"),
+		kMsgToggleChanges, B_ENTER, B_OPTION_KEY);
 	menu->AddSeparatorItem();
 	fProjectSettingsItem = AddMenuItem(menu, B_TRANSLATE("Project Settings"),
 		kMsgShowProjectEditor);
@@ -1264,7 +1292,8 @@ MainWindow::_CloseTab(int32 index)
 }
 
 
-// The Inspector and the annotations follow the current document.
+// The Inspector and the annotations follow the current document; its
+// changes are read again, since HEAD may have moved meanwhile.
 void
 MainWindow::_DocumentSelected()
 {
@@ -1275,6 +1304,8 @@ MainWindow::_DocumentSelected()
 		fInspectorPath = "";
 		fInspector->Clear();
 	}
+	if (document != NULL)
+		document->RefreshChanges();
 }
 
 
@@ -2701,6 +2732,10 @@ MainWindow::_OpenFileAtLine(BMessage* message)
 		fEditor->SelectRange(line, column, message->GetInt32("length", 0));
 	else
 		fEditor->GoToLine(line);
+
+	DocumentView* document = fEditor->CurrentDocument();
+	if (message->GetBool("changes", false) && document != NULL)
+		document->SetChangesVisible(true);
 }
 
 

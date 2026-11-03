@@ -26,6 +26,8 @@ static const float kBreakpointColumnWidth = 14;
 static const float kMarkerInset = kBreakpointColumnWidth + 3;
 static const float kMarkerDiameter = 6;
 static const float kTagPointWidth = 5;
+// The change bar at the left edge, under the breakpoint tag.
+static const float kChangeBarWidth = 3;
 
 
 static int32
@@ -87,11 +89,26 @@ GutterView::Draw(BRect updateRect)
 
 	const std::set<int32>& breakpoints = fTextView->BreakpointLines();
 	const int32 executionLine = fTextView->ExecutionLine();
+	const std::vector<HaikuCode::LineChange>& changes
+		= fTextView->LineChanges();
+	std::vector<HaikuCode::LineChange>::const_iterator change
+		= std::lower_bound(changes.begin(), changes.end(), firstLine + 1,
+			[](const HaikuCode::LineChange& item, int32 value) {
+				return item.line < value;
+			});
 
 	for (int32 line = firstLine; line <= lastLine; line++) {
 		BRect lineFrame = fTextView->LineFrame(line);
 		float top = lineFrame.top - scrollTop;
 		const float middle = top + lineFrame.Height() / 2;
+
+		while (change != changes.end() && change->line < line + 1)
+			change++;
+		if (change != changes.end() && change->line == line + 1) {
+			SetHighColor(SyntaxTheme::ChangeBarColor(change->kind));
+			FillRect(BRect(0, top, kChangeBarWidth - 1,
+				top + lineFrame.Height()));
+		}
 
 		const bool hasBreakpoint = breakpoints.count(line + 1) > 0;
 		if (hasBreakpoint) {

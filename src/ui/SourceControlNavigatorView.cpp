@@ -10,6 +10,8 @@
 #include <Catalog.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
+#include <MenuItem.h>
+#include <PopUpMenu.h>
 #include <ScrollView.h>
 #include <String.h>
 #include <StringItem.h>
@@ -41,7 +43,25 @@ enum {
 	kMsgGitFileSelected			= 'gSel',
 	kMsgGitFileInvoked			= 'gInv',
 		// int32 "index" (one per selected item)
-	kMsgGitMessageModified		= 'gMsg'
+	kMsgGitMessageModified		= 'gMsg',
+	kMsgGitOpenSelected			= 'gOpn',
+	kMsgGitShowChanges			= 'gShC'
+		// Both from the context menu, for the selected items.
+};
+
+
+// The list of changes with a context menu on the secondary mouse button,
+// whose items go to the navigator.
+class ChangeListView : public BListView {
+public:
+								ChangeListView(BHandler* target);
+
+	virtual	void				MouseDown(BPoint where);
+
+private:
+			void				_ShowContextMenu(BPoint where);
+
+			BHandler*			fTarget;
 };
 
 
@@ -84,6 +104,65 @@ ChangeItem::File() const
 }
 
 
+ChangeListView::ChangeListView(BHandler* target)
+	:
+	BListView("changes", B_MULTIPLE_SELECTION_LIST),
+	fTarget(target)
+{
+}
+
+
+// A click on an item that is not selected selects only it; one on a
+// selected item keeps the selection, so that the menu acts on all of it.
+void
+ChangeListView::MouseDown(BPoint where)
+{
+	int32 buttons = 0;
+	BMessage* message = Window() != NULL ? Window()->CurrentMessage() : NULL;
+	if (message != NULL)
+		message->FindInt32("buttons", &buttons);
+
+	if ((buttons & B_SECONDARY_MOUSE_BUTTON) == 0) {
+		BListView::MouseDown(where);
+		return;
+	}
+
+	const int32 index = IndexOf(where);
+	if (index >= 0 && !IsItemSelected(index))
+		Select(index);
+	_ShowContextMenu(where);
+}
+
+
+void
+ChangeListView::_ShowContextMenu(BPoint where)
+{
+	BPopUpMenu* menu = new (std::nothrow) BPopUpMenu("context", false,
+		false);
+	if (menu == NULL)
+		return;
+
+	BMenuItem* openItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE_COMMENT("Open",
+			"Context menu of the Source Control navigator"),
+		new (std::nothrow) BMessage(kMsgGitOpenSelected));
+	BMenuItem* changesItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE("Show Changes"),
+		new (std::nothrow) BMessage(kMsgGitShowChanges));
+	const bool hasSelection = CurrentSelection() >= 0;
+	if (openItem != NULL)
+		openItem->SetEnabled(hasSelection);
+	if (changesItem != NULL)
+		changesItem->SetEnabled(hasSelection);
+	menu->AddItem(openItem);
+	menu->AddItem(changesItem);
+
+	menu->SetTargetForItems(fTarget);
+	menu->SetAsyncAutoDestruct(true);
+	menu->Go(ConvertToScreen(where), true, false, true);
+}
+
+
 SourceControlNavigatorView::SourceControlNavigatorView()
 	:
 	BGroupView("sourceControlNavigator", B_VERTICAL, 0),
@@ -101,8 +180,7 @@ SourceControlNavigatorView::SourceControlNavigatorView()
 	fBranchView->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
 	fBranchView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 
-	fListView = new (std::nothrow) BListView("changes",
-		B_MULTIPLE_SELECTION_LIST);
+	fListView = new (std::nothrow) ChangeListView(this);
 	// Fixed limits, so neither the items nor their absence size the pane.
 	fListView->SetExplicitMinSize(BSize(160, 100));
 	fListView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
@@ -206,7 +284,23 @@ SourceControlNavigatorView::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgGitFileInvoked:
-			_OpenItems(message);
+		{
+			std::vector<int32> indexes;
+			int32 index;
+			for (int32 i = 0;
+					message->FindInt32("index", i, &index) == B_OK; i++) {
+				indexes.push_back(index);
+			}
+			_OpenItems(indexes, false);
+			break;
+		}
+
+		case kMsgGitOpenSelected:
+			_OpenItems(_SelectedIndexes(), false);
+			break;
+
+		case kMsgGitShowChanges:
+			_OpenItems(_SelectedIndexes(), true);
 			break;
 
 		default:
@@ -422,6 +516,10 @@ SourceControlNavigatorView::_StatusFinished(int32 exitCode)
 			_Log(B_TRANSLATE("Could not read the output of git status."));
 		}
 	}
+	// Open documents compare themselves with HEAD again, which a commit
+	// or a checkout may have moved.
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgSourceControlRefreshed);
 	_SequenceEnded();
 }
 
@@ -531,16 +629,16 @@ SourceControlNavigatorView::_RemoveItems()
 }
 
 
-// Opens the invoked files; deleted and ignored entries and untracked
-// directories have nothing to open.
+// Opens the files at the indexes; deleted and ignored entries and
+// untracked directories have nothing to open.
 void
-SourceControlNavigatorView::_OpenItems(BMessage* message)
+SourceControlNavigatorView::_OpenItems(const std::vector<int32>& indexes,
+	bool changes)
 {
 	if (Window() == NULL || fRoot.empty())
 		return;
 
-	int32 index;
-	for (int32 i = 0; message->FindInt32("index", i, &index) == B_OK; i++) {
+	for (int32 index : indexes) {
 		ChangeItem* item = dynamic_cast<ChangeItem*>(
 			fListView->ItemAt(index));
 		if (item == NULL)
@@ -559,8 +657,20 @@ SourceControlNavigatorView::_OpenItems(BMessage* message)
 		open.AddInt32("line", 1);
 		open.AddInt32("column", 0);
 		open.AddInt32("length", 0);
+		if (changes)
+			open.AddBool("changes", true);
 		Window()->PostMessage(&open);
 	}
+}
+
+
+std::vector<int32>
+SourceControlNavigatorView::_SelectedIndexes() const
+{
+	std::vector<int32> indexes;
+	for (int32 i = 0; fListView->CurrentSelection(i) >= 0; i++)
+		indexes.push_back(fListView->CurrentSelection(i));
+	return indexes;
 }
 
 
