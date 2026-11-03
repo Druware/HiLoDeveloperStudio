@@ -3,9 +3,9 @@
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
-resource app_signature "application/x-vnd.HaikuCode";
+resource app_signature "application/x-vnd.Druware-HaikuCode";
 
-resource app_name_catalog_entry "x-vnd.HaikuCode:System name:HaikuCode";
+resource app_name_catalog_entry "x-vnd.Druware-HaikuCode:System name:HaikuCode";
 
 resource app_flags B_SINGLE_LAUNCH;
 

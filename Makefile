@@ -9,7 +9,7 @@
 
 NAME = HaikuCode
 TYPE = APP
-APP_MIME_SIG = application/x-vnd.HaikuCode
+APP_MIME_SIG = x-vnd.Druware-HaikuCode
 
 SRCS = \
 	src/app/App.cpp \

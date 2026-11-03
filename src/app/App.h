@@ -12,7 +12,7 @@
 #include "Settings.h"
 
 
-const char* const kApplicationSignature = "application/x-vnd.HaikuCode";
+const char* const kApplicationSignature = "application/x-vnd.Druware-HaikuCode";
 
 
 class App : public BApplication {

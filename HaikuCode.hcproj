@@ -14,7 +14,7 @@ end
 
 target HaikuCode
 	type application
-	signature application/x-vnd.HaikuCode
+	signature application/x-vnd.Druware-HaikuCode
 	source src/app/App.cpp
 	source src/app/BreakpointStore.cpp
 	source src/app/BuildRunner.cpp
