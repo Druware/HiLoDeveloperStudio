@@ -80,20 +80,42 @@ On Haiku (baseline R1/beta5 or later with the development tools; the build was v
 
 ```
 make          # builds the HaikuCode app with the standard makefile-engine
-make test     # runs the core unit tests
+make test     # builds and runs the core unit tests (needs cppunit_devel)
 ```
+
+HaikuCode's own tests are stock CppUnit (one `CppUnit::TestCase` class per area in `tests/<Name>Test.{h,cpp}`, 285 tests), so `make test` needs the cppunit package on Haiku: `pkgman install cppunit_devel`. The suite builds with gcc 13 under `-Werror` and passes through `make test` on the verified machine (2026-11-02), and the IDE runs it too: `HaikuCode.hcproj` has a `CoreTests` unit-test target, so the Tests navigator lists and runs HaikuCode's own tests.
+
+The strings are translated (English and German, `locales/`). The catalogs are built with the makefile-engine's targets:
+
+```
+make catkeys          # collects locales/en.catkeys from the B_TRANSLATE calls (on Haiku)
+make catalogs         # builds the binary catalogs of LOCALES (en de) from locales/*.catkeys
+make bindcatalogs     # embeds the catalogs in the executable; what a release uses
+make catalogsinstall  # installs them, for testing (an installed catalog overrides the embedded one)
+```
+
+`tests/CatkeysTest` fails when `locales/en.catkeys` and the `B_TRANSLATE` calls in the sources drift apart, or when `locales/de.catkeys` lacks a string, so a new string goes into both catalogs (collect it on Haiku with `make catkeys`, translate the German line).
+
+The version is the one line in `VERSION` (1.0.1-alpha); `resources/HaikuCode.rdef` and `CHANGELOG.md` must agree with it, and a test checks that. To release:
+
+```
+tools/bump-version 1.0.2-alpha   # rewrites VERSION, the rdef's app_version block, adds a changelog section, renames the recipe; prints the git commands
+tools/make-package               # on Haiku: release build, bindcatalogs and a .hpkg in build/
+```
+
+`docs/releasing.md` has the whole process and what has been run so far.
 
 If you copy the sources to Haiku from another machine whose clock is ahead of the Haiku box (the verified machine's clock was four hours behind), file times in the future make the makefile-engine's `mkdepend` step loop forever. Copy with `tar -m`, or `touch` the tree first.
 
 On a development host (macOS, Linux or Haiku):
 
 ```
-make -f Makefile.host test            # same as: make -C tests check
+make -f Makefile.host test            # same as: make -C tests check; needs Homebrew's cppunit on macOS
 make -f Makefile.host syntax-check    # HAIKU_HEADERS defaults to a local Haiku checkout; override it
 make -f Makefile.host clean
 ```
 
-To build and run the unit-test targets of a project opened in HaikuCode (not needed to build HaikuCode itself), install cppunit on the Haiku machine: `pkgman install cppunit_devel` (1.14.0 was installed on the verified machine).
+On macOS the host tests need CppUnit: `brew install cppunit` (`tests/Makefile` finds it with `brew --prefix cppunit`; set `CPPUNIT_PREFIX` to use another installation). Building HaikuCode itself needs no cppunit. cppunit is also what the unit-test targets of a project opened in HaikuCode link: `pkgman install cppunit_devel` on the Haiku machine that builds them (1.14.0 was installed on the verified machine).
 
 `HAIKU_HEADERS` defaults to `/Users/arsatori/Sources/local/haiku-yt6801/reference/haiku/headers` (a read-only Haiku master checkout on the author's machine). How the headers are made to parse on a foreign host is documented in the header comment of `Makefile.host`.
 
@@ -101,16 +123,20 @@ To build and run the unit-test targets of a project opened in HaikuCode (not nee
 
 | Path | Contents |
 |---|---|
-| `src/core/` | Portable C++17, namespace `HaikuCode`, no Haiku headers: project model, `.hcproj` parser and writer, Makefile generator, build planner, diagnostic parser, process runner, C/C++ syntax highlighter (`SyntaxHighlighter`), symbol scanner (`SymbolScanner`), project search (`ProjectSearch`), ctags index parsing (`SymbolIndex`), git status and commands (`GitStatus`), GDB/MI parser and debug session model (`GdbMi`, `DebugSession`), project templates and the unit-test target template (`ProjectTemplates`), project editing helpers (`ProjectEdit`), the unit-test runner's output parser (`TestOutput`), HVIF icon encoder and SVG export (`HvifWriter`, `HaikuCodeIcon`, `HvifSvg`), navigator tab icons (`NavigatorIcons`), toolbar and Debug area button icons (`ToolBarIcons`); the highlighter and symbol scanner also cover Markdown |
+| `src/core/` | Portable C++17, namespace `HaikuCode`, no Haiku headers: project model, `.hcproj` parser and writer, Makefile generator, build planner, diagnostic parser, process runner, C/C++ syntax highlighter (`SyntaxHighlighter`), symbol scanner (`SymbolScanner`), project search (`ProjectSearch`), ctags index parsing (`SymbolIndex`), git status and commands (`GitStatus`), GDB/MI parser and debug session model (`GdbMi`, `DebugSession`), project templates and the unit-test target template (`ProjectTemplates`), project editing helpers (`ProjectEdit`), the unit-test runner's output parser (`TestOutput`), HVIF icon encoder and SVG export (`HvifWriter`, `HaikuCodeIcon`, `HvifSvg`), navigator tab icons (`NavigatorIcons`), toolbar and Debug area button icons (`ToolBarIcons`), the Help search order (`HelpPaths`), change-on-disk classification (`FileChange`), editor-to-preview line mapping (`PreviewSync`), Makefile and Jamfile import (`ProjectImport`), version parsing and formatting (`Version`); the highlighter and symbol scanner also cover Markdown |
 | `src/app/` | `BApplication`, `main.cpp`, settings, message constants, `BuildRunner` worker thread |
-| `src/ui/` | Main window, toolbar, navigators, editor area, inspector, debug area, `DocumentView` (one per tab), `GutterView`, `FindBar`, `SourceTextView`, Symbols, Source Control and Tests navigators (`SymbolsNavigatorView`, `SourceControlNavigatorView`, `TestsNavigatorView`), Tracker file icons for list rows (`FileIcons`), icon buttons shared by the toolbar and the Debug area (`IconButtons`), the Markdown preview wrapper (`MarkdownPreviewView`), syntax colour theme (`SyntaxTheme`), New Project window, project settings editor, target membership in the inspector |
+| `src/ui/` | Main window, toolbar, navigators, editor area, inspector, debug area, `DocumentView` (one per tab), `GutterView`, `FindBar`, `SourceTextView`, Symbols, Source Control and Tests navigators (`SymbolsNavigatorView`, `SourceControlNavigatorView`, `TestsNavigatorView`), Tracker file icons for list rows (`FileIcons`), icon buttons shared by the toolbar and the Debug area (`IconButtons`), the Markdown preview wrapper (`MarkdownPreviewView`) and the Markdown layouts (`MarkdownLayout.h`), the splitter that tells the window when a drag collapses a pane (`PaneSplitView`), plural count text (`PluralText`), syntax colour theme (`SyntaxTheme`), New Project window, project settings editor, target membership in the inspector |
 | `third_party/markedly/` | Part of the Markedly Markdown editor, copied unchanged and under Markedly's own licence (GPLv3 or commercial), not MIT: the portable Markdown kit with md4c, its Haiku preview and 16 conformance fixtures. `PROVENANCE.md` lists every file. See Licensing |
-| `tests/` | Core unit tests with a small self-contained harness (`tests/TestHarness.h`); the `test_Markedly*.cpp` files and `tests/MarkedlyTestSupport.h` are ported from Markedly and carry its licence |
+| `tests/` | Core unit tests on stock CppUnit: one `CppUnit::TestCase` class per area (`<Name>Test.{h,cpp}`), the root suite in `HaikuCodeTests.cpp`, `TestRunner.cpp` (byte-identical to the runner HaikuCode generates for unit-test targets, which a test checks), `tests/Makefile`; the `Markedly*Test.{h,cpp}` files and `MarkedlyTestSupport.h` are ported from Markedly and carry its licence |
+| `tests/fixtures/` | Build files the importer tests read: `import/` holds makefile-engine Makefiles and three Jamfiles copied from the Haiku tree |
 | `examples/HelloHaiku/` | Sample project and the `ProjectFile` test fixture |
 | `HaikuCode.hcproj` | HaikuCode's own project file (dogfooding) |
-| `resources/HaikuCode.rdef` | Application signature, version, flags, vector icon (generated block) |
+| `resources/HaikuCode.rdef` | Application signature, version (`app_version`, kept equal to `VERSION` by a test), flags, vector icon (generated block) |
+| `VERSION`, `CHANGELOG.md` | The version number (the single source) and the changes per version |
+| `locales/` | `en.catkeys` (the source strings, collected on Haiku) and `de.catkeys` (the German translation) |
+| `packaging/` | The HaikuPorts recipe (`haikucode-1.0.1~alpha.recipe`) and `PackageInfo.in`, the template for the package `tools/make-package` builds |
 | `resources/HaikuCode.svg` | Publishable SVG export of the icon (generated by `make -f Makefile.host icon`, kept equal to the exporter's output by a test) |
-| `tools/` | `make-icon.cpp`, regenerates the vector icon block (`make -f Makefile.host icon`) and also writes the SVG export to `resources/HaikuCode.svg` and the raw `.hvif` to `build/host/` (`tools/make-icon svg [scale]` prints the SVG); the same run writes the navigator tab icon previews to `build/host/navigator-<name>.svg` (`tools/make-icon navigator <name> svg [scale]` prints one) and the toolbar button icon previews to `build/host/toolbar-<name>.svg` |
+| `tools/` | `bump-version` (moves the tree to a new version) and `make-package` (release build and `.hpkg` on Haiku), both shell scripts; `make-icon.cpp`, regenerates the vector icon block (`make -f Makefile.host icon`) and also writes the SVG export to `resources/HaikuCode.svg` and the raw `.hvif` to `build/host/` (`tools/make-icon svg [scale]` prints the SVG); the same run writes the navigator tab icon previews to `build/host/navigator-<name>.svg` (`tools/make-icon navigator <name> svg [scale]` prints one) and the toolbar button icon previews to `build/host/toolbar-<name>.svg` |
 | `Makefile`, `Makefile.host` | Haiku build (makefile-engine); host-side `test`, `syntax-check`, `clean` |
 | `docs/` | Design documents (below) |
 
@@ -122,6 +148,8 @@ To build and run the unit-test targets of a project opened in HaikuCode (not nee
 |---|---|
 | `docs/architecture.md` | Window layout, Xcode-to-HaikuCode mapping, components, threading model, debugging, unit tests, Markdown, generated Makefile, coding conventions, prior art |
 | `docs/project-file-format.md` | Precise specification of the `.hcproj` text format, version 1 |
+| `docs/user-guide.md` | The user guide by task: projects, editing, build and run, debugging, find and symbols, source control, tests, Markdown, settings; Help > HaikuCode Help opens it |
+| `docs/releasing.md` | The version number, the steps of a release, localisation, the package and the recipe, and where 1.0.1-alpha stands |
 | `docs/roadmap.md` | Milestones M0 to M7 with checklists and open decisions |
 | `docs/licensing.md` | Which licence covers which part of the tree (HaikuCode's MIT, Markedly's GPLv3-or-commercial, md4c's MIT) and what that means for distributing a binary |
 | `docs/hvif-format.md` | Byte-level specification of the Haiku Vector Icon Format (coordinate and float24 encodings, styles and gradient matrices, path commands, shapes, strokes, LOD), derived from Haiku's `FlatIconImporter` and checked against shipping icons; the reference for `HvifWriter` |
@@ -162,4 +190,4 @@ Haiku already has IDEs: [Genio](https://github.com/Genio-The-Haiku-IDE/Genio) an
 
 ## Licensing
 
-HaikuCode's own sources are MIT (`LICENSE`). `third_party/markedly` is not: it is part of the author's Markedly Markdown editor, kept under Markedly's own licence, GPLv3 or commercial (`third_party/markedly/COPYING` and `LICENSE`, Copyright 2026 Druware Software Designs), and was deliberately not relabelled, because the long-term licensing of the two Druware projects is undecided. Its vendored md4c is MIT. A binary built from this tree therefore combines MIT code with GPLv3-or-commercial code and cannot be distributed under MIT terms alone until that decision is made. `docs/licensing.md` has the details, and `third_party/markedly/PROVENANCE.md` lists every copied file and records that none was edited. Nothing here is legal advice.
+HaikuCode's own sources are MIT (`LICENSE`). `third_party/markedly` is not: it is part of the author's Markedly Markdown editor, kept under Markedly's own licence, GPLv3 or commercial (`third_party/markedly/COPYING` and `LICENSE`, Copyright 2026 Druware Software Designs), and was deliberately not relabelled, because the long-term licensing of the two Druware projects is undecided. Its vendored md4c is MIT. A binary built from this tree therefore combines MIT code with GPLv3-or-commercial code and cannot be distributed under MIT terms alone until that decision is made. `docs/licensing.md` has the details, and `third_party/markedly/PROVENANCE.md` lists every copied file and records that none was edited. The package built by `tools/make-package` and the HaikuPorts recipe name both licences (`MIT`, `GNU GPL v3`) and ship `LICENSE`, `COPYING-markedly`, `LICENSE-markedly` and `LICENSE-md4c.md`; About HaikuCode says that the code is MIT and that the Markdown preview includes Markedly's code under its own licence. The licence of a distributed binary remains an open decision, and the repository is private. Nothing here is legal advice.

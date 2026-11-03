@@ -36,7 +36,7 @@ Both targets are of type `unit-test`, link `-lcppunit` and have a scheme of the 
 
 ## Running
 
-- All targets: Product > Test (Cmd+U), or the Tests navigator's Run button with nothing selected. Both targets are built and then run one after the other (one runner process runs at a time), so this is the queued-targets case. `HangTests` never finishes, so a run of everything ends only with Stop.
+- All targets: Product > Test (Cmd+U), or the Tests navigator's Run button with nothing selected. Each target is built and then run before the next target is built (one runner process runs at a time), so this is the queued-targets case. `HangTests` never finishes, so a run of everything ends only with Stop.
 - One target: select `DemoTests` or `HangTests` in the Tests navigator (Cmd+6) and press Run.
 - One suite or one test: select it in the navigator and press Run; for example `DemoTestsTest/PassesToo` alone passes, and `HangTestsTest/Passes` alone finishes normally.
 
@@ -44,4 +44,4 @@ From a Terminal the runner speaks the same protocol the IDE uses: `DemoTests --l
 
 ## The Debugger window
 
-On Haiku a crashing program normally opens the debug server's alert (the Debugger window, which offers to debug the program, save a report or terminate it). While that window is open the crashed runner process has not exited yet, so the test run is blocked and the navigator keeps `Crashes` amber until the window is dismissed. Choose to terminate the program to let the run finish and the ERROR be reported.
+On Haiku a crashing program normally opens the debug server's alert (the Debugger window, which offers to debug the program, save a report or terminate it). While that window is open the crashed runner process has not exited yet, so the test run is blocked and the navigator keeps `Crashes` amber until the window is dismissed. Choose to terminate the program to let the run finish and the ERROR be reported. Killing the crashed runner from a Terminal ends the run too, and the test ends red with the detail "The test runner ended while running this test (exit code 137)." (seen on Haiku), but it leaves Haiku's Debugger alert on screen, to be dismissed by hand.
