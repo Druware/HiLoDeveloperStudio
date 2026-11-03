@@ -21,6 +21,7 @@
 #include "HaikuCodeIcon.h"
 #include "HvifDecoder.h"
 #include "HvifWriter.h"
+#include "ProjectFile.h"
 #include "TestUtilities.h"
 
 
@@ -521,6 +522,34 @@ HvifWriterTest::TestRdefResource()
 }
 
 
+void
+HvifWriterTest::TestNamedRdefResource()
+{
+	Bytes bytes;
+	for (int i = 0; i < 40; i++)
+		bytes.push_back((uint8_t)(255 - i));
+	std::string hex;
+	static const char kDigits[] = "0123456789ABCDEF";
+	for (uint8_t byte : bytes) {
+		hex += kDigits[byte >> 4];
+		hex += kDigits[byte & 15];
+	}
+
+	// The form of Haiku's own type icons (FileTypes.icons.rdef), with the
+	// same lines as the vector_icon block.
+	std::string expected
+		= "resource(1, \"BEOS:text/x-vnd.Test-doc\") #'VICN' array {\n"
+		"\t$\"" + hex.substr(0, 64) + "\"\n"
+		"\t$\"" + hex.substr(64) + "\"\n"
+		"};\n";
+	CPPUNIT_ASSERT_EQUAL(expected,
+		HvifToRdefResource(bytes, 1, "BEOS:text/x-vnd.Test-doc"));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("resource(101, \"N\") #'VICN' array {\n};\n"),
+		HvifToRdefResource(Bytes(), 101, "N"));
+}
+
+
 static bool
 WholeNumber(float value)
 {
@@ -626,6 +655,103 @@ HvifWriterTest::TestHaikuCodeIcon()
 }
 
 
+void
+HvifWriterTest::TestHaikuCodeProjectIcon()
+{
+	HvifIcon icon = HaikuCodeProjectIcon();
+	CPPUNIT_ASSERT(icon.shapes.size() >= 20 && icon.shapes.size() <= 40);
+
+	Bytes bytes = EncodeHvif(icon);
+	CPPUNIT_ASSERT(!bytes.empty());
+	CPPUNIT_ASSERT(bytes.size() < 1200);
+
+	HvifIcon decoded;
+	CPPUNIT_ASSERT(Decode(bytes, decoded));
+	CPPUNIT_ASSERT_EQUAL(decoded.styles.size(), icon.styles.size());
+	CPPUNIT_ASSERT_EQUAL(decoded.paths.size(), icon.paths.size());
+	CPPUNIT_ASSERT_EQUAL(decoded.shapes.size(), icon.shapes.size());
+	for (size_t i = 0; i < icon.paths.size(); i++) {
+		CPPUNIT_ASSERT(decoded.paths[i].points == icon.paths[i].points);
+		CPPUNIT_ASSERT_EQUAL(decoded.paths[i].closed, icon.paths[i].closed);
+	}
+
+	int smallOutlines = 0;
+	for (size_t i = 0; i < icon.shapes.size(); i++) {
+		const HvifShape& shape = decoded.shapes[i];
+		CPPUNIT_ASSERT_EQUAL(shape.style, icon.shapes[i].style);
+		CPPUNIT_ASSERT(shape.paths == icon.shapes[i].paths);
+		CPPUNIT_ASSERT_EQUAL(shape.hasStroke, icon.shapes[i].hasStroke);
+		CPPUNIT_ASSERT(!shape.hasTranslation);
+
+		// The 16 pixel variant (0..21), the 32 pixel and larger one
+		// (21..255), and the motif's fine detail from 42 pixels (42..255).
+		if (shape.hasLod) {
+			CPPUNIT_ASSERT((shape.minLod == 0 && shape.maxLod == 21)
+				|| (shape.minLod == 21 && shape.maxLod == 255)
+				|| (shape.minLod == 42 && shape.maxLod == 255));
+		}
+		if (shape.hasStroke && shape.stroke.width == 6 && shape.hasLod
+			&& shape.maxLod == 21)
+			smallOutlines++;
+
+		// Outline centre-lines stay inside x 2..60, y 3..60.
+		if (shape.hasStroke && shape.stroke.width >= 4) {
+			for (uint8_t path : icon.shapes[i].paths) {
+				for (const HvifPoint& point : icon.paths[path].points) {
+					CPPUNIT_ASSERT(point.first >= 2 && point.first <= 60);
+					CPPUNIT_ASSERT(point.second >= 3 && point.second <= 60);
+				}
+			}
+		}
+	}
+	// At 16 pixels: the two sheets and the tray, without the window and
+	// the wrench.
+	CPPUNIT_ASSERT_EQUAL(3, smallOutlines);
+
+	// The shadows of the sheets (the first shape) and of the motif are the
+	// only translucent shapes.
+	int translucent = 0;
+	for (const HvifStyle& style : icon.styles) {
+		if (!style.gradient && style.a != 255)
+			translucent++;
+		for (const HvifGradientStop& stop : style.stops)
+			CPPUNIT_ASSERT_EQUAL(uint8_t(255), stop.a);
+	}
+	CPPUNIT_ASSERT_EQUAL(2, translucent);
+	CPPUNIT_ASSERT(icon.styles[icon.shapes[0].style].a < 255);
+
+	// The motif is the application icon's, at half size: every path of
+	// the application icon is there, scaled by 0.5 and moved by (2, 30).
+	HvifIcon application = HaikuCodeIcon();
+	for (const HvifPath& path : application.paths) {
+		HvifPath placed = path;
+		for (std::vector<HvifPoint>* points
+				: { &placed.points, &placed.inHandles, &placed.outHandles }) {
+			for (HvifPoint& point : *points) {
+				point = HvifPoint(point.first * 0.5f + 2,
+					point.second * 0.5f + 30);
+			}
+		}
+		bool found = false;
+		for (const HvifPath& candidate : icon.paths) {
+			found = found || (candidate.points == placed.points
+				&& candidate.inHandles == placed.inHandles
+				&& candidate.outHandles == placed.outHandles
+				&& candidate.closed == placed.closed);
+		}
+		CPPUNIT_ASSERT(found);
+	}
+
+	// The resource in HaikuCode.rdef is the current encoding, named after
+	// the project file type, which the rdef also lists as supported.
+	std::string rdef = ReadTextFile(SourcePath("resources/HaikuCode.rdef"));
+	CPPUNIT_ASSERT(Contains(rdef, HvifToRdefResource(bytes, 1,
+		std::string("BEOS:") + kProjectFileMimeType)));
+	CPPUNIT_ASSERT(Contains(rdef,
+		"\"types\" = \"" + std::string(kProjectFileMimeType) + "\""));
+}
+
+
 CppUnit::Test*
 HvifWriterTest::suite()
 {
@@ -648,7 +774,11 @@ HvifWriterTest::suite()
 		"RejectsInvalidIcons", &HvifWriterTest::TestRejectsInvalidIcons));
 	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("RdefResource",
 		&HvifWriterTest::TestRdefResource));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("NamedRdefResource",
+		&HvifWriterTest::TestNamedRdefResource));
 	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("HaikuCodeIcon",
 		&HvifWriterTest::TestHaikuCodeIcon));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>(
+		"HaikuCodeProjectIcon", &HvifWriterTest::TestHaikuCodeProjectIcon));
 	return suite;
 }

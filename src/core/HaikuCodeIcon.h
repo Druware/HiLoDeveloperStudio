@@ -17,6 +17,11 @@ namespace HaikuCode {
 // out of it.
 HvifIcon		HaikuCodeIcon();
 
+// The icon of HaikuCode project files (.hcproj) in the same style: a Haiku
+// document sheet with a folded corner, lying on a second sheet, with the
+// application icon's toolbox at half size at its lower left.
+HvifIcon		HaikuCodeProjectIcon();
+
 
 } // namespace HaikuCode
 

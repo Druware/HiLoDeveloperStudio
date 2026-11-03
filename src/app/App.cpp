@@ -11,15 +11,19 @@
 #include <Catalog.h>
 #include <Entry.h>
 #include <File.h>
+#include <Message.h>
+#include <MimeType.h>
 #include <Path.h>
 #include <Roster.h>
 #include <String.h>
 #include <new>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "MainWindow.h"
 #include "Messages.h"
+#include "ProjectFile.h"
 #include "Version.h"
 
 
@@ -61,6 +65,120 @@ ResourceVersion()
 }
 
 
+static void
+ReportTypeError(const char* what, status_t status)
+{
+	if (status != B_OK) {
+		fprintf(stderr, "HaikuCode: project file type %s: could not %s: "
+			"%s\n", HaikuCode::kProjectFileMimeType, what, strerror(status));
+	}
+}
+
+
+// Installs the project file type, or completes it: the registrar installs
+// the types of the file_types resource itself when it enters HaikuCode into
+// the MIME database (with HaikuCode as their preferred application), but
+// without a description, an extension or a sniffer rule. Only what is
+// missing is set, as the registrar does for the application's own entry, so
+// that what the user changed in FileTypes stays. No icon is set on the type:
+// Tracker shows the type's own icon when it has one (one the user chose) and
+// otherwise the one its preferred application supplies for it, HaikuCode's
+// (see UpdateProjectFileIcon()).
+static void
+CompleteProjectFileType()
+{
+	BMimeType type(HaikuCode::kProjectFileMimeType);
+	if (type.InitCheck() != B_OK)
+		return;
+
+	status_t status;
+	if (!type.IsInstalled()) {
+		status = type.Install();
+		if (status != B_OK) {
+			ReportTypeError("install it", status);
+			return;
+		}
+	}
+
+	char text[B_MIME_TYPE_LENGTH];
+	if (type.GetShortDescription(text) != B_OK) {
+		ReportTypeError("set its short description",
+			type.SetShortDescription(B_TRANSLATE("HaikuCode project")));
+	}
+	if (type.GetLongDescription(text) != B_OK) {
+		ReportTypeError("set its long description",
+			type.SetLongDescription(B_TRANSLATE("HaikuCode project file")));
+	}
+
+	BMessage extensions;
+	if (type.GetFileExtensions(&extensions) != B_OK
+		|| !extensions.HasString("extensions")) {
+		extensions.MakeEmpty();
+		status = extensions.AddString("extensions",
+			HaikuCode::kProjectFileExtension);
+		if (status == B_OK)
+			status = type.SetFileExtensions(&extensions);
+		ReportTypeError("set its extension", status);
+	}
+
+	BString rule;
+	if (type.GetSnifferRule(&rule) != B_OK || rule.IsEmpty()) {
+		ReportTypeError("set its sniffer rule",
+			type.SetSnifferRule(HaikuCode::kProjectFileSnifferRule));
+	}
+
+	if (type.GetPreferredApp(text) != B_OK) {
+		ReportTypeError("set its preferred application",
+			type.SetPreferredApp(kApplicationSignature));
+	}
+}
+
+
+// Gives HaikuCode's entry in the MIME database the project file icon from
+// this executable's resources, unless it has it already. The registrar
+// copies the icons of the file_types resource there too, but only when it
+// first enters the application into the database, so an icon that a later
+// version changes would not reach Tracker.
+static void
+UpdateProjectFileIcon()
+{
+	app_info info;
+	if (be_app->GetAppInfo(&info) != B_OK)
+		return;
+
+	BFile file(&info.ref, B_READ_ONLY);
+	BAppFileInfo appInfo(&file);
+	if (appInfo.InitCheck() != B_OK)
+		return;
+	appInfo.SetInfoLocation(B_USE_RESOURCES);
+
+	uint8* icon = NULL;
+	size_t iconSize = 0;
+	status_t status = appInfo.GetIconForType(HaikuCode::kProjectFileMimeType,
+		&icon, &iconSize);
+	if (status != B_OK) {
+		ReportTypeError("read its icon from the resources", status);
+		return;
+	}
+
+	BMimeType application(kApplicationSignature);
+	uint8* current = NULL;
+	size_t currentSize = 0;
+	bool upToDate = application.GetIconForType(
+			HaikuCode::kProjectFileMimeType, &current, &currentSize) == B_OK
+		&& currentSize == iconSize && memcmp(current, icon, iconSize) == 0;
+	// BMimeType allocates with new[], BAppFileInfo with malloc().
+	delete[] current;
+
+	if (!upToDate) {
+		ReportTypeError("set HaikuCode's icon for it",
+			application.SetIconForType(HaikuCode::kProjectFileMimeType, icon,
+				iconSize));
+	}
+	free(icon);
+}
+
+
 App::App()
 	:
 	BApplication(kApplicationSignature),
@@ -72,6 +190,12 @@ App::App()
 		fprintf(stderr, "HaikuCode: could not load settings: %s\n",
 			strerror(status));
 	}
+
+	// Here rather than in ReadyToRun(): the files of the launch arrive
+	// before ReadyToRun(), and opening a project file sets its type when
+	// the type is installed.
+	CompleteProjectFileType();
+	UpdateProjectFileIcon();
 }
 
 

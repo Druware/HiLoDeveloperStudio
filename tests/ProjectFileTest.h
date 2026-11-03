@@ -28,6 +28,7 @@ public:
 			void				TestSavesAndLoads();
 			void				TestLoadAndSaveReportErrors();
 			void				TestTargetProductNamesAndEffectiveSettings();
+			void				TestFileType();
 
 	static	CppUnit::Test*		suite();
 };

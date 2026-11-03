@@ -166,6 +166,12 @@ void			AppendHvifFloat24(std::vector<uint8_t>& bytes, float value);
 // at most 64 hex digits per $"..." line.
 std::string		HvifToRdefResource(const std::vector<uint8_t>& bytes);
 
+// Formats the bytes as an rdef "resource(<id>, "<name>") #'VICN' array
+// { ... };" block, the form for a vector icon that is found by its name,
+// such as the "BEOS:<type>" icon an application supplies for a file type.
+std::string		HvifToRdefResource(const std::vector<uint8_t>& bytes,
+					int32_t id, const std::string& name);
+
 
 } // namespace HaikuCode
 

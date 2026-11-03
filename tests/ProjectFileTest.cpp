@@ -441,6 +441,43 @@ ProjectFileTest::TestTargetProductNamesAndEffectiveSettings()
 }
 
 
+void
+ProjectFileTest::TestFileType()
+{
+	// Untyped and generically typed project files get the type; files with
+	// any other type, such as one the user chose, keep theirs.
+	CPPUNIT_ASSERT(ProjectFile::ShouldSetType(""));
+	CPPUNIT_ASSERT(ProjectFile::ShouldSetType("text/plain"));
+	CPPUNIT_ASSERT(ProjectFile::ShouldSetType("application/octet-stream"));
+	CPPUNIT_ASSERT(!ProjectFile::ShouldSetType(kProjectFileMimeType));
+	CPPUNIT_ASSERT(!ProjectFile::ShouldSetType("text/x-source-code"));
+	CPPUNIT_ASSERT(!ProjectFile::ShouldSetType("text/plain2"));
+
+	// The sniffer rule matches what Serialize() writes at the start of
+	// every project file, the fixtures included, with a priority above the
+	// 0.25 of Haiku's text sniffer.
+	CPPUNIT_ASSERT_EQUAL(
+		"0.50 (\"" + std::string(kProjectFileHeader) + "\")",
+		std::string(kProjectFileSnifferRule));
+	CPPUNIT_ASSERT(std::strtod(kProjectFileSnifferRule, nullptr) > 0.25);
+	CPPUNIT_ASSERT_EQUAL(0u,
+		(unsigned)ProjectFile::Serialize(Project()).find(
+			std::string(kProjectFileHeader) + "\n"));
+	CPPUNIT_ASSERT_EQUAL(0u, (unsigned)ReadTextFile(SourcePath(kFixture))
+		.find(std::string(kProjectFileHeader) + "\n"));
+
+	// The type is a text subtype that HaikuCode's rdef lists as supported.
+	CPPUNIT_ASSERT_EQUAL(0u,
+		(unsigned)std::string(kProjectFileMimeType).find("text/"));
+	std::string rdef = ReadTextFile(SourcePath("resources/HaikuCode.rdef"));
+	CPPUNIT_ASSERT(Contains(rdef,
+		"resource file_types message {\n\t\"types\" = \""
+			+ std::string(kProjectFileMimeType) + "\"\n};\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("hcproj"),
+		std::string(kProjectFileExtension));
+}
+
+
 CppUnit::Test*
 ProjectFileTest::suite()
 {
@@ -479,5 +516,7 @@ ProjectFileTest::suite()
 	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
 		"TargetProductNamesAndEffectiveSettings",
 		&ProjectFileTest::TestTargetProductNamesAndEffectiveSettings));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>("FileType",
+		&ProjectFileTest::TestFileType));
 	return suite;
 }
