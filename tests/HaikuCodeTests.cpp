@@ -34,6 +34,7 @@
 #include "SyntaxHighlighterTest.h"
 #include "TestOutputTest.h"
 #include "ToolBarIconsTest.h"
+#include "VersionTest.h"
 
 
 CppUnit::Test*
@@ -66,5 +67,6 @@ addonTestFunc()
 	suite->addTest(SyntaxHighlighterTest::suite());
 	suite->addTest(TestOutputTest::suite());
 	suite->addTest(ToolBarIconsTest::suite());
+	suite->addTest(VersionTest::suite());
 	return suite;
 }

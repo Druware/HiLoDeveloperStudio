@@ -38,6 +38,7 @@ SRCS = \
 	src/core/SyntaxHighlighter.cpp \
 	src/core/TestOutput.cpp \
 	src/core/ToolBarIcons.cpp \
+	src/core/Version.cpp \
 	src/ui/BreakpointItem.cpp \
 	src/ui/BreakpointsNavigatorView.cpp \
 	src/ui/DebugAreaView.cpp \

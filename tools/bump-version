@@ -1,0 +1,268 @@
+#!/bin/sh
+# Copyright 2026, HaikuCode contributors.
+# All rights reserved. Distributed under the terms of the MIT License.
+#
+# Moves HaikuCode to a new version:
+#
+#	tools/bump-version <version> [<repository root>]
+#
+# <version> is MAJOR.MIDDLE.MINOR[-VARIETY[.INTERNAL]]: decimal numbers
+# without leading zeros (at most 9 digits), VARIETY one of development,
+# alpha, beta, gamma and golden-master, no suffix for a final release, an
+# absent INTERNAL meaning 0 (the grammar of ParseVersion in
+# src/core/Version.h; ".0" is dropped, as VersionText does). The repository
+# root defaults to the directory above this script.
+#
+# The script writes VERSION, rewrites the major, middle, minor, variety and
+# internal lines of the app_version block in resources/HaikuCode.rdef
+# (nothing else in the file changes), adds a "## <version> - <today>"
+# section to CHANGELOG.md before the first existing "## " section when there
+# is none for <version> yet, and renames packaging/haikucode-*.recipe to the
+# new package version when there is such a file. It checks everything
+# before it changes anything, never runs git, and prints the next steps.
+
+set -e
+
+usage()
+{
+	echo "usage: tools/bump-version <version> [<repository root>]" >&2
+	exit 2
+}
+
+
+fail()
+{
+	echo "bump-version: $*" >&2
+	exit 1
+}
+
+
+# A decimal number without leading zeros, at most 9 digits.
+is_number()
+{
+	case $1 in
+		'' | *[!0-9]* | 0?*)
+			return 1
+			;;
+	esac
+	[ ${#1} -le 9 ]
+}
+
+
+[ $# -ge 1 ] && [ $# -le 2 ] || usage
+version=$1
+if [ $# -eq 2 ]; then
+	root=$2
+else
+	root=$(dirname "$0")/..
+fi
+[ -d "$root" ] || fail "no such directory: $root"
+root=$(cd "$root" && pwd)
+
+case $version in
+	*-*)
+		numbers=${version%%-*}
+		suffix=${version#*-}
+		;;
+	*)
+		numbers=$version
+		suffix=
+		;;
+esac
+
+case $numbers in
+	*.*.*.*)
+		fail "\"$numbers\" has more than three numbers before the variety"
+		;;
+	*.*.*)
+		;;
+	*)
+		fail "\"$numbers\" is not MAJOR.MIDDLE.MINOR (three numbers)"
+		;;
+esac
+major=${numbers%%.*}
+rest=${numbers#*.}
+middle=${rest%%.*}
+minor=${rest#*.}
+for part in "major:$major" "middle:$middle" "minor:$minor"; do
+	is_number "${part#*:}" || fail "the ${part%%:*} number \"${part#*:}\"" \
+		"is not a decimal number without leading zeros of at most 9 digits"
+done
+
+internal=0
+if [ -z "$suffix" ]; then
+	case $version in
+		*-) fail "unknown variety \"\" after \"-\"" ;;
+	esac
+	variety=final
+else
+	case $suffix in
+		*.*)
+			variety=${suffix%%.*}
+			internal=${suffix#*.}
+			is_number "$internal" || fail "the internal number" \
+				"\"$internal\" is not a decimal number without leading" \
+				"zeros of at most 9 digits"
+			;;
+		*)
+			variety=$suffix
+			;;
+	esac
+fi
+
+case $variety in
+	development)
+		rdefVariety=B_APPV_DEVELOPMENT
+		displayVariety=development
+		packageVariety=development
+		;;
+	alpha | beta | gamma)
+		rdefVariety=B_APPV_$(echo "$variety" | tr a-z A-Z)
+		displayVariety=$variety
+		packageVariety=$variety
+		;;
+	golden-master)
+		rdefVariety=B_APPV_GOLDEN_MASTER
+		displayVariety="golden master"
+		packageVariety=goldenmaster
+		;;
+	final)
+		rdefVariety=B_APPV_FINAL
+		;;
+	*)
+		fail "unknown variety \"$variety\" (expected development, alpha," \
+			"beta, gamma or golden-master; a final version has no suffix)"
+		;;
+esac
+
+# The canonical forms, as VersionText, DisplayVersion and PackageVersion in
+# src/core/Version.cpp write them.
+if [ "$variety" = final ]; then
+	version=$numbers
+	displayVersion=$numbers
+	packageVersion=$numbers
+elif [ "$internal" = 0 ]; then
+	version=$numbers-$variety
+	displayVersion="$numbers $displayVariety"
+	packageVersion=$numbers~$packageVariety
+else
+	version=$numbers-$variety.$internal
+	displayVersion="$numbers $displayVariety $internal"
+	packageVersion=$numbers~$packageVariety$internal
+fi
+
+versionFile=$root/VERSION
+rdefFile=$root/resources/HaikuCode.rdef
+changelogFile=$root/CHANGELOG.md
+[ -f "$rdefFile" ] || fail "no such file: $rdefFile"
+[ -f "$changelogFile" ] || fail "no such file: $changelogFile"
+
+recipe=
+for candidate in "$root"/packaging/haikucode-*.recipe; do
+	[ -f "$candidate" ] || continue
+	[ -z "$recipe" ] || fail "more than one packaging/haikucode-*.recipe"
+	recipe=$candidate
+done
+
+today=$(date +%Y-%m-%d)
+temporary=$(mktemp -d "${TMPDIR:-/tmp}/bump-version.XXXXXX")
+trap 'rm -rf "$temporary"' EXIT
+
+# The app_version block: replace the value of the five fields, keeping the
+# text before "=" and from the "," on.
+awk -v major="$major" -v middle="$middle" -v minor="$minor" \
+	-v variety="$rdefVariety" -v internal="$internal" '
+	BEGIN {
+		value["major"] = major
+		value["middle"] = middle
+		value["minor"] = minor
+		value["variety"] = variety
+		value["internal"] = internal
+	}
+	/^resource[ \t]+app_version[ \t]*\{/ { inBlock = 1 }
+	inBlock {
+		name = $0
+		sub(/^[ \t]*/, "", name)
+		sub(/[ \t]*=.*$/, "", name)
+		if (name in value && index($0, "=") > 0) {
+			equals = index($0, "=")
+			comma = index($0, ",")
+			$0 = substr($0, 1, equals) " " value[name] \
+				(comma > 0 ? substr($0, comma) : "")
+			replaced++
+		}
+		if ($0 ~ /\}/)
+			inBlock = 0
+	}
+	{ print }
+	END {
+		if (replaced != 5)
+			exit 1
+	}
+' "$rdefFile" > "$temporary/rdef" \
+	|| fail "$rdefFile: no app_version block with major, middle, minor," \
+		"variety and internal"
+
+# CHANGELOG.md: a new section before the first "## " line, or at the end.
+escaped=$(printf '%s' "$version" | sed 's/[.]/[.]/g')
+if grep -Eq "^## $escaped( - .+| \(.*\))?[[:space:]]*\$" "$changelogFile"
+then
+	changelogNews="already has a $version section"
+else
+	awk -v heading="## $version - $today" '
+		function section()
+		{
+			print heading
+			print ""
+			print "### Added"
+			print ""
+			print "### Changed"
+			print ""
+			done = 1
+		}
+		/^## / && !done { section() }
+		{ print }
+		END {
+			if (!done) {
+				print ""
+				section()
+			}
+		}
+	' "$changelogFile" > "$temporary/changelog"
+	changelogNews="added \"## $version - $today\" (fill it in)"
+fi
+
+# Everything is checked; change the files.
+oldVersion="(none)"
+[ -f "$versionFile" ] && oldVersion=$(sed -n 1p "$versionFile")
+printf '%s\n' "$version" > "$versionFile"
+cat "$temporary/rdef" > "$rdefFile"
+[ -f "$temporary/changelog" ] && cat "$temporary/changelog" > "$changelogFile"
+
+newRecipe=
+if [ -n "$recipe" ]; then
+	newRecipe=$root/packaging/haikucode-$packageVersion.recipe
+	[ "$recipe" = "$newRecipe" ] || mv "$recipe" "$newRecipe"
+fi
+
+echo "VERSION: $oldVersion -> $version"
+echo "resources/HaikuCode.rdef: app_version $major.$middle.$minor," \
+	"$rdefVariety, internal $internal"
+echo "CHANGELOG.md: $changelogNews"
+paths="VERSION resources/HaikuCode.rdef CHANGELOG.md"
+if [ -n "$recipe" ]; then
+	if [ "$recipe" = "$newRecipe" ]; then
+		echo "packaging/${newRecipe##*/}: name unchanged"
+	else
+		echo "packaging/${recipe##*/} -> packaging/${newRecipe##*/}"
+	fi
+	paths="$paths packaging"
+fi
+echo
+echo "Next steps:"
+echo "  1. Describe the release in CHANGELOG.md."
+echo "  2. make -f Makefile.host test"
+echo "  3. git add -A $paths"
+echo "     git commit -m \"Version $version\""
+echo "  4. git tag -a v$version -m \"HaikuCode $displayVersion\""
+echo "  5. git push --follow-tags"

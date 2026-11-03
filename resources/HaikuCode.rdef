@@ -10,11 +10,11 @@ resource app_name_catalog_entry "x-vnd.Druware-HaikuCode:System name:HaikuCode";
 resource app_flags B_SINGLE_LAUNCH;
 
 resource app_version {
-	major  = 0,
-	middle = 1,
-	minor  = 0,
+	major  = 1,
+	middle = 0,
+	minor  = 1,
 
-	variety = B_APPV_DEVELOPMENT,
+	variety = B_APPV_ALPHA,
 	internal = 0,
 
 	short_info = "HaikuCode",

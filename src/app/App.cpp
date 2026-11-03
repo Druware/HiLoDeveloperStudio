@@ -7,19 +7,58 @@
 #include "App.h"
 
 #include <Alert.h>
+#include <AppFileInfo.h>
 #include <Catalog.h>
 #include <Entry.h>
+#include <File.h>
 #include <Path.h>
+#include <Roster.h>
+#include <String.h>
 #include <new>
 #include <stdio.h>
 #include <string.h>
 
 #include "MainWindow.h"
 #include "Messages.h"
+#include "Version.h"
 
 
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "App"
+
+
+static_assert(B_DEVELOPMENT_VERSION == 0 && B_FINAL_VERSION == 5,
+	"HaikuCode::VersionVariety follows info_variety");
+
+
+// The version in the app_version resource of the running executable, for
+// display, or an empty string when it cannot be read.
+static BString
+ResourceVersion()
+{
+	app_info info;
+	if (be_app->GetAppInfo(&info) != B_OK)
+		return BString();
+
+	BFile file(&info.ref, B_READ_ONLY);
+	if (file.InitCheck() != B_OK)
+		return BString();
+
+	BAppFileInfo appInfo(&file);
+	if (appInfo.InitCheck() != B_OK)
+		return BString();
+	appInfo.SetInfoLocation(B_USE_RESOURCES);
+
+	version_info versionInfo;
+	if (appInfo.GetVersionInfo(&versionInfo, B_APP_VERSION_KIND) != B_OK)
+		return BString();
+
+	HaikuCode::Version version = HaikuCode::VersionFromParts(
+		(int)versionInfo.major, (int)versionInfo.middle,
+		(int)versionInfo.minor, (int)versionInfo.variety,
+		(int)versionInfo.internal);
+	return BString(HaikuCode::DisplayVersion(version).c_str());
+}
 
 
 App::App()
@@ -101,12 +140,20 @@ App::RefsReceived(BMessage* message)
 void
 App::AboutRequested()
 {
+	BString text(B_TRANSLATE("HaikuCode %version%\n\n"
+		"An Xcode-style IDE for Haiku.\n\n"
+		"Copyright 2026, HaikuCode contributors.\n"
+		"HaikuCode's own code is distributed under the terms of the MIT "
+		"License. The Markdown preview includes code from Markedly, which is "
+		"under its own licence (GPLv3 or commercial); see "
+		"docs/licensing.md."));
+	const BString version = ResourceVersion();
+	if (version.IsEmpty())
+		text.ReplaceFirst(" %version%", "");
+	text.ReplaceAll("%version%", version.String());
+
 	BAlert* alert = new (std::nothrow) BAlert(B_TRANSLATE("About HaikuCode"),
-		B_TRANSLATE("HaikuCode\n\n"
-			"An Xcode-style IDE for Haiku.\n\n"
-			"Copyright 2026, HaikuCode contributors.\n"
-			"Distributed under the terms of the MIT License."),
-		B_TRANSLATE("OK"));
+		text.String(), B_TRANSLATE("OK"));
 	if (alert == NULL)
 		return;
 

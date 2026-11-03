@@ -41,6 +41,7 @@ target HaikuCode
 	source src/core/SyntaxHighlighter.cpp
 	source src/core/TestOutput.cpp
 	source src/core/ToolBarIcons.cpp
+	source src/core/Version.cpp
 	source src/ui/BreakpointItem.cpp
 	source src/ui/BreakpointsNavigatorView.cpp
 	source src/ui/DebugAreaView.cpp
@@ -107,6 +108,7 @@ target HaikuCode
 	header src/core/SyntaxHighlighter.h
 	header src/core/TestOutput.h
 	header src/core/ToolBarIcons.h
+	header src/core/Version.h
 	header src/ui/BreakpointItem.h
 	header src/ui/BreakpointsNavigatorView.h
 	header src/ui/DebugAreaView.h
@@ -183,6 +185,7 @@ target CoreTests
 	source src/core/SyntaxHighlighter.cpp
 	source src/core/TestOutput.cpp
 	source src/core/ToolBarIcons.cpp
+	source src/core/Version.cpp
 	source tests/BuildPlannerTest.cpp
 	source tests/DebugSessionTest.cpp
 	source tests/DebuggerIntegrationTest.cpp
@@ -211,6 +214,7 @@ target CoreTests
 	source tests/TestOutputTest.cpp
 	source tests/TestRunner.cpp
 	source tests/ToolBarIconsTest.cpp
+	source tests/VersionTest.cpp
 	source third_party/markedly/kit/src/CanonicalText.cpp
 	source third_party/markedly/kit/src/LinkSafety.cpp
 	source third_party/markedly/kit/src/Margins.cpp
@@ -240,6 +244,7 @@ target CoreTests
 	header src/core/SyntaxHighlighter.h
 	header src/core/TestOutput.h
 	header src/core/ToolBarIcons.h
+	header src/core/Version.h
 	header tests/BuildPlannerTest.h
 	header tests/DebugSessionTest.h
 	header tests/DebuggerIntegrationTest.h
@@ -271,6 +276,7 @@ target CoreTests
 	header tests/TestPrinters.h
 	header tests/TestUtilities.h
 	header tests/ToolBarIconsTest.h
+	header tests/VersionTest.h
 	header third_party/markedly/kit/include/markedlykit/CanonicalText.h
 	header third_party/markedly/kit/include/markedlykit/LinkSafety.h
 	header third_party/markedly/kit/include/markedlykit/Margins.h
@@ -345,6 +351,8 @@ group Core
 	file src/core/TestOutput.h
 	file src/core/ToolBarIcons.cpp
 	file src/core/ToolBarIcons.h
+	file src/core/Version.cpp
+	file src/core/Version.h
 end
 
 group UI
@@ -471,6 +479,8 @@ group Tests
 	file tests/TestUtilities.h
 	file tests/ToolBarIconsTest.cpp
 	file tests/ToolBarIconsTest.h
+	file tests/VersionTest.cpp
+	file tests/VersionTest.h
 end
 
 group Documentation
