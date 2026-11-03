@@ -20,8 +20,11 @@ static const char* const kFieldWindowFrame = "window_frame";
 static const char* const kFieldNavigatorVisible = "navigator_visible";
 static const char* const kFieldInspectorVisible = "inspector_visible";
 static const char* const kFieldDebugAreaVisible = "debug_area_visible";
+static const char* const kFieldMarkdownLayout = "markdown_layout";
 static const char* const kFieldMarkdownPreviewVisible
 	= "markdown_preview_visible";
+		// Read only: before "markdown_layout", true for Editor and Preview
+		// and false for Editor Only.
 static const char* const kFieldLastProject = "last_project";
 static const char* const kFieldLastScheme = "last_scheme";
 static const char* const kFieldBreakpoints = "breakpoints";
@@ -33,7 +36,7 @@ Settings::Settings()
 	fNavigatorVisible(true),
 	fInspectorVisible(true),
 	fDebugAreaVisible(true),
-	fMarkdownPreviewVisible(true)
+	fMarkdownPaneLayout(kEditorAndPreview)
 {
 }
 
@@ -63,8 +66,7 @@ Settings::Load()
 		fInspectorVisible);
 	fDebugAreaVisible = archive.GetBool(kFieldDebugAreaVisible,
 		fDebugAreaVisible);
-	fMarkdownPreviewVisible = archive.GetBool(kFieldMarkdownPreviewVisible,
-		fMarkdownPreviewVisible);
+	fMarkdownPaneLayout = _MarkdownLayoutFrom(archive, fMarkdownPaneLayout);
 	fLastProject = archive.GetString(kFieldLastProject, fLastProject.String());
 	fLastScheme = archive.GetString(kFieldLastScheme, fLastScheme.String());
 	BMessage breakpoints;
@@ -90,10 +92,8 @@ Settings::Save() const
 		status = archive.AddBool(kFieldInspectorVisible, fInspectorVisible);
 	if (status == B_OK)
 		status = archive.AddBool(kFieldDebugAreaVisible, fDebugAreaVisible);
-	if (status == B_OK) {
-		status = archive.AddBool(kFieldMarkdownPreviewVisible,
-			fMarkdownPreviewVisible);
-	}
+	if (status == B_OK)
+		status = archive.AddInt32(kFieldMarkdownLayout, fMarkdownPaneLayout);
 	if (status == B_OK)
 		status = archive.AddString(kFieldLastProject, fLastProject);
 	if (status == B_OK)
@@ -168,17 +168,17 @@ Settings::SetDebugAreaVisible(bool visible)
 }
 
 
-bool
-Settings::MarkdownPreviewVisible() const
+MarkdownLayout
+Settings::MarkdownPaneLayout() const
 {
-	return fMarkdownPreviewVisible;
+	return fMarkdownPaneLayout;
 }
 
 
 void
-Settings::SetMarkdownPreviewVisible(bool visible)
+Settings::SetMarkdownPaneLayout(MarkdownLayout layout)
 {
-	fMarkdownPreviewVisible = visible;
+	fMarkdownPaneLayout = layout;
 }
 
 
@@ -228,6 +228,28 @@ Settings::SetBreakpoints(const BMessage& breakpoints)
 Settings::DefaultWindowFrame()
 {
 	return BRect(50, 50, 1049, 699);
+}
+
+
+// The int32 "markdown_layout" when it holds a known layout, else the bool
+// of older settings files, else the default.
+/*static*/ MarkdownLayout
+Settings::_MarkdownLayoutFrom(const BMessage& archive,
+	MarkdownLayout defaultLayout)
+{
+	int32 layout;
+	if (archive.FindInt32(kFieldMarkdownLayout, &layout) == B_OK
+		&& (layout == kEditorOnly || layout == kEditorAndPreview
+			|| layout == kPreviewOnly)) {
+		return (MarkdownLayout)layout;
+	}
+
+	bool previewVisible;
+	if (archive.FindBool(kFieldMarkdownPreviewVisible, &previewVisible)
+			== B_OK)
+		return previewVisible ? kEditorAndPreview : kEditorOnly;
+
+	return defaultLayout;
 }
 
 

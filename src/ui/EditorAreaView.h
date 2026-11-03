@@ -8,6 +8,8 @@
 
 #include <GroupView.h>
 
+#include "MarkdownLayout.h"
+
 
 struct entry_ref;
 class BCardView;
@@ -43,9 +45,9 @@ public:
 									// As a click on the tab does; false
 									// when there is no such tab.
 			void				UpdateTabLabels();
-			void				SetMarkdownPreviewVisible(bool visible);
-									// Whether Markdown documents opened
-									// from now on show their preview.
+			void				SetMarkdownPaneLayout(MarkdownLayout layout);
+									// The layout of the Markdown documents
+									// opened from now on.
 
 			void				ShowProjectEditor(ProjectEditorView* editor,
 									const char* label);
@@ -73,7 +75,10 @@ public:
 			void				ClearAnnotations();
 
 			void				ShowFindBar(const char* initialText);
-									// NULL uses the editor selection.
+									// NULL uses the editor selection. The
+									// find bar and finding show the editor
+									// of a Markdown document in Preview
+									// Only.
 			void				HideFindBar();
 			void				FindNext();
 			void				FindPrevious();
@@ -91,7 +96,7 @@ private:
 			ProjectEditorView*	fProjectEditor;
 			FindBar*			fFindBar;
 			bool				fFindBarVisible;
-			bool				fMarkdownPreviewVisible;
+			MarkdownLayout		fMarkdownPaneLayout;
 };
 
 

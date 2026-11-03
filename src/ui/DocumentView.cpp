@@ -146,6 +146,7 @@ DocumentView::DocumentView(bool markdown)
 				.GetSplitView(&fPreviewSplit)
 				.Add(scrollView, 1.0f)
 				.Add(fPreview, 1.0f)
+				// Preview Only collapses the text item; a drag must not.
 				.SetCollapsible(kTextItem, false)
 				.SetCollapsible(kPreviewItem, true)
 			.End();
@@ -401,6 +402,7 @@ DocumentView::GoToLine(int32 line)
 	int32 start = fTextView->OffsetOfLine(line);
 	int32 end = line < lineCount
 		? fTextView->OffsetOfLine(line + 1) - 1 : fTextView->TextLength();
+	RevealEditor();
 	fTextView->Select(start, end);
 	_ScrollToLine(line);
 	fTextView->MakeFocus(true);
@@ -421,6 +423,7 @@ DocumentView::SelectRange(int32 line, int32 column, int32 length)
 		+ std::min(std::max(column, (int32)0), lineEnd - lineStart);
 	const int32 end = start
 		+ std::min(std::max(length, (int32)0), fTextView->TextLength() - start);
+	RevealEditor();
 	fTextView->Select(start, end);
 	_ScrollToLine(line);
 	fTextView->MakeFocus(true);
@@ -492,15 +495,53 @@ DocumentView::HasPreview() const
 }
 
 
-// A hidden preview is not kept up to date, so showing it renders it.
+// A hidden preview is not kept up to date, so showing it renders it. A
+// hidden editor keeps no focus, so that typing does not edit unseen text;
+// showing it again focuses it.
 void
-DocumentView::SetPreviewVisible(bool visible)
+DocumentView::SetPaneLayout(MarkdownLayout layout)
 {
-	if (fPreviewSplit == NULL || visible == IsPreviewVisible())
+	if (fPreviewSplit == NULL || layout == PaneLayout())
 		return;
 
-	fPreviewSplit->SetItemCollapsed(kPreviewItem, !visible);
-	_RenderPreview();
+	const bool editorWasVisible = _IsSplitItemVisible(kTextItem);
+	const bool previewWasVisible = _IsSplitItemVisible(kPreviewItem);
+	fPreviewSplit->SetItemCollapsed(kTextItem, layout == kPreviewOnly);
+	fPreviewSplit->SetItemCollapsed(kPreviewItem, layout == kEditorOnly);
+
+	if (!previewWasVisible)
+		_RenderPreview();
+	if (layout == kPreviewOnly) {
+		if (fTextView->IsFocus())
+			fTextView->MakeFocus(false);
+	} else if (!editorWasVisible && Window() != NULL)
+		fTextView->MakeFocus(true);
+}
+
+
+MarkdownLayout
+DocumentView::PaneLayout() const
+{
+	if (fPreviewSplit == NULL)
+		return kEditorOnly;
+	if (!_IsSplitItemVisible(kTextItem))
+		return kPreviewOnly;
+	return _IsSplitItemVisible(kPreviewItem) ? kEditorAndPreview : kEditorOnly;
+}
+
+
+bool
+DocumentView::IsPreviewVisible() const
+{
+	return fPreviewSplit != NULL && _IsSplitItemVisible(kPreviewItem);
+}
+
+
+void
+DocumentView::RevealEditor()
+{
+	if (PaneLayout() == kPreviewOnly)
+		SetPaneLayout(kEditorAndPreview);
 }
 
 
@@ -508,11 +549,9 @@ DocumentView::SetPreviewVisible(bool visible)
 // after SetItemCollapsed() it still reports the old state; the layout item
 // is shown or hidden at once.
 bool
-DocumentView::IsPreviewVisible() const
+DocumentView::_IsSplitItemVisible(int32 index) const
 {
-	if (fPreviewSplit == NULL)
-		return false;
-	BLayoutItem* item = fPreviewSplit->GetLayout()->ItemAt(kPreviewItem);
+	BLayoutItem* item = fPreviewSplit->GetLayout()->ItemAt(index);
 	return item != NULL && item->IsVisible();
 }
 

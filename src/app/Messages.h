@@ -25,7 +25,15 @@ enum {
 	kMsgToggleNavigator			= 'tNav',
 	kMsgToggleInspector			= 'tIns',
 	kMsgToggleDebugArea			= 'tDbg',
+	kMsgPanesChanged			= 'pnCh',
+		// A pane split view's splitter was released; panes may have
+		// collapsed or expanded.
 	kMsgToggleMarkdownPreview	= 'tMdP',
+		// Editor and Preview, or Editor Only when the current tab shows
+		// Editor and Preview.
+	kMsgSetMarkdownLayout		= 'sMdL',
+		// int32 "layout" (a MarkdownLayout)
+	kMsgShowHelp				= 'sHlp',
 	kMsgShowNavigator			= 'sNav',
 		// int32 "index"
 	kMsgNavigatorItemInvoked	= 'nInv',

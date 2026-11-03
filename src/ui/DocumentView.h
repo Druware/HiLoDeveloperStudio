@@ -13,6 +13,7 @@
 #include <set>
 #include <vector>
 
+#include "MarkdownLayout.h"
 #include "SourceTextView.h"
 #include "SymbolScanner.h"
 
@@ -28,7 +29,8 @@ class MarkdownPreviewView;
 
 // One open file in an editor tab: the jump bar (path and symbols), the
 // gutter and the source text view. A Markdown document has no gutter, wraps
-// its lines and shows its rendered preview beside the text in a split.
+// its lines and shows its rendered preview beside the text in a split; its
+// pane layout shows the text, the preview or both.
 class DocumentView : public BGroupView {
 public:
 								DocumentView(bool markdown = false);
@@ -63,9 +65,15 @@ public:
 
 			bool				HasPreview() const;
 									// True for a Markdown document.
-			void				SetPreviewVisible(bool visible);
+			void				SetPaneLayout(MarkdownLayout layout);
+									// Does nothing without a preview.
+			MarkdownLayout		PaneLayout() const;
+									// kEditorOnly without a preview.
 			bool				IsPreviewVisible() const;
 									// False without a preview.
+			void				RevealEditor();
+									// Preview Only becomes Editor and
+									// Preview; for what acts on the text.
 
 			void				TextChanged();
 			void				CaretMoved();
@@ -80,6 +88,7 @@ private:
 			void				_RescanSymbols();
 			void				_MarkSymbol();
 			void				_RenderPreview();
+			bool				_IsSplitItemVisible(int32 index) const;
 
 			BStringView*		fPathView;
 			BPopUpMenu*			fSymbolMenu;

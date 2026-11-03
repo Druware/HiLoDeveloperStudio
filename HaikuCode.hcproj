@@ -26,6 +26,7 @@ target HaikuCode
 	source src/core/GdbMi.cpp
 	source src/core/GitStatus.cpp
 	source src/core/HaikuCodeIcon.cpp
+	source src/core/HelpPaths.cpp
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/MakefileGenerator.cpp
@@ -61,6 +62,7 @@ target HaikuCode
 	source src/ui/NamePromptWindow.cpp
 	source src/ui/NavigatorView.cpp
 	source src/ui/NewProjectWindow.cpp
+	source src/ui/PaneSplitView.cpp
 	source src/ui/ProjectEditorView.cpp
 	source src/ui/ProjectItem.cpp
 	source src/ui/ProjectNavigatorView.cpp
@@ -93,6 +95,7 @@ target HaikuCode
 	header src/core/GdbMi.h
 	header src/core/GitStatus.h
 	header src/core/HaikuCodeIcon.h
+	header src/core/HelpPaths.h
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
 	header src/core/MakefileGenerator.h
@@ -124,10 +127,12 @@ target HaikuCode
 	header src/ui/IssueItem.h
 	header src/ui/IssuesNavigatorView.h
 	header src/ui/MainWindow.h
+	header src/ui/MarkdownLayout.h
 	header src/ui/MarkdownPreviewView.h
 	header src/ui/NamePromptWindow.h
 	header src/ui/NavigatorView.h
 	header src/ui/NewProjectWindow.h
+	header src/ui/PaneSplitView.h
 	header src/ui/ProjectEditorView.h
 	header src/ui/ProjectItem.h
 	header src/ui/ProjectNavigatorView.h
@@ -170,6 +175,7 @@ target CoreTests
 	source src/core/GdbMi.cpp
 	source src/core/GitStatus.cpp
 	source src/core/HaikuCodeIcon.cpp
+	source src/core/HelpPaths.cpp
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/MakefileGenerator.cpp
@@ -194,6 +200,7 @@ target CoreTests
 	source tests/GdbMiTest.cpp
 	source tests/GitStatusTest.cpp
 	source tests/HaikuCodeTests.cpp
+	source tests/HelpPathsTest.cpp
 	source tests/HvifSvgTest.cpp
 	source tests/HvifWriterTest.cpp
 	source tests/MakefileGeneratorTest.cpp
@@ -229,6 +236,7 @@ target CoreTests
 	header src/core/GdbMi.h
 	header src/core/GitStatus.h
 	header src/core/HaikuCodeIcon.h
+	header src/core/HelpPaths.h
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
 	header src/core/MakefileGenerator.h
@@ -253,6 +261,7 @@ target CoreTests
 	header tests/GdbMiTest.h
 	header tests/GitStatusTest.h
 	header tests/HaikuCodeTests.h
+	header tests/HelpPathsTest.h
 	header tests/HvifDecoder.h
 	header tests/HvifSvgTest.h
 	header tests/HvifWriterTest.h
@@ -321,6 +330,8 @@ group Core
 	file src/core/GitStatus.h
 	file src/core/HaikuCodeIcon.cpp
 	file src/core/HaikuCodeIcon.h
+	file src/core/HelpPaths.cpp
+	file src/core/HelpPaths.h
 	file src/core/HvifSvg.cpp
 	file src/core/HvifSvg.h
 	file src/core/HvifWriter.cpp
@@ -386,6 +397,7 @@ group UI
 	file src/ui/IssuesNavigatorView.h
 	file src/ui/MainWindow.cpp
 	file src/ui/MainWindow.h
+	file src/ui/MarkdownLayout.h
 	file src/ui/MarkdownPreviewView.cpp
 	file src/ui/MarkdownPreviewView.h
 	file src/ui/NamePromptWindow.cpp
@@ -394,6 +406,8 @@ group UI
 	file src/ui/NavigatorView.h
 	file src/ui/NewProjectWindow.cpp
 	file src/ui/NewProjectWindow.h
+	file src/ui/PaneSplitView.cpp
+	file src/ui/PaneSplitView.h
 	file src/ui/ProjectEditorView.cpp
 	file src/ui/ProjectEditorView.h
 	file src/ui/ProjectItem.cpp
@@ -436,6 +450,8 @@ group Tests
 	file tests/GitStatusTest.h
 	file tests/HaikuCodeTests.cpp
 	file tests/HaikuCodeTests.h
+	file tests/HelpPathsTest.cpp
+	file tests/HelpPathsTest.h
 	file tests/HvifDecoder.h
 	file tests/HvifSvgTest.cpp
 	file tests/HvifSvgTest.h

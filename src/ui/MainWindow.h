@@ -16,6 +16,7 @@
 #include "BreakpointStore.h"
 #include "BuildPlanner.h"
 #include "DebugSession.h"
+#include "MarkdownLayout.h"
 #include "Project.h"
 
 
@@ -77,6 +78,8 @@ private:
 			void				_TogglePane(BSplitView* splitView,
 									int32 index);
 			void				_UpdatePaneButtons();
+			void				_SetMarkdownLayout(MarkdownLayout layout);
+			void				_ShowHelp();
 
 			void				_OpenProject(const char* path);
 			void				_ShowNewProjectWindow();
@@ -176,7 +179,9 @@ private:
 			BMenuItem*			fToggleNavigatorItem;
 			BMenuItem*			fToggleInspectorItem;
 			BMenuItem*			fToggleDebugAreaItem;
-			BMenuItem*			fToggleMarkdownPreviewItem;
+			BMenuItem*			fMarkdownEditorOnlyItem;
+			BMenuItem*			fMarkdownEditorAndPreviewItem;
+			BMenuItem*			fMarkdownPreviewOnlyItem;
 			BMenuItem*			fRunItem;
 			BMenuItem*			fStopItem;
 			BMenuItem*			fBuildItem;

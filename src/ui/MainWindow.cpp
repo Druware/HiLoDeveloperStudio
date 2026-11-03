@@ -12,6 +12,7 @@
 #include <Entry.h>
 #include <File.h>
 #include <FilePanel.h>
+#include <FindDirectory.h>
 #include <Layout.h>
 #include <LayoutBuilder.h>
 #include <LayoutItem.h>
@@ -20,6 +21,7 @@
 #include <MenuItem.h>
 #include <MessageRunner.h>
 #include <Path.h>
+#include <Roster.h>
 #include <Screen.h>
 #include <SplitView.h>
 #include <new>
@@ -34,6 +36,7 @@
 #include "DocumentView.h"
 #include "EditorAreaView.h"
 #include "FindNavigatorView.h"
+#include "HelpPaths.h"
 #include "InspectorView.h"
 #include "IssueItem.h"
 #include "IssuesNavigatorView.h"
@@ -41,6 +44,7 @@
 #include "NamePromptWindow.h"
 #include "NavigatorView.h"
 #include "NewProjectWindow.h"
+#include "PaneSplitView.h"
 #include "ProjectEdit.h"
 #include "ProjectEditorView.h"
 #include "ProjectFile.h"
@@ -168,23 +172,29 @@ MainWindow::MainWindow(Settings* settings)
 	fToolBar = new (std::nothrow) ToolBarView();
 	fNavigator = new (std::nothrow) NavigatorView();
 	fEditor = new (std::nothrow) EditorAreaView();
-	fEditor->SetMarkdownPreviewVisible(fSettings->MarkdownPreviewVisible());
+	fEditor->SetMarkdownPaneLayout(fSettings->MarkdownPaneLayout());
 	fInspector = new (std::nothrow) InspectorView();
 	fDebugArea = new (std::nothrow) DebugAreaView();
 
+	// Pane split views, so that a drag of a splitter updates the tool bar's
+	// pane toggles.
+	fMainSplit = new (std::nothrow) PaneSplitView(B_HORIZONTAL, 0);
+	fCenterSplit = new (std::nothrow) PaneSplitView(B_VERTICAL, 0);
+
+	BLayoutBuilder::Split<>(fCenterSplit)
+		.Add(fEditor, 3.0f)
+		.Add(fDebugArea, 1.0f)
+		.SetCollapsible(kEditorPane, false)
+		.SetCollapsible(kDebugAreaPane, true);
+
+	// The center split is added as a view: BLayoutBuilder::Split declares
+	// AddSplit(BSplitView*, float) but does not define it.
 	BLayoutBuilder::Group<>(this, B_VERTICAL, 0)
 		.Add(menuBar)
 		.Add(fToolBar)
-		.AddSplit(B_HORIZONTAL, 0)
-			.GetSplitView(&fMainSplit)
+		.AddSplit(fMainSplit)
 			.Add(fNavigator, 1.0f)
-			.AddSplit(B_VERTICAL, 0, 3.0f)
-				.GetSplitView(&fCenterSplit)
-				.Add(fEditor, 3.0f)
-				.Add(fDebugArea, 1.0f)
-				.SetCollapsible(kEditorPane, false)
-				.SetCollapsible(kDebugAreaPane, true)
-			.End()
+			.Add(fCenterSplit, 3.0f)
 			.Add(fInspector, 1.0f)
 			.SetCollapsible(kNavigatorPane, true)
 			.SetCollapsible(kCenterPane, false)
@@ -649,18 +659,36 @@ MainWindow::MessageReceived(BMessage* message)
 			_TogglePane(fCenterSplit, kDebugAreaPane);
 			break;
 
+		case kMsgPanesChanged:
+			_UpdatePaneButtons();
+			break;
+
 		case kMsgToggleMarkdownPreview:
 		{
-			// Remembered for the Markdown documents opened later.
+			// Shift+Cmd+P switches between Editor Only and Editor and
+			// Preview; from Preview Only it brings the editor back.
 			DocumentView* document = fEditor->CurrentDocument();
 			if (document == NULL || !document->HasPreview())
 				break;
-			const bool visible = !document->IsPreviewVisible();
-			document->SetPreviewVisible(visible);
-			fSettings->SetMarkdownPreviewVisible(visible);
-			fEditor->SetMarkdownPreviewVisible(visible);
+			_SetMarkdownLayout(document->PaneLayout() == kEditorAndPreview
+				? kEditorOnly : kEditorAndPreview);
 			break;
 		}
+
+		case kMsgSetMarkdownLayout:
+		{
+			int32 layout;
+			if (message->FindInt32("layout", &layout) == B_OK
+				&& (layout == kEditorOnly || layout == kEditorAndPreview
+					|| layout == kPreviewOnly)) {
+				_SetMarkdownLayout((MarkdownLayout)layout);
+			}
+			break;
+		}
+
+		case kMsgShowHelp:
+			_ShowHelp();
+			break;
 
 		case kMsgShowNavigator:
 		{
@@ -755,14 +783,17 @@ MainWindow::MenusBeginning()
 			? B_TRANSLATE("Show Debug Area")
 			: B_TRANSLATE("Hide Debug Area"));
 
-	// Without a preview the label shows what new Markdown tabs get.
+	// Without a Markdown document the mark shows what new Markdown tabs
+	// get.
 	const bool hasPreview = document != NULL && document->HasPreview();
-	const bool previewVisible = hasPreview
-		? document->IsPreviewVisible() : fSettings->MarkdownPreviewVisible();
-	fToggleMarkdownPreviewItem->SetEnabled(hasPreview);
-	fToggleMarkdownPreviewItem->SetLabel(previewVisible
-		? B_TRANSLATE("Hide Markdown Preview")
-		: B_TRANSLATE("Show Markdown Preview"));
+	const MarkdownLayout layout = hasPreview
+		? document->PaneLayout() : fSettings->MarkdownPaneLayout();
+	fMarkdownEditorOnlyItem->SetEnabled(hasPreview);
+	fMarkdownEditorOnlyItem->SetMarked(layout == kEditorOnly);
+	fMarkdownEditorAndPreviewItem->SetEnabled(hasPreview);
+	fMarkdownEditorAndPreviewItem->SetMarked(layout == kEditorAndPreview);
+	fMarkdownPreviewOnlyItem->SetEnabled(hasPreview);
+	fMarkdownPreviewOnlyItem->SetMarked(layout == kPreviewOnly);
 }
 
 
@@ -881,9 +912,20 @@ MainWindow::_BuildMenuBar()
 		kMsgToggleInspector, '0', B_OPTION_KEY);
 	fToggleDebugAreaItem = AddMenuItem(menu, B_TRANSLATE("Hide Debug Area"),
 		kMsgToggleDebugArea, 'Y', B_SHIFT_KEY);
-	fToggleMarkdownPreviewItem = AddMenuItem(menu,
-		B_TRANSLATE("Hide Markdown Preview"), kMsgToggleMarkdownPreview, 'P',
-		B_SHIFT_KEY);
+	menu->AddSeparatorItem();
+	BMessage* editorOnly = new (std::nothrow) BMessage(kMsgSetMarkdownLayout);
+	editorOnly->AddInt32("layout", kEditorOnly);
+	fMarkdownEditorOnlyItem = AddMenuItem(menu,
+		B_TRANSLATE("Markdown: Editor Only"), editorOnly);
+	// Its shortcut toggles, so chosen while marked it gives Editor Only.
+	fMarkdownEditorAndPreviewItem = AddMenuItem(menu,
+		B_TRANSLATE("Markdown: Editor and Preview"),
+		kMsgToggleMarkdownPreview, 'P', B_SHIFT_KEY);
+	BMessage* previewOnly = new (std::nothrow) BMessage(kMsgSetMarkdownLayout);
+	previewOnly->AddInt32("layout", kPreviewOnly);
+	fMarkdownPreviewOnlyItem = AddMenuItem(menu,
+		B_TRANSLATE("Markdown: Preview Only"), previewOnly, 'P',
+		B_SHIFT_KEY | B_OPTION_KEY);
 	menu->AddSeparatorItem();
 	fProjectSettingsItem = AddMenuItem(menu, B_TRANSLATE("Project Settings"),
 		kMsgShowProjectEditor);
@@ -956,7 +998,7 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Help"));
-	AddDisabledItem(menu, B_TRANSLATE("HaikuCode Help"));
+	AddMenuItem(menu, B_TRANSLATE("HaikuCode Help"), kMsgShowHelp);
 	AddMenuItem(menu, B_TRANSLATE("About HaikuCode"), B_ABOUT_REQUESTED)
 		->SetTarget(be_app);
 	menuBar->AddItem(menu);
@@ -1122,15 +1164,68 @@ MainWindow::_TogglePane(BSplitView* splitView, int32 index)
 }
 
 
-// Called after every SetItemCollapsed(). BSplitView does not report a pane
-// collapsed by dragging its splitter, so after such a drag the tool bar's
-// pane toggles show the old state until the next toggle resyncs them.
+// Called after every SetItemCollapsed(), and on kMsgPanesChanged, which the
+// pane split views post when a drag of a splitter ends, as such a drag can
+// collapse or expand a pane.
 void
 MainWindow::_UpdatePaneButtons()
 {
 	fToolBar->SetPanesVisible(IsPaneVisible(fMainSplit, kNavigatorPane),
 		IsPaneVisible(fCenterSplit, kDebugAreaPane),
 		IsPaneVisible(fMainSplit, kInspectorPane));
+}
+
+
+// For the current Markdown document, and remembered for the Markdown
+// documents opened later.
+void
+MainWindow::_SetMarkdownLayout(MarkdownLayout layout)
+{
+	DocumentView* document = fEditor->CurrentDocument();
+	if (document == NULL || !document->HasPreview())
+		return;
+
+	document->SetPaneLayout(layout);
+	fSettings->SetMarkdownPaneLayout(layout);
+	fEditor->SetMarkdownPaneLayout(layout);
+}
+
+
+// Opens the first user guide found, as File > Open does; when there is
+// none, the console lists every path that was tried.
+void
+MainWindow::_ShowHelp()
+{
+	BPath path;
+	std::string systemDocumentation;
+	if (find_directory(B_SYSTEM_DOCUMENTATION_DIRECTORY, &path) == B_OK)
+		systemDocumentation = path.Path();
+	std::string userDocumentation;
+	if (find_directory(B_USER_NONPACKAGED_DOCUMENTATION_DIRECTORY, &path)
+			== B_OK)
+		userDocumentation = path.Path();
+	std::string executableDirectory;
+	app_info info;
+	BPath parent;
+	if (be_app->GetAppInfo(&info) == B_OK && path.SetTo(&info.ref) == B_OK
+		&& path.GetParent(&parent) == B_OK) {
+		executableDirectory = parent.Path();
+	}
+
+	const std::vector<std::string> paths = HaikuCode::HelpSearchPaths(
+		systemDocumentation, userDocumentation, executableDirectory);
+	for (const std::string& candidate : paths) {
+		BEntry entry(candidate.c_str(), true);
+		entry_ref ref;
+		if (entry.Exists() && entry.GetRef(&ref) == B_OK) {
+			_HandleRef(ref);
+			return;
+		}
+	}
+
+	_Log(B_TRANSLATE("Could not find the HaikuCode user guide. Tried:"));
+	for (const std::string& candidate : paths)
+		_Log(candidate.c_str());
 }
 
 

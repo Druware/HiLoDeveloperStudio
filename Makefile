@@ -23,6 +23,7 @@ SRCS = \
 	src/core/GdbMi.cpp \
 	src/core/GitStatus.cpp \
 	src/core/HaikuCodeIcon.cpp \
+	src/core/HelpPaths.cpp \
 	src/core/HvifSvg.cpp \
 	src/core/HvifWriter.cpp \
 	src/core/MakefileGenerator.cpp \
@@ -58,6 +59,7 @@ SRCS = \
 	src/ui/NamePromptWindow.cpp \
 	src/ui/NavigatorView.cpp \
 	src/ui/NewProjectWindow.cpp \
+	src/ui/PaneSplitView.cpp \
 	src/ui/ProjectEditorView.cpp \
 	src/ui/ProjectItem.cpp \
 	src/ui/ProjectNavigatorView.cpp \

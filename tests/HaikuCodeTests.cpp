@@ -15,6 +15,7 @@
 #include "DogfoodProjectTest.h"
 #include "GdbMiTest.h"
 #include "GitStatusTest.h"
+#include "HelpPathsTest.h"
 #include "HvifSvgTest.h"
 #include "HvifWriterTest.h"
 #include "MakefileGeneratorTest.h"
@@ -48,6 +49,7 @@ addonTestFunc()
 	suite->addTest(DogfoodProjectTest::suite());
 	suite->addTest(GdbMiTest::suite());
 	suite->addTest(GitStatusTest::suite());
+	suite->addTest(HelpPathsTest::suite());
 	suite->addTest(HvifSvgTest::suite());
 	suite->addTest(HvifWriterTest::suite());
 	suite->addTest(MakefileGeneratorTest::suite());

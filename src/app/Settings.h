@@ -11,6 +11,8 @@
 #include <String.h>
 #include <SupportDefs.h>
 
+#include "MarkdownLayout.h"
+
 
 class BPath;
 
@@ -33,8 +35,10 @@ public:
 			void				SetInspectorVisible(bool visible);
 			bool				DebugAreaVisible() const;
 			void				SetDebugAreaVisible(bool visible);
-			bool				MarkdownPreviewVisible() const;
-			void				SetMarkdownPreviewVisible(bool visible);
+			MarkdownLayout		MarkdownPaneLayout() const;
+			void				SetMarkdownPaneLayout(MarkdownLayout layout);
+									// What Markdown tabs opened later
+									// show.
 
 			const char*			LastProject() const;
 			void				SetLastProject(const char* path);
@@ -46,13 +50,15 @@ public:
 	static	BRect				DefaultWindowFrame();
 
 private:
+	static	MarkdownLayout		_MarkdownLayoutFrom(const BMessage& archive,
+									MarkdownLayout defaultLayout);
 	static	status_t			_SettingsPath(BPath& path, bool createParent);
 
 			BRect				fWindowFrame;
 			bool				fNavigatorVisible;
 			bool				fInspectorVisible;
 			bool				fDebugAreaVisible;
-			bool				fMarkdownPreviewVisible;
+			MarkdownLayout		fMarkdownPaneLayout;
 			BString				fLastProject;
 			BString				fLastScheme;
 			BMessage			fBreakpoints;

@@ -198,7 +198,7 @@ EditorAreaView::EditorAreaView()
 	BGroupView("editorArea", B_VERTICAL, 0),
 	fProjectEditor(NULL),
 	fFindBarVisible(false),
-	fMarkdownPreviewVisible(true)
+	fMarkdownPaneLayout(kEditorAndPreview)
 {
 	// The pane must not cap the split view: its width comes from the split
 	// weights and the window frame, not from its content.
@@ -262,7 +262,7 @@ EditorAreaView::OpenFile(const entry_ref& ref)
 	// Added first, so that the document is attached while it loads.
 	fTabView->AddTab(document, tab);
 	// Before the text is loaded, so that a hidden preview is not rendered.
-	document->SetPreviewVisible(fMarkdownPreviewVisible);
+	document->SetPaneLayout(fMarkdownPaneLayout);
 	const int32 tabIndex = fTabView->CountTabs() - 1;
 	status = document->OpenFile(ref);
 	if (status != B_OK) {
@@ -377,9 +377,9 @@ EditorAreaView::UpdateTabLabels()
 
 
 void
-EditorAreaView::SetMarkdownPreviewVisible(bool visible)
+EditorAreaView::SetMarkdownPaneLayout(MarkdownLayout layout)
 {
-	fMarkdownPreviewVisible = visible;
+	fMarkdownPaneLayout = layout;
 }
 
 
@@ -496,9 +496,11 @@ EditorAreaView::ClearAnnotations()
 void
 EditorAreaView::ShowFindBar(const char* initialText)
 {
-	if (CurrentDocument() == NULL)
+	DocumentView* document = CurrentDocument();
+	if (document == NULL)
 		return;
 
+	document->RevealEditor();
 	BString selection;
 	if (initialText != NULL)
 		fFindBar->SetText(initialText);
@@ -523,7 +525,7 @@ EditorAreaView::HideFindBar()
 	fFindBarVisible = false;
 	fFindBar->SetStatus("");
 	DocumentView* document = CurrentDocument();
-	if (document != NULL)
+	if (document != NULL && document->PaneLayout() != kPreviewOnly)
 		document->TextView()->MakeFocus(true);
 }
 
@@ -622,6 +624,7 @@ EditorAreaView::_Find(bool forward)
 	if (document == NULL)
 		return;
 
+	document->RevealEditor();
 	int32 index;
 	int32 count;
 	bool found = document->TextView()->Find(fFindBar->Text(), forward,
