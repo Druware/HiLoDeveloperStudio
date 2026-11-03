@@ -54,13 +54,11 @@ fi
 srcVersion="${srcVersion/\~/-}"
 
 # The repository is private until the licence decision (docs/licensing.md),
-# so this archive cannot be fetched yet. GitHub's archive of the tag
-# v1.0.1-alpha unpacks to HaikuCode-1.0.1-alpha (the "v" dropped), which is
-# the tag's spelling, not portVersion's.
+# so haikuporter cannot fetch this archive without access to it. GitHub's
+# archive of the tag v1.0.1-alpha unpacks to HaikuCode-1.0.1-alpha (the "v"
+# dropped), which is the tag's spelling, not portVersion's.
 SOURCE_URI="https://github.com/Druware/HaikuCode/archive/refs/tags/v$srcVersion.tar.gz"
-# Filled in at release time from the published archive. haikuporter rejects
-# this placeholder, so the recipe cannot build until it is replaced.
-CHECKSUM_SHA256="<fill in at release>"
+CHECKSUM_SHA256="52e07b2deab4be1f3b85113dbae771dad98fe3819fe5e06f9b350da9024385b3"
 SOURCE_FILENAME="HaikuCode-$srcVersion.tar.gz"
 SOURCE_DIR="HaikuCode-$srcVersion"
 
