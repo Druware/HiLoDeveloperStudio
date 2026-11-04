@@ -13,16 +13,16 @@ This directory holds a vendored copy of part of **Markedly**, the user's own Mar
 
 ## Licence
 
-GPLv3 or commercial, Copyright 2026 Druware Software Designs; not HaikuCode's MIT licence. `COPYING` is Markedly's licensing statement (the choice between the two licences), `LICENSE` the full GPLv3 text, both copied unchanged from the root of the Markedly repository. md4c is MIT (Copyright Martin Mitáš), see its `kit/third_party/md4c/LICENSE.md`.
+MIT or commercial, at the licensee's choice, Copyright 2026 Druware Software Designs; it is Markedly's own licence, not HaikuCode's (which is MIT as well, but a separate grant by a different copyright holder). `COPYING` is the licensing statement (the choice between the two options: the MIT License, or a commercial licence negotiated with dru@druware.com), `LICENSE` the MIT text. Both were rewritten here by the owner on 2026-11-03, ahead of the Markedly mainline, and are recorded under "Local edits"; when copied on 2026-11-02 they were the mainline's files and the licence was GPLv3 or commercial (`COPYING` was the statement of that choice, `LICENSE` the full GPLv3 text). md4c is MIT (Copyright Martin Mitáš), see its `kit/third_party/md4c/LICENSE.md`. `docs/licensing.md` explains what this means for distribution.
 
 ## Copied files
 
-Paths on the left are relative to this directory, on the right relative to the Markedly repository. Every file is a byte-for-byte copy.
+Paths on the left are relative to this directory, on the right relative to the Markedly repository. Every file is a byte-for-byte copy of the file at the commit above, except `COPYING` and `LICENSE`, which were byte-for-byte copies when copied and are now local edits (see "Local edits").
 
 | Here | In Markedly |
 |---|---|
-| `COPYING` | `COPYING` |
-| `LICENSE` | `LICENSE` |
+| `COPYING` (local edit, see below) | `COPYING` |
+| `LICENSE` (local edit, see below) | `LICENSE` |
 | `kit/include/markedlykit/CanonicalText.h` | `libs/markedlykit/include/markedlykit/CanonicalText.h` |
 | `kit/include/markedlykit/LinkSafety.h` | `libs/markedlykit/include/markedlykit/LinkSafety.h` |
 | `kit/include/markedlykit/Margins.h` | `libs/markedlykit/include/markedlykit/Margins.h` |
@@ -57,7 +57,7 @@ The copied sources all start with Markedly's own header comment, so no provenanc
 
 ## Derived files outside this directory
 
-The tests of the copied modules were ported to CppUnit, in the style of HaikuCode's other tests (a `CppUnit::TestCase` class per file, `CPPUNIT_ASSERT_MESSAGE` and `CPPUNIT_ASSERT_EQUAL_MESSAGE` for Markedly's `CHECK` and `CHECK_EQUAL`). They are derivative of Markedly's tests, under the same licence, and each starts with a provenance comment instead of HaikuCode's MIT header.
+The tests of the copied modules were ported to CppUnit, in the style of HaikuCode's other tests (a `CppUnit::TestCase` class per file, `CPPUNIT_ASSERT_MESSAGE` and `CPPUNIT_ASSERT_EQUAL_MESSAGE` for Markedly's `CHECK` and `CHECK_EQUAL`). They are derivative of Markedly's tests, under the same licence (MIT or commercial since 2026-11-03, see "Local edits"), and each starts with a provenance comment instead of HaikuCode's MIT header.
 
 | HaikuCode | Ported from (Markedly, `libs/markedlykit/tests/`) |
 |---|---|
@@ -70,4 +70,13 @@ The tests of the copied modules were ported to CppUnit, in the style of HaikuCod
 
 ## Local edits
 
-None. No copied file has been changed; the kit and the Haiku preview build inside HaikuCode through include paths alone (`kit/include` on the include path, and `kit/src` next to `kit/third_party/md4c` so that `MarkdownParser.cpp`'s relative `#include "../third_party/md4c/md4c.h"` resolves; `haiku/src` on the include path for HaikuCode's own `#include "PreviewView.h"`, the preview files finding each other as siblings). HaikuCode uses the preview through its own MIT-licensed wrapper `src/ui/MarkdownPreviewView.{h,cpp}`, which subclasses `markedly::PreviewView` without changing it. Any future edit to a file in this directory must be listed here.
+Two files, both about the licence and nothing else:
+
+| File | Edit | Date |
+|---|---|---|
+| `LICENSE` | Replaced by the MIT License text, Copyright (c) 2026 Druware Software Designs (it was the full GPLv3 text) | 2026-11-03 |
+| `COPYING` | Rewritten: option 1 is the MIT License (free for any use, keep the notices, no warranty); option 2 is a commercial licence for terms MIT does not give, such as no notice requirement, a warranty, an indemnity or support, negotiated with dru@druware.com (it offered the GPLv3 or a commercial licence) | 2026-11-03 |
+
+These are the owner's relicensing: Druware Software Designs owns Markedly and changed the licence of the vendored Markedly code (and of the ported tests in `tests/`) from GPLv3 or commercial to MIT or commercial. The owner made the change in this tree ahead of the Markedly mainline, which will follow; it is not a drift to be undone by a sync. Once the mainline carries the same text, the two files are copies again and these rows can go. The copy of 2026-11-02 and the earlier wording remain in the git history of HaikuCode, and the releases up to and including 1.0.2-alpha carry the earlier wording. `docs/licensing.md` has the decision and its effects.
+
+No other copied file has been changed; the kit and the Haiku preview build inside HaikuCode through include paths alone (`kit/include` on the include path, and `kit/src` next to `kit/third_party/md4c` so that `MarkdownParser.cpp`'s relative `#include "../third_party/md4c/md4c.h"` resolves; `haiku/src` on the include path for HaikuCode's own `#include "PreviewView.h"`, the preview files finding each other as siblings). HaikuCode uses the preview through its own MIT-licensed wrapper `src/ui/MarkdownPreviewView.{h,cpp}`, which subclasses `markedly::PreviewView` without changing it. Any future edit to a file in this directory must be listed here.

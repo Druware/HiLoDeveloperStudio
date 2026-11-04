@@ -691,6 +691,17 @@ VersionTest::TestRecipeNameAgrees()
 	const std::string recipe = ReadTextFile(SourcePath("packaging/"
 		+ expected));
 	CPPUNIT_ASSERT(Contains(recipe, "\nREVISION=\""));
+
+	// A build from source takes everything under the MIT License, the
+	// vendored Markedly code included (docs/licensing.md).
+	const std::string key = "\nLICENSE=\"";
+	const size_t start = recipe.find(key);
+	CPPUNIT_ASSERT_MESSAGE("LICENSE", start != std::string::npos);
+	const size_t end = recipe.find('"', start + key.size());
+	CPPUNIT_ASSERT_MESSAGE("LICENSE", end != std::string::npos);
+	CPPUNIT_ASSERT_EQUAL(std::string("MIT"),
+		recipe.substr(start + key.size(), end - start - key.size()));
+	CPPUNIT_ASSERT(!Contains(recipe, "GPL"));
 }
 
 
@@ -705,7 +716,8 @@ VersionTest::TestPackageInfoTemplate()
 			"haikucode = @VERSION@", "app:HaikuCode = @VERSION@",
 			"\"MIT\"", "\"Markedly Commercial Licence\"" })
 		CPPUNIT_ASSERT_MESSAGE(line, HasLine(text, line));
-	// The binary is not offered under the GPLv3 (docs/licensing.md).
+	// Markedly is MIT or commercial, and the binary takes it under the
+	// commercial option (docs/licensing.md); no GPL name remains.
 	CPPUNIT_ASSERT(!HasLine(text, "\"GNU GPL v3\""));
 
 	// No version number written out: two digits around a dot.
@@ -738,6 +750,7 @@ VersionTest::TestMakePackageTool()
 	const std::string statement = ReadTextFile(SourcePath(
 		"packaging/Markedly-Commercial-Licence.txt"));
 	CPPUNIT_ASSERT(Contains(statement, "commercial licence"));
+	CPPUNIT_ASSERT(!Contains(statement, "GPL"));
 	CPPUNIT_ASSERT(Contains(ReadTextFile(script),
 		"data/licenses/Markedly Commercial Licence"));
 

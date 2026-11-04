@@ -9,8 +9,8 @@ This software is available under two licences. You choose which one you take it
 under; you do not need both, and you do not need permission to choose.
 
 
-1. GNU General Public License, version 3
-----------------------------------------
+1. MIT License
+--------------
 
 Free of charge, for any use, including commercial use.
 
@@ -19,25 +19,16 @@ applies unless you have signed a commercial agreement with Druware.
 
 What it asks of you, in outline — LICENSE is what actually binds:
 
-  * If you distribute this software, or a work derived from it, you must make
-    the corresponding source available to the people you distribute it to,
-    under the GPLv3.
-  * "Derived from" includes linking your own code against MarkedlyKit or
-    markedlykit, or against the application assemblies, and shipping the result.
-  * You must keep the copyright notices and this licensing information intact,
-    and state what you changed.
+  * You must include the copyright notice and the permission notice in all
+    copies or substantial portions of the software.
   * There is no warranty.
-
-Running the software, modifying it for your own use, and using it inside your
-organisation are not distribution, and trigger none of the above.
 
 
 2. Commercial licence
 ---------------------
 
-For distributing this software, or a work derived from it, without the source
-disclosure the GPLv3 requires — for example, embedding MarkedlyKit in a closed
-source product.
+For terms the MIT License does not give — for example, using the software
+without reproducing its notice, or with a warranty, an indemnity or support.
 
 Terms are negotiated per agreement. Contact:
 
@@ -88,6 +79,6 @@ before opening a pull request.
 ---
 
 This file is a plain-language summary and a pointer, not the licence itself. The
-GPLv3 text in LICENSE governs option 1; a signed agreement governs option 2.
+MIT text in LICENSE governs option 1; a signed agreement governs option 2.
 Where this summary and either of those disagree, they win. It has not been
 reviewed by a lawyer.

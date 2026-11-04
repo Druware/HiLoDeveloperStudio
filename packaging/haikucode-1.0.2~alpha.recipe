@@ -33,15 +33,15 @@ COPYRIGHT="2026 HaikuCode contributors
 	2026 Druware Software Designs
 	2016-2026 Martin Mitáš"
 # A HaikuPorts build is a third party's build from source, bound by the
-# tree's licences: HaikuCode's own code and md4c are MIT, the vendored
-# Markedly code is GPLv3 (or commercial, by agreement with Druware).
-# The binaries Druware distributes are under a commercial licence for now
-# (decided 2026-11-03, docs/licensing.md), so this recipe is parked and not
-# submitted while that stands; packaging/PackageInfo.in names Markedly
-# Commercial Licence instead. If the GPLv3 route is ever taken, these two
-# names are what such a build carries.
-LICENSE="MIT
-	GNU GPL v3"
+# tree's licences: HaikuCode's own code and md4c are MIT, and the vendored
+# Markedly code is MIT or commercial at the licensee's choice, so such a
+# build takes it under the MIT License and carries that name alone.
+# The binaries Druware distributes include the Markedly code under its
+# commercial option (decided 2026-11-03, docs/licensing.md), and the
+# repository is private, so this recipe is parked and not submitted while
+# that stands; packaging/PackageInfo.in names MIT and Markedly Commercial
+# Licence instead.
+LICENSE="MIT"
 REVISION="1"
 
 # The git tag is v<VERSION>, spelled as in the VERSION file (1.0.1-alpha),

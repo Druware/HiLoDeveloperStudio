@@ -269,7 +269,7 @@ App::AboutRequested()
 		"Copyright 2026, HaikuCode contributors.\n"
 		"HaikuCode's own code is distributed under the terms of the MIT "
 		"License. The Markdown preview includes code from Markedly, which is "
-		"under its own licence (GPLv3 or commercial); the binaries Druware "
+		"under its own licence (MIT or commercial); the binaries Druware "
 		"Software Designs distributes include it under the commercial "
 		"licence. See docs/licensing.md."));
 	const BString version = ResourceVersion();
