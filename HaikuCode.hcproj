@@ -26,6 +26,7 @@ target HaikuCode
 	source src/core/BuildPlanner.cpp
 	source src/core/ChatMode.cpp
 	source src/core/ChatProtocol.cpp
+	source src/core/ChatReadAccess.cpp
 	source src/core/ChatSession.cpp
 	source src/core/ChatTools.cpp
 	source src/core/ChatTransport.cpp
@@ -122,6 +123,7 @@ target HaikuCode
 	header src/core/BuildPlanner.h
 	header src/core/ChatMode.h
 	header src/core/ChatProtocol.h
+	header src/core/ChatReadAccess.h
 	header src/core/ChatSession.h
 	header src/core/ChatTools.h
 	header src/core/ChatTransport.h
@@ -227,6 +229,7 @@ target CoreTests
 	source src/core/BuildPlanner.cpp
 	source src/core/ChatMode.cpp
 	source src/core/ChatProtocol.cpp
+	source src/core/ChatReadAccess.cpp
 	source src/core/ChatSession.cpp
 	source src/core/ChatTools.cpp
 	source src/core/ChatTransport.cpp
@@ -269,6 +272,7 @@ target CoreTests
 	source tests/CatkeysTest.cpp
 	source tests/ChatModeTest.cpp
 	source tests/ChatProtocolTest.cpp
+	source tests/ChatReadAccessTest.cpp
 	source tests/ChatSessionTest.cpp
 	source tests/ChatToolsTest.cpp
 	source tests/ChatTransportTest.cpp
@@ -325,6 +329,7 @@ target CoreTests
 	header src/core/BuildPlanner.h
 	header src/core/ChatMode.h
 	header src/core/ChatProtocol.h
+	header src/core/ChatReadAccess.h
 	header src/core/ChatSession.h
 	header src/core/ChatTools.h
 	header src/core/ChatTransport.h
@@ -368,6 +373,7 @@ target CoreTests
 	header tests/ChatFixtures.h
 	header tests/ChatModeTest.h
 	header tests/ChatProtocolTest.h
+	header tests/ChatReadAccessTest.h
 	header tests/ChatSessionTest.h
 	header tests/ChatToolsTest.h
 	header tests/ChatTransportTest.h
@@ -459,6 +465,8 @@ group Core
 	file src/core/ChatMode.h
 	file src/core/ChatProtocol.cpp
 	file src/core/ChatProtocol.h
+	file src/core/ChatReadAccess.cpp
+	file src/core/ChatReadAccess.h
 	file src/core/ChatSession.cpp
 	file src/core/ChatSession.h
 	file src/core/ChatTools.cpp
@@ -630,6 +638,8 @@ group Tests
 	file tests/ChatModeTest.h
 	file tests/ChatProtocolTest.cpp
 	file tests/ChatProtocolTest.h
+	file tests/ChatReadAccessTest.cpp
+	file tests/ChatReadAccessTest.h
 	file tests/ChatSessionTest.cpp
 	file tests/ChatSessionTest.h
 	file tests/ChatToolsTest.cpp

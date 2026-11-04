@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	228632675
+1	German	x-vnd.Druware-HaikuCode	3995778150
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Not built yet	TestsNavigatorView		Noch nicht erstellt
@@ -11,8 +11,8 @@ Hide Changes	MainWindow		Änderungen ausblenden
 Editor and Preview	MainWindow		Editor und Vorschau
 Saved the scheme %name%.	MainWindow		Schema %name% gesichert.
 Build	ToolBarView	Tool bar button: build the program without running it	Erstellen
-error	IssueItem		Fehler
 Remove from Project	ProjectNavigatorView		Aus Projekt entfernen
+error	IssueItem		Fehler
 Stop Debugging	MainWindow		Debuggen beenden
 Scanning…	SymbolsNavigatorView		Durchsuchen …
 Working directory:	SchemeEditorWindow		Arbeitsverzeichnis:
@@ -33,7 +33,6 @@ Previous	FindBar		Vorheriger
 Type	ProjectEditorView		Typ
 Find:	FindNavigatorView		Suche:
 Keep Mine	DocumentView		Meine behalten
-Auto: nothing asks; each proposed change is applied at once, and Undo reverts it in an open tab.	ChatNavigatorView		Automatisch: Nichts wird nachgefragt; jede vorgeschlagene Änderung wird sofort übernommen, und Rückgängig nimmt sie in einem offenen Tab zurück.
 Navigate	MainWindow		Navigieren
 Claude wants to run the tests	ChatNavigatorView		Claude möchte die Tests ausführen
 {0, plural, one{# warning} other{# warnings}}	MainWindow		{0, plural, one{# Warnung} other{# Warnungen}}
@@ -95,6 +94,8 @@ Delete All Breakpoints	MainWindow		Alle Haltepunkte löschen
 {0, plural, one{# match} other{# matches}}	ChatNavigatorView		{0, plural, one{# Treffer} other{# Treffer}}
 Allow: builds and test runs start without asking; you review each proposed change.	ChatNavigatorView		Erlauben: Erstellen und Testläufe beginnen ohne Rückfrage; Sie prüfen jede vorgeschlagene Änderung.
 When not 0, adds -g for debugging information.	ProjectEditorView		Wenn nicht 0, wird -g für Debug-Informationen hinzugefügt.
+You denied reading %path%	ChatNavigatorView		Sie haben das Lesen von %path% abgelehnt
+Use Auto	ChatNavigatorView		Automatisch verwenden
 note	IssueItem		Hinweis
 Send	ChatNavigatorView	Button: send the message to Claude	Senden
 View	MainWindow		Ansicht
@@ -116,6 +117,7 @@ Listing tests…	TestsNavigatorView		Tests werden aufgelistet …
 Not found	EditorAreaView		Nicht gefunden
 Loading…	DebugAreaView		Wird geladen …
 warning	IssueItem		Warnung
+Chat: Claude read %path% (outside the project)	ChatNavigatorView		Chat: Claude hat %path% gelesen (außerhalb des Projekts)
 Target:	SchemeEditorWindow		Ziel:
 Stop	ChatNavigatorView	Button: stop Claude's turn	Stopp
 Optimization level, passed as -O<value>.	ProjectEditorView		Optimierungsstufe, übergeben als -O<Wert>.
@@ -128,6 +130,7 @@ Running %target%	MainWindow		%target% läuft
 Tests Failed	MainWindow		Tests fehlgeschlagen
 New Scheme	SchemeEditorWindow		Neues Schema
 {0, plural, one{# file} other{# files}}	FindNavigatorView		{0, plural, one{# Datei} other{# Dateien}}
+It also builds the project, runs its tests and applies every change it proposes at once, without showing you a diff.	ChatNavigatorView		Außerdem erstellt es das Projekt, führt dessen Tests aus und übernimmt jede vorgeschlagene Änderung sofort, ohne Ihnen die Unterschiede zu zeigen.
 Same as Build	SchemeEditorWindow		Wie Erstellen
 The test run ended without a summary (exit code %code%)	ChatNavigatorView		Der Testlauf endete ohne Zusammenfassung (Exit-Code %code%)
 {0, plural, one{# match} other{# matches}}	FindNavigatorView		{0, plural, one{# Treffer} other{# Treffer}}
@@ -145,14 +148,15 @@ Paused	MainWindow		Unterbrochen
 ctags is not installed; built-in outline	SymbolsNavigatorView		ctags nicht installiert; eingebaute Gliederung
 Could not remove the API key: %error%	MainWindow		Der API-Schlüssel konnte nicht entfernt werden: %error%
 %severity%: %message%	IssueItem		%severity%: %message%
+Cancel	ChatNavigatorView		Abbrechen
 Could not read %path%	ChatNavigatorView		%path% konnte nicht gelesen werden
 %product% exited with code %code%.	MainWindow		%product% wurde mit Code %code% beendet.
 Additional flags for the linker.	ProjectEditorView		Zusätzliche Optionen für den Linker.
 Could not start the debugger: %error%	MainWindow		Der Debugger konnte nicht gestartet werden: %error%
 No unit-test target	TestsNavigatorView		Kein Unit-Test-Ziel
 The scheme cannot be deleted: %error%	MainWindow		Das Schema kann nicht gelöscht werden: %error%
-Symbols	MainWindow	View > Navigators item	Symbole
 Save	MainWindow		Speichern
+Symbols	MainWindow	View > Navigators item	Symbole
 Inspector	ToolBarView		Inspektor
 Could not create the project editor.	MainWindow		Der Projekteditor konnte nicht angelegt werden.
 Running	MainWindow		Läuft
@@ -176,6 +180,7 @@ OK	NewProjectWindow		OK
 Delete the scheme \"%name%\" from the project?	MainWindow		Das Schema \"%name%\" aus dem Projekt löschen?
 Symbols	NavigatorView	Navigator tab tooltip	Symbole
 Test	SchemeEditorWindow	Scheme action	Testen
+Waiting for your permission	ChatNavigatorView		Wartet auf Ihre Erlaubnis
 Build failed: %error%	MainWindow		Erstellen fehlgeschlagen: %error%
 Read %path%	ChatNavigatorView		%path% gelesen
 Searched for “%query%”: %matches%	ChatNavigatorView		Nach „%query%“ gesucht: %matches%
@@ -231,8 +236,8 @@ Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debugg
 Name:	MainWindow		Name:
 Library directories, each word passed as -L<word>, relative to the project directory unless absolute.	ProjectEditorView		Bibliotheksverzeichnisse, jedes Wort als -L<Wort> übergeben, relativ zum Projektverzeichnis, wenn nicht absolut.
 Building…	ChatNavigatorView		Wird erstellt …
-Find	MainWindow	View > Navigators item: find in project	Suchen
 File Inspector	InspectorView		Datei-Inspektor
+Find	MainWindow	View > Navigators item: find in project	Suchen
 Could not run the tests: out of memory.	TestsNavigatorView		Die Tests konnten nicht ausgeführt werden: kein Speicher frei.
 Could not create the scheme editor.	MainWindow		Der Schema-Editor konnte nicht angelegt werden.
 The editor holds another text than the proposed one; Edit > Undo brings the previous text back.	MainWindow		Der Editor enthält einen anderen Text als den vorgeschlagenen; Bearbeiten > Rückgängig stellt den vorherigen Text wieder her.
@@ -255,6 +260,7 @@ Build failed (%errors%, %warnings%).	MainWindow	Such as \"Build failed (2 errors
 Could not send a command to gdb.	MainWindow		Ein Befehl konnte nicht an gdb gesendet werden.
 Run	ChatNavigatorView	Button: run the build or tests Claude asked for	Ausführen
 No project	TestsNavigatorView		Kein Projekt
+Any code generated by the LLM cannot be committed to the Haiku core project under current rules.	ChatNavigatorView		Von einem LLM erzeugter Code darf nach den derzeit geltenden Regeln nicht in das Haiku-Kernprojekt eingecheckt werden.
 Signature:	NewProjectWindow		Signatur:
 the key store	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	dem Schlüsselspeicher
 Running {0, plural, one{# test} other{# tests}}…	TestsNavigatorView		{0, plural, one{# Test wird ausgeführt …} other{# Tests werden ausgeführt …}}
@@ -277,9 +283,11 @@ Deleted the scheme %name%.	MainWindow		Schema %name% gelöscht.
 Branch: %branch%, %behind% behind %upstream%	SourceControlNavigatorView		Zweig: %branch%, %behind% hinter %upstream%
 Ready	ChatNavigatorView	Chat status: nothing is running	Bereit
 Shared Library	NewProjectWindow		Gemeinsame Bibliothek
+Allow for This Chat	ChatNavigatorView	Button: let Claude read this file until the conversation ends	Für diesen Chat erlauben
 git is not installed	SourceControlNavigatorView		git ist nicht installiert
-Change to %path%: applied	ChatNavigatorView		Änderung an %path%: übernommen
 Add Files to Project…	ProjectNavigatorView		Dateien zum Projekt hinzufügen …
+Read %path% (outside the project)	ChatNavigatorView		%path% gelesen (außerhalb des Projekts)
+Change to %path%: applied	ChatNavigatorView		Änderung an %path%: übernommen
 Unknown	InspectorView		Unbekannt
 Undo	MainWindow		Rückgängig
 Haiku Application	NewProjectWindow		Haiku-Anwendung
@@ -287,6 +295,7 @@ A key is stored in the key store.	ChatSettingsWindow		Ein Schlüssel ist im Schl
 Could not read the output of git status.	SourceControlNavigatorView		Die Ausgabe von git status konnte nicht gelesen werden.
 Group is not empty.	MainWindow		Die Gruppe ist nicht leer.
 Overwrite	DocumentView		Überschreiben
+Auto: nothing asks; files outside the project are read freely, each proposed change is applied at once, and Undo reverts it in an open tab.	ChatNavigatorView		Automatisch: Nichts wird nachgefragt; Dateien außerhalb des Projekts werden ohne Rückfrage gelesen, jede vorgeschlagene Änderung wird sofort übernommen, und Rückgängig nimmt sie in einem offenen Tab zurück.
 Include paths:	ProjectEditorView		Include-Pfade:
 Additional flags for the C++ compiler.	ProjectEditorView		Zusätzliche Optionen für den C++-Compiler.
 Show Debug Area	MainWindow		Debug-Bereich einblenden
@@ -300,8 +309,8 @@ Show Changes	SourceControlNavigatorView		Änderungen anzeigen
 Scheme	SchemeEditorWindow		Schema
 No matches	FindNavigatorView		Keine Treffer
 Could not run the tests of %target%: %error%	TestsNavigatorView		Die Tests von %target% konnten nicht ausgeführt werden: %error%
-Source Control	MainWindow		Versionskontrolle
 No key is configured.	ChatSettingsWindow		Es ist kein Schlüssel eingerichtet.
+Source Control	MainWindow		Versionskontrolle
 About HaikuCode	MainWindow		Über HaikuCode
 Done	FindBar		Fertig
 Test	MainWindow	Product menu item: run the unit tests	Testen
@@ -323,9 +332,10 @@ Running %path%…	MainWindow		%path% wird ausgeführt …
 %target% (could not list the tests)	TestsNavigatorView		%target% (Tests nicht auflistbar)
 Message:	SourceControlNavigatorView		Nachricht:
 Preview Only	MainWindow		Nur Vorschau
+Auto mode lets Claude read any file your account can read, anywhere on this computer, without asking; what it reads is sent to the Anthropic service.	ChatNavigatorView		Im Modus Automatisch darf Claude ohne Rückfrage jede Datei lesen, die Ihr Konto lesen kann, an beliebiger Stelle dieses Computers; was es liest, wird an den Anthropic-Dienst gesendet.
 Change to %path%: rejected	ChatNavigatorView		Änderung an %path%: abgelehnt
-%tool% was called with an invalid input	ChatNavigatorView		%tool% wurde mit einer ungültigen Eingabe aufgerufen
 Continue	DebugAreaView		Fortsetzen
+%tool% was called with an invalid input	ChatNavigatorView		%tool% wurde mit einer ungültigen Eingabe aufgerufen
 The tests could not start; the Console says why.	MainWindow		Die Tests konnten nicht starten; die Konsole nennt den Grund.
 New Unit Test Target	MainWindow		Neues Unit-Test-Ziel
 cannot start the build thread: %error%	BuildRunner		der Build-Thread kann nicht gestartet werden: %error%
@@ -387,8 +397,8 @@ Target:	ProjectEditorView		Ziel:
 Command-Line Tool	NewProjectWindow		Kommandozeilenprogramm
 \"%path%\" is outside the project directory.	MainWindow		\"%path%\" liegt außerhalb des Projektordners.
 Tests	MainWindow	View > Navigators item	Tests
-Static Library	NewProjectWindow		Statische Bibliothek
 Build Settings	ProjectEditorView		Build-Einstellungen
+Static Library	NewProjectWindow		Statische Bibliothek
 Cancel	DocumentView		Abbrechen
 The build succeeded (%errors%, %warnings%)	ChatNavigatorView		Erstellen erfolgreich (%errors%, %warnings%)
 Name:	NewProjectWindow		Name:
@@ -400,8 +410,8 @@ ctags failed with exit code %code%; the Symbols navigator shows the built-in out
 The scheme cannot be saved: %error%	SchemeEditorWindow		Das Schema kann nicht gesichert werden: %error%
 The build was stopped	ChatNavigatorView		Das Erstellen wurde gestoppt
 \"%name%\" is not a valid file name.	MainWindow		\"%name%\" ist kein gültiger Dateiname.
-Cancel	ChatSettingsWindow		Abbrechen
 Setting	ProjectEditorView		Einstellung
+Cancel	ChatSettingsWindow		Abbrechen
 Find	MainWindow	Menu title	Suchen
 Stop	MainWindow	Product menu item: stop the program, build or tests	Stopp
 Find…	MainWindow		Suchen …
@@ -416,6 +426,7 @@ Paste	MainWindow		Einfügen
 The C compiler.	ProjectEditorView		Der C-Compiler.
 Plan	ChatNavigatorView	Chat mode: Claude only reads and answers with a plan	Planen
 The reply was cut off at the token limit.	ChatNavigatorView		Die Antwort wurde am Token-Limit abgeschnitten.
+Claude wants to read a file outside the project (%tool%)	ChatNavigatorView		Claude möchte eine Datei außerhalb des Projekts lesen (%tool%)
 Location:	NewProjectWindow		Ort:
 Could not write the request: %error%	ChatNavigatorView		Die Anfrage konnte nicht geschrieben werden: %error%
 Create	NewProjectWindow		Anlegen
@@ -426,8 +437,8 @@ Could not apply the change to %path%: %error%	ChatNavigatorView		Die Änderung a
 Run	SchemeEditorWindow	Scheme action	Ausführen
 The process does not accept input.	MainWindow		Der Prozess nimmt keine Eingabe an.
 Could not save \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht gespeichert werden: %error%
-Mode:	ChatNavigatorView	Chat: label of the mode menu	Modus:
 ANTHROPIC_API_KEY from the environment is used.	ChatSettingsWindow		ANTHROPIC_API_KEY aus der Umgebung wird verwendet.
+Mode:	ChatNavigatorView	Chat: label of the mode menu	Modus:
 Chat: %error%	ChatNavigatorView		Chat: %error%
 Ready	MainWindow	Activity status: nothing is running	Bereit
 OK	MainWindow		OK
@@ -441,6 +452,7 @@ Building %target%: %configuration%	MainWindow		%target% wird erstellt: %configur
 Delete Group	ProjectNavigatorView		Gruppe löschen
 Configuration:	SchemeEditorWindow		Konfiguration:
 Could not create the open panel.	MainWindow		Der Öffnen-Dialog konnte nicht angelegt werden.
+Allow Once	ChatNavigatorView	Button: let Claude read this file this one time	Einmal erlauben
 Hide Inspector	MainWindow		Inspektor ausblenden
 Minimize	MainWindow		Minimieren
 Could not list the tests of %target%: %error%	TestsNavigatorView		Die Tests von %target% konnten nicht aufgelistet werden: %error%
@@ -456,16 +468,17 @@ Refresh	SourceControlNavigatorView	Button: read the repository status again	Aktu
 Could not create the file panel.	MainWindow		Der Dateidialog konnte nicht angelegt werden.
 Clear	DebugAreaView	Debug area button: clear the console	Leeren
 Could not open project \"%path%\": %error%	MainWindow		Projekt \"%path%\" konnte nicht geöffnet werden: %error%
-You denied the clean	ChatNavigatorView		Sie haben das Bereinigen abgelehnt
 Model:	ChatSettingsWindow		Modell:
+Deny	ChatNavigatorView	Button: do not let Claude read the file	Verweigern
+You denied the clean	ChatNavigatorView		Sie haben das Bereinigen abgelehnt
 Use Selection for Find	MainWindow		Auswahl zum Suchen verwenden
 Configuration Defaults	ProjectEditorView		Konfigurationsvorgaben
 Cleaning…	ChatNavigatorView		Wird bereinigt …
 Cleaning %target%	MainWindow		%target% wird bereinigt
 {0, plural, one{# occurrence} other{# occurrences}}	MainWindow		{0, plural, one{# Vorkommen} other{# Vorkommen}}
 Build Failed ({0, plural, one{# error} other{# errors}})	MainWindow		Erstellen fehlgeschlagen ({0, plural, one{# Fehler} other{# Fehler}})
-curl could not be run. Install it with \"pkgman install curl\".	ChatNavigatorView		curl konnte nicht ausgeführt werden. Installieren Sie es mit \"pkgman install curl\".
 New File…	ProjectNavigatorView		Neue Datei …
+curl could not be run. Install it with \"pkgman install curl\".	ChatNavigatorView		curl konnte nicht ausgeführt werden. Installieren Sie es mit \"pkgman install curl\".
 Replace All	FindNavigatorView		Alle ersetzen
 Testing %target%	MainWindow		%target% wird getestet
 The environment cannot be read: %error%	SchemeEditorWindow		Die Umgebung kann nicht gelesen werden: %error%
@@ -482,6 +495,7 @@ Run	MainWindow	Product menu item: run the program	Ausführen
 Jump to Definition	MainWindow		Zur Definition springen
 Project	MainWindow	View > Navigators item	Projekt
 Show Changes	MainWindow		Änderungen anzeigen
+Use Auto Mode?	ChatNavigatorView		Modus Automatisch verwenden?
 No Symbols	DocumentView		Keine Symbole
 A debug session is running.	MainWindow		Eine Debug-Sitzung läuft.
 Process ignored SIGTERM; killed.	MainWindow		Der Prozess hat SIGTERM ignoriert; zwangsweise beendet.

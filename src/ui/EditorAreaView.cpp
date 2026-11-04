@@ -524,10 +524,17 @@ EditorAreaView::SelectRange(int32 line, int32 column, int32 length)
 }
 
 
+// A path with ".." components, such as that of a listed file outside the
+// project directory joined to the project directory by the window, names
+// its tab by the normalized path, which a tab keeps from its entry_ref.
+// When BPath cannot normalize it, as when a directory on the way is gone,
+// the path is used as given and matches no tab.
 DocumentView*
 EditorAreaView::DocumentForPath(const char* path) const
 {
-	int32 index = _IndexOf(path);
+	BPath normalized(path);
+	int32 index = _IndexOf(normalized.InitCheck() == B_OK
+		? normalized.Path() : path);
 	return index >= 0
 		? dynamic_cast<DocumentView*>(fTabView->TabAt(index)->View()) : NULL;
 }
