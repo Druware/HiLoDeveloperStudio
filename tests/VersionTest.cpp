@@ -377,7 +377,7 @@ VersionTest::TestParsesRealRdef()
 	bool parsed = ParseRdefVersion(
 		ReadTextFile(SourcePath("resources/HaikuCode.rdef")), version, error);
 	CPPUNIT_ASSERT_MESSAGE(error, parsed);
-	AssertVersion(MakeVersion(1, 0, 1, VersionVariety::Alpha, 0), version);
+	AssertVersion(RepositoryVersion(), version);
 }
 
 
@@ -562,8 +562,10 @@ VersionTest::TestBumpVersionTool()
 	const std::string versionPath = directory + "/VERSION";
 	const std::string rdefPath = directory + "/resources/HaikuCode.rdef";
 	const std::string changelogPath = directory + "/CHANGELOG.md";
-	const std::string oldRecipe = directory
-		+ "/packaging/haikucode-1.0.1~alpha.recipe";
+	const Version oldVersion = RepositoryVersion();
+	const std::string oldRecipeName = "haikucode-"
+		+ PackageVersion(oldVersion) + ".recipe";
+	const std::string oldRecipe = directory + "/packaging/" + oldRecipeName;
 	const std::string newRecipe = directory
 		+ "/packaging/haikucode-1.0.2~beta3.recipe";
 	const std::string outputPath = directory + "/output.txt";
@@ -615,17 +617,16 @@ VersionTest::TestBumpVersionTool()
 	const std::string newChangelog = ReadTextFile(changelogPath);
 	CPPUNIT_ASSERT_EQUAL(expectedChangelog, newChangelog);
 	CPPUNIT_ASSERT(ChangelogHasVersion(newChangelog, version));
-	CPPUNIT_ASSERT(ChangelogHasVersion(newChangelog, Parsed("1.0.1-alpha")));
+	CPPUNIT_ASSERT(ChangelogHasVersion(newChangelog, oldVersion));
 
 	CPPUNIT_ASSERT(!FileExists(oldRecipe));
 	CPPUNIT_ASSERT_EQUAL(std::string("SUMMARY=\"HaikuCode\"\n"),
 		ReadTextFile(newRecipe));
 
 	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
-		"VERSION: 1.0.1-alpha -> 1.0.2-beta.3"));
+		"VERSION: " + VersionText(oldVersion) + " -> 1.0.2-beta.3"));
 	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
-		"haikucode-1.0.1~alpha.recipe -> packaging/"
-		"haikucode-1.0.2~beta3.recipe"));
+		oldRecipeName + " -> packaging/haikucode-1.0.2~beta3.recipe"));
 	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
 		"git commit -m \"Version 1.0.2-beta.3\""));
 	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
