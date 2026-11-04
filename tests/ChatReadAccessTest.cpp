@@ -133,6 +133,23 @@ MakeTree()
 }
 
 
+// A file outside the tree, in a fresh directory of its own: an absolute
+// path elsewhere on the disk that needs no system file, as /etc differs
+// between systems (on Haiku it is a link into /boot/system/settings).
+// Returns the file's physical path, or "" when it could not be made.
+static std::string
+MakeElsewhereFile()
+{
+	const std::string fresh = FreshDirectory("chat-read-access-elsewhere");
+	if (fresh.empty())
+		return std::string();
+	const std::string directory = RealPath(fresh);
+	if (directory.empty() || !WriteFile(directory + "/far.txt"))
+		return std::string();
+	return directory + "/far.txt";
+}
+
+
 static Project
 ProjectIn(const std::string& directory)
 {
@@ -338,14 +355,15 @@ ChatReadAccessTest::TestCheckInside()
 
 // The outside cases of the tree, with the physical path each asks about.
 static std::vector<std::pair<std::string, std::string>>
-OutsideCases(const std::string& root)
+OutsideCases(const std::string& root, const std::string& elsewhere)
 {
 	return {
 		{ "../outside/secret.txt", root + "/outside/secret.txt" },
 		{ root + "/outside/secret.txt", root + "/outside/secret.txt" },
 		// A sibling whose name begins with the project's.
 		{ "../proj2/x", root + "/proj2/x" },
-		{ "/etc/hosts", RealPath("/etc/hosts") },
+		// An absolute path outside the tree.
+		{ elsewhere, elsewhere },
 		// Links inside the project that lead out of it.
 		{ "link/secret.txt", root + "/outside/secret.txt" },
 		{ "file-link", root + "/outside/secret.txt" },
@@ -363,12 +381,14 @@ ChatReadAccessTest::TestCheckOutside()
 {
 	const std::string root = MakeTree();
 	CPPUNIT_ASSERT_MESSAGE("the test tree could not be made", !root.empty());
-	CPPUNIT_ASSERT(!RealPath("/etc/hosts").empty());
+	const std::string elsewhere = MakeElsewhereFile();
+	CPPUNIT_ASSERT_MESSAGE("the outside file could not be made",
+		!elsewhere.empty());
 	const Project project = ProjectIn(root + "/proj");
 	const ChatReadGrants grants;
 
 	for (ChatMode mode : kAskingModes) {
-		for (const auto& entry : OutsideCases(root)) {
+		for (const auto& entry : OutsideCases(root, elsewhere)) {
 			const ReadCheck check = CheckReadPath(project, mode, grants,
 				entry.first);
 			CPPUNIT_ASSERT_EQUAL_MESSAGE(entry.first,
@@ -400,10 +420,13 @@ ChatReadAccessTest::TestCheckAuto()
 {
 	const std::string root = MakeTree();
 	CPPUNIT_ASSERT_MESSAGE("the test tree could not be made", !root.empty());
+	const std::string elsewhere = MakeElsewhereFile();
+	CPPUNIT_ASSERT_MESSAGE("the outside file could not be made",
+		!elsewhere.empty());
 	const Project project = ProjectIn(root + "/proj");
 	const ChatReadGrants grants;
 
-	for (const auto& entry : OutsideCases(root)) {
+	for (const auto& entry : OutsideCases(root, elsewhere)) {
 		CPPUNIT_ASSERT_EQUAL_MESSAGE(entry.first,
 			Expected(ReadDecision::Read, ReadBasis::Auto, entry.second),
 			CheckText(CheckReadPath(project, ChatMode::Auto, grants,
