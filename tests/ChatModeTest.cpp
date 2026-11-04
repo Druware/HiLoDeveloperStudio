@@ -230,6 +230,21 @@ ChatModeTest::TestReadDeniedResult()
 }
 
 
+void
+ChatModeTest::TestNoticeNotSentToModel()
+{
+	// The notice on LLM-generated code is shown in the navigator only: no
+	// text that reaches the model holds it.
+	const std::string notice = "cannot be committed to the Haiku core project";
+	CPPUNIT_ASSERT(!Contains(ChatSystemPrompt("Sample", "/boot/home/Sample"),
+		notice));
+	for (ChatMode mode : kModes)
+		CPPUNIT_ASSERT(!Contains(ChatModeNote(mode), notice));
+	CPPUNIT_ASSERT(!Contains(ChatReadDeniedResult("/x/y"), notice));
+	CPPUNIT_ASSERT(!Contains(ChatToolDefinitions().Serialize(), notice));
+}
+
+
 CppUnit::Test*
 ChatModeTest::suite()
 {
@@ -248,5 +263,7 @@ ChatModeTest::suite()
 		"OutsideReadPredicate", &ChatModeTest::TestOutsideReadPredicate));
 	suite->addTest(new CppUnit::TestCaller<ChatModeTest>(
 		"ReadDeniedResult", &ChatModeTest::TestReadDeniedResult));
+	suite->addTest(new CppUnit::TestCaller<ChatModeTest>(
+		"NoticeNotSentToModel", &ChatModeTest::TestNoticeNotSentToModel));
 	return suite;
 }

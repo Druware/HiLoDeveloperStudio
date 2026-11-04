@@ -22,6 +22,7 @@ public:
 			void				TestRefusalAndDenial();
 			void				TestOutsideReadPredicate();
 			void				TestReadDeniedResult();
+			void				TestNoticeNotSentToModel();
 
 	static	CppUnit::Test*		suite();
 };
