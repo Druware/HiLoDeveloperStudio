@@ -99,3 +99,24 @@ NewIconButton(const char* name, const std::vector<uint8_t>& iconData,
 	button->SetToolTip(label);
 	return button;
 }
+
+
+void
+SetButtonIcon(BButton* button, const std::vector<uint8_t>& iconData,
+	const char* label, float height)
+{
+	if (button == NULL)
+		return;
+
+	button->SetToolTip(label);
+	if (button->Label() != NULL && button->Label()[0] != '\0') {
+		button->SetLabel(label);
+		return;
+	}
+	BBitmap* bitmap = height >= 0
+		? CreateIcon(iconData, IconButtonIconSize(height)) : NULL;
+	if (bitmap != NULL)
+		button->SetIcon(bitmap);
+	// SetIcon() keeps a copy.
+	delete bitmap;
+}

@@ -48,10 +48,13 @@ DebugNavigatorView::DebugNavigatorView()
 		new (std::nothrow) BMessage(kMsgDebugFrameSelected));
 
 	BScrollView* scrollView = new (std::nothrow) BScrollView("framesScroll",
-		fListView, 0, false, true, B_NO_BORDER);
+		fListView, 0, false, true, B_FANCY_BORDER);
 
 	BLayoutBuilder::Group<>(this)
-		.Add(scrollView);
+		.AddGroup(B_VERTICAL, 0)
+			.SetInsets(B_USE_HALF_ITEM_INSETS)
+			.Add(scrollView)
+		.End();
 }
 
 

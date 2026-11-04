@@ -10,6 +10,9 @@
 #include <AppDefs.h>
 #include <Button.h>
 #include <Catalog.h>
+#include <DateTimeFormat.h>
+#include <Directory.h>
+#include <FindDirectory.h>
 #include <Font.h>
 #include <GraphicsDefs.h>
 #include <InterfaceDefs.h>
@@ -19,19 +22,26 @@
 #include <MenuField.h>
 #include <MenuItem.h>
 #include <MessageRunner.h>
+#include <Path.h>
 #include <PopUpMenu.h>
 #include <ScrollView.h>
 #include <StringView.h>
 #include <TextView.h>
 #include <Window.h>
+#include <algorithm>
 #include <math.h>
 #include <new>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "BuildRunner.h"
+#include "ChatHistory.h"
+#include "IconButtons.h"
 #include "MarkdownPreviewView.h"
 #include "PluralText.h"
+#include "ToolBarIcons.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -57,10 +67,28 @@ enum {
 	kMsgChatAllowOnce		= 'chAo',
 	kMsgChatAllowForChat	= 'chAc',
 	kMsgChatDenyRead		= 'chDr',
-	kMsgChatAutoAnswer		= 'chAa'
+	kMsgChatAutoAnswer		= 'chAa',
 		// int32 "which", the button of the Auto alert (0: Use Auto);
 		// bool "send", the alert stood before a Send
+	kMsgChatCommandOutput	= 'chCo',
+		// string "line"
+	kMsgChatCommandFinished	= 'chCf',
+		// int32 "exit_code"
+	kMsgChatCommandTimeout	= 'chCt',
+	kMsgChatCommandKill		= 'chCk',
+	kMsgChatSendStop		= 'chSS',
+		// The Send/Stop button: Send when idle, Stop during a turn.
+	kMsgChatHistory			= 'chHi',
+	kMsgChatOpenConversation = 'chOc',
+		// string "path"
+	kMsgChatDeleteConversation = 'chDc',
+	kMsgChatDeleteConfirmed	= 'chDC'
+		// int32 "which" (1: Delete), string "path"
 };
+
+
+// The most saved conversations the Saved Conversations menu lists.
+static const size_t kMaxListedConversations = 30;
 
 
 // The modes in the order of the Mode menu, which is the order of rising
@@ -79,6 +107,12 @@ static const bigtime_t kRenderDelay = 150000;
 static const size_t kConsoleToolBytes = 64 * 1024;
 // ProcessRunner's exit code when the program cannot be executed.
 static const int32 kExitNotExecutable = 127;
+// How long a command may outlive its SIGTERM before it is killed.
+static const bigtime_t kCommandKillDelay = 3000000;
+// The most of a running command's output that is kept; the result holds
+// the last kMaxToolResultBytes of it.
+static const size_t kCommandOutputBytes = HaikuCode::kMaxToolResultBytes
+	+ 4096;
 
 // The tool results this view writes, which Claude reads; like those of the
 // core, they are not translated.
@@ -92,6 +126,8 @@ static const char* const kCleanStoppedResult
 	= "The clean was stopped before it finished.";
 static const char* const kTestsStoppedResult
 	= "The test run was stopped before it finished.";
+static const char* const kCommandStoppedResult
+	= "The user stopped the command before it finished.";
 static const char* const kNoSummaryHint = "build_output shows the Console "
 	"with the output of the build or of the test runner.";
 static const char* const kNotUtf8Result
@@ -476,10 +512,15 @@ ChatNavigatorView::ChatNavigatorView()
 	fMode(HaikuCode::kDefaultChatMode),
 	fPermissionShown(false),
 	fAutoAlertOpen(false),
-	fAutoConfirmed(false)
+	fAutoConfirmed(false),
+	fCommandRunner(NULL),
+	fCommandTimer(NULL),
+	fCommandKillTimer(NULL),
+	fCommandTimeout(0),
+	fCommandTimedOut(false)
 {
 	fNoticeView = new (std::nothrow) ChatNoticeView();
-	fTranscript = new (std::nothrow) MarkdownPreviewView();
+	fTranscript = new (std::nothrow) MarkdownPreviewView(B_FANCY_BORDER);
 
 	fProposalTitleView = new (std::nothrow) BStringView("proposalTitle", "");
 	fProposalTitleView->SetFont(be_bold_font);
@@ -496,6 +537,11 @@ ChatNavigatorView::ChatNavigatorView()
 	fProposalDescriptionView->SetWordWrap(true);
 	fProposalDescriptionView->MakeEditable(false);
 	fProposalDescriptionView->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
+	// Without scroll bars: the scroll view gives it the 3D border of the
+	// other text views.
+	BScrollView* descriptionScroll = new (std::nothrow) BScrollView(
+		"proposalDescriptionScroll", fProposalDescriptionView, 0, false,
+		false, B_FANCY_BORDER);
 
 	const float fixedLine = LineHeight(be_fixed_font);
 	fDiffView = new (std::nothrow) BTextView("proposalDiff");
@@ -532,7 +578,7 @@ ChatNavigatorView::ChatNavigatorView()
 	BLayoutBuilder::Group<>(proposalPanel)
 		.SetInsets(B_USE_HALF_ITEM_INSETS)
 		.Add(fProposalTitleView)
-		.Add(fProposalDescriptionView)
+		.Add(descriptionScroll)
 		.Add(diffScroll)
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
 			.AddGlue()
@@ -556,12 +602,27 @@ ChatNavigatorView::ChatNavigatorView()
 		B_TRANSLATE_COMMENT("Deny", "Button: do not run the build or tests "
 			"Claude asked for"),
 		new (std::nothrow) BMessage(kMsgChatDenyAction));
+	// The command line of a run_command, wrapped, up to about five lines;
+	// the tool tip has all of it. Hidden for builds and test runs.
+	fApprovalDetailView = new (std::nothrow) BTextView("approvalDetail");
+	fApprovalDetailView->SetStylable(false);
+	fApprovalDetailView->SetFontAndColor(be_fixed_font);
+	fApprovalDetailView->SetWordWrap(true);
+	fApprovalDetailView->MakeEditable(false);
+	fApprovalDetailView->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
+	fApprovalDetailView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED,
+		5 * fixedLine + 8));
+	// Shown and hidden with it, as its parent.
+	BScrollView* approvalDetailScroll = new (std::nothrow) BScrollView(
+		"approvalDetailScroll", fApprovalDetailView, 0, false, false,
+		B_FANCY_BORDER);
 
 	BGroupView* approvalPanel = new (std::nothrow) BGroupView(
 		"approvalPanel", B_VERTICAL, B_USE_HALF_ITEM_SPACING);
 	BLayoutBuilder::Group<>(approvalPanel)
 		.SetInsets(B_USE_HALF_ITEM_INSETS)
 		.Add(fApprovalTitleView)
+		.Add(approvalDetailScroll)
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
 			.AddGlue()
 			.Add(fDenyButton)
@@ -589,6 +650,9 @@ ChatNavigatorView::ChatNavigatorView()
 	fPermissionPathView->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
 	fPermissionPathView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED,
 		5 * fixedLine + 8));
+	BScrollView* permissionPathScroll = new (std::nothrow) BScrollView(
+		"permissionPathScroll", fPermissionPathView, 0, false, false,
+		B_FANCY_BORDER);
 	fDenyReadButton = new (std::nothrow) BButton("denyRead",
 		B_TRANSLATE_COMMENT("Deny", "Button: do not let Claude read the file"),
 		new (std::nothrow) BMessage(kMsgChatDenyRead));
@@ -606,7 +670,7 @@ ChatNavigatorView::ChatNavigatorView()
 	BLayoutBuilder::Group<>(permissionPanel)
 		.SetInsets(B_USE_HALF_ITEM_INSETS)
 		.Add(fPermissionTitleView)
-		.Add(fPermissionPathView)
+		.Add(permissionPathScroll)
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
 			.AddGlue()
 			.Add(fDenyReadButton)
@@ -646,19 +710,21 @@ ChatNavigatorView::ChatNavigatorView()
 	BScrollView* inputScroll = new (std::nothrow) BScrollView(
 		"chatInputScroll", fInputView, 0, false, true);
 
-	fSendButton = new (std::nothrow) BButton("send",
+	// Icon buttons as tall as the tool bar's; one of them sends, or stops
+	// while a turn runs (_UpdateControls() swaps its icon).
+	fIconButtonHeight = IconButtonHeight();
+	fSendStopShowsStop = false;
+	fSendStopButton = NewIconButton("sendStop",
+		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Send),
 		B_TRANSLATE_COMMENT("Send", "Button: send the message to Claude"),
-		new (std::nothrow) BMessage(kMsgChatSend));
-	fStopButton = new (std::nothrow) BButton("stop",
-		B_TRANSLATE_COMMENT("Stop", "Button: stop Claude's turn"),
-		new (std::nothrow) BMessage(kMsgChatStop));
-	fNewButton = new (std::nothrow) BButton("newConversation",
-		B_TRANSLATE("New Conversation"),
-		new (std::nothrow) BMessage(kMsgChatNew));
-	// The column's buttons are as wide as its widest.
-	fSendButton->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-	fStopButton->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
-	fNewButton->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
+		kMsgChatSendStop, fIconButtonHeight);
+	fNewButton = NewIconButton("newConversation",
+		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::NewConversation),
+		B_TRANSLATE("New Conversation"), kMsgChatNew, fIconButtonHeight);
+	fHistoryButton = NewIconButton("history",
+		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::History),
+		B_TRANSLATE("Saved Conversations"), kMsgChatHistory,
+		fIconButtonHeight);
 
 	fStatusView = new (std::nothrow) BStringView("chatStatus", "");
 	// Neither the text width nor its maximum may size the navigator pane.
@@ -671,7 +737,11 @@ ChatNavigatorView::ChatNavigatorView()
 	// need.
 	BLayoutBuilder::Group<>(this)
 		.Add(fNoticeView, 0.0f)
-		.Add(fTranscript, 1.0f)
+		.AddGroup(B_VERTICAL, 0, 1.0f)
+			.SetInsets(B_USE_HALF_ITEM_INSETS, B_USE_HALF_ITEM_INSETS,
+				B_USE_HALF_ITEM_INSETS, 0)
+			.Add(fTranscript)
+		.End()
 		.Add(fProposalPanel, 0.0f)
 		.Add(fApprovalPanel, 0.0f)
 		.Add(fPermissionPanel, 0.0f)
@@ -679,10 +749,10 @@ ChatNavigatorView::ChatNavigatorView()
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
 			.Add(inputScroll, 1.0f)
 			.AddGroup(B_VERTICAL, B_USE_HALF_ITEM_SPACING, 0.0f)
-				.Add(fSendButton)
-				.Add(fStopButton)
-				.Add(fNewButton)
+				.Add(fSendStopButton)
 				.AddGlue()
+				.Add(fNewButton)
+				.Add(fHistoryButton)
 			.End()
 		.End()
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING, 0.0f)
@@ -693,6 +763,8 @@ ChatNavigatorView::ChatNavigatorView()
 
 	fProposalPanel->Hide();
 	fApprovalPanel->Hide();
+	approvalDetailScroll->Hide();
+	fApprovalDetailShown = false;
 	fPermissionPanel->Hide();
 	_SetStatus(B_TRANSLATE("No project"));
 	_UpdateControls();
@@ -702,6 +774,10 @@ ChatNavigatorView::ChatNavigatorView()
 ChatNavigatorView::~ChatNavigatorView()
 {
 	delete fRenderRunner;
+	delete fCommandTimer;
+	delete fCommandKillTimer;
+	// Stops a command that still runs and waits for it.
+	delete fCommandRunner;
 	// Waits for the runner thread; a curl still running is stopped.
 	delete fRunner;
 	HaikuCode::RemoveChatRequestFiles(fRequestFiles);
@@ -720,13 +796,15 @@ ChatNavigatorView::AttachedToWindow()
 	fAllowOnceButton->SetTarget(this);
 	fAllowForChatButton->SetTarget(this);
 	fModeField->Menu()->SetTargetForItems(this);
-	fSendButton->SetTarget(this);
-	fStopButton->SetTarget(this);
+	fSendStopButton->SetTarget(this);
 	fNewButton->SetTarget(this);
+	fHistoryButton->SetTarget(this);
 
 	// A messenger to a view needs the view's looper.
 	if (fRunner == NULL)
 		fRunner = new (std::nothrow) BuildRunner(BMessenger(this));
+	if (fCommandRunner == NULL)
+		fCommandRunner = new (std::nothrow) BuildRunner(BMessenger(this));
 }
 
 
@@ -762,6 +840,39 @@ ChatNavigatorView::MessageReceived(BMessage* message)
 		case kMsgChatStop:
 			_Stop();
 			break;
+
+		case kMsgChatSendStop:
+			if (fState != kIdle)
+				_Stop();
+			else
+				_Send();
+			break;
+
+		case kMsgChatHistory:
+			_ShowHistoryMenu();
+			break;
+
+		case kMsgChatOpenConversation:
+		{
+			const char* path;
+			if (message->FindString("path", &path) == B_OK)
+				_OpenConversation(path);
+			break;
+		}
+
+		case kMsgChatDeleteConversation:
+			_AskDeleteConversation();
+			break;
+
+		case kMsgChatDeleteConfirmed:
+		{
+			const char* path;
+			if (message->GetInt32("which", 0) == 1
+				&& message->FindString("path", &path) == B_OK) {
+				_DeleteConversation(path);
+			}
+			break;
+		}
 
 		case kMsgChatNew:
 			_ResetConversation();
@@ -816,6 +927,34 @@ ChatNavigatorView::MessageReceived(BMessage* message)
 		case kMsgChatAutoAnswer:
 			_AutoAnswered(message->GetInt32("which", 1) == 0,
 				message->GetBool("send", false));
+			break;
+
+		case kMsgChatCommandOutput:
+		{
+			const char* line;
+			if (message->FindString("line", &line) == B_OK)
+				_CommandOutput(line);
+			break;
+		}
+
+		case kMsgChatCommandFinished:
+			_CommandFinished(message->GetInt32("exit_code", -1));
+			break;
+
+		case kMsgChatCommandTimeout:
+			delete fCommandTimer;
+			fCommandTimer = NULL;
+			if (fState == kRunningAction && fAction == "command") {
+				fCommandTimedOut = true;
+				_StopCommand();
+			}
+			break;
+
+		case kMsgChatCommandKill:
+			delete fCommandKillTimer;
+			fCommandKillTimer = NULL;
+			if (fCommandRunner != NULL && fCommandRunner->IsRunning())
+				fCommandRunner->KillHard();
 			break;
 
 		default:
@@ -970,7 +1109,9 @@ ChatNavigatorView::_ResetConversation()
 	fRequestDeferred = false;
 	if (fRequestRunning && fRunner != NULL)
 		fRunner->Stop();
-	if (fState == kRunningAction && fHost != NULL)
+	if (fState == kRunningAction && fAction == "command")
+		_StopCommand();
+	else if (fState == kRunningAction && fHost != NULL)
 		fHost->StopChatAction();
 
 	fState = kIdle;
@@ -982,6 +1123,8 @@ ChatNavigatorView::_ResetConversation()
 	_HidePermission();
 	fReadGrants.Clear();
 	fSession.Clear();
+	// The next turn saves to a new file.
+	fConversationPath.clear();
 	fParser = HaikuCode::SseParser();
 	fAssembler = HaikuCode::ChatStreamAssembler();
 	_Render();
@@ -1044,7 +1187,9 @@ ChatNavigatorView::_Stop()
 
 		case kRunningAction:
 			fStopRequested = true;
-			if (fHost != NULL)
+			if (fAction == "command")
+				_StopCommand();
+			else if (fHost != NULL)
 				fHost->StopChatAction();
 			break;
 
@@ -1359,6 +1504,7 @@ ChatNavigatorView::_RunTool(const HaikuCode::ChatToolCall& call)
 
 		case HaikuCode::ChatTool::Build:
 		case HaikuCode::ChatTool::RunTests:
+		case HaikuCode::ChatTool::RunCommand:
 			if (action == HaikuCode::ChatCallAction::AskFirst) {
 				_ShowApproval(call);
 				return false;
@@ -1382,6 +1528,11 @@ ChatNavigatorView::_RunTool(const HaikuCode::ChatToolCall& call)
 bool
 ChatNavigatorView::_StartAction(const HaikuCode::ChatToolCall& call)
 {
+	if (HaikuCode::ChatToolForName(call.name)
+			== HaikuCode::ChatTool::RunCommand) {
+		return _StartCommand(call);
+	}
+
 	const bool tests = HaikuCode::ChatToolForName(call.name)
 		== HaikuCode::ChatTool::RunTests;
 	const std::string action = tests ? "tests" : call.input.StringAt("action");
@@ -1409,6 +1560,127 @@ ChatNavigatorView::_StartAction(const HaikuCode::ChatToolCall& call)
 	else
 		_SetStatus(B_TRANSLATE("Building" B_UTF8_ELLIPSIS));
 	return false;
+}
+
+
+// Starts the command of a checked run_command call in the project
+// directory, without a shell, and returns false; answers it at once and
+// returns true when it cannot start. Its output goes to the Console as it
+// comes; the time limit stops it.
+bool
+ChatNavigatorView::_StartCommand(const HaikuCode::ChatToolCall& call)
+{
+	HaikuCode::Command command;
+	command.workingDirectory = fProject.directory;
+	command.arguments = HaikuCode::CommandArguments(call.input);
+	const std::string line = HaikuCode::CommandLineText(command.arguments);
+
+	std::string error;
+	if (fProject.directory.empty())
+		error = "The project has no directory.";
+	else if (fCommandRunner == NULL)
+		error = "The IDE cannot run commands now.";
+	else if (fCommandRunner->Start(command, kMsgChatCommandFinished, error,
+			false, kMsgChatCommandOutput) == B_OK) {
+		error.clear();
+	} else if (error.empty())
+		error = "It could not start.";
+	if (!error.empty()) {
+		BString note(B_TRANSLATE("The command could not start: %error%"));
+		note.ReplaceFirst("%error%", MarkdownEscaped(error).String());
+		_Answer(call.id, "The command could not start: " + error, true, note);
+		return true;
+	}
+
+	fState = kRunningAction;
+	fActionCallId = call.id;
+	fAction = "command";
+	fCommandLine = line;
+	fCommandOutput.clear();
+	fCommandTimedOut = false;
+	fCommandTimeout = HaikuCode::CommandTimeout(call.input);
+	delete fCommandTimer;
+	BMessage timeout(kMsgChatCommandTimeout);
+	fCommandTimer = new (std::nothrow) BMessageRunner(BMessenger(this),
+		&timeout, (bigtime_t)fCommandTimeout * 1000000, 1);
+
+	BString logLine(B_TRANSLATE("Chat: Claude runs %command%"));
+	logLine.ReplaceFirst("%command%", line.c_str());
+	_Log(logLine.String());
+	_SetStatus(B_TRANSLATE("Running a command" B_UTF8_ELLIPSIS));
+	return false;
+}
+
+
+void
+ChatNavigatorView::_CommandOutput(const char* line)
+{
+	if (fState != kRunningAction || fAction != "command")
+		return;
+
+	_Log(line);
+	fCommandOutput += line;
+	fCommandOutput += '\n';
+	if (fCommandOutput.size() > 2 * kCommandOutputBytes) {
+		fCommandOutput.erase(0,
+			fCommandOutput.size() - kCommandOutputBytes);
+	}
+}
+
+
+// The command ended, on its own, at its time limit or because the user
+// stopped it; a command of a conversation that was reset ends unheard.
+void
+ChatNavigatorView::_CommandFinished(int32 exitCode)
+{
+	delete fCommandTimer;
+	fCommandTimer = NULL;
+	delete fCommandKillTimer;
+	fCommandKillTimer = NULL;
+	if (fState != kRunningAction || fAction != "command")
+		return;
+
+	std::string content;
+	bool isError = false;
+	BString note;
+	if (fCommandTimedOut) {
+		content = HaikuCode::CommandOutcomeText(exitCode, true,
+			fCommandTimeout, fCommandOutput);
+		isError = true;
+		note = B_TRANSLATE("%command% was stopped after %seconds% seconds, "
+			"its time limit");
+		note.ReplaceFirst("%seconds%", NumberText(fCommandTimeout).String());
+	} else if (fStopRequested) {
+		content = kCommandStoppedResult;
+		isError = true;
+		note = B_TRANSLATE("%command% was stopped");
+	} else {
+		content = HaikuCode::CommandOutcomeText(exitCode, false,
+			fCommandTimeout, fCommandOutput);
+		note = B_TRANSLATE("Ran %command% (exit code %code%)");
+		note.ReplaceFirst("%code%", NumberText(exitCode).String());
+	}
+	note.ReplaceFirst("%command%", MarkdownEscaped(fCommandLine).String());
+	fCommandLine.clear();
+	fCommandOutput.clear();
+	fCommandTimedOut = false;
+	_ActionFinished(content, isError, note);
+}
+
+
+// SIGTERM to the command's process group, and SIGKILL when it is still
+// there after a grace period.
+void
+ChatNavigatorView::_StopCommand()
+{
+	if (fCommandRunner == NULL || !fCommandRunner->IsRunning())
+		return;
+
+	fCommandRunner->Stop();
+	delete fCommandKillTimer;
+	BMessage kill(kMsgChatCommandKill);
+	fCommandKillTimer = new (std::nothrow) BMessageRunner(BMessenger(this),
+		&kill, kCommandKillDelay, 1);
 }
 
 
@@ -1497,7 +1769,11 @@ ChatNavigatorView::_ReadFileAt(const HaikuCode::ChatToolCall& call,
 // The proposal is made against the file's current text, the open tab's
 // when there is one; an invalid proposal is answered at once, and so is a
 // valid one when apply is set (Auto mode), which is applied as if Apply had
-// been pressed. Otherwise it waits in the proposal panel.
+// been pressed. Otherwise it waits in the proposal panel. A path that
+// IsAllowedToolPath() refuses names a file outside the project: it is
+// resolved as a read is (CheckReadPath), so that the file changed is the
+// file shown, and the proposal is for its physical path; the review, or
+// Auto mode, decides on it as on any other change.
 bool
 ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call,
 	bool apply)
@@ -1509,23 +1785,32 @@ ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call,
 	std::string text;
 	bool exists = false;
 	std::string error;
-	// MakeChangeProposal() itself refuses a path that IsAllowedToolPath()
-	// refuses.
-	if (HaikuCode::IsAllowedToolPath(fProject, path)) {
-		if (!fHost->ReadProjectFile(path, text, exists, error)) {
-			_Answer(call.id, "Could not read \"" + path + "\": " + error,
-				true, note);
+	std::string outsidePath;
+	if (!HaikuCode::IsAllowedToolPath(fProject, path)) {
+		// Only the resolution is wanted: the change is asked about in the
+		// review, and Auto mode does not ask.
+		const HaikuCode::ReadCheck check = HaikuCode::CheckReadPath(
+			fProject, HaikuCode::ChatMode::Auto, fReadGrants, path);
+		if (check.decision == HaikuCode::ReadDecision::Refuse) {
+			_Answer(call.id, check.error, true, note);
 			return true;
 		}
-		if (exists && !IsValidUtf8(text)) {
-			_Answer(call.id, kNotUtf8Result, true, note);
-			return true;
-		}
+		outsidePath = check.path;
+	}
+	const std::string readPath = outsidePath.empty() ? path : outsidePath;
+	if (!fHost->ReadProjectFile(readPath, text, exists, error)) {
+		_Answer(call.id, "Could not read \"" + readPath + "\": " + error,
+			true, note);
+		return true;
+	}
+	if (exists && !IsValidUtf8(text)) {
+		_Answer(call.id, kNotUtf8Result, true, note);
+		return true;
 	}
 
 	HaikuCode::ChangeProposal proposal;
 	if (!HaikuCode::MakeChangeProposal(fProject, call.input, exists, text,
-			proposal, error)) {
+			proposal, error, outsidePath)) {
 		_Answer(call.id, error, true, note);
 		return true;
 	}
@@ -1611,6 +1896,12 @@ ChatNavigatorView::_ApplyChange(const std::string& id,
 		} else
 			note = B_TRANSLATE("Change to %path%: applied");
 		note.ReplaceFirst("%path%", path.String());
+		if (proposal.outside) {
+			BString line(B_TRANSLATE("Chat: Claude changed %path% (outside "
+				"the project)"));
+			line.ReplaceFirst("%path%", proposal.path.c_str());
+			_Log(line.String());
+		}
 		_Answer(id, "The change was applied to " + proposal.path
 			+ (automatic ? " without review (Auto mode)." : "."), false,
 			note);
@@ -1648,7 +1939,12 @@ ChatNavigatorView::_Approve(bool run)
 		const HaikuCode::ChatTool tool = HaikuCode::ChatToolForName(call.name);
 		const std::string action = call.input.StringAt("action");
 		BString note;
-		if (tool == HaikuCode::ChatTool::RunTests)
+		if (tool == HaikuCode::ChatTool::RunCommand) {
+			note = B_TRANSLATE("You denied running %command%");
+			note.ReplaceFirst("%command%", MarkdownEscaped(
+				HaikuCode::CommandLineText(
+					HaikuCode::CommandArguments(call.input))).String());
+		} else if (tool == HaikuCode::ChatTool::RunTests)
 			note = B_TRANSLATE("You denied the test run");
 		else if (action == "clean")
 			note = B_TRANSLATE("You denied the clean");
@@ -1769,7 +2065,8 @@ ChatNavigatorView::_ConfirmAuto(bool thenSend)
 		"account can read, anywhere on this computer, without asking; what it "
 		"reads is sent to the Anthropic service."));
 	text << "\n\n" << B_TRANSLATE("It also builds the project, runs its tests "
-		"and applies every change it proposes at once, without showing you a "
+		"and every command it asks for, and applies every change it proposes "
+		"at once, to files outside the project too, without showing you a "
 		"diff.");
 	text << "\n\n" << LlmNoticeText();
 	BAlert* alert = new (std::nothrow) BAlert(B_TRANSLATE("Use Auto Mode?"),
@@ -1868,6 +2165,191 @@ ChatNavigatorView::_EndTurn(const char* status)
 	_HidePermission();
 	_SetStatus(status);
 	_UpdateControls();
+	_SaveConversation();
+}
+
+
+// B_USER_SETTINGS_DIRECTORY/HaikuCode/Conversations, created when needed;
+// empty when there is none.
+std::string
+ChatNavigatorView::_HistoryDirectory() const
+{
+	BPath path;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK
+		|| path.Append("HaikuCode/Conversations") != B_OK
+		|| create_directory(path.Path(), 0755) != B_OK) {
+		return std::string();
+	}
+	return path.Path();
+}
+
+
+// Saves the conversation between turns, to the file it came from or, at
+// its first save, to a new one; a failure is logged.
+void
+ChatNavigatorView::_SaveConversation()
+{
+	if (!fHasProject || fSession.Messages().empty()
+		|| fSession.HasPendingToolCalls()) {
+		return;
+	}
+	const std::string directory = _HistoryDirectory();
+	if (directory.empty())
+		return;
+
+	const int64_t now = (int64_t)time(NULL);
+	if (fConversationPath.empty())
+		fConversationPath = HaikuCode::NewConversationPath(directory, now);
+	std::string error;
+	if (!HaikuCode::SaveConversation(fConversationPath, fProject.directory,
+			fSession, now, error)) {
+		BString line(B_TRANSLATE("Chat: could not save the conversation: "
+			"%error%"));
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+	}
+}
+
+
+// The project's saved conversations, newest first, under the button; the
+// current one is marked. Nothing is opened while a turn runs.
+void
+ChatNavigatorView::_ShowHistoryMenu()
+{
+	if (!fHasProject)
+		return;
+
+	BPopUpMenu* menu = new (std::nothrow) BPopUpMenu("history", false,
+		false);
+	if (menu == NULL)
+		return;
+
+	const std::vector<HaikuCode::SavedConversation> saved
+		= HaikuCode::ListConversations(_HistoryDirectory(),
+			fProject.directory);
+	if (saved.empty()) {
+		BMenuItem* none = new (std::nothrow) BMenuItem(
+			B_TRANSLATE("No saved conversations"), NULL);
+		if (none != NULL) {
+			none->SetEnabled(false);
+			menu->AddItem(none);
+		}
+	}
+
+	BDateTimeFormat dateFormat;
+	const size_t count = std::min(saved.size(), kMaxListedConversations);
+	for (size_t i = 0; i < count; i++) {
+		const HaikuCode::SavedConversation& conversation = saved[i];
+		BString date;
+		if (dateFormat.Format(date, (time_t)conversation.updated,
+				B_SHORT_DATE_FORMAT, B_SHORT_TIME_FORMAT) != B_OK) {
+			date.Truncate(0);
+		}
+		BString label(B_TRANSLATE("%title% (%date%)"));
+		label.ReplaceFirst("%title%", conversation.title.empty()
+			? B_TRANSLATE("Untitled conversation")
+			: conversation.title.c_str());
+		label.ReplaceFirst("%date%", date.String());
+
+		BMessage* message = new (std::nothrow) BMessage(
+			kMsgChatOpenConversation);
+		if (message == NULL)
+			break;
+		message->AddString("path", conversation.path.c_str());
+		BMenuItem* item = new (std::nothrow) BMenuItem(label.String(),
+			message);
+		if (item == NULL) {
+			delete message;
+			break;
+		}
+		item->SetMarked(conversation.path == fConversationPath);
+		item->SetEnabled(fState == kIdle);
+		menu->AddItem(item);
+	}
+
+	menu->AddSeparatorItem();
+	BMenuItem* deleteItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE("Delete This Conversation" B_UTF8_ELLIPSIS),
+		new (std::nothrow) BMessage(kMsgChatDeleteConversation));
+	if (deleteItem != NULL) {
+		deleteItem->SetEnabled(fState == kIdle
+			&& !fConversationPath.empty());
+		menu->AddItem(deleteItem);
+	}
+
+	menu->SetTargetForItems(this);
+	menu->SetAsyncAutoDestruct(true);
+	menu->Go(fHistoryButton->ConvertToScreen(
+		fHistoryButton->Bounds().LeftBottom()), true, false, true);
+}
+
+
+// Replaces the conversation with a saved one, which then goes on as if it
+// had never been left; the files allowed for reading are not kept.
+void
+ChatNavigatorView::_OpenConversation(const char* path)
+{
+	if (fState != kIdle || !fHasProject)
+		return;
+
+	_ResetConversation();
+	std::string error;
+	if (!HaikuCode::LoadConversation(path, fSession, error)) {
+		BString line(B_TRANSLATE("Chat: could not open the conversation: "
+			"%error%"));
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+		_SetStatus(FailedText(error.c_str()).String());
+		return;
+	}
+	fConversationPath = path;
+	_Render();
+	_SetStatus(ReadyText());
+	_UpdateControls();
+}
+
+
+// A deleted conversation cannot be brought back, so an alert asks first;
+// the path goes with the reply.
+void
+ChatNavigatorView::_AskDeleteConversation()
+{
+	if (fState != kIdle || fConversationPath.empty())
+		return;
+
+	BMessage* reply = new (std::nothrow) BMessage(kMsgChatDeleteConfirmed);
+	if (reply == NULL)
+		return;
+	reply->AddString("path", fConversationPath.c_str());
+	BAlert* alert = new (std::nothrow) BAlert(
+		B_TRANSLATE("Delete Conversation"),
+		B_TRANSLATE("Delete this conversation? It cannot be brought back."),
+		B_TRANSLATE("Cancel"), B_TRANSLATE("Delete"), NULL,
+		B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	if (alert == NULL) {
+		delete reply;
+		return;
+	}
+	alert->SetShortcut(0, B_ESCAPE);
+	alert->Go(new (std::nothrow) BInvoker(reply, this));
+}
+
+
+// Deletes the file and starts a new conversation, when the conversation
+// is still the one the alert asked about.
+void
+ChatNavigatorView::_DeleteConversation(const char* path)
+{
+	if (fState != kIdle || fConversationPath != path)
+		return;
+	if (remove(path) != 0) {
+		BString line(B_TRANSLATE("Chat: could not delete the conversation: "
+			"%error%"));
+		line.ReplaceFirst("%error%", strerror(errno));
+		_Log(line.String());
+		return;
+	}
+	_ResetConversation();
 }
 
 
@@ -1924,8 +2406,15 @@ ChatNavigatorView::_ShowApproval(const HaikuCode::ChatToolCall& call)
 	fState = kAwaitingApproval;
 	fApprovalCall = call;
 
+	const HaikuCode::ChatTool tool = HaikuCode::ChatToolForName(call.name);
 	const char* title;
-	if (HaikuCode::ChatToolForName(call.name) == HaikuCode::ChatTool::RunTests)
+	std::string detail;
+	if (tool == HaikuCode::ChatTool::RunCommand) {
+		title = B_TRANSLATE("Claude wants to run a command in the project "
+			"directory");
+		detail = HaikuCode::CommandLineText(
+			HaikuCode::CommandArguments(call.input));
+	} else if (tool == HaikuCode::ChatTool::RunTests)
 		title = B_TRANSLATE("Claude wants to run the tests");
 	else if (call.input.StringAt("action") == "clean")
 		title = B_TRANSLATE("Claude wants to clean the project");
@@ -1933,6 +2422,17 @@ ChatNavigatorView::_ShowApproval(const HaikuCode::ChatToolCall& call)
 		title = B_TRANSLATE("Claude wants to build the project");
 	fApprovalTitleView->SetText(title);
 	fApprovalTitleView->SetToolTip(title);
+	fApprovalDetailView->SetText(detail.c_str(), (int32)detail.size());
+	fApprovalDetailView->SetToolTip(detail.empty() ? NULL : detail.c_str());
+	// The scroll view that gives it its border is shown and hidden.
+	BView* detailFrame = fApprovalDetailView->Parent();
+	if (detail.empty() == fApprovalDetailShown && detailFrame != NULL) {
+		if (fApprovalDetailShown)
+			detailFrame->Hide();
+		else
+			detailFrame->Show();
+		fApprovalDetailShown = !detail.empty();
+	}
 	if (!fApprovalShown) {
 		_FollowEndAfterLayout();
 		fApprovalPanel->Show();
@@ -2119,10 +2619,19 @@ void
 ChatNavigatorView::_UpdateControls()
 {
 	const bool idle = fState == kIdle;
-	fSendButton->SetEnabled(fHasProject && idle
-		&& !IsBlank(fInputView->Text(), fInputView->TextLength()));
-	fStopButton->SetEnabled(!idle);
+	if (fSendStopShowsStop == idle) {
+		fSendStopShowsStop = !idle;
+		SetButtonIcon(fSendStopButton, HaikuCode::ToolBarIconData(idle
+				? HaikuCode::ToolBarIcon::Send : HaikuCode::ToolBarIcon::Stop),
+			idle ? B_TRANSLATE_COMMENT("Send",
+					"Button: send the message to Claude")
+				: B_TRANSLATE_COMMENT("Stop", "Button: stop Claude's turn"),
+			fIconButtonHeight);
+	}
+	fSendStopButton->SetEnabled(!idle || (fHasProject
+		&& !IsBlank(fInputView->Text(), fInputView->TextLength())));
 	fNewButton->SetEnabled(!fSession.Messages().empty());
+	fHistoryButton->SetEnabled(fHasProject);
 	fInputView->MakeEditable(fHasProject);
 	fApplyButton->SetEnabled(fState == kAwaitingDecision);
 	fRejectButton->SetEnabled(fState == kAwaitingDecision);

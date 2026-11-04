@@ -150,6 +150,26 @@ public:
 			// the tools stay, and the next context is added again.
 			void				Clear();
 
+			// The conversation for saving: the model, the messages (with the
+			// stop reasons and the context blocks, which the wire form leaves
+			// out), the transcript's notes and tool notes and the last
+			// context. Calls that still wait are left out, so it is meant
+			// for the time between turns.
+			JsonValue			ToJson() const;
+			// Restores a conversation that ToJson() made, in place of the
+			// current one; the system prompt and the tools stay as set.
+			// Afterwards nothing waits and NeedsRequest() is false: an
+			// unanswered user message is asked again by the next text, as
+			// after a failure. False, with the session unchanged and the
+			// reason in error, for JSON that does not fit.
+			bool				FromJson(const JsonValue& json,
+									std::string& error);
+
+			// The first text the user wrote, on one line and cut to about
+			// maxLength bytes at a UTF-8 boundary with an ellipsis; empty
+			// when there is none.
+			std::string			Title(size_t maxLength = 60) const;
+
 			// The conversation as Markdown, a paragraph per text and per
 			// note, each followed by a blank line: "### <user>" and the
 			// texts of a user message (tool results show nothing), the

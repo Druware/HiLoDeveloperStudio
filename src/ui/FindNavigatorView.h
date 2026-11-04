@@ -22,7 +22,8 @@ class BStringView;
 class BTextControl;
 
 
-// The Find navigator: project-wide find and replace. Selecting a match
+// The Find navigator: project-wide find and replace, of plain text or of
+// a regular expression (see ProjectSearch.h). Selecting a match
 // posts kMsgOpenFileAtLine to the window; Replace All posts
 // kMsgReplaceAll, the window replaces in the editor and calls Search().
 // Every method is called on the window thread.
@@ -68,6 +69,7 @@ private:
 			BTextControl*		fFindControl;
 			BTextControl*		fReplaceControl;
 			BCheckBox*			fMatchCaseBox;
+			BCheckBox*			fRegexBox;
 			BButton*			fFindButton;
 			BButton*			fReplaceAllButton;
 			BOutlineListView*	fListView;
@@ -83,6 +85,7 @@ private:
 			// the files with matches.
 			std::string			fResultQuery;
 			bool				fResultMatchCase;
+			bool				fResultRegex;
 			std::vector<std::string> fResultPaths;
 };
 

@@ -183,7 +183,8 @@ FindNavigatorView::FindNavigatorView()
 	:
 	BGroupView("findNavigator", B_VERTICAL, 0),
 	fHasProject(false),
-	fResultMatchCase(false)
+	fResultMatchCase(false),
+	fResultRegex(false)
 {
 	fFindControl = new (std::nothrow) BTextControl("findText",
 		B_TRANSLATE("Find:"), "", NULL);
@@ -196,6 +197,11 @@ FindNavigatorView::FindNavigatorView()
 		B_TRANSLATE("Match case"), NULL);
 	fMatchCaseBox->SetExplicitAlignment(
 		BAlignment(B_ALIGN_LEFT, B_ALIGN_VERTICAL_CENTER));
+	fRegexBox = new (std::nothrow) BCheckBox("regex",
+		B_TRANSLATE("Regular expression"), NULL);
+	fRegexBox->SetToolTip(B_TRANSLATE("An ECMAScript regular expression, "
+		"matched within each line; the replacement may use $1, $2 and so "
+		"on for its groups and $& for the whole match."));
 
 	fFindButton = new (std::nothrow) BButton("find",
 		B_TRANSLATE_COMMENT("Find", "Button: search the project"),
@@ -212,7 +218,7 @@ FindNavigatorView::FindNavigatorView()
 		new (std::nothrow) BMessage(kMsgMatchSelected));
 
 	BScrollView* scrollView = new (std::nothrow) BScrollView(
-		"findResultsScroll", fListView, 0, false, true, B_NO_BORDER);
+		"findResultsScroll", fListView, 0, false, true, B_FANCY_BORDER);
 
 	fStatusView = new (std::nothrow) BStringView("findStatus", "");
 	// Neither the text width nor its maximum may size the navigator pane.
@@ -228,14 +234,21 @@ FindNavigatorView::FindNavigatorView()
 				.AddTextControl(fReplaceControl, 0, 1)
 				.SetColumnWeight(1, 1.0f)
 			.End()
-			.Add(fMatchCaseBox)
+			.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
+				.Add(fMatchCaseBox)
+				.Add(fRegexBox)
+				.AddGlue()
+			.End()
 			.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
 				.Add(fFindButton)
 				.Add(fReplaceAllButton)
 				.AddGlue()
 			.End()
 		.End()
-		.Add(scrollView, 1.0f)
+		.AddGroup(B_VERTICAL, 0, 1.0f)
+			.SetInsets(B_USE_HALF_ITEM_INSETS, 0, B_USE_HALF_ITEM_INSETS, 0)
+			.Add(scrollView)
+		.End()
 		.AddGroup(B_HORIZONTAL, 0, 0.0f)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
 			.Add(fStatusView)
@@ -294,6 +307,7 @@ FindNavigatorView::SetProject(const HaikuCode::Project& project)
 	fFindControl->SetEnabled(true);
 	fReplaceControl->SetEnabled(true);
 	fMatchCaseBox->SetEnabled(true);
+	fRegexBox->SetEnabled(true);
 	fFindButton->SetEnabled(true);
 
 	// Search() clears the results and the status for an empty query.
@@ -312,6 +326,7 @@ FindNavigatorView::Clear()
 	fFindControl->SetEnabled(false);
 	fReplaceControl->SetEnabled(false);
 	fMatchCaseBox->SetEnabled(false);
+	fRegexBox->SetEnabled(false);
 	fFindButton->SetEnabled(false);
 	_UpdateControls();
 	_SetStatus(B_TRANSLATE("No project"));
@@ -354,12 +369,21 @@ FindNavigatorView::Search()
 	}
 
 	const bool matchCase = fMatchCaseBox->Value() == B_CONTROL_ON;
+	const bool regex = fRegexBox->Value() == B_CONTROL_ON;
+	std::string error;
+	if (regex && !HaikuCode::IsValidRegex(query, error)) {
+		BString status(B_TRANSLATE("Invalid regular expression: %error%"));
+		status.ReplaceFirst("%error%", error.c_str());
+		_SetStatus(status.String());
+		return;
+	}
 	const std::vector<HaikuCode::SearchMatch> matches
 		= HaikuCode::SearchFiles(fDirectory, fFiles, query, matchCase,
-			fTextProvider);
+			fTextProvider, regex);
 
 	fResultQuery = query;
 	fResultMatchCase = matchCase;
+	fResultRegex = regex;
 	size_t first = 0;
 	while (first < matches.size()) {
 		const std::string& relativePath = matches[first].path;
@@ -431,6 +455,7 @@ FindNavigatorView::_ClearResults()
 
 	fResultQuery.clear();
 	fResultMatchCase = false;
+	fResultRegex = false;
 	fResultPaths.clear();
 }
 
@@ -479,6 +504,7 @@ FindNavigatorView::_ReplaceAll()
 	message.AddString("query", fResultQuery.c_str());
 	message.AddString("replacement", fReplaceControl->Text());
 	message.AddBool("matchCase", fResultMatchCase);
+	message.AddBool("regex", fResultRegex);
 	for (const std::string& path : fResultPaths)
 		message.AddString("path", path.c_str());
 	Window()->PostMessage(&message);

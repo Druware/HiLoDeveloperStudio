@@ -36,6 +36,9 @@ public:
 			void				TestUpstreamWithCountsIsNotGone();
 			void				TestNoUpstreamIsNotGone();
 			void				TestUntrackedPathWithSpaces();
+			void				TestRepositoryCommands();
+			void				TestIgnorePattern();
+			void				TestAddIgnorePattern();
 
 	static	CppUnit::Test*		suite();
 };

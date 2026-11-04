@@ -6,12 +6,16 @@
 
 #include "ProjectNavigatorView.h"
 
+#include <Beep.h>
 #include <Catalog.h>
 #include <Entry.h>
 #include <LayoutBuilder.h>
 #include <MenuItem.h>
+#include <Messenger.h>
+#include <Node.h>
 #include <OutlineListView.h>
 #include <PopUpMenu.h>
+#include <Roster.h>
 #include <ScrollView.h>
 #include <Window.h>
 #include <new>
@@ -26,6 +30,15 @@
 #define B_TRANSLATION_CONTEXT "ProjectNavigatorView"
 
 
+enum {
+	kMsgShowInTracker		= 'pnST'
+		// string "path", relative to the project directory or absolute
+};
+
+
+static const char* const kTrackerSignature = "application/x-vnd.Be-TRAK";
+
+
 static const char*
 BaseName(const std::string& path)
 {
@@ -34,21 +47,25 @@ BaseName(const std::string& path)
 }
 
 
-// The outline list with a context menu on the secondary mouse button.
+// The outline list with a context menu on the secondary mouse button. Its
+// items go to the window, except Show in Tracker, which goes to target.
 class ProjectOutlineView : public BOutlineListView {
 public:
-								ProjectOutlineView();
+								ProjectOutlineView(BHandler* target);
 
 	virtual	void				MouseDown(BPoint where);
 
 private:
 			void				_ShowContextMenu(BPoint where);
+
+			BHandler*			fTarget;
 };
 
 
-ProjectOutlineView::ProjectOutlineView()
+ProjectOutlineView::ProjectOutlineView(BHandler* target)
 	:
-	BOutlineListView("projectTree")
+	BOutlineListView("projectTree"),
+	fTarget(target)
 {
 }
 
@@ -109,8 +126,26 @@ ProjectOutlineView::_ShowContextMenu(BPoint where)
 	}
 	menu->AddItem(removeItem);
 	menu->AddItem(deleteGroupItem);
+	menu->AddSeparatorItem();
+
+	BMessage* showMessage = new (std::nothrow) BMessage(kMsgShowInTracker);
+	BMenuItem* showItem = NULL;
+	if (showMessage != NULL) {
+		if (item != NULL)
+			showMessage->AddString("path", item->RelativePath());
+		showItem = new (std::nothrow) BMenuItem(
+			B_TRANSLATE("Show in Tracker"), showMessage);
+		if (showItem == NULL)
+			delete showMessage;
+	}
+	if (showItem != NULL) {
+		showItem->SetEnabled(item != NULL && !item->IsGroup());
+		menu->AddItem(showItem);
+	}
 
 	menu->SetTargetForItems(Window());
+	if (showItem != NULL)
+		showItem->SetTarget(fTarget);
 	menu->SetAsyncAutoDestruct(true);
 	menu->Go(ConvertToScreen(where), true, false, true);
 }
@@ -120,7 +155,7 @@ ProjectNavigatorView::ProjectNavigatorView()
 	:
 	BGroupView("projectNavigator", B_VERTICAL, 0)
 {
-	fListView = new (std::nothrow) ProjectOutlineView();
+	fListView = new (std::nothrow) ProjectOutlineView(this);
 	// Fixed limits, so neither the items nor their absence size the pane.
 	fListView->SetExplicitMinSize(BSize(160, 100));
 	fListView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
@@ -130,10 +165,13 @@ ProjectNavigatorView::ProjectNavigatorView()
 		new (std::nothrow) BMessage(kMsgNavigatorSelectionChanged));
 
 	BScrollView* scrollView = new (std::nothrow) BScrollView(
-		"projectTreeScroll", fListView, 0, false, true, B_NO_BORDER);
+		"projectTreeScroll", fListView, 0, false, true, B_FANCY_BORDER);
 
 	BLayoutBuilder::Group<>(this)
-		.Add(scrollView);
+		.AddGroup(B_VERTICAL, 0)
+			.SetInsets(B_USE_HALF_ITEM_INSETS)
+			.Add(scrollView)
+		.End();
 }
 
 
@@ -142,6 +180,25 @@ ProjectNavigatorView::AttachedToWindow()
 {
 	BGroupView::AttachedToWindow();
 	fListView->SetTarget(Window());
+}
+
+
+void
+ProjectNavigatorView::MessageReceived(BMessage* message)
+{
+	switch (message->what) {
+		case kMsgShowInTracker:
+		{
+			const char* path;
+			if (message->FindString("path", &path) == B_OK)
+				_ShowInTracker(path);
+			break;
+		}
+
+		default:
+			BGroupView::MessageReceived(message);
+			break;
+	}
 }
 
 
@@ -294,4 +351,37 @@ ProjectNavigatorView::_Select(ProjectItem* item)
 
 	fListView->Select(index);
 	fListView->ScrollToSelection();
+}
+
+
+// Opens the folder of the file in Tracker with the file selected, as
+// Tracker's own Show in Tracker does: B_REFS_RECEIVED with the folder and
+// the file's node_ref as "nodeRefToSelect". Tracker is launched with the
+// message when it does not run. A file that is gone only beeps.
+void
+ProjectNavigatorView::_ShowInTracker(const char* path)
+{
+	const std::string fullPath = path[0] == '/' ? std::string(path)
+		: fDirectory + "/" + path;
+	BEntry entry(fullPath.c_str());
+	BEntry parent;
+	entry_ref folderRef;
+	node_ref fileNode;
+	if (!entry.Exists() || entry.GetParent(&parent) != B_OK
+		|| parent.GetRef(&folderRef) != B_OK
+		|| entry.GetNodeRef(&fileNode) != B_OK) {
+		beep();
+		return;
+	}
+
+	BMessage message(B_REFS_RECEIVED);
+	message.AddRef("refs", &folderRef);
+	message.AddData("nodeRefToSelect", B_RAW_TYPE, &fileNode,
+		sizeof(node_ref));
+
+	BMessenger tracker(kTrackerSignature);
+	if (tracker.IsValid())
+		tracker.SendMessage(&message);
+	else
+		be_roster->Launch(kTrackerSignature, &message);
 }

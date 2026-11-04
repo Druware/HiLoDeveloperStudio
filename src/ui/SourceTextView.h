@@ -108,9 +108,13 @@ public:
 									// Selects the match; the index is
 									// 1-based.
 			int32				ReplaceAll(const char* needle,
-									const char* replacement, bool matchCase);
+									const char* replacement, bool matchCase,
+									bool regex = false);
 									// Returns the number of replacements;
 									// the caret goes after the last one.
+									// A regular expression matches as in
+									// ProjectSearch, line by line, and
+									// the replacement may name its groups.
 
 protected:
 	virtual	void				InsertText(const char* text, int32 length,

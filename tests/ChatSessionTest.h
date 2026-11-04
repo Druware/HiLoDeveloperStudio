@@ -30,6 +30,8 @@ public:
 			void				TestTranscriptOneHeadingPerTurn();
 			void				TestClear();
 			void				TestContext();
+			void				TestSaveAndRestore();
+			void				TestHistoryFiles();
 
 	static	CppUnit::Test*		suite();
 };

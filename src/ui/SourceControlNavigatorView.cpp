@@ -6,10 +6,13 @@
 
 #include "SourceControlNavigatorView.h"
 
+#include <Alert.h>
 #include <Button.h>
 #include <Catalog.h>
+#include <Invoker.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
+#include <MenuField.h>
 #include <MenuItem.h>
 #include <PopUpMenu.h>
 #include <ScrollView.h>
@@ -18,8 +21,10 @@
 #include <StringView.h>
 #include <TextControl.h>
 #include <Window.h>
+#include <fstream>
 #include <new>
 #include <set>
+#include <sstream>
 
 #include "BuildRunner.h"
 #include "Messages.h"
@@ -45,9 +50,44 @@ enum {
 		// int32 "index" (one per selected item)
 	kMsgGitMessageModified		= 'gMsg',
 	kMsgGitOpenSelected			= 'gOpn',
-	kMsgGitShowChanges			= 'gShC'
-		// Both from the context menu, for the selected items.
+	kMsgGitShowChanges			= 'gShC',
+	kMsgGitStageSelected		= 'gStg',
+	kMsgGitIgnoreSelected		= 'gIgn',
+	kMsgGitDeleteSelected		= 'gDel',
+		// From the context menu, for the selected items.
+	kMsgGitDeleteConfirmed		= 'gDlC',
+		// int32 "which" (1: Delete), strings "tracked" and "untracked"
+	kMsgGitPull					= 'gPul',
+	kMsgGitPush					= 'gPus',
+	kMsgGitStash				= 'gSta',
+	kMsgGitStashPop				= 'gPop'
+		// From the Repository pop-up.
 };
+
+
+// What the file actions of the context menu apply to.
+static bool
+CanStage(const ChangedFile& file)
+{
+	return file.kind != ChangeKind::Ignored && file.workTreeStatus != '.';
+}
+
+
+static bool
+CanIgnore(const ChangedFile& file)
+{
+	return file.kind == ChangeKind::Untracked;
+}
+
+
+// Untracked and ignored files are deleted by git clean, the others by
+// git rm.
+static bool
+IsTracked(const ChangedFile& file)
+{
+	return file.kind != ChangeKind::Untracked
+		&& file.kind != ChangeKind::Ignored;
+}
 
 
 // The list of changes with a context menu on the secondary mouse button,
@@ -149,13 +189,45 @@ ChangeListView::_ShowContextMenu(BPoint where)
 	BMenuItem* changesItem = new (std::nothrow) BMenuItem(
 		B_TRANSLATE("Show Changes"),
 		new (std::nothrow) BMessage(kMsgGitShowChanges));
+	BMenuItem* stageItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE_COMMENT("Stage",
+			"Context menu of the Source Control navigator: git add"),
+		new (std::nothrow) BMessage(kMsgGitStageSelected));
+	BMenuItem* ignoreItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE("Add to .gitignore"),
+		new (std::nothrow) BMessage(kMsgGitIgnoreSelected));
+	BMenuItem* deleteItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE("Delete" B_UTF8_ELLIPSIS),
+		new (std::nothrow) BMessage(kMsgGitDeleteSelected));
+
 	const bool hasSelection = CurrentSelection() >= 0;
+	bool canStage = false;
+	bool canIgnore = false;
+	for (int32 i = 0; CurrentSelection(i) >= 0; i++) {
+		ChangeItem* item = dynamic_cast<ChangeItem*>(
+			ItemAt(CurrentSelection(i)));
+		if (item == NULL)
+			continue;
+		canStage = canStage || CanStage(item->File());
+		canIgnore = canIgnore || CanIgnore(item->File());
+	}
 	if (openItem != NULL)
 		openItem->SetEnabled(hasSelection);
 	if (changesItem != NULL)
 		changesItem->SetEnabled(hasSelection);
+	if (stageItem != NULL)
+		stageItem->SetEnabled(canStage);
+	if (ignoreItem != NULL)
+		ignoreItem->SetEnabled(canIgnore);
+	if (deleteItem != NULL)
+		deleteItem->SetEnabled(hasSelection);
 	menu->AddItem(openItem);
 	menu->AddItem(changesItem);
+	menu->AddSeparatorItem();
+	menu->AddItem(stageItem);
+	menu->AddItem(ignoreItem);
+	menu->AddSeparatorItem();
+	menu->AddItem(deleteItem);
 
 	menu->SetTargetForItems(fTarget);
 	menu->SetAsyncAutoDestruct(true);
@@ -190,7 +262,7 @@ SourceControlNavigatorView::SourceControlNavigatorView()
 		new (std::nothrow) BMessage(kMsgGitFileInvoked));
 
 	BScrollView* scrollView = new (std::nothrow) BScrollView("changesScroll",
-		fListView, 0, false, true, B_NO_BORDER);
+		fListView, 0, false, true, B_FANCY_BORDER);
 
 	fMessageControl = new (std::nothrow) BTextControl("commitMessage",
 		B_TRANSLATE("Message:"), "", NULL);
@@ -209,12 +281,40 @@ SourceControlNavigatorView::SourceControlNavigatorView()
 		new (std::nothrow) BMessage(kMsgGitCommit));
 	fCommitButton->SetEnabled(false);
 
+	// Not labelled from the marked item, so that it always reads
+	// "Repository".
+	BPopUpMenu* repositoryMenu = new (std::nothrow) BPopUpMenu(
+		B_TRANSLATE_COMMENT("Repository",
+			"Pop-up of the Source Control navigator: pull, push, stash"),
+		false, false);
+	repositoryMenu->AddItem(new (std::nothrow) BMenuItem(
+		B_TRANSLATE_COMMENT("Pull", "git pull"),
+		new (std::nothrow) BMessage(kMsgGitPull)));
+	repositoryMenu->AddItem(new (std::nothrow) BMenuItem(
+		B_TRANSLATE_COMMENT("Push", "git push"),
+		new (std::nothrow) BMessage(kMsgGitPush)));
+	repositoryMenu->AddSeparatorItem();
+	repositoryMenu->AddItem(new (std::nothrow) BMenuItem(
+		B_TRANSLATE_COMMENT("Stash Changes",
+			"git stash push --include-untracked"),
+		new (std::nothrow) BMessage(kMsgGitStash)));
+	repositoryMenu->AddItem(new (std::nothrow) BMenuItem(
+		B_TRANSLATE_COMMENT("Pop Latest Stash", "git stash pop"),
+		new (std::nothrow) BMessage(kMsgGitStashPop)));
+	fRepositoryField = new (std::nothrow) BMenuField("repository", NULL,
+		repositoryMenu);
+	fRepositoryField->SetEnabled(false);
+
 	BLayoutBuilder::Group<>(this)
-		.AddGroup(B_HORIZONTAL, 0)
+		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
-			.Add(fBranchView)
+			.Add(fBranchView, 1.0f)
+			.Add(fRepositoryField, 0.0f)
 		.End()
-		.Add(scrollView)
+		.AddGroup(B_VERTICAL, 0)
+			.SetInsets(B_USE_HALF_ITEM_INSETS, 0, B_USE_HALF_ITEM_INSETS, 0)
+			.Add(scrollView)
+		.End()
 		.AddGroup(B_VERTICAL, B_USE_HALF_ITEM_SPACING)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
 			.Add(fMessageControl)
@@ -242,6 +342,7 @@ SourceControlNavigatorView::AttachedToWindow()
 	fMessageControl->SetTarget(this);
 	fRefreshButton->SetTarget(this);
 	fCommitButton->SetTarget(this);
+	fRepositoryField->Menu()->SetTargetForItems(this);
 
 	if (fRunner == NULL) {
 		fRunner = new (std::nothrow) BuildRunner(BMessenger(this));
@@ -301,6 +402,39 @@ SourceControlNavigatorView::MessageReceived(BMessage* message)
 
 		case kMsgGitShowChanges:
 			_OpenItems(_SelectedIndexes(), true);
+			break;
+
+		case kMsgGitStageSelected:
+			_StageSelected();
+			break;
+
+		case kMsgGitIgnoreSelected:
+			_IgnoreSelected();
+			break;
+
+		case kMsgGitDeleteSelected:
+			_AskDeleteSelected();
+			break;
+
+		case kMsgGitDeleteConfirmed:
+			if (message->GetInt32("which", 0) == 1)
+				_DeleteFiles(message);
+			break;
+
+		case kMsgGitPull:
+			_StartAction({ HaikuCode::GitPullCommand(fRoot) });
+			break;
+
+		case kMsgGitPush:
+			_StartAction({ HaikuCode::GitPushCommand(fRoot) });
+			break;
+
+		case kMsgGitStash:
+			_StartAction({ HaikuCode::GitStashCommand(fRoot) });
+			break;
+
+		case kMsgGitStashPop:
+			_StartAction({ HaikuCode::GitStashPopCommand(fRoot) });
 			break;
 
 		default:
@@ -414,6 +548,18 @@ SourceControlNavigatorView::_StartStep(Step step)
 			command = HaikuCode::GitCommitCommand(fRoot, fCommitMessage,
 				fCommitPaths);
 			break;
+		case kStepAction:
+		{
+			if (fActionCommands.empty())
+				return;
+			command = fActionCommands.front();
+			// Pull and push can take a while; the Console says what runs.
+			std::string line;
+			for (const std::string& argument : command.arguments)
+				line += (line.empty() ? "" : " ") + argument;
+			_Log(line.c_str());
+			break;
+		}
 		case kStepNone:
 			return;
 	}
@@ -423,6 +569,7 @@ SourceControlNavigatorView::_StartStep(Step step)
 	if (fRunner == NULL || fRunner->Start(command, kMsgGitFinished, error,
 			false, kMsgGitOutput) != B_OK) {
 		fStep = kStepNone;
+		fActionCommands.clear();
 		_ShowState(B_TRANSLATE("git failed"));
 		if (!error.empty())
 			_Log(error.c_str());
@@ -443,6 +590,7 @@ SourceControlNavigatorView::_StepFinished(int32 exitCode)
 	if (fRunGeneration != fGeneration) {
 		// Cleared or switched to another project while git ran.
 		fOutput.clear();
+		fActionCommands.clear();
 		_SequenceEnded();
 		return;
 	}
@@ -457,6 +605,9 @@ SourceControlNavigatorView::_StepFinished(int32 exitCode)
 		case kStepAdd:
 		case kStepCommit:
 			_CommitStepFinished(step, exitCode);
+			break;
+		case kStepAction:
+			_ActionStepFinished(exitCode);
 			break;
 		case kStepNone:
 			break;
@@ -540,6 +691,174 @@ SourceControlNavigatorView::_CommitStepFinished(Step step, int32 exitCode)
 		_UpdateCommitButton();
 	}
 	_StartRefresh();
+}
+
+
+// Runs the commands one after the other, then refreshes; nothing starts
+// while git runs.
+void
+SourceControlNavigatorView::_StartAction(
+	const std::vector<HaikuCode::Command>& commands)
+{
+	if (fStep != kStepNone || fRoot.empty() || commands.empty())
+		return;
+
+	fActionCommands = commands;
+	fRefreshPending = false;
+	fRunGeneration = fGeneration;
+	_StartStep(kStepAction);
+}
+
+
+// git's output goes to the Console; a failed command ends the action.
+void
+SourceControlNavigatorView::_ActionStepFinished(int32 exitCode)
+{
+	_LogOutput();
+	if (!fActionCommands.empty())
+		fActionCommands.erase(fActionCommands.begin());
+	if (exitCode != 0) {
+		_LogExitCode(exitCode);
+		fActionCommands.clear();
+	} else if (!fActionCommands.empty()) {
+		_StartStep(kStepAction);
+		return;
+	}
+	_StartRefresh();
+}
+
+
+std::vector<ChangedFile>
+SourceControlNavigatorView::_SelectedFiles() const
+{
+	std::vector<ChangedFile> files;
+	for (int32 i = 0; fListView->CurrentSelection(i) >= 0; i++) {
+		ChangeItem* item = dynamic_cast<ChangeItem*>(
+			fListView->ItemAt(fListView->CurrentSelection(i)));
+		if (item != NULL)
+			files.push_back(item->File());
+	}
+	return files;
+}
+
+
+void
+SourceControlNavigatorView::_StageSelected()
+{
+	std::vector<std::string> paths;
+	for (const ChangedFile& file : _SelectedFiles()) {
+		if (CanStage(file))
+			paths.push_back(file.path);
+	}
+	if (!paths.empty())
+		_StartAction({ HaikuCode::GitAddCommand(fRoot, paths) });
+}
+
+
+// Adds a pattern per selected untracked file to the .gitignore at the
+// root, creating it when needed.
+void
+SourceControlNavigatorView::_IgnoreSelected()
+{
+	if (fStep != kStepNone || fRoot.empty())
+		return;
+
+	std::vector<std::string> patterns;
+	for (const ChangedFile& file : _SelectedFiles()) {
+		if (CanIgnore(file))
+			patterns.push_back(HaikuCode::GitIgnorePattern(file.path));
+	}
+	if (patterns.empty())
+		return;
+
+	const std::string path = fRoot + "/.gitignore";
+	std::string text;
+	{
+		std::ifstream input(path, std::ios::binary);
+		if (input) {
+			std::ostringstream stream;
+			stream << input.rdbuf();
+			text = stream.str();
+		}
+	}
+	for (const std::string& pattern : patterns)
+		text = HaikuCode::AddGitIgnorePattern(text, pattern);
+
+	std::ofstream output(path, std::ios::binary | std::ios::trunc);
+	output << text;
+	output.close();
+	if (!output) {
+		BString line(B_TRANSLATE("Could not write \"%path%\"."));
+		line.ReplaceFirst("%path%", path.c_str());
+		_Log(line.String());
+	}
+	Refresh();
+}
+
+
+// Deleting cannot be undone, so it asks first; the paths go with the
+// reply, so that a refresh in between changes nothing.
+void
+SourceControlNavigatorView::_AskDeleteSelected()
+{
+	if (fStep != kStepNone || fRoot.empty())
+		return;
+
+	BMessage* reply = new (std::nothrow) BMessage(kMsgGitDeleteConfirmed);
+	if (reply == NULL)
+		return;
+	int32 count = 0;
+	for (const ChangedFile& file : _SelectedFiles()) {
+		if (IsTracked(file)) {
+			reply->AddString("tracked", file.path.c_str());
+			if (!file.originalPath.empty())
+				reply->AddString("tracked", file.originalPath.c_str());
+		} else
+			reply->AddString("untracked", file.path.c_str());
+		count++;
+	}
+	if (count == 0) {
+		delete reply;
+		return;
+	}
+
+	BString countText;
+	countText << count;
+	BString text(B_TRANSLATE("Delete the %count% selected files from the "
+		"disk? Their changes that are not committed are lost; this cannot "
+		"be undone."));
+	text.ReplaceFirst("%count%", countText.String());
+	BAlert* alert = new (std::nothrow) BAlert(B_TRANSLATE("Delete files"),
+		text.String(), B_TRANSLATE("Cancel"), B_TRANSLATE("Delete"), NULL,
+		B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	if (alert == NULL) {
+		delete reply;
+		return;
+	}
+	alert->SetShortcut(0, B_ESCAPE);
+	alert->Go(new (std::nothrow) BInvoker(reply, this));
+}
+
+
+void
+SourceControlNavigatorView::_DeleteFiles(BMessage* message)
+{
+	std::vector<std::string> tracked;
+	std::vector<std::string> untracked;
+	const char* path;
+	for (int32 i = 0; message->FindString("tracked", i, &path) == B_OK; i++)
+		tracked.push_back(path);
+	for (int32 i = 0; message->FindString("untracked", i, &path) == B_OK;
+			i++) {
+		untracked.push_back(path);
+	}
+
+	std::vector<HaikuCode::Command> commands;
+	if (!tracked.empty())
+		commands.push_back(HaikuCode::GitRemoveCommand(fRoot, tracked));
+	if (!untracked.empty())
+		commands.push_back(HaikuCode::GitCleanCommand(fRoot, untracked));
+	_StartAction(commands);
 }
 
 
@@ -674,13 +993,15 @@ SourceControlNavigatorView::_SelectedIndexes() const
 }
 
 
-// Commit needs a message and a selection, and waits while git runs.
+// Commit needs a message and a selection, the Repository pop-up a
+// repository, and both wait while git runs.
 void
 SourceControlNavigatorView::_UpdateCommitButton()
 {
 	fCommitButton->SetEnabled(fStep == kStepNone
 		&& fMessageControl->TextLength() > 0
 		&& fListView->CurrentSelection() >= 0);
+	fRepositoryField->SetEnabled(fStep == kStepNone && !fRoot.empty());
 }
 
 

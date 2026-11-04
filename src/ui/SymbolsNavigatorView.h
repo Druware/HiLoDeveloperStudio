@@ -8,6 +8,7 @@
 
 #include <GroupView.h>
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -15,15 +16,21 @@
 #include "SymbolIndex.h"
 
 
-class BListView;
+class BListItem;
+class BOutlineListView;
 class BStringView;
 class BTextControl;
 class BuildRunner;
 
 
 // The Symbols navigator: every definition in the project, from ctags
-// when it is installed and from SymbolScanner otherwise. Selecting one
-// posts kMsgOpenFileAtLine to the window; notes go out as kMsgLogLine.
+// when it is installed and from SymbolScanner otherwise, as an outline of
+// the whole project nested by namespace and scope, whatever file each
+// symbol is in (BuildSymbolOutline). Namespaces, classes and the other
+// scopes start collapsed; while the filter holds text everything is
+// expanded. Which rows the user expanded or collapsed is kept across
+// rescans. Selecting a row posts kMsgOpenFileAtLine to the window; notes
+// go out as kMsgLogLine.
 class SymbolsNavigatorView : public BGroupView {
 public:
 								SymbolsNavigatorView();
@@ -48,13 +55,20 @@ private:
 										symbols,
 									const char* note);
 			void				_ApplyFilter();
+			void				_AddNodes(const std::vector<
+									HaikuCode::SymbolNode>& nodes,
+									BListItem* parent,
+									const std::string& parentKey,
+									bool filtered);
+									// parent NULL: the top level.
+			void				_RememberExpanded();
 			void				_EmptyList();
 			void				_UpdateStatus();
 			void				_OpenSelection();
 			void				_Log(const char* line);
 
 			BTextControl*		fFilterControl;
-			BListView*			fListView;
+			BOutlineListView*	fListView;
 			BStringView*		fStatusView;
 			BuildRunner*		fRunner;
 
@@ -65,6 +79,14 @@ private:
 			std::string			fNote;
 									// Shown instead of the count when the
 									// built-in outline stands in for ctags.
+			size_t				fShownCount;
+			std::map<std::string, bool> fExpanded;
+									// By row key (the names from the top
+									// level down to the row), the state
+									// last seen without a filter.
+			bool				fListFiltered;
+									// The list was built for a filter, so
+									// its states are not remembered.
 
 			std::string			fOutput;
 			bool				fRunning;

@@ -192,6 +192,7 @@ private:
 			bool				_CheckLaunchable(
 									const HaikuCode::Target& target);
 			void				_Stop();
+			void				_UpdateStopButton();
 			void				_BuildOutput(const char* line);
 			void				_BuildFinished(int32 exitCode);
 			void				_RunFinished(int32 exitCode);
@@ -205,7 +206,9 @@ private:
 
 			bool				_DocumentText(const std::string& path,
 									std::string& text) const;
-			bool				_ApplyChangeInEditor(DocumentView* document,
+			bool				_ApplyChangeToOpenDocument(
+									DocumentView* document,
+									const std::string& path,
 									const HaikuCode::ChangeProposal&
 										proposal,
 									std::string& error);

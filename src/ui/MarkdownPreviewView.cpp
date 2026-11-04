@@ -105,7 +105,7 @@ PlaceholderTree(const char* text)
 }
 
 
-MarkdownPreviewView::MarkdownPreviewView()
+MarkdownPreviewView::MarkdownPreviewView(border_style border)
 	:
 	BGroupView("markdownPreviewView", B_VERTICAL, 0),
 	fPreview(NULL),
@@ -123,7 +123,7 @@ MarkdownPreviewView::MarkdownPreviewView()
 	fPreview = new (std::nothrow) MarkdownPreviewTextView();
 
 	BScrollView* scrollView = new (std::nothrow) BScrollView(
-		"markdownPreviewScroll", fPreview, 0, false, true, B_NO_BORDER);
+		"markdownPreviewScroll", fPreview, 0, false, true, border);
 
 	BLayoutBuilder::Group<>(this)
 		.Add(scrollView);

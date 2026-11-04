@@ -385,6 +385,65 @@ GitStatusTest::TestUntrackedPathWithSpaces()
 }
 
 
+void
+GitStatusTest::TestRepositoryCommands()
+{
+	Command pull = GitPullCommand("/boot/home/repo");
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/repo"),
+		pull.workingDirectory);
+	CPPUNIT_ASSERT(pull.arguments == std::vector<std::string>(
+		{"git", "pull", "--no-edit"}));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), pull.environment.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("GIT_TERMINAL_PROMPT"),
+		pull.environment[0].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("0"), pull.environment[0].value);
+
+	Command push = GitPushCommand("/boot/home/repo");
+	CPPUNIT_ASSERT(push.arguments == std::vector<std::string>(
+		{"git", "push"}));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), push.environment.size());
+
+	CPPUNIT_ASSERT(GitStashCommand("/r").arguments
+		== std::vector<std::string>(
+			{"git", "stash", "push", "--include-untracked"}));
+	CPPUNIT_ASSERT(GitStashPopCommand("/r").arguments
+		== std::vector<std::string>({"git", "stash", "pop"}));
+	CPPUNIT_ASSERT(GitRemoveCommand("/r", {"-a.c", "dir/"}).arguments
+		== std::vector<std::string>(
+			{"git", "rm", "-r", "-f", "--", "-a.c", "dir/"}));
+	CPPUNIT_ASSERT(GitCleanCommand("/r", {"new file.c"}).arguments
+		== std::vector<std::string>(
+			{"git", "clean", "-f", "-d", "-x", "--", "new file.c"}));
+}
+
+
+void
+GitStatusTest::TestIgnorePattern()
+{
+	CPPUNIT_ASSERT_EQUAL(std::string("/build/"), GitIgnorePattern("build/"));
+	CPPUNIT_ASSERT_EQUAL(std::string("/src/a b.o"),
+		GitIgnorePattern("src/a b.o"));
+	CPPUNIT_ASSERT_EQUAL(std::string("/odd\\*name\\?\\[1].c"),
+		GitIgnorePattern("odd*name?[1].c"));
+	CPPUNIT_ASSERT_EQUAL(std::string("/#notes"), GitIgnorePattern("#notes"));
+	CPPUNIT_ASSERT_EQUAL(std::string("/trail\\ \\ "),
+		GitIgnorePattern("trail  "));
+}
+
+
+void
+GitStatusTest::TestAddIgnorePattern()
+{
+	CPPUNIT_ASSERT_EQUAL(std::string("/a.o\n"), AddGitIgnorePattern("", "/a.o"));
+	CPPUNIT_ASSERT_EQUAL(std::string("*.o\n/a.o\n"),
+		AddGitIgnorePattern("*.o", "/a.o"));
+	CPPUNIT_ASSERT_EQUAL(std::string("*.o\n/a.o\n"),
+		AddGitIgnorePattern("*.o\n", "/a.o"));
+	CPPUNIT_ASSERT_EQUAL(std::string("x\r\n/a.o\r\ny\n"),
+		AddGitIgnorePattern("x\r\n/a.o\r\ny\n", "/a.o"));
+}
+
+
 CppUnit::Test*
 GitStatusTest::suite()
 {
@@ -433,5 +492,11 @@ GitStatusTest::suite()
 	suite->addTest(new CppUnit::TestCaller<GitStatusTest>(
 		"UntrackedPathWithSpaces",
 		&GitStatusTest::TestUntrackedPathWithSpaces));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>(
+		"RepositoryCommands", &GitStatusTest::TestRepositoryCommands));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("IgnorePattern",
+		&GitStatusTest::TestIgnorePattern));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("AddIgnorePattern",
+		&GitStatusTest::TestAddIgnorePattern));
 	return suite;
 }

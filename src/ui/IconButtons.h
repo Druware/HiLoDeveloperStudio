@@ -35,5 +35,12 @@ BButton*		NewIconButton(const char* name,
 					const std::vector<uint8_t>& iconData, const char* label,
 					uint32 what, float height);
 
+// Gives an icon button of the given height another icon and tool tip, as
+// for a button that toggles between two actions; a button that shows its
+// label, as its icon could not be rendered, gets the label instead.
+void			SetButtonIcon(BButton* button,
+					const std::vector<uint8_t>& iconData, const char* label,
+					float height);
+
 
 #endif	// ICON_BUTTONS_H

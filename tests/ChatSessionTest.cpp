@@ -14,9 +14,11 @@
 #include <cppunit/TestSuite.h>
 
 #include "ChatFixtures.h"
+#include "ChatHistory.h"
 #include "ChatProtocol.h"
 #include "ChatSession.h"
 #include "Json.h"
+#include "TestUtilities.h"
 
 
 using namespace HaikuCode;
@@ -759,6 +761,142 @@ ChatSessionTest::TestContext()
 }
 
 
+// A finished turn that read a file: a context, thinking, a tool call with
+// its note and result, a closing text and a note.
+static void
+FillSession(ChatSession& session)
+{
+	session.SetSystemPrompt("You help.");
+	session.SetTools(Parsed(kTools));
+	session.AddUserMessage("Please  read\n a.cpp", "Mode: Allow.");
+
+	ChatContentBlock thinking;
+	thinking.type = "thinking";
+	thinking.signature = "c2lnbmF0dXJl";
+	ChatContentBlock text;
+	text.type = "text";
+	text.text = "I'll read it.";
+	ChatContentBlock use;
+	use.type = "tool_use";
+	use.id = "toolu_1";
+	use.name = "read_file";
+	use.inputJson = "{\"path\":\"a.cpp\"}";
+	use.input = Parsed(use.inputJson);
+	ChatMessage reply;
+	reply.role = "assistant";
+	reply.stopReason = "tool_use";
+	reply.blocks = { thinking, text, use };
+	session.AddAssistantMessage(reply);
+	session.SetToolNote("toolu_1", "Read a.cpp");
+	session.AddToolResult("toolu_1", "int x;\n", false);
+
+	ChatContentBlock done;
+	done.type = "text";
+	done.text = "It declares x.";
+	ChatMessage end;
+	end.role = "assistant";
+	end.stopReason = "end_turn";
+	end.blocks = { done };
+	session.AddAssistantMessage(end);
+	session.AddNote("Saved.");
+}
+
+
+void
+ChatSessionTest::TestSaveAndRestore()
+{
+	ChatSession session;
+	FillSession(session);
+	CPPUNIT_ASSERT_EQUAL(std::string("Please read a.cpp"), session.Title());
+	CPPUNIT_ASSERT_EQUAL(std::string("Please\xE2\x80\xA6"),
+		session.Title(7));
+
+	// Through the JSON text, as a file holds it.
+	const JsonValue saved = Parsed(session.ToJson().Serialize());
+	ChatSession restored;
+	restored.SetSystemPrompt("You help.");
+	restored.SetTools(Parsed(kTools));
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, restored.FromJson(saved, error));
+	CPPUNIT_ASSERT_EQUAL(session.BuildRequest(), restored.BuildRequest());
+	CPPUNIT_ASSERT_EQUAL(session.TranscriptMarkdown("", Labels()),
+		restored.TranscriptMarkdown("", Labels()));
+	CPPUNIT_ASSERT_EQUAL(std::string("tool_use"),
+		restored.Messages()[1].stopReason);
+	CPPUNIT_ASSERT(restored.Messages()[0].blocks[0].context);
+	CPPUNIT_ASSERT(!restored.NeedsRequest());
+	CPPUNIT_ASSERT(!restored.HasPendingToolCalls());
+	CPPUNIT_ASSERT_EQUAL(session.Title(), restored.Title());
+
+	// The same context is not added again after the restore.
+	session.AddUserMessage("And b.cpp?", "Mode: Allow.");
+	restored.AddUserMessage("And b.cpp?", "Mode: Allow.");
+	CPPUNIT_ASSERT_EQUAL(session.BuildRequest(), restored.BuildRequest());
+
+	// Something else leaves the session as it was.
+	const size_t count = restored.Messages().size();
+	CPPUNIT_ASSERT(!restored.FromJson(Parsed("{\"version\":2}"), error));
+	CPPUNIT_ASSERT(!error.empty());
+	CPPUNIT_ASSERT(!restored.FromJson(Parsed("{\"version\":1,\"messages\":"
+		"[{\"role\":\"system\",\"content\":[]}]}"), error));
+	CPPUNIT_ASSERT_EQUAL(count, restored.Messages().size());
+}
+
+
+void
+ChatSessionTest::TestHistoryFiles()
+{
+	const std::string directory = FreshDirectory("chat-history");
+	CPPUNIT_ASSERT(!directory.empty());
+
+	ChatSession session;
+	FillSession(session);
+	std::string error;
+	const std::string first = NewConversationPath(directory, 100);
+	CPPUNIT_ASSERT_EQUAL(directory + "/chat-100.json", first);
+	CPPUNIT_ASSERT_MESSAGE(error, SaveConversation(first, "/boot/home/app",
+		session, 100, error));
+	CPPUNIT_ASSERT_EQUAL(directory + "/chat-100-2.json",
+		NewConversationPath(directory, 100));
+
+	// Another project's, a newer one of this project and a file that is no
+	// conversation.
+	CPPUNIT_ASSERT(SaveConversation(directory + "/chat-200.json",
+		"/boot/home/other", session, 200, error));
+	ChatSession empty;
+	CPPUNIT_ASSERT(SaveConversation(directory + "/chat-300.json",
+		"/boot/home/app", empty, 300, error));
+	std::ofstream(directory + "/chat-bad.json") << "not json";
+
+	const std::vector<SavedConversation> saved
+		= ListConversations(directory, "/boot/home/app");
+	CPPUNIT_ASSERT_EQUAL((size_t)2, saved.size());
+	CPPUNIT_ASSERT_EQUAL((int64_t)300, saved[0].updated);
+	CPPUNIT_ASSERT_EQUAL(std::string(), saved[0].title);
+	CPPUNIT_ASSERT_EQUAL(first, saved[1].path);
+	CPPUNIT_ASSERT_EQUAL(std::string("Please read a.cpp"), saved[1].title);
+
+	ChatSession loaded;
+	loaded.SetSystemPrompt("You help.");
+	loaded.SetTools(Parsed(kTools));
+	CPPUNIT_ASSERT_MESSAGE(error, LoadConversation(first, loaded, error));
+	CPPUNIT_ASSERT_EQUAL(session.BuildRequest(), loaded.BuildRequest());
+	CPPUNIT_ASSERT(!LoadConversation(directory + "/chat-bad.json", loaded,
+		error));
+	CPPUNIT_ASSERT(!LoadConversation(directory + "/missing.json", loaded,
+		error));
+
+	// A save replaces the file and leaves no temporary file.
+	session.AddUserMessage("More?");
+	CPPUNIT_ASSERT(SaveConversation(first, "/boot/home/app", session, 400,
+		error));
+	CPPUNIT_ASSERT_EQUAL((int64_t)400,
+		ListConversations(directory, "/boot/home/app")[0].updated);
+	for (const std::string& name : DirectoryEntries(directory))
+		CPPUNIT_ASSERT_MESSAGE(name, !Contains(name, ".tmp"));
+}
+
+
 CppUnit::Test*
 ChatSessionTest::suite()
 {
@@ -795,5 +933,9 @@ ChatSessionTest::suite()
 		&ChatSessionTest::TestClear));
 	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Context",
 		&ChatSessionTest::TestContext));
+	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>(
+		"SaveAndRestore", &ChatSessionTest::TestSaveAndRestore));
+	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("HistoryFiles",
+		&ChatSessionTest::TestHistoryFiles));
 	return suite;
 }

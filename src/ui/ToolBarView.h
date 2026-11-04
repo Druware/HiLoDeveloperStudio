@@ -38,12 +38,14 @@ public:
 									// Shows the pane toggles pressed for
 									// the visible panes, without invoking
 									// them.
+			void				SetStopEnabled(bool enabled);
 
 private:
 			BPopUpMenu*			fSchemeMenu;
 			BMenuField*			fSchemeField;
 			BString				fSchemeName;
 			BStringView*		fActivityView;
+			BButton*			fStopButton;
 			BButton*			fNavigatorButton;
 			BButton*			fDebugAreaButton;
 			BButton*			fInspectorButton;

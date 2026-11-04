@@ -406,4 +406,126 @@ SortSymbols(std::vector<IndexedSymbol>& symbols)
 }
 
 
+static bool
+IsContainerKind(const std::string& kind)
+{
+	return kind == "class" || kind == "struct" || kind == "union"
+		|| kind == "namespace" || kind == "enum";
+}
+
+
+static bool
+IsContainer(const SymbolNode& node)
+{
+	return !node.hasSymbol || IsContainerKind(node.symbol.kind);
+}
+
+
+// The scope's components: "Outer::Inner" -> {"Outer", "Inner"}, without
+// empty ones.
+static std::vector<std::string>
+ScopeComponents(const std::string& scope)
+{
+	std::vector<std::string> components;
+	size_t start = 0;
+	while (start <= scope.size()) {
+		size_t end = scope.find("::", start);
+		if (end == std::string::npos)
+			end = scope.size();
+		if (end > start)
+			components.push_back(scope.substr(start, end - start));
+		start = end + 2;
+	}
+	return components;
+}
+
+
+// Children first, so that a scope without a symbol goes where its first
+// child goes.
+static void
+SortNodes(std::vector<SymbolNode>& nodes)
+{
+	for (SymbolNode& node : nodes) {
+		SortNodes(node.children);
+		if (!node.hasSymbol && !node.children.empty()) {
+			node.path = node.children.front().path;
+			node.line = node.children.front().line;
+		}
+	}
+	std::stable_sort(nodes.begin(), nodes.end(),
+		[](const SymbolNode& a, const SymbolNode& b) {
+			int order = CompareIgnoringCase(a.name, b.name);
+			if (order != 0)
+				return order < 0;
+			if (a.path != b.path)
+				return a.path < b.path;
+			return a.line < b.line;
+		});
+}
+
+
+std::vector<SymbolNode>
+BuildSymbolOutline(const std::vector<IndexedSymbol>& symbols)
+{
+	// In file order, so that a container mostly comes before its members
+	// and the first definition of a scope is the one kept.
+	std::vector<IndexedSymbol> ordered = symbols;
+	std::stable_sort(ordered.begin(), ordered.end(),
+		[](const IndexedSymbol& a, const IndexedSymbol& b) {
+			if (a.path != b.path)
+				return a.path < b.path;
+			return a.line < b.line;
+		});
+
+	std::vector<SymbolNode> outline;
+	for (const IndexedSymbol& symbol : ordered) {
+		// Only the level being added to is changed, so the pointer to it
+		// stays valid.
+		std::vector<SymbolNode>* level = &outline;
+		for (const std::string& component : ScopeComponents(symbol.scope)) {
+			SymbolNode* scope = nullptr;
+			for (SymbolNode& node : *level) {
+				if (node.name == component && IsContainer(node)) {
+					scope = &node;
+					break;
+				}
+			}
+			if (scope == nullptr) {
+				SymbolNode node;
+				node.name = component;
+				level->push_back(node);
+				scope = &level->back();
+			}
+			level = &scope->children;
+		}
+
+		// A container joins the scope node of its name, so that a
+		// namespace or class met again in another file stays one node.
+		SymbolNode* existing = nullptr;
+		if (IsContainerKind(symbol.kind)) {
+			for (SymbolNode& node : *level) {
+				if (node.name == symbol.name && IsContainer(node)) {
+					existing = &node;
+					break;
+				}
+			}
+		}
+		if (existing == nullptr) {
+			level->push_back(SymbolNode());
+			existing = &level->back();
+			existing->name = symbol.name;
+		}
+		if (!existing->hasSymbol) {
+			existing->hasSymbol = true;
+			existing->symbol = symbol;
+			existing->path = symbol.path;
+			existing->line = symbol.line;
+		}
+	}
+
+	SortNodes(outline);
+	return outline;
+}
+
+
 } // namespace HaikuCode

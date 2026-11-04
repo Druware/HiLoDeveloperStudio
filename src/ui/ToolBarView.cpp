@@ -52,11 +52,12 @@ ToolBarView::ToolBarView()
 		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Run),
 		B_TRANSLATE_COMMENT("Run", "Tool bar button: run the program"),
 		kMsgRun, height);
-	BButton* stopButton = NewIconButton("stop",
+	fStopButton = NewIconButton("stop",
 		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Stop),
 		B_TRANSLATE_COMMENT("Stop",
 			"Tool bar button: stop the program, build or tests"),
 		kMsgStop, height);
+	SetStopEnabled(false);
 	BButton* debugButton = NewIconButton("debug",
 		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Debug),
 		B_TRANSLATE_COMMENT("Debug",
@@ -91,7 +92,7 @@ ToolBarView::ToolBarView()
 		.SetInsets(B_USE_HALF_ITEM_INSETS)
 		.Add(buildButton)
 		.Add(runButton)
-		.Add(stopButton)
+		.Add(fStopButton)
 		.Add(debugButton)
 		.Add(fSchemeField)
 		.Add(fActivityView)
@@ -149,5 +150,13 @@ ToolBarView::SetPanesVisible(bool navigator, bool debugArea, bool inspector)
 		fDebugAreaButton->SetValue(debugArea ? B_CONTROL_ON : B_CONTROL_OFF);
 	if (fInspectorButton != NULL)
 		fInspectorButton->SetValue(inspector ? B_CONTROL_ON : B_CONTROL_OFF);
+}
+
+
+void
+ToolBarView::SetStopEnabled(bool enabled)
+{
+	if (fStopButton != NULL)
+		fStopButton->SetEnabled(enabled);
 }
 

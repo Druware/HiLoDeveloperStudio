@@ -421,6 +421,90 @@ SymbolIndexTest::TestScanFilesFallback()
 }
 
 
+static IndexedSymbol
+Symbol(const char* name, const char* kind, const char* scope,
+	const char* path, int32_t line)
+{
+	IndexedSymbol symbol;
+	symbol.name = name;
+	symbol.kind = kind;
+	symbol.scope = scope;
+	symbol.path = path;
+	symbol.line = line;
+	return symbol;
+}
+
+
+void
+SymbolIndexTest::TestOutline()
+{
+	// In name order, as the navigator keeps them.
+	std::vector<IndexedSymbol> symbols = {
+		Symbol("_Log", "function", "App", "src/App.cpp", 30),
+		Symbol("App", "class", "", "src/App.h", 5),
+		Symbol("App", "function", "App", "src/App.cpp", 10),
+		Symbol("Count", "function", "App::Inner", "src/App.h", 14),
+		Symbol("fName", "member", "App", "src/App.h", 20),
+		Symbol("Inner", "struct", "App", "src/App.h", 12),
+		Symbol("main", "function", "", "src/App.cpp", 50),
+		Symbol("Run", "function", "App", "src/App.h", 8)
+	};
+	const std::vector<SymbolNode> outline = BuildSymbolOutline(symbols);
+
+	// The class of the header and the scope of the out-of-line members in
+	// the .cpp are one node, beside main, in name order.
+	CPPUNIT_ASSERT_EQUAL((size_t)2, outline.size());
+	const SymbolNode& app = outline[0];
+	CPPUNIT_ASSERT_EQUAL(std::string("App"), app.name);
+	CPPUNIT_ASSERT(app.hasSymbol);
+	CPPUNIT_ASSERT_EQUAL(std::string("class"), app.symbol.kind);
+	CPPUNIT_ASSERT_EQUAL(std::string("src/App.h"), app.path);
+	CPPUNIT_ASSERT_EQUAL((int32_t)5, app.line);
+	CPPUNIT_ASSERT_EQUAL(std::string("main"), outline[1].name);
+	CPPUNIT_ASSERT(outline[1].children.empty());
+
+	// Its members from both files, by name ignoring case; the struct with
+	// its own member.
+	CPPUNIT_ASSERT_EQUAL((size_t)5, app.children.size());
+	const char* names[] = { "_Log", "App", "fName", "Inner", "Run" };
+	for (size_t i = 0; i < 5; i++)
+		CPPUNIT_ASSERT_EQUAL(std::string(names[i]), app.children[i].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("src/App.cpp"), app.children[1].path);
+	CPPUNIT_ASSERT_EQUAL((int32_t)10, app.children[1].line);
+	CPPUNIT_ASSERT_EQUAL((size_t)1, app.children[3].children.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Count"),
+		app.children[3].children[0].name);
+
+	// A namespace in two files is one node with the first definition; a
+	// function of its name stays beside it; a scope without a symbol goes
+	// where its first member goes.
+	const std::vector<SymbolNode> merged = BuildSymbolOutline({
+		Symbol("Core", "namespace", "", "b.h", 1),
+		Symbol("Core", "namespace", "", "a.h", 2),
+		Symbol("Parse", "function", "Core", "a.h", 5),
+		Symbol("Load", "function", "Core", "b.h", 3),
+		Symbol("Core", "function", "", "c.cpp", 9),
+		Symbol("y", "member", "Q", "d.h", 4)
+	});
+	CPPUNIT_ASSERT_EQUAL((size_t)3, merged.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Core"), merged[0].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("namespace"), merged[0].symbol.kind);
+	CPPUNIT_ASSERT_EQUAL(std::string("a.h"), merged[0].path);
+	CPPUNIT_ASSERT_EQUAL((size_t)2, merged[0].children.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Load"), merged[0].children[0].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("Parse"), merged[0].children[1].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("Core"), merged[1].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("function"), merged[1].symbol.kind);
+	CPPUNIT_ASSERT(merged[1].children.empty());
+	CPPUNIT_ASSERT_EQUAL(std::string("Q"), merged[2].name);
+	CPPUNIT_ASSERT(!merged[2].hasSymbol);
+	CPPUNIT_ASSERT_EQUAL(std::string("d.h"), merged[2].path);
+	CPPUNIT_ASSERT_EQUAL((int32_t)4, merged[2].line);
+
+	CPPUNIT_ASSERT(BuildSymbolOutline({}).empty());
+}
+
+
 CppUnit::Test*
 SymbolIndexTest::suite()
 {
@@ -453,5 +537,7 @@ SymbolIndexTest::suite()
 		&SymbolIndexTest::TestSort));
 	suite->addTest(new CppUnit::TestCaller<SymbolIndexTest>("ScanFilesFallback",
 		&SymbolIndexTest::TestScanFilesFallback));
+	suite->addTest(new CppUnit::TestCaller<SymbolIndexTest>("Outline",
+		&SymbolIndexTest::TestOutline));
 	return suite;
 }

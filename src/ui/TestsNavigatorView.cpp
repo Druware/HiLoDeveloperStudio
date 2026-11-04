@@ -345,7 +345,7 @@ TestsNavigatorView::TestsNavigatorView()
 		new (std::nothrow) BMessage(kMsgTestItemInvoked));
 
 	BScrollView* scrollView = new (std::nothrow) BScrollView("testsScroll",
-		fListView, 0, false, true, B_NO_BORDER);
+		fListView, 0, false, true, B_FANCY_BORDER);
 
 	fStatusView = new (std::nothrow) BStringView("testsStatus", "");
 	// Neither the text width nor its maximum may size the navigator pane.
@@ -358,7 +358,11 @@ TestsNavigatorView::TestsNavigatorView()
 		new (std::nothrow) BMessage(kMsgTestsRun));
 
 	BLayoutBuilder::Group<>(this)
-		.Add(scrollView)
+		.AddGroup(B_VERTICAL, 0)
+			.SetInsets(B_USE_HALF_ITEM_INSETS, B_USE_HALF_ITEM_INSETS,
+				B_USE_HALF_ITEM_INSETS, 0)
+			.Add(scrollView)
+		.End()
 		.AddGroup(B_VERTICAL, B_USE_HALF_ITEM_SPACING)
 			.SetInsets(B_USE_HALF_ITEM_INSETS)
 			.Add(fStatusView)
