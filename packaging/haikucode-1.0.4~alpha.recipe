@@ -63,7 +63,7 @@ srcVersion="${srcVersion/\~/-}"
 # HaikuCode-1.0.1-alpha (the "v" dropped), which is the tag's spelling, not
 # portVersion's.
 SOURCE_URI="https://github.com/Druware/HaikuCode/archive/refs/tags/v$srcVersion.tar.gz"
-CHECKSUM_SHA256="a569f5e3317c94607c811e9ea6ca102d18c6d772cf4d0d6aa86c204a639a46ba"
+CHECKSUM_SHA256="edf8ecf1775ced9162b950ab1c88370764328b9d5cc8a273cf68a1068541a532"
 SOURCE_FILENAME="HaikuCode-$srcVersion.tar.gz"
 SOURCE_DIR="HaikuCode-$srcVersion"
 
