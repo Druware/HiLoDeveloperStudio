@@ -16,7 +16,8 @@ namespace HaikuCode {
 
 
 // The glyphs of the icon buttons: those of the tool bar, in its order,
-// then those of the debug area's button row, in its order.
+// then those of the debug area's button row, in its order, then those of
+// the Chat navigator, then that of the Terminal tab.
 enum class ToolBarIcon {
 	Build,
 	Run,
@@ -30,10 +31,14 @@ enum class ToolBarIcon {
 	StepOver,
 	StepInto,
 	StepOut,
-	Clear
+	Clear,
+	Send,
+	NewConversation,
+	History,
+	Restart
 };
 
-static const int kToolBarIconCount = 13;
+static const int kToolBarIconCount = 17;
 
 
 // The icon as an HvifIcon description, for previews and tests.

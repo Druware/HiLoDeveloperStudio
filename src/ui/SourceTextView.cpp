@@ -17,6 +17,7 @@
 
 #include "DocumentView.h"
 #include "GutterView.h"
+#include "ProjectSearch.h"
 #include "SyntaxTheme.h"
 
 
@@ -511,11 +512,34 @@ SourceTextView::Find(const char* needle, bool forward, bool matchCase,
 // modified flag up to date.
 int32
 SourceTextView::ReplaceAll(const char* needle, const char* replacement,
-	bool matchCase)
+	bool matchCase, bool regex)
 {
 	const int32 needleLength = needle != NULL ? strlen(needle) : 0;
 	if (needleLength == 0)
 		return 0;
+
+	if (regex) {
+		const std::vector<HaikuCode::SearchReplacement> edits
+			= HaikuCode::ReplacementEdits(std::string(Text(), TextLength()),
+				needle, replacement != NULL ? replacement : "", matchCase,
+				true);
+		if (edits.empty())
+			return 0;
+
+		int32 shift = 0;
+		int32 caret = 0;
+		for (const HaikuCode::SearchReplacement& edit : edits) {
+			const int32 start = edit.start + shift;
+			const int32 length = edit.replacement.size();
+			Delete(start, start + edit.length);
+			if (length > 0)
+				Insert(start, edit.replacement.c_str(), length);
+			shift += length - (int32)edit.length;
+			caret = start + length;
+		}
+		Select(caret, caret);
+		return edits.size();
+	}
 	const int32 replacementLength
 		= replacement != NULL ? strlen(replacement) : 0;
 

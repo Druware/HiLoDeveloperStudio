@@ -482,6 +482,118 @@ ClearIcon()
 }
 
 
+// Send: a blue disc with a white arrow pointing up, as chat fields have.
+static HvifIcon
+SendIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t discPath = AddCircle(icon, 32, 32, 27);
+	AddOutline(icon, black, discPath, kHvifLineJoinRound);
+	uint8_t discStyle = AddGradient(icon, 0, 5, 0x7ab4ff, 0, 59, 0x1f5fc8);
+	AddFill(icon, discStyle, discPath);
+
+	uint8_t white = AddSolid(icon, 0xffffff);
+	uint8_t arrowPath = AddPath(icon,
+		{ { 32, 13 }, { 49, 31 }, { 38, 31 }, { 38, 51 }, { 26, 51 },
+			{ 26, 31 }, { 15, 31 } }, true);
+	AddFill(icon, white, arrowPath);
+
+	return icon;
+}
+
+
+// New Conversation: a light speech bubble with a green plus.
+static HvifIcon
+NewConversationIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t bubblePath = AddRoundedRect(icon, 5, 7, 59, 45, 9, 9, 9, 9);
+	uint8_t tailPath = AddPath(icon,
+		{ { 15, 41 }, { 13, 57 }, { 29, 41 } }, true);
+	AddOutline(icon, black, tailPath, kHvifLineJoinRound);
+	AddOutline(icon, black, bubblePath, kHvifLineJoinRound);
+	uint8_t bubbleStyle = AddGradient(icon, 0, 7, 0xffffff, 0, 57,
+		0xd4d9e0);
+	AddFill(icon, bubbleStyle, tailPath);
+	AddFill(icon, bubbleStyle, bubblePath);
+
+	// Bolder in the 16 pixel rendering, as Clear's cross.
+	uint8_t green = AddSolid(icon, 0x2c9a24);
+	uint8_t upright = AddPath(icon, { { 32, 15 }, { 32, 37 } }, false);
+	uint8_t across = AddPath(icon, { { 21, 26 }, { 43, 26 } }, false);
+	const uint8_t kStrokes[] = { upright, across };
+	for (uint8_t path : kStrokes) {
+		SetLod(AddStroke(icon, green, path, 9, kHvifLineJoinRound,
+			kHvifLineCapRound), 0, kLodSplit);
+		SetLod(AddStroke(icon, green, path, 7, kHvifLineJoinRound,
+			kHvifLineCapRound), kLodSplit, 255);
+	}
+
+	return icon;
+}
+
+
+// History: a clock face with its hands, for the saved conversations.
+static HvifIcon
+HistoryIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t facePath = AddCircle(icon, 32, 32, 27);
+	AddOutline(icon, black, facePath, kHvifLineJoinRound);
+	uint8_t faceStyle = AddGradient(icon, 0, 5, 0xffffff, 0, 59, 0xc8ced8);
+	AddFill(icon, faceStyle, facePath);
+
+	uint8_t hands = AddSolid(icon, 0x34435c);
+	uint8_t handsPath = AddPath(icon, { { 32, 14 }, { 32, 32 }, { 45, 41 } },
+		false);
+	SetLod(AddStroke(icon, hands, handsPath, 8, kHvifLineJoinRound,
+		kHvifLineCapRound), 0, kLodSplit);
+	SetLod(AddStroke(icon, hands, handsPath, 6, kHvifLineJoinRound,
+		kHvifLineCapRound), kLodSplit, 255);
+
+	return icon;
+}
+
+
+// Restart: a green arrow going round three quarters of a circle, from the
+// right counterclockwise to its head at the top, which points on into the
+// gap: start again.
+static HvifIcon
+RestartIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+	const int kShaftWidth = 8;
+
+	// The quarter arcs of a circle of radius 20 around (32, 33), handles
+	// rounded as AddCircle() does.
+	uint8_t arcPath = AddCurvedPath(icon, {
+		{ { 32, 13 }, { 32, 13 }, { 21, 13 } },
+		{ { 12, 33 }, { 12, 22 }, { 12, 44 } },
+		{ { 32, 53 }, { 21, 53 }, { 43, 53 } },
+		{ { 52, 33 }, { 52, 44 }, { 52, 33 } }
+	}, false);
+	uint8_t arrowPath = AddPath(icon,
+		{ { 29, 3 }, { 45, 13 }, { 29, 23 } }, true);
+	AddLineOutline(icon, black, arcPath, kShaftWidth, kHvifLineCapRound);
+	AddOutline(icon, black, arrowPath, kHvifLineJoinMiter);
+
+	uint8_t greenStyle = AddGradient(icon, 0, 3, 0x8ee67a, 0, 57,
+		0x2c9a24);
+	AddStroke(icon, greenStyle, arcPath, kShaftWidth, kHvifLineJoinRound,
+		kHvifLineCapRound);
+	AddFill(icon, greenStyle, arrowPath);
+
+	return icon;
+}
+
+
 HvifIcon
 ToolBarIconShapes(ToolBarIcon icon)
 {
@@ -512,6 +624,14 @@ ToolBarIconShapes(ToolBarIcon icon)
 			return StepIcon(Step::Out);
 		case ToolBarIcon::Clear:
 			return ClearIcon();
+		case ToolBarIcon::Send:
+			return SendIcon();
+		case ToolBarIcon::NewConversation:
+			return NewConversationIcon();
+		case ToolBarIcon::History:
+			return HistoryIcon();
+		case ToolBarIcon::Restart:
+			return RestartIcon();
 	}
 	return HvifIcon();
 }
@@ -557,6 +677,14 @@ ToolBarIconName(ToolBarIcon icon)
 			return "step-out";
 		case ToolBarIcon::Clear:
 			return "clear";
+		case ToolBarIcon::Send:
+			return "send";
+		case ToolBarIcon::NewConversation:
+			return "new-conversation";
+		case ToolBarIcon::History:
+			return "history";
+		case ToolBarIcon::Restart:
+			return "restart";
 	}
 	return "";
 }

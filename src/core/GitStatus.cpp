@@ -295,4 +295,105 @@ GitCommitCommand(const std::string& root, const std::string& message,
 }
 
 
+Command
+GitPullCommand(const std::string& root)
+{
+	Command command{root, {"git", "pull", "--no-edit"}};
+	command.environment.push_back({"GIT_TERMINAL_PROMPT", "0"});
+	return command;
+}
+
+
+Command
+GitPushCommand(const std::string& root)
+{
+	Command command{root, {"git", "push"}};
+	command.environment.push_back({"GIT_TERMINAL_PROMPT", "0"});
+	return command;
+}
+
+
+Command
+GitStashCommand(const std::string& root)
+{
+	return Command{root, {"git", "stash", "push", "--include-untracked"}};
+}
+
+
+Command
+GitStashPopCommand(const std::string& root)
+{
+	return Command{root, {"git", "stash", "pop"}};
+}
+
+
+Command
+GitRemoveCommand(const std::string& root,
+	const std::vector<std::string>& paths)
+{
+	Command command{root, {"git", "rm", "-r", "-f", "--"}};
+	command.arguments.insert(command.arguments.end(), paths.begin(),
+		paths.end());
+	return command;
+}
+
+
+Command
+GitCleanCommand(const std::string& root,
+	const std::vector<std::string>& paths)
+{
+	Command command{root, {"git", "clean", "-f", "-d", "-x", "--"}};
+	command.arguments.insert(command.arguments.end(), paths.begin(),
+		paths.end());
+	return command;
+}
+
+
+std::string
+GitIgnorePattern(const std::string& path)
+{
+	std::string pattern = "/";
+	for (char c : path) {
+		if (c == '*' || c == '?' || c == '[' || c == '\\')
+			pattern += '\\';
+		pattern += c;
+	}
+	// git drops trailing spaces unless they are escaped.
+	size_t spaces = 0;
+	while (spaces < pattern.size()
+		&& pattern[pattern.size() - 1 - spaces] == ' ') {
+		spaces++;
+	}
+	if (spaces > 0) {
+		pattern.erase(pattern.size() - spaces);
+		for (size_t i = 0; i < spaces; i++)
+			pattern += "\\ ";
+	}
+	return pattern;
+}
+
+
+std::string
+AddGitIgnorePattern(const std::string& text, const std::string& pattern)
+{
+	size_t start = 0;
+	while (start < text.size()) {
+		size_t end = text.find('\n', start);
+		if (end == std::string::npos)
+			end = text.size();
+		size_t lineEnd = end;
+		if (lineEnd > start && text[lineEnd - 1] == '\r')
+			lineEnd--;
+		if (text.compare(start, lineEnd - start, pattern) == 0)
+			return text;
+		start = end + 1;
+	}
+
+	std::string result = text;
+	if (!result.empty() && result.back() != '\n')
+		result += '\n';
+	return result + pattern + "\n";
+}
+
+
 } // namespace HaikuCode

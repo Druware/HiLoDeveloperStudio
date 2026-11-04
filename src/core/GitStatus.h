@@ -90,6 +90,38 @@ Command			GitCommitCommand(const std::string& root,
 					const std::string& message,
 					const std::vector<std::string>& paths);
 
+// {root, {"git", "pull", "--no-edit"}} and {root, {"git", "push"}}, both
+// with GIT_TERMINAL_PROMPT=0, so that git fails instead of waiting for
+// credentials nobody can type.
+Command			GitPullCommand(const std::string& root);
+Command			GitPushCommand(const std::string& root);
+
+// {root, {"git", "stash", "push", "--include-untracked"}}
+Command			GitStashCommand(const std::string& root);
+
+// {root, {"git", "stash", "pop"}}
+Command			GitStashPopCommand(const std::string& root);
+
+// {root, {"git", "rm", "-r", "-f", "--", paths...}}: deletes tracked files
+// from the index and the work tree.
+Command			GitRemoveCommand(const std::string& root,
+					const std::vector<std::string>& paths);
+
+// {root, {"git", "clean", "-f", "-d", "-x", "--", paths...}}: deletes
+// untracked and ignored files and directories.
+Command			GitCleanCommand(const std::string& root,
+					const std::vector<std::string>& paths);
+
+// The .gitignore line that matches exactly the root-relative path (an
+// untracked directory ends in '/'): anchored with a leading '/', with
+// git's wildcard characters escaped.
+std::string		GitIgnorePattern(const std::string& path);
+
+// The text of a .gitignore with the pattern added as its last line, or
+// the text unchanged when a line already is the pattern.
+std::string		AddGitIgnorePattern(const std::string& text,
+					const std::string& pattern);
+
 
 } // namespace HaikuCode
 

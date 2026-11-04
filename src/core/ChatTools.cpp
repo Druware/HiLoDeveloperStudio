@@ -30,7 +30,8 @@ static const ToolName kToolNames[] = {
 	{ ChatTool::BuildOutput, "build_output" },
 	{ ChatTool::Build, "build" },
 	{ ChatTool::RunTests, "run_tests" },
-	{ ChatTool::ProposeChange, "propose_change" }
+	{ ChatTool::ProposeChange, "propose_change" },
+	{ ChatTool::RunCommand, "run_command" }
 };
 
 
@@ -109,6 +110,20 @@ static const char* kProposeChangeDescription =
 	"an empty old_text and the whole content as new_text. The path is "
 	"checked as for read_file: inside the project directory, or exactly a "
 	"path list_files prints. Read the file with read_file first.";
+
+static const char* kRunCommandDescription =
+	"Runs a program in the project directory and returns its exit code "
+	"and its output, standard output and standard error together, at most "
+	"the last 200 KB. The command is an argument vector run without a "
+	"shell: the first element is the program, looked up on the PATH, and "
+	"the others are its arguments, so there are no pipes, redirections, "
+	"wildcards or variables; for those, run [\"sh\", \"-c\", \"...\"]. "
+	"The program's standard input is empty, and it is stopped after "
+	"timeout_seconds (60 by default, at most 600). The user approves each "
+	"command before it runs unless the chat is in Auto mode; the result "
+	"says when the user denied it. Prefer read_file, search_project, build "
+	"and run_tests where they do the job, and do not run commands that "
+	"wait for input or run for ever.";
 
 
 static JsonValue
@@ -205,6 +220,26 @@ BuildSchema()
 
 
 static JsonValue
+RunCommandSchema()
+{
+	JsonValue command = Property("array",
+		"The program and its arguments, such as [\"grep\", \"-rn\", "
+		"\"BMessage\", \"src\"]; the program is looked up on the PATH.");
+	JsonValue item = JsonValue::Object();
+	item.Set("type", JsonValue::String("string"));
+	command.Set("items", item);
+	command.Set("minItems", JsonValue::Number(1));
+
+	JsonValue properties = JsonValue::Object();
+	properties.Set("command", command);
+	properties.Set("timeout_seconds", Property("integer",
+		"How long the command may run before it is stopped, from 1 to 600 "
+		"seconds. Defaults to 60."));
+	return ObjectSchema(properties, { "command" });
+}
+
+
+static JsonValue
 ProposeChangeSchema()
 {
 	JsonValue editProperties = JsonValue::Object();
@@ -274,6 +309,8 @@ ChatToolDefinitions()
 		NoInputSchema()));
 	tools.Append(ToolDefinition(ChatTool::ProposeChange,
 		kProposeChangeDescription, ProposeChangeSchema()));
+	tools.Append(ToolDefinition(ChatTool::RunCommand,
+		kRunCommandDescription, RunCommandSchema()));
 	return tools;
 }
 
@@ -314,7 +351,8 @@ enum class MemberKind {
 	String,
 	Integer,
 	Boolean,
-	Edits
+	Edits,
+	Strings
 };
 
 
@@ -347,6 +385,11 @@ MemberRules(ChatTool tool)
 				{ "path", MemberKind::String, true },
 				{ "description", MemberKind::String, true },
 				{ "edits", MemberKind::Edits, true }
+			};
+		case ChatTool::RunCommand:
+			return {
+				{ "command", MemberKind::Strings, true },
+				{ "timeout_seconds", MemberKind::Integer, false }
 			};
 		default:
 			return {};
@@ -419,6 +462,15 @@ CheckMembers(const JsonValue& object, const std::vector<MemberRule>& rules,
 				if (!value->IsArray())
 					expected = "an array of edits";
 				break;
+			case MemberKind::Strings:
+			{
+				bool strings = value->IsArray();
+				for (size_t i = 0; strings && i < value->Size(); i++)
+					strings = value->At(i).IsString();
+				if (!strings)
+					expected = "an array of strings";
+				break;
+			}
 		}
 		if (expected != nullptr) {
 			error = prefix + Quoted(rule.name) + " must be " + expected;
@@ -448,6 +500,28 @@ ValidateToolInput(ChatTool tool, const JsonValue& input, std::string& error)
 		if (action != "build" && action != "clean") {
 			error = "\"action\" must be \"build\" or \"clean\", not "
 				+ Quoted(action);
+			return false;
+		}
+	}
+
+	if (tool == ChatTool::RunCommand) {
+		const JsonValue& command = *input.Find("command");
+		if (command.Size() == 0 || command.At(0).AsString().empty()) {
+			error = "\"command\" must start with the program to run";
+			return false;
+		}
+		for (size_t i = 0; i < command.Size(); i++) {
+			if (command.At(i).AsString().find('\0') != std::string::npos) {
+				error = "argument " + std::to_string(i + 1) + " of "
+					"\"command\" contains a NUL character";
+				return false;
+			}
+		}
+		const JsonValue* timeout = input.Find("timeout_seconds");
+		if (timeout != nullptr && (timeout->AsNumber() < 1
+				|| timeout->AsNumber() > kMaxCommandSeconds)) {
+			error = "\"timeout_seconds\" must be from 1 to "
+				+ std::to_string(kMaxCommandSeconds);
 			return false;
 		}
 	}
@@ -749,16 +823,88 @@ TestOutcomeText(int32_t exitCode, int32_t passed, int32_t failed,
 }
 
 
+std::vector<std::string>
+CommandArguments(const JsonValue& input)
+{
+	std::vector<std::string> arguments;
+	const JsonValue* command = input.Find("command");
+	for (size_t i = 0; command != nullptr && i < command->Size(); i++)
+		arguments.push_back(command->At(i).AsString());
+	return arguments;
+}
+
+
+int32_t
+CommandTimeout(const JsonValue& input)
+{
+	const JsonValue* timeout = input.Find("timeout_seconds");
+	if (timeout == nullptr || !IsInteger(*timeout))
+		return kDefaultCommandSeconds;
+	return std::min(std::max((int32_t)timeout->AsNumber(), (int32_t)1),
+		kMaxCommandSeconds);
+}
+
+
+std::string
+CommandLineText(const std::vector<std::string>& arguments)
+{
+	static const char* const kPlain = "abcdefghijklmnopqrstuvwxyz"
+		"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_@%+=:,./-";
+	std::string line;
+	for (const std::string& argument : arguments) {
+		if (!line.empty())
+			line += " ";
+		if (!argument.empty()
+			&& argument.find_first_not_of(kPlain) == std::string::npos) {
+			line += argument;
+			continue;
+		}
+		line += "'";
+		for (char character : argument) {
+			if (character == '\'')
+				line += "'\\''";
+			else
+				line += character;
+		}
+		line += "'";
+	}
+	return line;
+}
+
+
+std::string
+CommandOutcomeText(int32_t exitCode, bool timedOut, int32_t timeoutSeconds,
+	const std::string& output)
+{
+	std::string result;
+	if (timedOut) {
+		result = "The command was stopped after "
+			+ Count(timeoutSeconds, "second", "seconds")
+			+ ", its time limit.";
+	} else if (exitCode == 127) {
+		result = "Exit code 127: the program may not exist or could not be "
+			"run.";
+	} else
+		result = "Exit code " + std::to_string(exitCode) + ".";
+
+	if (output.empty())
+		return result + "\nThe command printed nothing.";
+	return result + "\nOutput:\n" + TailText(output, kMaxToolResultBytes);
+}
+
+
 bool
 MakeChangeProposal(const Project& project, const JsonValue& input,
 	bool fileExists, const std::string& currentText,
-	ChangeProposal& proposal, std::string& error)
+	ChangeProposal& proposal, std::string& error,
+	const std::string& outsidePath)
 {
 	if (!ValidateToolInput(ChatTool::ProposeChange, input, error))
 		return false;
 
-	std::string path = input.StringAt("path");
-	if (!IsAllowedToolPath(project, path)) {
+	const bool outside = !outsidePath.empty();
+	std::string path = outside ? outsidePath : input.StringAt("path");
+	if (!outside && !IsAllowedToolPath(project, path)) {
 		error = Quoted(path) + " is not a safe project-relative path: give "
 			"the path relative to the project directory, without \".\" or "
 			"\"..\" components";
@@ -798,12 +944,15 @@ MakeChangeProposal(const Project& project, const JsonValue& input,
 	}
 
 	proposal.path = path;
+	proposal.outside = outside;
 	proposal.description = input.StringAt("description");
 	proposal.isNew = !fileExists;
 	proposal.oldText = currentText;
 	proposal.newText = newText;
-	proposal.diff = UnifiedDiff(currentText, newText, "a/" + path,
-		"b/" + path);
+	// An absolute path brings its own slash.
+	const std::string separator = outside ? "" : "/";
+	proposal.diff = UnifiedDiff(currentText, newText, "a" + separator + path,
+		"b" + separator + path);
 	CountDiffLines(proposal.diff, proposal.added, proposal.removed);
 	return true;
 }

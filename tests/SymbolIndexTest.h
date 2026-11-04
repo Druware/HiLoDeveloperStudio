@@ -28,6 +28,7 @@ public:
 			void				TestFilter();
 			void				TestSort();
 			void				TestScanFilesFallback();
+			void				TestOutline();
 
 	static	CppUnit::Test*		suite();
 };

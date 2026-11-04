@@ -37,6 +37,7 @@ enum class ChatTool {
 	Build,
 	RunTests,
 	ProposeChange,
+	RunCommand,
 	Unknown
 };
 
@@ -46,11 +47,17 @@ enum class ChatTool {
 static const size_t kMaxToolResultBytes = 200 * 1024;
 static const size_t kMaxSearchMatches = 200;
 
+// The time limit of run_command when the call gives none, and the most a
+// call may give, in seconds.
+static const int32_t kDefaultCommandSeconds = 60;
+static const int32_t kMaxCommandSeconds = 600;
+
 
 // The tool called name, or Unknown.
 ChatTool		ChatToolForName(const std::string& name);
 // "list_files", "read_file", "search_project", "build_issues",
-// "build_output", "build", "run_tests" or "propose_change"; "" for Unknown.
+// "build_output", "build", "run_tests", "propose_change" or
+// "run_command"; "" for Unknown.
 const char*		ChatToolName(ChatTool tool);
 
 // The tools as the Messages API takes them: an array of objects with the
@@ -64,10 +71,12 @@ std::string		ChatSystemPrompt(const std::string& projectName,
 
 // Checks the input of a call of tool against the tool's schema: an object
 // with the required members, every member of the type the schema gives and
-// none that it does not name, the build action "build" or "clean", and at
-// least one edit, each with a string "old_text" and "new_text". False, with
-// an error for the model that names the member, when the input does not
-// fit; always false for Unknown.
+// none that it does not name, the build action "build" or "clean", at
+// least one edit, each with a string "old_text" and "new_text", and for
+// run_command a command of strings without NUL characters whose first one,
+// the program, is not empty, with a time limit from 1 to
+// kMaxCommandSeconds. False, with an error for the model that names the
+// member, when the input does not fit; always false for Unknown.
 bool			ValidateToolInput(ChatTool tool, const JsonValue& input,
 					std::string& error);
 
@@ -128,11 +137,30 @@ std::string		BuildOutcomeText(const std::string& action, int32_t exitCode,
 std::string		TestOutcomeText(int32_t exitCode, int32_t passed,
 					int32_t failed, int32_t errors);
 
+// The argument vector of a checked run_command call, and its time limit
+// in seconds (kDefaultCommandSeconds when the call gives none).
+std::vector<std::string> CommandArguments(const JsonValue& input);
+int32_t			CommandTimeout(const JsonValue& input);
+
+// The arguments as one line for the user, each quoted as a POSIX shell
+// would need it: "grep -n 'a b' src/main.cpp".
+std::string		CommandLineText(const std::vector<std::string>& arguments);
+
+// The run_command result: "Exit code N.", or that the command was stopped
+// at its time limit, then "Output:" and the end of the output
+// (TailText(output, kMaxToolResultBytes)), or that it printed nothing.
+std::string		CommandOutcomeText(int32_t exitCode, bool timedOut,
+					int32_t timeoutSeconds, const std::string& output);
+
 
 // A change the model proposed with propose_change, for the user to review.
 struct ChangeProposal {
 	std::string		path;
-		// Project-relative, as the model gave it.
+		// Project-relative, as the model gave it; for a file outside the
+		// project, its physical absolute path.
+	bool			outside = false;
+		// The file is outside the project: path is absolute, and a new
+		// file does not join the project.
 	std::string		description;
 	bool			isNew = false;
 		// The file does not exist yet.
@@ -158,10 +186,14 @@ struct ChangeProposal {
 // and is not empty (an empty existing file is filled like a new one, but
 // isNew stays false), for edits that ApplyTextEdits rejects (its error is
 // passed through) and for edits that leave an existing file as it was.
+// With an outsidePath, the physical absolute path the caller resolved the
+// input's path to and allows to be changed, the proposal is for that file
+// (outside set) and IsAllowedToolPath is not asked.
 bool			MakeChangeProposal(const Project& project,
 					const JsonValue& input, bool fileExists,
 					const std::string& currentText,
-					ChangeProposal& proposal, std::string& error);
+					ChangeProposal& proposal, std::string& error,
+					const std::string& outsidePath = std::string());
 
 
 } // namespace HaikuCode

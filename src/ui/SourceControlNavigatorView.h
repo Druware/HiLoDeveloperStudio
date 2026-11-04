@@ -17,6 +17,7 @@
 
 class BButton;
 class BListView;
+class BMenuField;
 class BStringView;
 class BTextControl;
 class BuildRunner;
@@ -25,9 +26,12 @@ class BuildRunner;
 // The Source Control navigator: the git branch and the changed files of
 // the project's repository, with a commit field. Double-clicking a file
 // posts kMsgOpenFileAtLine to the window, and so do the context menu's
-// Open and Show Changes; git output goes out as kMsgLogLine, and every
-// status read as kMsgSourceControlRefreshed. The list's selection only
-// chooses what Commit commits.
+// Open and Show Changes; the context menu also stages, ignores (in the
+// root's .gitignore) and deletes the selected files, and the Repository
+// pop-up pulls, pushes, stashes and pops the latest stash. git output goes
+// out as kMsgLogLine, and every status read as
+// kMsgSourceControlRefreshed. The list's selection chooses what Commit and
+// the file actions act on.
 class SourceControlNavigatorView : public BGroupView {
 public:
 								SourceControlNavigatorView();
@@ -46,13 +50,15 @@ public:
 
 private:
 			// One git process at a time: a refresh runs root then status,
-			// a commit runs add (when needed), commit, then a refresh.
+			// a commit runs add (when needed), commit, then a refresh, and
+			// an action runs its commands in turn, then a refresh.
 			enum Step {
 				kStepNone,
 				kStepRoot,
 				kStepStatus,
 				kStepAdd,
-				kStepCommit
+				kStepCommit,
+				kStepAction
 			};
 
 			void				_StartRefresh();
@@ -63,6 +69,14 @@ private:
 			void				_StatusFinished(int32 exitCode);
 			void				_CommitStepFinished(Step step,
 									int32 exitCode);
+			void				_StartAction(const std::vector<
+									HaikuCode::Command>& commands);
+			void				_ActionStepFinished(int32 exitCode);
+			void				_StageSelected();
+			void				_IgnoreSelected();
+			void				_AskDeleteSelected();
+			void				_DeleteFiles(BMessage* message);
+			std::vector<HaikuCode::ChangedFile> _SelectedFiles() const;
 			void				_SequenceEnded();
 			void				_ShowState(const char* label);
 									// Empties the list.
@@ -84,6 +98,7 @@ private:
 			BTextControl*		fMessageControl;
 			BButton*			fRefreshButton;
 			BButton*			fCommitButton;
+			BMenuField*			fRepositoryField;
 			BuildRunner*		fRunner;
 
 			std::string			fDirectory;
@@ -93,6 +108,9 @@ private:
 			std::vector<std::string> fAddPaths;
 			std::vector<std::string> fCommitPaths;
 			std::string			fCommitMessage;
+			std::vector<HaikuCode::Command> fActionCommands;
+				// The commands of the running action still to run, the
+				// running one first.
 			Step				fStep;
 			int32				fGeneration;
 				// Bumped by SetProject() and Clear().

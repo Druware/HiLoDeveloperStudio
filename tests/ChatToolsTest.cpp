@@ -32,7 +32,8 @@ static const std::vector<std::string> kToolNames = {
 	"build_output",
 	"build",
 	"run_tests",
-	"propose_change"
+	"propose_change",
+	"run_command"
 };
 
 
@@ -856,6 +857,114 @@ ChatToolsTest::TestProposalListedPath()
 }
 
 
+void
+ChatToolsTest::TestRunCommandInput()
+{
+	const JsonValue tools = ChatToolDefinitions();
+	const JsonValue* schema = tools.At(8).Find("input_schema");
+	CPPUNIT_ASSERT_EQUAL(std::string("command"), RequiredNames(*schema));
+	const JsonValue* command = schema->Find("properties")->Find("command");
+	CPPUNIT_ASSERT_EQUAL(std::string("array"), command->StringAt("type"));
+	CPPUNIT_ASSERT_EQUAL(std::string("string"),
+		command->Find("items")->StringAt("type"));
+
+	std::string error;
+	const JsonValue valid = Input(
+		"{\"command\":[\"grep\",\"-n\",\"a b\"],\"timeout_seconds\":5}");
+	CPPUNIT_ASSERT_MESSAGE(error,
+		ValidateToolInput(ChatTool::RunCommand, valid, error));
+	CPPUNIT_ASSERT(CommandArguments(valid)
+		== std::vector<std::string>({ "grep", "-n", "a b" }));
+	CPPUNIT_ASSERT_EQUAL((int32_t)5, CommandTimeout(valid));
+	CPPUNIT_ASSERT_EQUAL(kDefaultCommandSeconds,
+		CommandTimeout(Input("{\"command\":[\"ls\"]}")));
+
+	AssertRejected(ChatTool::RunCommand, "{}", "\"command\"");
+	AssertRejected(ChatTool::RunCommand, "{\"command\":\"ls -l\"}",
+		"an array of strings");
+	AssertRejected(ChatTool::RunCommand, "{\"command\":[\"ls\",1]}",
+		"an array of strings");
+	AssertRejected(ChatTool::RunCommand, "{\"command\":[]}",
+		"the program");
+	AssertRejected(ChatTool::RunCommand, "{\"command\":[\"\"]}",
+		"the program");
+	AssertRejected(ChatTool::RunCommand,
+		"{\"command\":[\"ls\",\"a\\u0000b\"]}", "NUL");
+	AssertRejected(ChatTool::RunCommand,
+		"{\"command\":[\"ls\"],\"timeout_seconds\":0}", "from 1 to 600");
+	AssertRejected(ChatTool::RunCommand,
+		"{\"command\":[\"ls\"],\"timeout_seconds\":601}", "from 1 to 600");
+	AssertRejected(ChatTool::RunCommand,
+		"{\"command\":[\"ls\"],\"shell\":true}", "\"shell\"");
+}
+
+
+void
+ChatToolsTest::TestCommandTexts()
+{
+	CPPUNIT_ASSERT_EQUAL(std::string("grep -n 'a b' src/main.cpp ''"),
+		CommandLineText({ "grep", "-n", "a b", "src/main.cpp", "" }));
+	CPPUNIT_ASSERT_EQUAL(std::string("sh -c 'echo '\\''hi'\\'' | wc'"),
+		CommandLineText({ "sh", "-c", "echo 'hi' | wc" }));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Exit code 0.\nOutput:\nhello\n"),
+		CommandOutcomeText(0, false, 60, "hello\n"));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("Exit code 2.\nThe command printed nothing."),
+		CommandOutcomeText(2, false, 60, ""));
+	CPPUNIT_ASSERT(Contains(CommandOutcomeText(127, false, 60, ""),
+		"may not exist"));
+	CPPUNIT_ASSERT(Contains(CommandOutcomeText(143, true, 5, "x\n"),
+		"stopped after 5 seconds, its time limit"));
+
+	// A long output keeps its end.
+	std::string output;
+	for (int i = 0; i < 30000; i++)
+		output += "line " + std::to_string(i) + "\n";
+	const std::string result = CommandOutcomeText(0, false, 60, output);
+	CPPUNIT_ASSERT(result.size() < kMaxToolResultBytes + 200);
+	CPPUNIT_ASSERT(Contains(result, "[... earlier output omitted ...]"));
+	CPPUNIT_ASSERT(Contains(result, "line 29999\n"));
+}
+
+
+void
+ChatToolsTest::TestProposalOutside()
+{
+	Project project = LibraryProject();
+	ChangeProposal proposal;
+	std::string error;
+
+	// The resolved path is changed, by its absolute spelling.
+	CPPUNIT_ASSERT_MESSAGE(error, MakeChangeProposal(project,
+		ProposeInput("../notes/todo.txt", { { "old", "new" } }), true,
+		"old\n", proposal, error, "/boot/home/notes/todo.txt"));
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/notes/todo.txt"),
+		proposal.path);
+	CPPUNIT_ASSERT(proposal.outside);
+	CPPUNIT_ASSERT_MESSAGE(proposal.diff, proposal.diff.find(
+		"--- a/boot/home/notes/todo.txt\n+++ b/boot/home/notes/todo.txt\n")
+		== 0);
+
+	// A new file outside the project.
+	CPPUNIT_ASSERT_MESSAGE(error, MakeChangeProposal(project,
+		ProposeInput("/boot/home/new.txt", { { "", "text\n" } }), false, "",
+		proposal, error, "/boot/home/new.txt"));
+	CPPUNIT_ASSERT(proposal.isNew);
+	CPPUNIT_ASSERT(proposal.outside);
+
+	// Without a resolved path the same input is refused, and a path inside
+	// the project is not outside.
+	CPPUNIT_ASSERT(!MakeChangeProposal(project,
+		ProposeInput("../notes/todo.txt", { { "old", "new" } }), true,
+		"old\n", proposal, error));
+	CPPUNIT_ASSERT_MESSAGE(error, MakeChangeProposal(project,
+		ProposeInput("src/App.cpp", { { "old", "new" } }), true, "old\n",
+		proposal, error));
+	CPPUNIT_ASSERT(!proposal.outside);
+}
+
+
 CppUnit::Test*
 ChatToolsTest::suite()
 {
@@ -899,5 +1008,11 @@ ChatToolsTest::suite()
 		&ChatToolsTest::TestAllowedPaths));
 	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>(
 		"ProposalListedPath", &ChatToolsTest::TestProposalListedPath));
+	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>(
+		"RunCommandInput", &ChatToolsTest::TestRunCommandInput));
+	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>("CommandTexts",
+		&ChatToolsTest::TestCommandTexts));
+	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>("ProposalOutside",
+		&ChatToolsTest::TestProposalOutside));
 	return suite;
 }

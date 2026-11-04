@@ -79,6 +79,7 @@ ChatModeTest::TestReadOnlyTools()
 	CPPUNIT_ASSERT(!IsReadOnlyChatTool(ChatTool::Build));
 	CPPUNIT_ASSERT(!IsReadOnlyChatTool(ChatTool::RunTests));
 	CPPUNIT_ASSERT(!IsReadOnlyChatTool(ChatTool::ProposeChange));
+	CPPUNIT_ASSERT(!IsReadOnlyChatTool(ChatTool::RunCommand));
 	CPPUNIT_ASSERT(!IsReadOnlyChatTool(ChatTool::Unknown));
 }
 
@@ -128,6 +129,14 @@ ChatModeTest::TestActions()
 		== ChatCallAction::Run);
 	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Auto, ChatTool::ProposeChange)
 		== ChatCallAction::Apply);
+
+	// A command is approved first in every mode but Auto, Plan included.
+	for (ChatMode mode : { ChatMode::Plan, ChatMode::Ask, ChatMode::Allow }) {
+		CPPUNIT_ASSERT(ChatCallActionFor(mode, ChatTool::RunCommand)
+			== ChatCallAction::AskFirst);
+	}
+	CPPUNIT_ASSERT(ChatCallActionFor(ChatMode::Auto, ChatTool::RunCommand)
+		== ChatCallAction::Run);
 }
 
 
@@ -207,6 +216,18 @@ ChatModeTest::TestRefusalAndDenial()
 		ChatDeniedResult(ChatTool::Build, "clean"));
 	CPPUNIT_ASSERT_EQUAL(std::string("The user denied this test run."),
 		ChatDeniedResult(ChatTool::RunTests, ""));
+	CPPUNIT_ASSERT_EQUAL(std::string("The user denied this command."),
+		ChatDeniedResult(ChatTool::RunCommand, ""));
+
+	// Every note names run_command and says that propose_change may change
+	// files outside the project.
+	for (ChatMode mode : { ChatMode::Plan, ChatMode::Ask, ChatMode::Allow,
+			ChatMode::Auto }) {
+		const std::string note = ChatModeNote(mode);
+		CPPUNIT_ASSERT_MESSAGE(note, Contains(note, "run_command"));
+		CPPUNIT_ASSERT_MESSAGE(note,
+			Contains(note, "propose_change can"));
+	}
 }
 
 

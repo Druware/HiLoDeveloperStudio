@@ -22,6 +22,9 @@ public:
 			void				TestNoOverlap();
 			void				TestEmptyOrMultilineQuery();
 			void				TestFiles();
+			void				TestRegex();
+			void				TestRegexInvalid();
+			void				TestReplacementEdits();
 
 	static	CppUnit::Test*		suite();
 };

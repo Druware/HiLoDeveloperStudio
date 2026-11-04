@@ -24,6 +24,7 @@ target HaikuCode
 	source src/app/main.cpp
 	source src/core/BreakpointTable.cpp
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatHistory.cpp
 	source src/core/ChatMode.cpp
 	source src/core/ChatProtocol.cpp
 	source src/core/ChatReadAccess.cpp
@@ -121,6 +122,7 @@ target HaikuCode
 	header src/app/Settings.h
 	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
+	header src/core/ChatHistory.h
 	header src/core/ChatMode.h
 	header src/core/ChatProtocol.h
 	header src/core/ChatReadAccess.h
@@ -227,6 +229,7 @@ target CoreTests
 	type unit-test
 	source src/core/BreakpointTable.cpp
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatHistory.cpp
 	source src/core/ChatMode.cpp
 	source src/core/ChatProtocol.cpp
 	source src/core/ChatReadAccess.cpp
@@ -327,6 +330,7 @@ target CoreTests
 	source third_party/markedly/kit/third_party/md4c/md4c.c
 	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
+	header src/core/ChatHistory.h
 	header src/core/ChatMode.h
 	header src/core/ChatProtocol.h
 	header src/core/ChatReadAccess.h
@@ -461,6 +465,8 @@ group Core
 	file src/core/BreakpointTable.h
 	file src/core/BuildPlanner.cpp
 	file src/core/BuildPlanner.h
+	file src/core/ChatHistory.cpp
+	file src/core/ChatHistory.h
 	file src/core/ChatMode.cpp
 	file src/core/ChatMode.h
 	file src/core/ChatProtocol.cpp

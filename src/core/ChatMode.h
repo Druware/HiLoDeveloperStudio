@@ -71,7 +71,8 @@ bool			IsReadOnlyChatTool(ChatTool tool);
 // The read-only tools run in every mode, and so does Unknown, which the
 // input check refuses. build and run_tests: Refuse in Plan, AskFirst in
 // Ask, Run in Allow and Auto. propose_change: Refuse in Plan, Review in Ask
-// and Allow, Apply in Auto.
+// and Allow, Apply in Auto, for files outside the project too.
+// run_command: AskFirst in Plan, Ask and Allow, Run in Auto.
 ChatCallAction	ChatCallActionFor(ChatMode mode, ChatTool tool);
 
 // Whether read_file asks the user before it reads a file outside the
@@ -90,8 +91,8 @@ std::string		ChatModeNote(ChatMode mode);
 std::string		ChatModeRefusal(ChatTool tool);
 
 // The result of a call the user denied: "The user denied this build.",
-// "... this clean." for the build action "clean", and "... this test run."
-// for run_tests.
+// "... this clean." for the build action "clean", "... this test run."
+// for run_tests and "... this command." for run_command.
 std::string		ChatDeniedResult(ChatTool tool, const std::string& action);
 
 // The result of a read_file call of a file outside the project directory

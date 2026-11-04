@@ -7,6 +7,7 @@
 #include "ProjectSearch.h"
 
 #include <fstream>
+#include <regex>
 #include <sstream>
 
 
@@ -40,49 +41,143 @@ FindIn(const std::string& text, size_t start, size_t end,
 }
 
 
-std::vector<SearchMatch>
-SearchText(const std::string& text, const std::string& query,
-	bool matchCase, const std::string& path)
+static bool
+MakeRegex(const std::string& pattern, bool matchCase, std::regex& regex,
+	std::string* error)
 {
-	std::vector<SearchMatch> matches;
+	std::regex::flag_type flags = std::regex::ECMAScript;
+	if (!matchCase)
+		flags |= std::regex::icase;
+	try {
+		regex.assign(pattern, flags);
+	} catch (const std::regex_error& exception) {
+		if (error != nullptr)
+			*error = exception.what();
+		return false;
+	}
+	return true;
+}
+
+
+namespace {
+
+struct LineMatch {
+	int32_t			line;
+	size_t			lineStart;
+	size_t			lineEnd;
+		// Without a trailing '\r'.
+	size_t			start;
+	size_t			length;
+	std::string		replacement;
+};
+
+}
+
+
+// The matches of query in text, line by line; each gets its replacement
+// when one is given.
+static std::vector<LineMatch>
+FindLineMatches(const std::string& text, const std::string& query,
+	bool matchCase, bool regex, const std::string* replacement)
+{
+	std::vector<LineMatch> matches;
 	if (query.empty() || query.find('\n') != std::string::npos)
+		return matches;
+
+	std::regex expression;
+	if (regex && !MakeRegex(query, matchCase, expression, nullptr))
 		return matches;
 
 	// No match spans a newline, so each line is searched on its own.
 	int32_t line = 1;
 	size_t lineStart = 0;
-	while (lineStart <= text.size()) {
-		size_t lineEnd = text.find('\n', lineStart);
-		if (lineEnd == std::string::npos)
-			lineEnd = text.size();
-
-		size_t position = FindIn(text, lineStart, lineEnd, query, matchCase);
-		if (position != std::string::npos) {
+	try {
+		while (lineStart <= text.size()) {
+			size_t lineEnd = text.find('\n', lineStart);
+			if (lineEnd == std::string::npos)
+				lineEnd = text.size();
 			size_t textEnd = lineEnd;
 			if (textEnd > lineStart && text[textEnd - 1] == '\r')
 				textEnd--;
-			const std::string lineText
-				= text.substr(lineStart, textEnd - lineStart);
-			while (position != std::string::npos) {
-				matches.push_back({ path, line,
-					static_cast<int32_t>(position - lineStart),
-					static_cast<int32_t>(query.size()), lineText });
-				position = FindIn(text, position + query.size(), lineEnd,
-					query, matchCase);
-			}
-		}
 
-		lineStart = lineEnd + 1;
-		line++;
+			if (regex) {
+				const std::sregex_iterator end;
+				for (std::sregex_iterator next(text.begin() + lineStart,
+						text.begin() + textEnd, expression);
+						next != end; ++next) {
+					const std::smatch& results = *next;
+					if (results.length(0) == 0)
+						continue;
+					LineMatch match = { line, lineStart, textEnd,
+						static_cast<size_t>(results[0].first - text.begin()),
+						static_cast<size_t>(results.length(0)),
+						std::string() };
+					if (replacement != nullptr)
+						match.replacement = results.format(*replacement);
+					matches.push_back(match);
+				}
+			} else {
+				size_t position = FindIn(text, lineStart, lineEnd, query,
+					matchCase);
+				while (position != std::string::npos) {
+					matches.push_back({ line, lineStart, textEnd, position,
+						query.size(), replacement != nullptr
+							? *replacement : std::string() });
+					position = FindIn(text, position + query.size(), lineEnd,
+						query, matchCase);
+				}
+			}
+
+			lineStart = lineEnd + 1;
+			line++;
+		}
+	} catch (const std::regex_error&) {
+		// Too complex for std::regex on this line: the matches before it.
 	}
 	return matches;
+}
+
+
+bool
+IsValidRegex(const std::string& pattern, std::string& error)
+{
+	std::regex regex;
+	return MakeRegex(pattern, true, regex, &error);
+}
+
+
+std::vector<SearchMatch>
+SearchText(const std::string& text, const std::string& query,
+	bool matchCase, const std::string& path, bool regex)
+{
+	std::vector<SearchMatch> matches;
+	for (const LineMatch& match
+			: FindLineMatches(text, query, matchCase, regex, nullptr)) {
+		matches.push_back({ path, match.line,
+			static_cast<int32_t>(match.start - match.lineStart),
+			static_cast<int32_t>(match.length),
+			text.substr(match.lineStart, match.lineEnd - match.lineStart) });
+	}
+	return matches;
+}
+
+
+std::vector<SearchReplacement>
+ReplacementEdits(const std::string& text, const std::string& query,
+	const std::string& replacement, bool matchCase, bool regex)
+{
+	std::vector<SearchReplacement> edits;
+	for (const LineMatch& match
+			: FindLineMatches(text, query, matchCase, regex, &replacement))
+		edits.push_back({ match.start, match.length, match.replacement });
+	return edits;
 }
 
 
 std::vector<SearchMatch>
 SearchFiles(const std::string& directory,
 	const std::vector<std::string>& relativePaths, const std::string& query,
-	bool matchCase, const TextProvider& provider)
+	bool matchCase, const TextProvider& provider, bool regex)
 {
 	std::vector<SearchMatch> matches;
 	for (const std::string& relativePath : relativePaths) {
@@ -98,7 +193,7 @@ SearchFiles(const std::string& directory,
 		}
 
 		const std::vector<SearchMatch> fileMatches
-			= SearchText(text, query, matchCase, relativePath);
+			= SearchText(text, query, matchCase, relativePath, regex);
 		matches.insert(matches.end(), fileMatches.begin(),
 			fileMatches.end());
 	}

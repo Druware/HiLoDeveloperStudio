@@ -93,8 +93,6 @@ enum {
 
 static const char* const kProjectExtension = ".hcproj";
 
-// The private clipboard through which a change from the chat is pasted.
-static const char* const kChatClipboardName = "x-vnd.Druware-HaikuCode-chat";
 // The largest file the chat reads.
 static const off_t kMaxChatFileBytes = 16 * 1024 * 1024;
 
@@ -1685,6 +1683,7 @@ MainWindow::_OpenProject(const char* path)
 	fNavigator->SymbolsNavigator()->SetProject(fProject);
 	fNavigator->SourceControlNavigator()->SetProject(fProject);
 	fNavigator->ChatNavigator()->SetProject(fProject);
+	fDebugArea->SetTerminalDirectory(fProject.directory.c_str());
 	_SetSchemes();
 	// After the schemes: the product paths follow the active one.
 	_SetTestsProject();
@@ -2515,6 +2514,7 @@ MainWindow::_StartDebugging()
 	}
 
 	fDebugging = true;
+	_UpdateStopButton();
 	fDebugTargetName = target->name.c_str();
 	for (const std::string& setup : HaikuCode::DebugSession::SetupCommands())
 		_SendDebugCommand(setup);
@@ -2548,6 +2548,13 @@ MainWindow::_DebugOutput(const char* line)
 
 	for (const HaikuCode::DebugEvent& event : fDebugSession.HandleLine(line))
 		_HandleDebugEvent(event);
+
+	// gdb stays when its program exits: once the line's commands are sent,
+	// it is asked to exit, and the session ends in _DebugFinished().
+	if (fDebugging && fDebugStopTimer == NULL
+		&& fDebugSession.State() == HaikuCode::DebugState::Exited) {
+		_StopDebugging();
+	}
 }
 
 
@@ -2666,6 +2673,7 @@ MainWindow::_DebugFinished(int32 exitCode)
 	delete fDebugStopTimer;
 	fDebugStopTimer = NULL;
 	fDebugging = false;
+	_UpdateStopButton();
 	fDebugSession = HaikuCode::DebugSession();
 	_SetExecutionMarker(NULL, 0);
 	fDebugArea->ClearVariables();
@@ -3128,6 +3136,7 @@ MainWindow::_ReplaceAll(BMessage* message)
 		return;
 	}
 	const bool matchCase = message->GetBool("matchCase", false);
+	const bool regex = message->GetBool("regex", false);
 
 	int32 count = 0;
 	int32 files = 0;
@@ -3157,7 +3166,7 @@ MainWindow::_ReplaceAll(BMessage* message)
 			continue;
 		}
 		const int32 replaced = document->TextView()->ReplaceAll(query,
-			replacement, matchCase);
+			replacement, matchCase, regex);
 		count += replaced;
 		if (replaced > 0)
 			files++;
@@ -3321,6 +3330,7 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 	}
 
 	fAction = action;
+	_UpdateStopButton();
 	fActionScheme = scheme;
 	fRunAfterBuild = false;
 	fDebugAfterBuild = false;
@@ -3371,6 +3381,7 @@ MainWindow::_StartRun()
 	}
 
 	fAction = kRunAction;
+	_UpdateStopButton();
 	fStopRequested = false;
 
 	BString line(B_TRANSLATE("Running %path%" B_UTF8_ELLIPSIS));
@@ -3423,6 +3434,15 @@ MainWindow::_Stop()
 }
 
 
+// The tool bar's Stop button is enabled while a build, run, test run or
+// debug session is in progress.
+void
+MainWindow::_UpdateStopButton()
+{
+	fToolBar->SetStopEnabled(fAction != kNoAction || fDebugging);
+}
+
+
 void
 MainWindow::_BuildOutput(const char* line)
 {
@@ -3462,6 +3482,7 @@ MainWindow::_BuildFinished(int32 exitCode)
 	fStopTimer = NULL;
 	const Action action = fAction;
 	fAction = kNoAction;
+	_UpdateStopButton();
 	if (action == kBuildAction || action == kTestAction)
 		_UpdateAnnotations();
 	// Build products that are not ignored come and go with a build or a
@@ -3534,6 +3555,7 @@ MainWindow::_RunFinished(int32 exitCode)
 	delete fStopTimer;
 	fStopTimer = NULL;
 	fAction = kNoAction;
+	_UpdateStopButton();
 
 	if (fStopRequested) {
 		_Log(B_TRANSLATE("Stopped."));
@@ -3673,6 +3695,7 @@ MainWindow::_StartTestRun()
 			*configuration).c_str());
 
 	fAction = kTestAction;
+	_UpdateStopButton();
 	fTestsRunning = true;
 	fStopRequested = false;
 
@@ -3701,6 +3724,7 @@ MainWindow::_TestsFinished(BMessage* message)
 	delete fStopTimer;
 	fStopTimer = NULL;
 	fAction = kNoAction;
+	_UpdateStopButton();
 	fTestsRunning = false;
 
 	if (fStopRequested) {
@@ -3934,7 +3958,9 @@ MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
 		return false;
 	}
 
-	const std::string path = fProject.directory + "/" + proposal.path;
+	// A file outside the project comes with its physical absolute path.
+	const std::string path = proposal.outside ? proposal.path
+		: fProject.directory + "/" + proposal.path;
 	DocumentView* document = fEditor->DocumentForPath(path.c_str());
 	if (document != NULL && document->IsReadOnly()) {
 		// As in Replace All, a read-only tab is not edited; the chat logs
@@ -3946,7 +3972,7 @@ MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
 		return false;
 	}
 	if (document != NULL)
-		return _ApplyChangeInEditor(document, proposal, error);
+		return _ApplyChangeToOpenDocument(document, path, proposal, error);
 	return _ApplyChangeOnDisk(path, proposal, error);
 }
 
@@ -4029,83 +4055,80 @@ MainWindow::Log(const char* line)
 // #pragma mark - Chat
 
 
-// Only the changed region is replaced, the bytes between the common start
-// and end of the old and the new text (ChangedRegion(), on UTF-8 character
-// boundaries), as one step that Edit > Undo takes back:
-// BTextView::Paste() keeps the selection it replaces for its undo, so the
-// undo selects that region again and not the whole text. The tab comes to
-// the front and the caret goes to the start of the region, while the
-// keyboard focus stays where it is.
+// A file open in a tab is changed on disk like any other: its tab is
+// closed, the file written and the tab opened again at the first changed
+// line. The tab's text is no longer edited in place, as a change pasted
+// into a tab once landed in the wrong place. Unsaved edits are first saved
+// or discarded, as the user chooses in an alert; Cancel leaves everything
+// as it was. The proposal was made against the tab's text, so a change
+// after discarded edits does not fit the file and is not applied.
 bool
-MainWindow::_ApplyChangeInEditor(DocumentView* document,
-	const HaikuCode::ChangeProposal& proposal, std::string& error)
+MainWindow::_ApplyChangeToOpenDocument(DocumentView* document,
+	const std::string& path, const HaikuCode::ChangeProposal& proposal,
+	std::string& error)
 {
-	SourceTextView* textView = document->TextView();
-	if (std::string(textView->Text(), textView->TextLength())
-			!= proposal.oldText) {
-		error = B_TRANSLATE("The file changed after the change was "
-			"proposed; it was not applied.");
-		return false;
-	}
-
-	size_t prefix;
-	size_t suffix;
-	HaikuCode::ChangedRegion(proposal.oldText, proposal.newText, prefix,
-		suffix);
-	const size_t oldEnd = proposal.oldText.size() - suffix;
-	const std::string middle = proposal.newText.substr(prefix,
-		proposal.newText.size() - prefix - suffix);
-
-	// Paste() refuses an empty text, which Clear() removes, also undoably.
-	BClipboard clipboard(kChatClipboardName);
-	if (!middle.empty()) {
-		status_t status = B_ERROR;
-		if (clipboard.Lock()) {
-			status = clipboard.Clear();
-			BMessage* data = clipboard.Data();
-			if (status == B_OK && data == NULL)
-				status = B_NO_MEMORY;
-			if (status == B_OK) {
-				status = data->AddData("text/plain", B_MIME_TYPE,
-					middle.data(), middle.size());
-			}
-			if (status == B_OK)
-				status = clipboard.Commit();
-			clipboard.Unlock();
-		}
-		if (status != B_OK) {
-			error = strerror(status);
+	bool discarded = false;
+	if (document->IsModified()) {
+		const size_t slash = path.rfind('/');
+		const std::string name = slash == std::string::npos
+			? path : path.substr(slash + 1);
+		BString text(B_TRANSLATE("\"%name%\" has unsaved changes. Claude's "
+			"change is written to the file on disk, so its tab is closed and "
+			"opened again. Save your changes first, or discard them?"));
+		text.ReplaceFirst("%name%", name.c_str());
+		BAlert* alert = new (std::nothrow) BAlert(
+			B_TRANSLATE("Unsaved Changes"), text.String(),
+			B_TRANSLATE("Cancel"), B_TRANSLATE("Discard"),
+			B_TRANSLATE("Save"), B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+		if (alert == NULL) {
+			error = strerror(B_NO_MEMORY);
 			return false;
 		}
-	}
-
-	// _OpenRef() logs its failures.
-	if (_OpenRef(document->Ref()) != B_OK) {
-		error = B_TRANSLATE("The file's tab could not be shown.");
-		return false;
-	}
-	// An insertion is a paste over an empty selection.
-	textView->Select((int32)prefix, (int32)oldEnd);
-	if (!middle.empty()) {
-		textView->Paste(&clipboard);
-		// The text is in the tab now; the clipboard does not keep it.
-		if (clipboard.Lock()) {
-			clipboard.Clear();
-			clipboard.Commit();
-			clipboard.Unlock();
+		alert->SetShortcut(0, B_ESCAPE);
+		// Synchronous: the chat waits for the answer of its call.
+		const int32 choice = alert->Go();
+		if (choice == 0) {
+			BString kept(B_TRANSLATE("The user kept the unsaved changes of "
+				"%path%, so the change was not applied."));
+			kept.ReplaceFirst("%path%", proposal.path.c_str());
+			error = kept.String();
+			return false;
 		}
-	} else if (oldEnd > prefix)
-		textView->Clear();
-	if (std::string(textView->Text(), textView->TextLength())
-			!= proposal.newText) {
-		error = B_TRANSLATE("The editor holds another text than the "
-			"proposed one; Edit > Undo brings the previous text back.");
-		return false;
+		if (choice == 2) {
+			if (_SaveDocument(document) != B_OK) {
+				error = B_TRANSLATE("The unsaved changes could not be saved, "
+					"so the change was not applied.");
+				return false;
+			}
+		} else
+			discarded = true;
 	}
 
-	textView->Select((int32)prefix, (int32)prefix);
-	textView->ScrollToSelection();
-	return true;
+	fEditor->CloseDocument(document);
+	const bool applied = _ApplyChangeOnDisk(path, proposal, error);
+	if (!applied && discarded) {
+		error = B_TRANSLATE("The unsaved changes were discarded, but the "
+			"change was made against them, so it was not applied. Read the "
+			"file again and propose the change anew.");
+	}
+
+	// Opened again, at the first changed line once the change is made.
+	int32 line = 1;
+	if (applied) {
+		size_t prefix;
+		size_t suffix;
+		HaikuCode::ChangedRegion(proposal.oldText, proposal.newText, prefix,
+			suffix);
+		for (size_t i = 0; i < prefix && i < proposal.newText.size(); i++) {
+			if (proposal.newText[i] == '\n')
+				line++;
+		}
+	}
+	BMessage open(kMsgOpenFileAtLine);
+	open.AddString("path", path.c_str());
+	open.AddInt32("line", line);
+	_OpenFileAtLine(&open);
+	return applied;
 }
 
 
@@ -4163,6 +4186,12 @@ MainWindow::_ApplyChangeOnDisk(const std::string& path,
 		// As after a save.
 		fNavigator->SymbolsNavigator()->Refresh();
 		fNavigator->SourceControlNavigator()->Refresh();
+		return true;
+	}
+
+	// A new file outside the project only opens.
+	if (proposal.outside) {
+		_OpenRef(ref);
 		return true;
 	}
 

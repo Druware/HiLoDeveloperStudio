@@ -21,6 +21,7 @@ SRCS = \
 	src/app/main.cpp \
 	src/core/BreakpointTable.cpp \
 	src/core/BuildPlanner.cpp \
+	src/core/ChatHistory.cpp \
 	src/core/ChatMode.cpp \
 	src/core/ChatProtocol.cpp \
 	src/core/ChatReadAccess.cpp \

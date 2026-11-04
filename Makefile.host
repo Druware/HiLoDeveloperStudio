@@ -111,7 +111,7 @@ ICON_SOURCES := tools/make-icon.cpp src/core/HaikuCodeIcon.cpp \
 NAVIGATOR_ICONS := project source-control symbols find issues tests \
 	debug breakpoints chat
 TOOLBAR_ICONS := build run stop debug navigator debug-area inspector \
-	continue pause step-over step-into step-out clear
+	continue pause step-over step-into step-out clear restart
 
 .PHONY: test syntax-check icon clean
 

@@ -192,6 +192,77 @@ ProjectSearchTest::TestFiles()
 }
 
 
+void
+ProjectSearchTest::TestRegex()
+{
+	// Anchors work per line, a trailing '\r' is not part of the line, case
+	// is ignored without matchCase, and empty matches are skipped.
+	std::vector<SearchMatch> matches = SearchText(
+		"int a = 12;\r\nINT b = 345;\nfoo(7)\n", "^int \\w = (\\d+);$",
+		false, "a.cpp", true);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), matches.size());
+	CPPUNIT_ASSERT_EQUAL(1, matches[0].line);
+	CPPUNIT_ASSERT_EQUAL(0, matches[0].column);
+	CPPUNIT_ASSERT_EQUAL(11, matches[0].length);
+	CPPUNIT_ASSERT_EQUAL(std::string("int a = 12;"),
+		std::string(matches[0].lineText));
+	CPPUNIT_ASSERT_EQUAL(2, matches[1].line);
+	CPPUNIT_ASSERT_EQUAL(12, matches[1].length);
+
+	CPPUNIT_ASSERT(SearchText("INT b;\n", "int", true, "a.cpp", true)
+		.empty());
+
+	matches = SearchText("a1b22c333\n", "\\d*", true, "a.cpp", true);
+	CPPUNIT_ASSERT_EQUAL(size_t(3), matches.size());
+	CPPUNIT_ASSERT_EQUAL(1, matches[0].column);
+	CPPUNIT_ASSERT_EQUAL(1, matches[0].length);
+	CPPUNIT_ASSERT_EQUAL(3, matches[1].column);
+	CPPUNIT_ASSERT_EQUAL(2, matches[1].length);
+	CPPUNIT_ASSERT_EQUAL(6, matches[2].column);
+	CPPUNIT_ASSERT_EQUAL(3, matches[2].length);
+
+	// Without regex the same text is a plain query.
+	CPPUNIT_ASSERT(SearchText("a1b22\n", "\\d*", true, "a.cpp").empty());
+	CPPUNIT_ASSERT_EQUAL(size_t(1),
+		SearchText("x = a.b;\n", "a.b", true, "a.cpp", false).size());
+}
+
+
+void
+ProjectSearchTest::TestRegexInvalid()
+{
+	std::string error;
+	CPPUNIT_ASSERT(IsValidRegex("fo+(bar)?", error));
+	CPPUNIT_ASSERT(!IsValidRegex("fo(o", error));
+	CPPUNIT_ASSERT(!error.empty());
+	CPPUNIT_ASSERT(SearchText("fo(o\n", "fo(o", true, "a.cpp", true)
+		.empty());
+}
+
+
+void
+ProjectSearchTest::TestReplacementEdits()
+{
+	std::vector<SearchReplacement> edits = ReplacementEdits(
+		"f(a, b);\nf(c, d);\n", "f\\((\\w), (\\w)\\)", "g($2, $1) /* $& */",
+		true, true);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), edits.size());
+	CPPUNIT_ASSERT_EQUAL(size_t(0), edits[0].start);
+	CPPUNIT_ASSERT_EQUAL(size_t(7), edits[0].length);
+	CPPUNIT_ASSERT_EQUAL(std::string("g(b, a) /* f(a, b) */"),
+		edits[0].replacement);
+	CPPUNIT_ASSERT_EQUAL(size_t(9), edits[1].start);
+	CPPUNIT_ASSERT_EQUAL(std::string("g(d, c) /* f(c, d) */"),
+		edits[1].replacement);
+
+	// A plain replacement is taken as it is, $1 included.
+	edits = ReplacementEdits("Foo foo\n", "foo", "$1", false, false);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), edits.size());
+	CPPUNIT_ASSERT_EQUAL(size_t(4), edits[1].start);
+	CPPUNIT_ASSERT_EQUAL(std::string("$1"), edits[1].replacement);
+}
+
+
 CppUnit::Test*
 ProjectSearchTest::suite()
 {
@@ -213,5 +284,11 @@ ProjectSearchTest::suite()
 		&ProjectSearchTest::TestEmptyOrMultilineQuery));
 	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>("Files",
 		&ProjectSearchTest::TestFiles));
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>("Regex",
+		&ProjectSearchTest::TestRegex));
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>("RegexInvalid",
+		&ProjectSearchTest::TestRegexInvalid));
+	suite->addTest(new CppUnit::TestCaller<ProjectSearchTest>(
+		"ReplacementEdits", &ProjectSearchTest::TestReplacementEdits));
 	return suite;
 }

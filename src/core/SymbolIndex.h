@@ -72,6 +72,37 @@ std::vector<IndexedSymbol> FilterSymbols(
 void			SortSymbols(std::vector<IndexedSymbol>& symbols);
 
 
+// A node of the Symbols navigator's outline.
+struct SymbolNode {
+	std::string		name;
+		// The last component of the qualified name.
+	bool			hasSymbol = false;
+		// False for a scope that is not among the symbols, such as the
+		// class of member functions whose class definition is not scanned.
+	IndexedSymbol	symbol;
+		// When hasSymbol is set; for a scope defined in several places, as
+		// a namespace is, the first in path and line order.
+	std::string		path;
+	int32_t			line = 0;
+		// Where the node goes to: its symbol's, or for a scope without one
+		// its first child's.
+	std::vector<SymbolNode> children;
+		// In name order.
+};
+
+
+// The symbols of the whole project nested by scope, whatever file they are
+// in: a symbol goes under the node of its scope ("Outer::Inner", split at
+// "::"), which is looked up component by component among the containers
+// (class, struct, union, namespace and enum nodes, and scopes without a
+// symbol); a scope that is not there is added without a symbol, and a
+// container symbol of that name later gives it its symbol, so that a
+// namespace or class spread over several files is one node. Nodes are
+// sorted by name ignoring ASCII case, then by path and line.
+std::vector<SymbolNode> BuildSymbolOutline(
+					const std::vector<IndexedSymbol>& symbols);
+
+
 } // namespace HaikuCode
 
 

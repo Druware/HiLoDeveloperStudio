@@ -20,12 +20,14 @@ class ProjectItem;
 
 // The Project navigator. Its list posts kMsgNavigatorItemInvoked and
 // kMsgNavigatorSelectionChanged to the window, and a secondary click opens
-// a menu of the file operations.
+// a menu of the file operations; its Show in Tracker opens the folder of
+// the file in Tracker with the file selected.
 class ProjectNavigatorView : public BGroupView {
 public:
 								ProjectNavigatorView();
 
 	virtual	void				AttachedToWindow();
+	virtual	void				MessageReceived(BMessage* message);
 
 			void				Clear();
 			void				SetProject(const HaikuCode::Project& project);
@@ -49,6 +51,7 @@ private:
 			bool				_AddItem(ProjectItem* item,
 									ProjectItem* parent);
 			void				_Select(ProjectItem* item);
+			void				_ShowInTracker(const char* path);
 
 			BOutlineListView*	fListView;
 			std::string			fDirectory;

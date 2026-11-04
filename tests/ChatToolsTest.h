@@ -34,6 +34,9 @@ public:
 			void				TestProposalRejects();
 			void				TestAllowedPaths();
 			void				TestProposalListedPath();
+			void				TestRunCommandInput();
+			void				TestCommandTexts();
+			void				TestProposalOutside();
 
 	static	CppUnit::Test*		suite();
 };

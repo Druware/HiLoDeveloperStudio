@@ -7,6 +7,7 @@
 
 
 #include <GroupView.h>
+#include <InterfaceDefs.h>
 
 #include <string>
 #include <vector>
@@ -24,7 +25,11 @@ namespace markedly {
 // side of a split. Files dropped on it are opened by the window.
 class MarkdownPreviewView : public BGroupView {
 public:
-								MarkdownPreviewView();
+								MarkdownPreviewView(
+									border_style border = B_NO_BORDER);
+									// The scroll view's border: none
+									// beside an editor, B_FANCY_BORDER in
+									// a panel such as the chat.
 
 			void				SetMarkdown(const char* text, int32 length);
 									// Normalises a leading UTF-8 BOM away
