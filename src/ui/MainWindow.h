@@ -19,6 +19,7 @@
 #include "DebugSession.h"
 #include "MarkdownLayout.h"
 #include "Project.h"
+#include "SchemeEdit.h"
 
 
 struct entry_ref;
@@ -162,7 +163,15 @@ private:
 			void				_ApplyBuildSetting(BMessage* message);
 			void				_CloseProject();
 			void				_SetSchemes();
+			void				_RefreshSchemes(BString activeName);
 			void				_SelectScheme(const char* name);
+			bool				_ActiveScheme(HaikuCode::Scheme& scheme,
+									bool* stored = NULL) const;
+			void				_ShowSchemeEditor(bool newScheme);
+			void				_CloseSchemeEditor();
+			void				_SaveScheme(BMessage* message);
+			void				_AskDeleteScheme();
+			void				_DeleteScheme(BMessage* message);
 			void				_InvokeNavigatorItem(int32 index);
 			void				_SelectIssue(int32 index);
 			void				_OpenFileAtLine(BMessage* message);
@@ -176,9 +185,12 @@ private:
 									bool debugAfterBuild = false);
 			bool				_StartSchemeBuild(
 									const HaikuCode::Scheme& scheme,
+									HaikuCode::SchemeAction schemeAction,
 									HaikuCode::BuildAction buildAction,
 									Action action);
 			void				_StartRun();
+			bool				_CheckLaunchable(
+									const HaikuCode::Target& target);
 			void				_Stop();
 			void				_BuildOutput(const char* line);
 			void				_BuildFinished(int32 exitCode);
@@ -268,6 +280,7 @@ private:
 				// own it.
 			BMessenger			fNewProjectWindow;
 			BMessenger			fChatSettingsWindow;
+			BMessenger			fSchemeEditorWindow;
 
 			HaikuCode::Project	fProject;
 			BString				fProjectFilePath;
@@ -275,11 +288,16 @@ private:
 									// Absolute; the file the Inspector
 									// shows.
 			bool				fHasProject;
+			std::vector<HaikuCode::SchemeEntry> fSchemes;
+				// AvailableSchemes() of fProject, refreshed when the
+				// project is opened, closed or saved.
 			BString				fActiveScheme;
 
 			BuildRunner*		fBuildRunner;
 			Action				fAction;
-			BString				fActionScheme;
+			HaikuCode::Scheme	fActionScheme;
+				// A copy of the scheme the build, run or debug session
+				// acts on.
 			bool				fRunAfterBuild;
 			bool				fDebugAfterBuild;
 			bool				fStopRequested;

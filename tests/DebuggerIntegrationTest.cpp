@@ -16,6 +16,7 @@
 #include <mutex>
 #include <signal.h>
 #include <string>
+#include <sys/stat.h>
 #include <thread>
 #include <unistd.h>
 #include <vector>
@@ -180,9 +181,12 @@ DebuggerIntegrationTest::TestWithGdb()
 		});
 	CPPUNIT_ASSERT_EQUAL_MESSAGE(compileOutput, 0, compileStatus);
 
+	Command program;
+	program.workingDirectory = directory;
+	program.arguments = { directory + "/answer" };
 	ProcessRunner runner;
-	CPPUNIT_ASSERT(runner.Start(DebugSession::LaunchCommand(gdb,
-		directory + "/answer", {}, directory), error, true));
+	CPPUNIT_ASSERT(runner.Start(DebugSession::LaunchCommand(gdb, program),
+		error, true));
 	LineQueue queue;
 	std::thread reader([&runner, &queue] {
 		runner.Wait([&queue](const std::string& line) {
@@ -308,6 +312,118 @@ DebuggerIntegrationTest::TestWithGdb()
 }
 
 
+static const char* kSettingsProgram =
+	"#include <stdio.h>\n"
+	"#include <stdlib.h>\n"
+	"#include <unistd.h>\n"
+	"\n"
+	"int\n"
+	"main(int argc, char** argv)\n"
+	"{\n"
+	"\tchar directory[1024];\n"
+	"\tconst char* value = getenv(\"HAIKUCODE_TEST_SCHEME\");\n"
+	"\tprintf(\"argument=%s\\n\", argc > 1 ? argv[1] : \"(none)\");\n"
+	"\tprintf(\"environment=%s\\n\", value != NULL ? value : \"(unset)\");\n"
+	"\tprintf(\"directory=%s\\n\",\n"
+	"\t\tgetcwd(directory, sizeof(directory)) != NULL ? directory : \"?\");\n"
+	"\treturn 0;\n"
+	"}\n";
+
+
+// The program that gdb starts sees the scheme's arguments, environment and
+// working directory, which it inherits from gdb.
+void
+DebuggerIntegrationTest::TestProgramSeesSchemeSettings()
+{
+	std::string gdb = FindOnPath("gdb");
+	if (gdb.empty()) {
+		std::cout << "note: gdb is not on the PATH, skipping the debugger "
+			"scheme settings test" << std::endl;
+		return;
+	}
+	std::string compiler = FindOnPath("c++");
+	if (compiler.empty())
+		compiler = FindOnPath("g++");
+
+	std::string directory = FreshDirectory("DebuggerSchemeSettings");
+	std::string runDirectory = directory + "/run";
+	CPPUNIT_ASSERT_EQUAL(0, mkdir(runDirectory.c_str(), 0755));
+	char* resolved = realpath(runDirectory.c_str(), nullptr);
+	CPPUNIT_ASSERT(resolved != nullptr);
+	std::string expectedDirectory = resolved;
+	free(resolved);
+	std::ofstream(directory + "/settings.cpp") << kSettingsProgram;
+
+	std::string error;
+	ProcessRunner compile;
+	Command compileCommand;
+	compileCommand.workingDirectory = directory;
+	compileCommand.arguments = { compiler, "-g", "-O0", "-o", "settings",
+		"settings.cpp" };
+	CPPUNIT_ASSERT(compile.Start(compileCommand, error));
+	std::string compileOutput;
+	int compileStatus = compile.Wait(
+		[&compileOutput](const std::string& line) {
+			compileOutput += line + "\n";
+		});
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(compileOutput, 0, compileStatus);
+
+	Command program;
+	program.workingDirectory = runDirectory;
+	program.arguments = { directory + "/settings", "two words" };
+	program.environment = {
+		{ "HAIKUCODE_TEST_SCHEME", "a \"quoted\" $value" } };
+	ProcessRunner runner;
+	CPPUNIT_ASSERT(runner.Start(DebugSession::LaunchCommand(gdb, program),
+		error, true));
+	LineQueue queue;
+	std::thread reader([&runner, &queue] {
+		runner.Wait([&queue](const std::string& line) {
+			queue.Push(line);
+		});
+		queue.Close();
+	});
+
+	// No assertion until the reader is joined.
+	bool written = true;
+	for (const std::string& command : DebugSession::SetupCommands())
+		written = runner.WriteLine(command) && written;
+	written = runner.WriteLine(DebugSession::RunCommand()) && written;
+
+	DebugSession session;
+	std::chrono::steady_clock::time_point deadline
+		= std::chrono::steady_clock::now() + std::chrono::seconds(30);
+	bool exited = false;
+	int32_t exitCode = -1;
+	std::string output;
+	std::string line;
+	while (!exited && queue.Pop(line, deadline)) {
+		output += line + "\n";
+		for (const DebugEvent& event : session.HandleLine(line)) {
+			if (event.kind == DebugEvent::Kind::Exited) {
+				exited = true;
+				exitCode = event.exitCode;
+			}
+		}
+	}
+	if (exited)
+		runner.WriteLine(DebugSession::ExitCommand());
+	else
+		runner.KillHard();
+	runner.CloseStdin();
+	reader.join();
+
+	CPPUNIT_ASSERT(written);
+	CPPUNIT_ASSERT_MESSAGE("timed out: " + output, exited);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(output, 0, exitCode);
+	CPPUNIT_ASSERT_MESSAGE(output, Contains(output, "argument=two words\n"));
+	CPPUNIT_ASSERT_MESSAGE(output,
+		Contains(output, "environment=a \"quoted\" $value\n"));
+	CPPUNIT_ASSERT_MESSAGE(output,
+		Contains(output, "directory=" + expectedDirectory + "\n"));
+}
+
+
 CppUnit::Test*
 DebuggerIntegrationTest::suite()
 {
@@ -315,5 +431,8 @@ DebuggerIntegrationTest::suite()
 		= new CppUnit::TestSuite("DebuggerIntegrationTest");
 	suite->addTest(new CppUnit::TestCaller<DebuggerIntegrationTest>("WithGdb",
 		&DebuggerIntegrationTest::TestWithGdb));
+	suite->addTest(new CppUnit::TestCaller<DebuggerIntegrationTest>(
+		"ProgramSeesSchemeSettings",
+		&DebuggerIntegrationTest::TestProgramSeesSchemeSettings));
 	return suite;
 }

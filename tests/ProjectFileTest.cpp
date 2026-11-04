@@ -323,7 +323,9 @@ ProjectFileTest::TestErrorsReportLineNumbers()
 	ExpectParseError("project P\nend\n", "line 2");
 	ExpectParseError("project P\n\nwidget W\nend\n", "line 3");
 	ExpectParseError("target T\n\ttype gadget\nend\n", "line 2");
-	ExpectParseError("# header\nformat 2\n", "line 2");
+	ExpectParseError("# header\nformat 3\n", "line 2");
+	ExpectParseError("format 3\n", "newest supported is 2");
+	ExpectParseError("format 0\n", "line 1");
 	ExpectParseError("format one\n", "line 1");
 	ExpectParseError("configuration A\nend\nconfiguration A\nend\n",
 		"line 3");
@@ -478,6 +480,276 @@ ProjectFileTest::TestFileType()
 }
 
 
+// A canonical version 2 file: every scheme key, empty fields left out.
+static const char* kVersion2Text =
+	"# HaikuCode project file\n"
+	"project P\n"
+	"format 2\n"
+	"\n"
+	"configuration Debug\n"
+	"end\n"
+	"\n"
+	"configuration Release\n"
+	"end\n"
+	"\n"
+	"target App\n"
+	"\ttype application\n"
+	"\tsource src/main.cpp\n"
+	"end\n"
+	"\n"
+	"target AppTests\n"
+	"\ttype unit-test\n"
+	"\tsource tests/AppTest.cpp\n"
+	"end\n"
+	"\n"
+	"scheme App\n"
+	"\ttarget App\n"
+	"\tconfiguration Debug\n"
+	"\trun-configuration Release\n"
+	"\tdebug-configuration Debug\n"
+	"\ttest-configuration Release\n"
+	"\targument --verbose\n"
+	"\targument two words\n"
+	"\tenvironment TRACE=1\n"
+	"\tenvironment EMPTY=\n"
+	"\tenvironment URL=a=b c\n"
+	"\tworking-directory data/run\n"
+	"end\n"
+	"\n"
+	"scheme Tests\n"
+	"\ttarget AppTests\n"
+	"\tconfiguration Debug\n"
+	"\tworking-directory /boot/home/scratch\n"
+	"end\n";
+
+
+static std::string
+Replaced(std::string text, const std::string& from, const std::string& to)
+{
+	size_t position = text.find(from);
+	if (position != std::string::npos)
+		text.replace(position, from.size(), to);
+	return text;
+}
+
+
+void
+ProjectFileTest::TestReadsSchemeActionKeys()
+{
+	Project project;
+	std::string error;
+	std::vector<std::string> warnings;
+	CPPUNIT_ASSERT(ProjectFile::Parse(kVersion2Text, project, error,
+		&warnings));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
+	CPPUNIT_ASSERT(warnings.empty());
+	CPPUNIT_ASSERT_EQUAL(2, project.formatVersion);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), project.schemes.size());
+
+	const Scheme& scheme = project.schemes[0];
+	CPPUNIT_ASSERT_EQUAL(std::string("Debug"), scheme.configurationName);
+	CPPUNIT_ASSERT_EQUAL(std::string("Release"), scheme.runConfigurationName);
+	CPPUNIT_ASSERT_EQUAL(std::string("Debug"), scheme.debugConfigurationName);
+	CPPUNIT_ASSERT_EQUAL(std::string("Release"),
+		scheme.testConfigurationName);
+	CPPUNIT_ASSERT(scheme.arguments
+		== (std::vector<std::string>{ "--verbose", "two words" }));
+	CPPUNIT_ASSERT(scheme.environment == (std::vector<EnvironmentVariable>{
+		{ "TRACE", "1" }, { "EMPTY", "" }, { "URL", "a=b c" } }));
+	CPPUNIT_ASSERT_EQUAL(std::string("data/run"), scheme.workingDirectory);
+
+	const Scheme& tests = project.schemes[1];
+	CPPUNIT_ASSERT(tests.runConfigurationName.empty());
+	CPPUNIT_ASSERT(tests.environment.empty());
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/scratch"),
+		tests.workingDirectory);
+
+	CPPUNIT_ASSERT_EQUAL(std::string("Release"),
+		scheme.ConfigurationName(SchemeAction::Run));
+	CPPUNIT_ASSERT_EQUAL(std::string("Debug"),
+		scheme.ConfigurationName(SchemeAction::Build));
+	CPPUNIT_ASSERT_EQUAL(std::string("Debug"),
+		tests.ConfigurationName(SchemeAction::Test));
+
+	// An environment statement loses the blanks around name and value.
+	CPPUNIT_ASSERT(ProjectFile::Parse(Replaced(kVersion2Text,
+		"environment TRACE=1", "environment   TRACE =  1  "), project,
+		error));
+	CPPUNIT_ASSERT(project.schemes[0].environment[0]
+		== (EnvironmentVariable{ "TRACE", "1" }));
+}
+
+
+// Both round-trip guarantees with version 2 keys, and the order the writer
+// emits them in.
+void
+ProjectFileTest::TestRoundTripsSchemeActionKeys()
+{
+	Project first;
+	std::string error;
+	CPPUNIT_ASSERT(ProjectFile::Parse(kVersion2Text, first, error));
+	std::string text = ProjectFile::Serialize(first);
+	CPPUNIT_ASSERT_EQUAL(std::string(kVersion2Text), text);
+
+	Project second;
+	CPPUNIT_ASSERT(ProjectFile::Parse(text, second, error));
+	CPPUNIT_ASSERT(first == second);
+	CPPUNIT_ASSERT_EQUAL(text, ProjectFile::Serialize(second));
+
+	// The writer's order does not depend on the order fields were set in,
+	// nor on the order of the statements read.
+	Project shuffled;
+	CPPUNIT_ASSERT(ProjectFile::Parse(
+		"configuration Debug\nend\n"
+		"configuration Release\nend\n"
+		"target App\nend\n"
+		"scheme S\n"
+		"\tworking-directory w\n"
+		"\tenvironment B=2\n"
+		"\targument a\n"
+		"\ttest-configuration Release\n"
+		"\tenvironment A=1\n"
+		"\tdebug-configuration Debug\n"
+		"\trun-configuration Release\n"
+		"\tconfiguration Debug\n"
+		"\targument b\n"
+		"\ttarget App\n"
+		"end\n", shuffled, error));
+	CPPUNIT_ASSERT(Contains(ProjectFile::Serialize(shuffled),
+		"scheme S\n"
+		"\ttarget App\n"
+		"\tconfiguration Debug\n"
+		"\trun-configuration Release\n"
+		"\tdebug-configuration Debug\n"
+		"\ttest-configuration Release\n"
+		"\targument a\n"
+		"\targument b\n"
+		"\tenvironment B=2\n"
+		"\tenvironment A=1\n"
+		"\tworking-directory w\n"
+		"end\n"));
+}
+
+
+void
+ProjectFileTest::TestWritesLowestFormatVersion()
+{
+	Project project;
+	CPPUNIT_ASSERT_EQUAL(1, RequiredFormatVersion(project));
+	Scheme scheme;
+	scheme.name = "S";
+	scheme.targetName = "T";
+	scheme.configurationName = "Debug";
+	scheme.arguments = { "--flag" };
+	project.schemes = { scheme };
+	CPPUNIT_ASSERT_EQUAL(1, RequiredFormatVersion(project));
+
+	std::vector<Scheme> versionTwo(5, scheme);
+	versionTwo[0].runConfigurationName = "Debug";
+	versionTwo[1].debugConfigurationName = "Debug";
+	versionTwo[2].testConfigurationName = "Debug";
+	versionTwo[3].environment = { { "A", "" } };
+	versionTwo[4].workingDirectory = "/";
+	for (const Scheme& changed : versionTwo) {
+		project.schemes = { scheme, changed };
+		CPPUNIT_ASSERT_EQUAL(2, RequiredFormatVersion(project));
+		CPPUNIT_ASSERT(Contains(ProjectFile::Serialize(project),
+			"\nformat 2\n"));
+	}
+
+	// The writer ignores formatVersion.
+	project.schemes = { scheme };
+	project.formatVersion = 2;
+	CPPUNIT_ASSERT(Contains(ProjectFile::Serialize(project), "\nformat 1\n"));
+}
+
+
+// A file that declares version 2 but uses no version 2 key is written back
+// as version 1, so that a build that reads only version 1 still opens it;
+// version 2 keys are read whatever version the file declares.
+void
+ProjectFileTest::TestFormatVersionFollowsContent()
+{
+	const std::string declaredTwo = std::string(kProjectFileHeader) + "\n"
+		"project P\n"
+		"format 2\n"
+		"\n"
+		"configuration Debug\n"
+		"end\n"
+		"\n"
+		"target App\n"
+		"\ttype application\n"
+		"end\n"
+		"\n"
+		"scheme App\n"
+		"\ttarget App\n"
+		"\tconfiguration Debug\n"
+		"\targument -v\n"
+		"end\n";
+	const std::string asOne = Replaced(declaredTwo, "format 2", "format 1");
+
+	Project first;
+	std::string error;
+	CPPUNIT_ASSERT(ProjectFile::Parse(declaredTwo, first, error));
+	CPPUNIT_ASSERT_EQUAL(1, first.formatVersion);
+	std::string text = ProjectFile::Serialize(first);
+	CPPUNIT_ASSERT_EQUAL(asOne, text);
+
+	Project second;
+	CPPUNIT_ASSERT(ProjectFile::Parse(text, second, error));
+	CPPUNIT_ASSERT(first == second);
+	CPPUNIT_ASSERT_EQUAL(text, ProjectFile::Serialize(second));
+
+	// Declared as version 1, or not at all, with a version 2 key.
+	const std::string withKey = Replaced(asOne, "\targument -v\n",
+		"\targument -v\n\tenvironment A=1\n");
+	Project third;
+	CPPUNIT_ASSERT(ProjectFile::Parse(withKey, third, error));
+	CPPUNIT_ASSERT_EQUAL(2, third.formatVersion);
+	CPPUNIT_ASSERT_EQUAL(Replaced(withKey, "format 1", "format 2"),
+		ProjectFile::Serialize(third));
+	Project fourth;
+	CPPUNIT_ASSERT(ProjectFile::Parse(Replaced(withKey, "format 1\n", ""),
+		fourth, error));
+	CPPUNIT_ASSERT(third == fourth);
+}
+
+
+void
+ProjectFileTest::TestSchemeActionKeyErrors()
+{
+	const std::string head =
+		"configuration Debug\nend\n"
+		"target T\nend\n"
+		"scheme S\n"
+		"\ttarget T\n"
+		"\tconfiguration Debug\n";
+	// Lines 1 to 7; the statement under test is line 8.
+	ExpectParseError(head + "\trun-configuration Missing\nend\n", "line 8");
+	ExpectParseError(head + "\tdebug-configuration Missing\nend\n",
+		"line 8");
+	ExpectParseError(head + "\ttest-configuration Missing\nend\n", "line 8");
+	ExpectParseError(head + "\ttest-configuration Missing\nend\n",
+		"unknown configuration 'Missing'");
+	ExpectParseError(head + "\trun-configuration\nend\n", "line 8");
+	ExpectParseError(head + "\tworking-directory\nend\n", "line 8");
+	ExpectParseError(head + "\tenvironment\nend\n", "line 8");
+	ExpectParseError(head + "\tenvironment NOVALUE\nend\n", "line 8");
+	ExpectParseError(head + "\tenvironment 1A=x\nend\n", "line 8");
+	ExpectParseError(head + "\tenvironment A B=x\nend\n", "line 8");
+	ExpectParseError(head + "\tenvironment A-B=x\nend\n",
+		"invalid environment variable 'A-B=x'");
+	ExpectParseError(head + "\tenvironment =x\nend\n", "line 8");
+
+	Project project;
+	std::string error;
+	CPPUNIT_ASSERT(ProjectFile::Parse(head + "\tenvironment _a1=\nend\n",
+		project, error));
+	CPPUNIT_ASSERT(project.schemes[0].environment
+		== (std::vector<EnvironmentVariable>{ { "_a1", "" } }));
+}
+
+
 CppUnit::Test*
 ProjectFileTest::suite()
 {
@@ -505,6 +777,21 @@ ProjectFileTest::suite()
 	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
 		"ErrorsReportLineNumbers",
 		&ProjectFileTest::TestErrorsReportLineNumbers));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"ReadsSchemeActionKeys",
+		&ProjectFileTest::TestReadsSchemeActionKeys));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"RoundTripsSchemeActionKeys",
+		&ProjectFileTest::TestRoundTripsSchemeActionKeys));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"WritesLowestFormatVersion",
+		&ProjectFileTest::TestWritesLowestFormatVersion));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"FormatVersionFollowsContent",
+		&ProjectFileTest::TestFormatVersionFollowsContent));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"SchemeActionKeyErrors",
+		&ProjectFileTest::TestSchemeActionKeyErrors));
 	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
 		"ParseFailureLeavesProjectUntouched",
 		&ProjectFileTest::TestParseFailureLeavesProjectUntouched));

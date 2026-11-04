@@ -18,7 +18,9 @@ public:
 			void				TestPaths();
 			void				TestPrepareWritesMakefileOnlyWhenChanged();
 			void				TestPrepareReportsErrors();
+			void				TestPrepareBuildsActionConfiguration();
 			void				TestCommands();
+			void				TestActionCommands();
 
 	static	CppUnit::Test*		suite();
 };

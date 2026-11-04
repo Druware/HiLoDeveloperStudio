@@ -31,6 +31,11 @@ public:
 								ProcessRunner(const ProcessRunner&) = delete;
 			ProcessRunner&		operator=(const ProcessRunner&) = delete;
 
+			// Starts command.arguments (the program is looked up on the
+			// child's PATH) in command.workingDirectory, unless it is
+			// empty, with command.environment applied on top of the
+			// inherited environment. Fails without starting anything when
+			// the working directory is not an existing directory.
 			bool				Start(const Command& command,
 									std::string& error,
 									bool openStdin = false);

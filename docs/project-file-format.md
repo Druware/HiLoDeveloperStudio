@@ -1,6 +1,6 @@
-# HaikuCode project file format, version 1
+# HaikuCode project file format, version 2
 
-A HaikuCode project is described by a single UTF-8 text file named `<Name>.hcproj` in the project directory. This document is the specification implemented by `ProjectFile` in `src/core/`. The reference example is `examples/HelloHaiku/HelloHaiku.hcproj`, which is also the parser test fixture. Words in this document: MUST, MUST NOT and MAY have their usual normative meaning.
+A HaikuCode project is described by a single UTF-8 text file named `<Name>.hcproj` in the project directory. This document is the specification implemented by `ProjectFile` in `src/core/`. The reference example is `examples/HelloHaiku/HelloHaiku.hcproj`, which is also the parser test fixture and is still written as version 1 (see "Format versions"); a version 2 example is under "Example". Words in this document: MUST, MUST NOT and MAY have their usual normative meaning.
 
 ## Lexical rules
 
@@ -10,7 +10,7 @@ A HaikuCode project is described by a single UTF-8 text file named `<Name>.hcpro
 | Line-oriented | One statement per line. No line continuation |
 | Ignored lines | Blank lines, and lines whose first non-blank character is `#` |
 | Indentation | Leading whitespace is cosmetic and ignored by the parser. The writer emits one tab per nesting level |
-| Statement | `key value...`: the first whitespace-delimited word is the key; the remainder, trimmed of leading and trailing whitespace, is the value. The value may contain spaces and is not quoted (no escaping in v1) |
+| Statement | `key value...`: the first whitespace-delimited word is the key; the remainder, trimmed of leading and trailing whitespace, is the value. The value may contain spaces and is not quoted (no escaping in v1 or v2) |
 | Paths | Relative to the project directory, forward slashes, no leading slash, with two exceptions: an `include` directory and a word of the `LIBPATHS` setting MAY be absolute (a leading slash, as in `/boot/system/develop/headers/private/interface`). A relative path may leave the project directory with `..` (`../lib/src/Alpha.cpp`), as the import of a library from a sibling directory writes it. Paths containing a newline cannot be represented |
 | Names | Project, target, configuration, scheme and group names are the value of their statement, so they may contain spaces; they MUST NOT be empty. Names that contain spaces are legal but make `setting <ConfigurationName> ...` ambiguous (see below), so configuration names SHOULD be a single word (**proposal**; the generator uses configuration names in directory names) |
 | Comments | Whole-line only. A `#` later in a line is part of the value |
@@ -24,7 +24,7 @@ Blocks open with `configuration <name>`, `target <name>`, `scheme <name>` or `gr
 | Key | Value | Notes |
 |---|---|---|
 | `project <name>` | Project name | Required, once |
-| `format <n>` | Positive integer | The writer emits `format 1`. A non-numeric value, zero, or a value greater than 1 is an error. If absent, version 1 is assumed |
+| `format <n>` | Positive integer | The parser reads `format 1` and `format 2`. A non-numeric value, zero, or a value greater than 2 is an error (the message names 2 as the newest supported version). If absent, version 1 is assumed. The writer emits the lowest version that can represent the project, not the number that was read (see "Format versions") |
 | `configuration <name>` | Opens a block | Repeatable, names unique |
 | `target <name>` | Opens a block | Repeatable, names unique |
 | `scheme <name>` | Opens a block | Repeatable, names unique |
@@ -55,7 +55,7 @@ Configurations MUST precede targets in the file (see per-configuration settings)
 | `setting NAME value...` | yes | Setting that applies to all configurations |
 | `setting <ConfigurationName> NAME value...` | yes | Setting for one configuration |
 
-Target types. `application` links an executable and, when the target lists resources, attaches them (`rc`, `xres`, `mimeset`); `command-line-tool` links an executable; `shared-library` and `static-library` produce `lib<Target>.so` and `lib<Target>.a`. `unit-test` is a CppUnit test program: for the Makefile generator it is a command-line tool (product `build/<Target>-<Configuration>/<Target>`), and the IDE gives it extra meaning. The Tests navigator and Product > Test (Cmd+U) pick out the targets of this type, build them with a transient scheme (so a unit-test target needs no `scheme` of its own, and the generated template adds none), run the product with `--list` to discover the tests and run it with test names to run them. The product must therefore speak the runner protocol in `docs/architecture.md` ("Unit tests"); File > New Unit Test Target... generates a `TestRunner.cpp` that does. The template also adds `library cppunit`, which becomes `-lcppunit` and needs cppunit from HaikuPorts (`pkgman install cppunit_devel`) on the machine that builds. The parser treats the type like any other; a build that predates it reports an unknown target type error for a file that uses it.
+Target types. `application` links an executable and, when the target lists resources, attaches them (`rc`, `xres`, `mimeset`); `command-line-tool` links an executable; `shared-library` and `static-library` produce `lib<Target>.so` and `lib<Target>.a`. `unit-test` is a CppUnit test program: for the Makefile generator it is a command-line tool (product `build/<Target>-<Configuration>/<Target>`), and the IDE gives it extra meaning. The Tests navigator and Product > Test (Cmd+U) pick out the targets of this type, build them with a transient scheme in the Test configuration of the active scheme, else the project's first configuration (so a unit-test target needs no `scheme` of its own, and the generated template adds none; the IDE lists a default scheme for it, see "Default schemes"), run the product with `--list` to discover the tests and run it with test names to run them. The product must therefore speak the runner protocol in `docs/architecture.md` ("Unit tests"); File > New Unit Test Target... generates a `TestRunner.cpp` that does. The template also adds `library cppunit`, which becomes `-lcppunit` and needs cppunit from HaikuPorts (`pkgman install cppunit_devel`) on the machine that builds. The parser treats the type like any other; a build that predates it reports an unknown target type error for a file that uses it.
 
 Example, as `File > New Unit Test Target...` with the name `KitTests` adds it to a command-line tool project (the target and the Tests group; the sources are written under `tests/KitTests/`):
 
@@ -79,11 +79,37 @@ Disambiguating `setting`: the first word after `setting` is treated as a configu
 
 ## Inside `scheme`
 
-| Key | Repeatable | Meaning |
+| Key | Repeatable | Since | Meaning |
+|---|---|---|---|
+| `target` | no | 1 | Name of a declared target |
+| `configuration` | no | 1 | Name of a declared configuration: the configuration of Build and Clean, and of Run, Debug and Test when they have none of their own |
+| `run-configuration` | no | 2 | Name of a declared configuration that Run builds and runs. Empty or absent: the `configuration` |
+| `debug-configuration` | no | 2 | The same for Debug |
+| `test-configuration` | no | 2 | The same for Product > Test, which builds every unit-test target in it when this is the active scheme |
+| `argument` | yes | 1 | One command-line argument for Run and Debug, in order. The value is one argument (inner spaces preserved; leading and trailing whitespace is lost, see limitations) |
+| `environment NAME=value` | yes | 2 | A variable set for Run and Debug on top of the environment HaikuCode itself has. `NAME` is made of ASCII letters, digits and `_` and does not start with a digit; the text before the first `=` is the name and the text after it the value, each trimmed of leading and trailing blanks. The value may be empty and may contain `=` and spaces. A later entry for the same name replaces an earlier one, and any inherited variable of that name |
+| `working-directory <path>` | no | 2 | The directory Run and Debug start in: relative to the project directory, unless it begins with `/`. Absent: the project directory |
+
+The non-repeatable keys follow the parser's usual rule: a second one replaces the first, so the last wins (the unknown-configuration check below uses the line of the one that won). A scheme names one target; the configurations name what that target is built with for each action, and Run and Debug share the arguments, the environment and the working directory. The configuration keys of version 2 are optional; the three that are empty mean the `configuration`, which the file still has to give.
+
+The environment is applied as in `NAME=value program` in a shell: the child process gets HaikuCode's own environment with the entries set in file order. `argument`, `environment` and `working-directory` do not affect Build, Clean and Test.
+
+A target with no `scheme` block of its own is not a project without a scheme: the IDE lists a default scheme for it (the configuration `Debug` if the project declares one, else its first, and nothing else) and writes it into the file only when it is saved from the Scheme editor. The default schemes exist only in the IDE; a file never says "default". See "Default schemes".
+
+## Default schemes
+
+Default schemes are a property of the IDE, not of the file (`AvailableSchemes` in `src/core/SchemeEdit.h`). The schemes the selector lists are the stored schemes, in file order, and then one default scheme for each target that no stored scheme names, in target order: named after the target (with " 2", " 3" appended to make the name differ from every name before it), building it with the configuration `Debug` if the project declares one, else the first configuration, and with no arguments, no environment and no working directory. A project without configurations has none. Unit-test targets get one too. A default scheme is written to the file only when it is saved from the Scheme editor, which stores it as an ordinary `scheme` block; opening a project never rewrites it. A default scheme cannot be deleted; deleting a stored scheme makes its target's default scheme appear again. A scheme name must differ from every other available scheme, the default ones included, so a stored scheme cannot be named like another target's default scheme.
+
+## Format versions
+
+| Version | Introduced | What it adds |
 |---|---|---|
-| `target` | no | Name of a declared target |
-| `configuration` | no | Name of a declared configuration |
-| `argument` | yes | One command-line argument for Run, in order. The value is one argument (inner spaces preserved; leading and trailing whitespace is lost, see limitations) |
+| 1 | first release (1.0.1 alpha, 2026-11-02) | The format of this document without the five scheme keys of version 2 |
+| 2 | 2026-11-03 (the Scheme editor) | Inside `scheme`: `run-configuration`, `debug-configuration`, `test-configuration`, `environment` and `working-directory` |
+
+The parser reads versions 1 and 2. The writer writes the lowest version that can represent the project (`RequiredFormatVersion` in `src/core/ProjectFile.h`): `format 2` only when some scheme has a `run-configuration`, a `debug-configuration`, a `test-configuration`, an `environment` entry or a `working-directory`, else `format 1`. So a file written as version 2 whose last such scheme was edited or deleted is written back as `format 1`, and a `format 2` file that uses none of the keys is written as `format 1` at its next save. The parser sets the project's version to the one its content needs, whatever the file declares, so `Project::formatVersion` is never higher than needed. The reason is that a build that reads only version 1 (1.0.1 alpha refuses a `format` above 1, which its parser shows; this was not tried on Haiku) keeps opening every project that uses none of the new keys, including HaikuCode's own, and refuses a project that does use them instead of silently dropping the keys on its first save. A newer file than the parser knows, a `format 3`, is an error that names version 2 as the newest.
+
+Both round-trip guarantees of "Canonical writer order" hold for version 2 (parse, write, parse gives an equal project; write, parse, write gives the same text), which `ProjectFileTest` checks with a canonical version 2 file, with a `format 2` declaration with none of the keys, and with the keys under a `format 1` declaration.
 
 ## Inside `group`
 
@@ -120,35 +146,38 @@ Every diagnostic carries a line number.
 | Missing `end` at end of file | error (line of the unclosed block) |
 | Stray `end` | error |
 | Unknown target type (anything but the five types above) | error |
-| `format` not a positive integer, or greater than 1 | error |
+| `format` not a positive integer, or greater than 2 | error |
 | Duplicate configuration, target or scheme name | error |
-| Empty value for `project`, `signature`, `source`, `header`, `resource`, `library`, `include`, `file`, `argument` or any block name | error |
+| Empty value for `project`, `signature`, `source`, `header`, `resource`, `library`, `include`, `file`, `argument`, `run-configuration`, `debug-configuration`, `test-configuration`, `environment`, `working-directory` or any block name | error |
 | Scheme referencing an unknown target or configuration | error, checked when the scheme's `end` is reached; the line is that of the scheme's `target` or `configuration` statement |
+| Scheme with an unknown `run-configuration`, `debug-configuration` or `test-configuration` (version 2) | error, checked when the scheme's `end` is reached; the line is that of that statement, and the message reads "scheme 'S' references unknown configuration 'X'" |
+| `environment` that is not `NAME=value` with a portable name (no `=`, an empty name, a name with a character other than a letter, a digit or `_`, or one that starts with a digit) | error, at the statement, "invalid environment variable '...'" |
 
 Notes:
 
 - Duplicate sibling group names are not checked and are allowed.
 - `setting NAME` with no value is allowed and means an empty value.
 - Because scheme references are checked at the scheme's `end`, a scheme must come after the target and configuration it names. The writer guarantees this.
-- Unknown keys inside a block are warnings so newer files with extra keys still open in older builds.
+- Unknown keys inside a block are warnings so newer files with extra keys still open in older builds. That is also why the writer uses format 2 only when it has to: a 1.0.1-alpha build, which knows only version 1, would open a file with the new scheme keys, ignore each as an unknown key and drop them on its first save; because the file says `format 2`, it refuses the file instead (see "Format versions").
+- The new scheme keys are read whatever the file declares: a `format 1` file with `environment` lines parses and gets the version that its content needs, 2, once parsed.
 - Build-level checks are not done by the parser. `MakefileGenerator::Validate(const Target&, std::string& error)` rejects sources whose extension is not `.c`, `.cpp`, `.cc` or `.cxx`, and any two sources that map to the same object name (the same basename in different directories, or `main.c` next to `main.cpp`). `BuildPlanner::Prepare` calls it. See `docs/architecture.md`.
 
 ## File type
 
-A project file has the MIME type `text/x-vnd.Druware-HaikuCode-project` (`kProjectFileMimeType` in `src/core/ProjectFile.h`), a text subtype so that text editors still offer to open it, and the extension `hcproj`. HaikuCode installs the type at launch, or completes what is missing of it: the descriptions "HaikuCode project" and "HaikuCode project file", the extension, the sniffer rule `0.50 ("# HaikuCode project file")` and HaikuCode as the preferred application. The sniffer rule is the header line that the writer emits as the first line of every file (`kProjectFileHeader`), at a priority above the 0.25 of Haiku's text sniffer, which would otherwise type the file text/plain before the extension is looked at; a hand-written file that does not start with that line is typed text/plain by Haiku's sniffer until HaikuCode opens it and sets the type. HaikuCode gives a project file it opens that type when the file has none, text/plain or application/octet-stream, and leaves any other type alone. The icon is supplied by HaikuCode (see "Project file type and icon" in `docs/architecture.md`). The type is not part of the file's text and does not change the format; version 1 is unchanged.
+A project file has the MIME type `text/x-vnd.Druware-HaikuCode-project` (`kProjectFileMimeType` in `src/core/ProjectFile.h`), a text subtype so that text editors still offer to open it, and the extension `hcproj`. HaikuCode installs the type at launch, or completes what is missing of it: the descriptions "HaikuCode project" and "HaikuCode project file", the extension, the sniffer rule `0.50 ("# HaikuCode project file")` and HaikuCode as the preferred application. The sniffer rule is the header line that the writer emits as the first line of every file (`kProjectFileHeader`), at a priority above the 0.25 of Haiku's text sniffer, which would otherwise type the file text/plain before the extension is looked at; a hand-written file that does not start with that line is typed text/plain by Haiku's sniffer until HaikuCode opens it and sets the type. HaikuCode gives a project file it opens that type when the file has none, text/plain or application/octet-stream, and leaves any other type alone. The icon is supplied by HaikuCode (see "Project file type and icon" in `docs/architecture.md`). The type is not part of the file's text and does not change the format.
 
 ## Canonical writer order
 
 1. Comment header (`# HaikuCode project file`). It is also the pattern of the file type's sniffer rule (see "File type"), so the writer MUST keep it as the first line
 2. `project`
-3. `format`
+3. `format` (the lowest version that can represent the project, see "Format versions")
 4. configurations
 5. targets
 6. schemes
 7. root-level `file` lines
 8. root groups
 
-Blocks are separated by one blank line. Within a target the writer emits `type`, `signature`, `source`, `header`, `resource`, `library`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `LIBPATHS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved. The IDE rewrites the file in this canonical form after every edit it makes (New Project, New Group, New File, Add/Remove file, target membership and Build Settings changes), so hand-written comments and any non-canonical ordering are lost the first time the IDE saves a project.
+Blocks are separated by one blank line. Within a scheme the writer emits `target`, `configuration`, `run-configuration`, `debug-configuration`, `test-configuration`, the `argument` lines, the `environment` lines in order and `working-directory`, leaving out what is empty. Within a target the writer emits `type`, `signature`, `source`, `header`, `resource`, `library`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `LIBPATHS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved. The IDE rewrites the file in this canonical form after every edit it makes (New Project, New Group, New File, Add/Remove file, target membership, Build Settings changes and the Scheme editor's OK and Delete Scheme), so hand-written comments and any non-canonical ordering are lost the first time the IDE saves a project.
 
 ## Example
 
@@ -193,6 +222,52 @@ end
 
 For the Debug configuration the effective `CXXFLAGS` is `-Wall -Wextra`, `OPTIMIZE` is `0` and `DEBUG` is `1`; for Release `CXXFLAGS` is `-Wall`, `OPTIMIZE` is `2` and `DEBUG` is `0`.
 
+A version 2 file, the canonical fixture of `ProjectFileTest` (`kVersion2Text`): the scheme `App` builds Debug, runs Release, debugs Debug and tests Release, runs with two arguments and three variables (one empty, one whose value contains `=` and a space) in the directory `data/run` below the project directory, and the scheme `Tests` for the unit-test target uses an absolute working directory. It says `format 2` because `App` uses the new keys; without them the same file would be written with `format 1`.
+
+```
+# HaikuCode project file
+project P
+format 2
+
+configuration Debug
+end
+
+configuration Release
+end
+
+target App
+	type application
+	source src/main.cpp
+end
+
+target AppTests
+	type unit-test
+	source tests/AppTest.cpp
+end
+
+scheme App
+	target App
+	configuration Debug
+	run-configuration Release
+	debug-configuration Debug
+	test-configuration Release
+	argument --verbose
+	argument two words
+	environment TRACE=1
+	environment EMPTY=
+	environment URL=a=b c
+	working-directory data/run
+end
+
+scheme Tests
+	target AppTests
+	configuration Debug
+	working-directory /boot/home/scratch
+end
+```
+
+Here `debug-configuration Debug` repeats the build configuration; the writer keeps it, because an entry that was written is not folded away, and the parser reads it back as the same project. At run time `Debug` would use Debug either way.
+
 ## Known limitations
 
 | Limitation | Detail |
@@ -202,7 +277,10 @@ For the Debug configuration the effective `CXXFLAGS` is `-Wall -Wextra`, `OPTIMI
 | `$` in setting values | Passed to `make` unescaped |
 | Target-wide setting named like a configuration | Read back as a configuration selector, because the first word after `setting` is a selector when it matches a declared configuration |
 | Scheme `argument` whitespace | Leading and trailing whitespace is lost on round trip |
-| Quoting and escaping | None in v1, so values cannot contain newlines |
+| Scheme `environment` value whitespace | The same: the value is trimmed like an `argument`, so a variable cannot hold a leading or trailing blank, and a name has no blanks at all |
+| Quoting and escaping | None in v1 or v2, so values cannot contain newlines, and the editor refuses an argument, a value or a working directory that has one |
+| Per-action configurations of a default scheme | Exist only after the scheme is saved from the editor, which stores it as a normal `scheme` block |
+| A version 1 build and a version 2 file | 1.0.1 alpha refuses a `format 2` file (the error names the version) and so does any build that reads only version 1; change the `format` line by hand to 1 and that parser reads the file, ignores the scheme keys as unknown keys (from its code; not tried) and loses them on its next save |
 
 ## Rationale
 
@@ -222,4 +300,4 @@ For the Debug configuration the effective `CXXFLAGS` is `-Wall -Wextra`, `OPTIMI
 | Per-file compiler flags | Not supported in v1 |
 | Source globs | Not supported; every source is listed |
 | Multiple projects / workspaces | Not supported in v1 |
-| Format evolution | Bump `format`; unknown keys within the same version are warnings so additive changes need no bump |
+| Format evolution | Bump `format` when an old build would otherwise drop what it does not understand on its next save, as version 2 does for the scheme keys, and write the lowest version that fits so that older builds keep opening files that do not need the newer one; unknown keys within the same version are warnings, so an additive change that an old build can safely ignore (`LIBPATHS`) needs no bump |

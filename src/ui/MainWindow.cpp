@@ -15,6 +15,7 @@
 #include <File.h>
 #include <FilePanel.h>
 #include <FindDirectory.h>
+#include <Invoker.h>
 #include <Layout.h>
 #include <LayoutBuilder.h>
 #include <LayoutItem.h>
@@ -64,6 +65,9 @@
 #include "ProjectSearch.h"
 #include "ProjectTemplates.h"
 #include "RecentPaths.h"
+#include "SchemeEdit.h"
+#include "SchemeEditorWindow.h"
+#include "SchemeMenu.h"
 #include "Settings.h"
 #include "SourceControlNavigatorView.h"
 #include "SymbolsNavigatorView.h"
@@ -720,12 +724,33 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgSelectScheme:
 		{
 			const char* name;
+			HaikuCode::Scheme scheme;
 			if (message->FindString("name", &name) == B_OK && fHasProject
-				&& fProject.FindScheme(name) != NULL) {
+				&& HaikuCode::FindAvailableScheme(fProject, name, scheme)) {
 				_SelectScheme(name);
 			}
 			break;
 		}
+
+		case kMsgEditScheme:
+			_ShowSchemeEditor(false);
+			break;
+
+		case kMsgNewScheme:
+			_ShowSchemeEditor(true);
+			break;
+
+		case kMsgSaveScheme:
+			_SaveScheme(message);
+			break;
+
+		case kMsgDeleteScheme:
+			_AskDeleteScheme();
+			break;
+
+		case kMsgDeleteSchemeConfirmed:
+			_DeleteScheme(message);
+			break;
 
 		case kMsgNavigatorItemInvoked:
 		{
@@ -1175,8 +1200,8 @@ MainWindow::_BuildMenuBar()
 	fDeleteAllBreakpointsItem = AddMenuItem(menu,
 		B_TRANSLATE("Delete All Breakpoints"), kMsgDeleteAllBreakpoints);
 	menu->AddSeparatorItem();
+	// Marked by hand (SchemeMenu.h), so that its commands take no mark.
 	fSchemeMenu = new (std::nothrow) BMenu(B_TRANSLATE("Scheme"));
-	fSchemeMenu->SetRadioMode(true);
 	AddDisabledSubmenu(menu, fSchemeMenu);
 	menuBar->AddItem(menu);
 
@@ -1722,6 +1747,7 @@ MainWindow::_CloseProject()
 	// The stopped action ends unheard by the cleared chat.
 	fChatActionPending = false;
 	fNavigator->ChatNavigator()->Clear();
+	_CloseSchemeEditor();
 
 	fProject = HaikuCode::Project();
 	fHasProject = false;
@@ -1791,6 +1817,8 @@ MainWindow::_SaveProject()
 		fNavigator->SymbolsNavigator()->SetProject(fProject);
 		fNavigator->ChatNavigator()->SetProject(fProject);
 		fNavigator->SourceControlNavigator()->Refresh();
+		// Targets or schemes may have changed.
+		_RefreshSchemes(fActiveScheme);
 		_SetTestsProject();
 		return true;
 	}
@@ -1833,10 +1861,9 @@ MainWindow::_FindGroup(const std::vector<std::string>& path) const
 std::string
 MainWindow::_DefaultTargetName() const
 {
-	const HaikuCode::Scheme* scheme
-		= fProject.FindScheme(fActiveScheme.String());
-	if (scheme != NULL)
-		return scheme->targetName;
+	HaikuCode::Scheme scheme;
+	if (_ActiveScheme(scheme))
+		return scheme.targetName;
 	if (!fProject.targets.empty())
 		return fProject.targets.front().name;
 	return std::string();
@@ -2460,19 +2487,18 @@ MainWindow::_ConsoleInput(const char* text)
 void
 MainWindow::_StartDebugging()
 {
-	const HaikuCode::Scheme* scheme
-		= fProject.FindScheme(fActionScheme.String());
-	const HaikuCode::Target* target = scheme != NULL
-		? fProject.FindTarget(scheme->targetName) : NULL;
-	const HaikuCode::Configuration* configuration = scheme != NULL
-		? fProject.FindConfiguration(scheme->configurationName) : NULL;
+	const HaikuCode::Scheme& scheme = fActionScheme;
+	const HaikuCode::Target* target = fProject.FindTarget(scheme.targetName);
+	const HaikuCode::Configuration* configuration = fProject.FindConfiguration(
+		scheme.ConfigurationName(HaikuCode::SchemeAction::Debug));
 	if (target == NULL || configuration == NULL || fDebugRunner == NULL)
 		return;
+	if (!_CheckLaunchable(*target))
+		return;
 
-	const std::string product = HaikuCode::BuildPlanner::ProductPath(
-		fProject, *target, *configuration);
+	HaikuCode::BuildPlanner planner;
 	HaikuCode::Command command = HaikuCode::DebugSession::LaunchCommand("gdb",
-		product, scheme->arguments, fProject.directory);
+		planner.RunCommand(fProject, scheme, HaikuCode::SchemeAction::Debug));
 
 	fDebugSession = HaikuCode::DebugSession();
 	fDebugExecFailed = false;
@@ -2743,32 +2769,39 @@ MainWindow::_UpdateDebugControls()
 }
 
 
-// Fills the toolbar pop-up and the Product > Scheme menu from the project
-// and selects the remembered scheme, or the first one.
+// After a project was opened or closed: the remembered scheme, stored or
+// default, or the first one.
 void
 MainWindow::_SetSchemes()
 {
-	std::vector<std::string> names;
-	for (const HaikuCode::Scheme& scheme : fProject.schemes)
-		names.push_back(scheme.name);
-	fToolBar->SetSchemes(names);
+	_RefreshSchemes(fSettings->LastScheme());
+}
 
-	for (int32 i = fSchemeMenu->CountItems() - 1; i >= 0; i--)
-		delete fSchemeMenu->RemoveItem(i);
-	for (const std::string& name : names) {
-		BMessage* message = new (std::nothrow) BMessage(kMsgSelectScheme);
-		if (message != NULL)
-			message->AddString("name", name.c_str());
-		fSchemeMenu->AddItem(new (std::nothrow) BMenuItem(name.c_str(),
-			message));
-	}
+
+// Fills the tool bar pop-up and the Product > Scheme menu with the
+// project's available schemes and selects activeName, or the first scheme
+// when it is gone.
+void
+MainWindow::_RefreshSchemes(BString activeName)
+{
+	fSchemes.clear();
+	if (fHasProject)
+		fSchemes = HaikuCode::AvailableSchemes(fProject);
+
+	std::vector<std::string> names;
+	for (const HaikuCode::SchemeEntry& entry : fSchemes)
+		names.push_back(entry.scheme.name);
+	fToolBar->SetSchemes(names);
+	FillSchemeMenu(fSchemeMenu, names);
 	fSchemeMenu->SetTargetForItems(this);
-	fSchemeMenu->Superitem()->SetEnabled(!names.empty());
+	fSchemeMenu->Superitem()->SetEnabled(fHasProject);
 
 	fActiveScheme = "";
-	if (fProject.FindScheme(fSettings->LastScheme()) != NULL)
-		_SelectScheme(fSettings->LastScheme());
-	else if (!names.empty())
+	HaikuCode::Scheme scheme;
+	if (HaikuCode::FindAvailableScheme(fProject, activeName.String(),
+			scheme)) {
+		_SelectScheme(activeName.String());
+	} else if (!names.empty())
 		_SelectScheme(names.front().c_str());
 }
 
@@ -2778,11 +2811,208 @@ MainWindow::_SelectScheme(const char* name)
 {
 	// Copied first: name may point into the settings being replaced below.
 	fActiveScheme = name;
-	fToolBar->SetActiveScheme(fActiveScheme.String());
-	BMenuItem* item = fSchemeMenu->FindItem(fActiveScheme.String());
-	if (item != NULL)
-		item->SetMarked(true);
+	HaikuCode::Scheme scheme;
+	bool stored = false;
+	_ActiveScheme(scheme, &stored);
+	fToolBar->SetActiveScheme(fActiveScheme.String(), stored);
+	MarkActiveScheme(fSchemeMenu, fActiveScheme.String(), stored);
 	fSettings->SetLastScheme(fActiveScheme.String());
+}
+
+
+// The active scheme, from the schemes the selector lists.
+bool
+MainWindow::_ActiveScheme(HaikuCode::Scheme& scheme, bool* stored) const
+{
+	if (fActiveScheme.IsEmpty())
+		return false;
+
+	for (const HaikuCode::SchemeEntry& entry : fSchemes) {
+		if (entry.scheme.name == fActiveScheme.String()) {
+			scheme = entry.scheme;
+			if (stored != NULL)
+				*stored = entry.stored;
+			return true;
+		}
+	}
+	return false;
+}
+
+
+// Edit Scheme... on the active scheme, or New Scheme... on a new scheme for
+// its target. Only one editor at a time: a second request brings it to the
+// front.
+void
+MainWindow::_ShowSchemeEditor(bool newScheme)
+{
+	if (fSchemeEditorWindow.LockTarget()) {
+		BLooper* looper = NULL;
+		fSchemeEditorWindow.Target(&looper);
+		BWindow* window = dynamic_cast<BWindow*>(looper);
+		if (window != NULL)
+			window->Activate();
+		looper->Unlock();
+		return;
+	}
+
+	HaikuCode::Scheme scheme;
+	bool stored = false;
+	if (!fHasProject || !_ActiveScheme(scheme, &stored)) {
+		_Log(B_TRANSLATE("No scheme is selected."));
+		return;
+	}
+
+	std::string originalName = scheme.name;
+	if (newScheme) {
+		scheme = HaikuCode::DefaultScheme(fProject, scheme.targetName);
+		originalName.clear();
+		stored = false;
+	}
+
+	SchemeEditorWindow* window = new (std::nothrow) SchemeEditorWindow(
+		BMessenger(this), Frame(), fProject, scheme, originalName.c_str(),
+		stored);
+	if (window == NULL) {
+		_Log(B_TRANSLATE("Could not create the scheme editor."));
+		return;
+	}
+	fSchemeEditorWindow = BMessenger(window);
+	window->Show();
+}
+
+
+void
+MainWindow::_CloseSchemeEditor()
+{
+	if (fSchemeEditorWindow.IsValid())
+		fSchemeEditorWindow.SendMessage(B_QUIT_REQUESTED);
+	fSchemeEditorWindow = BMessenger();
+}
+
+
+static void
+ShowSchemeAlert(const BString& text)
+{
+	BAlert* alert = new (std::nothrow) BAlert(B_TRANSLATE("Scheme"),
+		text.String(), B_TRANSLATE("OK"), NULL, NULL, B_WIDTH_AS_USUAL,
+		B_WARNING_ALERT);
+	if (alert != NULL)
+		alert->Go(NULL);
+}
+
+
+// The scheme editor's OK: the scheme is stored in the project file and
+// becomes the active one, under its new name after a rename.
+void
+MainWindow::_SaveScheme(BMessage* message)
+{
+	if (!fHasProject)
+		return;
+
+	HaikuCode::Scheme scheme;
+	SchemeEditorWindow::FindScheme(*message, scheme);
+	const char* originalName = message->GetString("original", "");
+
+	const HaikuCode::Project before = fProject;
+	const BString beforeActive = fActiveScheme;
+	std::string error;
+	std::string savedName;
+	if (!HaikuCode::SaveScheme(fProject, originalName, scheme, error,
+			&savedName)) {
+		BString text(B_TRANSLATE("The scheme cannot be saved: %error%"));
+		text.ReplaceFirst("%error%", error.c_str());
+		ShowSchemeAlert(text);
+		return;
+	}
+
+	// _SaveProject() refreshes the selector with the saved scheme active.
+	fActiveScheme = savedName.c_str();
+	if (!_SaveProject()) {
+		fProject = before;
+		_RefreshSchemes(beforeActive);
+		ShowSchemeAlert(B_TRANSLATE("The scheme could not be saved to the "
+			"project file; the Console says why."));
+		return;
+	}
+
+	BString line(B_TRANSLATE("Saved the scheme %name%."));
+	line.ReplaceFirst("%name%", savedName.c_str());
+	_Log(line.String());
+}
+
+
+// Delete Scheme asks first; a default scheme cannot be deleted.
+void
+MainWindow::_AskDeleteScheme()
+{
+	HaikuCode::Scheme scheme;
+	bool stored = false;
+	if (!fHasProject || !_ActiveScheme(scheme, &stored) || !stored)
+		return;
+
+	BString text(B_TRANSLATE("Delete the scheme \"%name%\" from the "
+		"project?"));
+	text.ReplaceFirst("%name%", scheme.name.c_str());
+	BAlert* alert = new (std::nothrow) BAlert(B_TRANSLATE("Delete Scheme"),
+		text.String(), B_TRANSLATE("Cancel"), B_TRANSLATE("Delete"), NULL,
+		B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	if (alert == NULL)
+		return;
+	alert->SetShortcut(0, B_ESCAPE);
+
+	BMessage* reply = new (std::nothrow) BMessage(kMsgDeleteSchemeConfirmed);
+	if (reply != NULL)
+		reply->AddString("name", scheme.name.c_str());
+	alert->Go(new (std::nothrow) BInvoker(reply, this));
+}
+
+
+// After the alert: the scheme's target falls back to its default scheme,
+// which becomes the active one; the first scheme when the target has none.
+void
+MainWindow::_DeleteScheme(BMessage* message)
+{
+	const char* name = message->GetString("name", NULL);
+	if (message->GetInt32("which", 0) != 1 || name == NULL || !fHasProject)
+		return;
+
+	const HaikuCode::Scheme* deleted = fProject.FindScheme(name);
+	if (deleted == NULL)
+		return;
+	const std::string targetName = deleted->targetName;
+	const std::string deletedName = name;
+	// An editor left open on the deleted scheme would store it again on OK.
+	_CloseSchemeEditor();
+
+	const HaikuCode::Project before = fProject;
+	const BString beforeActive = fActiveScheme;
+	std::string error;
+	if (!HaikuCode::RemoveScheme(fProject, deletedName, error)) {
+		BString text(B_TRANSLATE("The scheme cannot be deleted: %error%"));
+		text.ReplaceFirst("%error%", error.c_str());
+		ShowSchemeAlert(text);
+		return;
+	}
+
+	fActiveScheme = "";
+	for (const HaikuCode::SchemeEntry& entry
+			: HaikuCode::AvailableSchemes(fProject)) {
+		if (entry.scheme.targetName == targetName) {
+			fActiveScheme = entry.scheme.name.c_str();
+			break;
+		}
+	}
+	if (!_SaveProject()) {
+		fProject = before;
+		_RefreshSchemes(beforeActive);
+		ShowSchemeAlert(B_TRANSLATE("The scheme could not be deleted from "
+			"the project file; the Console says why."));
+		return;
+	}
+
+	BString line(B_TRANSLATE("Deleted the scheme %name%."));
+	line.ReplaceFirst("%name%", deletedName.c_str());
+	_Log(line.String());
 }
 
 
@@ -3012,16 +3242,21 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 	if (!_CheckIdle())
 		return;
 
-	const HaikuCode::Scheme* scheme
-		= fProject.FindScheme(fActiveScheme.String());
-	if (scheme == NULL) {
+	HaikuCode::Scheme scheme;
+	if (!_ActiveScheme(scheme)) {
 		_Log(B_TRANSLATE("No scheme is selected."));
 		return;
 	}
 
 	const Action kind = action == HaikuCode::BuildAction::Build
 		? kBuildAction : kCleanAction;
-	if (!_StartSchemeBuild(*scheme, action, kind))
+	// Run and Debug build the configuration they run.
+	HaikuCode::SchemeAction schemeAction = HaikuCode::SchemeAction::Build;
+	if (debugAfterBuild)
+		schemeAction = HaikuCode::SchemeAction::Debug;
+	else if (runAfterBuild)
+		schemeAction = HaikuCode::SchemeAction::Run;
+	if (!_StartSchemeBuild(scheme, schemeAction, action, kind))
 		return;
 
 	fRunAfterBuild = runAfterBuild;
@@ -3033,7 +3268,8 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 // could not start, after logging why.
 bool
 MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
-	HaikuCode::BuildAction buildAction, Action action)
+	HaikuCode::SchemeAction schemeAction, HaikuCode::BuildAction buildAction,
+	Action action)
 {
 	const bool build = buildAction == HaikuCode::BuildAction::Build;
 	const char* failedActivity = build
@@ -3052,14 +3288,14 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 	status_t status = B_NO_MEMORY;
 	if (fBuildRunner == NULL)
 		error = strerror(status);
-	else if (planner.Prepare(fProject, scheme, error))
+	else if (planner.Prepare(fProject, scheme, schemeAction, error))
 		status = B_OK;
 	else
 		status = B_ERROR;
 
 	const HaikuCode::Target* target = fProject.FindTarget(scheme.targetName);
 	const HaikuCode::Configuration* configuration
-		= fProject.FindConfiguration(scheme.configurationName);
+		= fProject.FindConfiguration(scheme.ConfigurationName(schemeAction));
 	if (status == B_OK) {
 		// Prepare() has checked that both exist.
 		fBuildDirectory = HaikuCode::BuildPlanner::BuildDirectory(fProject,
@@ -3073,7 +3309,7 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 		}
 
 		status = fBuildRunner->Start(planner.MakeCommand(fProject, scheme,
-			buildAction), kMsgBuildFinished, error);
+			schemeAction, buildAction), kMsgBuildFinished, error);
 	}
 
 	if (status != B_OK) {
@@ -3085,7 +3321,7 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 	}
 
 	fAction = action;
-	fActionScheme = scheme.name.c_str();
+	fActionScheme = scheme;
 	fRunAfterBuild = false;
 	fDebugAfterBuild = false;
 	fStopRequested = false;
@@ -3112,13 +3348,13 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 void
 MainWindow::_StartRun()
 {
-	const HaikuCode::Scheme* scheme
-		= fProject.FindScheme(fActionScheme.String());
-	if (scheme == NULL)
+	const HaikuCode::Scheme& scheme = fActionScheme;
+	const HaikuCode::Target* target = fProject.FindTarget(scheme.targetName);
+	if (target == NULL || !_CheckLaunchable(*target))
 		return;
 
 	HaikuCode::BuildPlanner planner;
-	HaikuCode::Command command = planner.RunCommand(fProject, *scheme);
+	HaikuCode::Command command = planner.RunCommand(fProject, scheme);
 	BString productPath = command.arguments.empty()
 		? "" : command.arguments.front().c_str();
 
@@ -3142,8 +3378,24 @@ MainWindow::_StartRun()
 	_Log(line.String());
 
 	BString activity(B_TRANSLATE("Running %target%"));
-	activity.ReplaceFirst("%target%", scheme->targetName.c_str());
+	activity.ReplaceFirst("%target%", scheme.targetName.c_str());
 	fToolBar->SetActivity(activity.String());
+}
+
+
+// Run and Debug of a library build it, then say so; the activity keeps the
+// build's result.
+bool
+MainWindow::_CheckLaunchable(const HaikuCode::Target& target)
+{
+	if (HaikuCode::CanLaunch(target.type))
+		return true;
+
+	BString line(B_TRANSLATE("%target% is a library: there is nothing to "
+		"run."));
+	line.ReplaceFirst("%target%", target.name.c_str());
+	_Log(line.String());
+	return false;
 }
 
 
@@ -3289,10 +3541,8 @@ MainWindow::_RunFinished(int32 exitCode)
 		return;
 	}
 
-	const HaikuCode::Scheme* scheme
-		= fProject.FindScheme(fActionScheme.String());
-	const HaikuCode::Target* target = scheme != NULL
-		? fProject.FindTarget(scheme->targetName) : NULL;
+	const HaikuCode::Target* target
+		= fProject.FindTarget(fActionScheme.targetName);
 
 	BString line(B_TRANSLATE("%product% exited with code %code%."));
 	line.ReplaceFirst("%product%",
@@ -3308,11 +3558,12 @@ MainWindow::_RunFinished(int32 exitCode)
 std::string
 MainWindow::_TestConfigurationName() const
 {
-	const HaikuCode::Scheme* scheme
-		= fProject.FindScheme(fActiveScheme.String());
-	if (scheme != NULL
-		&& fProject.FindConfiguration(scheme->configurationName) != NULL) {
-		return scheme->configurationName;
+	HaikuCode::Scheme scheme;
+	if (_ActiveScheme(scheme)) {
+		const std::string& name
+			= scheme.ConfigurationName(HaikuCode::SchemeAction::Test);
+		if (fProject.FindConfiguration(name) != NULL)
+			return name;
 	}
 	if (!fProject.configurations.empty())
 		return fProject.configurations.front().name;
@@ -3394,8 +3645,8 @@ MainWindow::_StartNextTest()
 	fTestScheme.configurationName = _TestConfigurationName();
 	fTestName = request.name;
 	fTestsRunning = false;
-	if (!_StartSchemeBuild(fTestScheme, HaikuCode::BuildAction::Build,
-			kTestAction)) {
+	if (!_StartSchemeBuild(fTestScheme, HaikuCode::SchemeAction::Test,
+			HaikuCode::BuildAction::Build, kTestAction)) {
 		fTestQueue.clear();
 	}
 }
@@ -3602,7 +3853,8 @@ MainWindow::StartChatBuild(const std::string& action, std::string& error)
 		error = reason.String();
 		return false;
 	}
-	if (fProject.FindScheme(fActiveScheme.String()) == NULL) {
+	HaikuCode::Scheme scheme;
+	if (!_ActiveScheme(scheme)) {
 		error = B_TRANSLATE("No scheme is selected.");
 		return false;
 	}

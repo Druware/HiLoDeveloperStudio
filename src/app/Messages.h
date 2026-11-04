@@ -25,6 +25,18 @@ enum {
 	kMsgBuild					= 'buld',
 	kMsgClean					= 'clen',
 	kMsgSelectScheme			= 'schm',
+		// string "name", an available scheme
+	kMsgEditScheme				= 'scmE',
+		// Opens the scheme editor on the active scheme.
+	kMsgNewScheme				= 'scmN',
+		// Opens the scheme editor on a new scheme for the active target.
+	kMsgDeleteScheme			= 'scmD',
+		// Asks before deleting the active scheme, a stored one.
+	kMsgDeleteSchemeConfirmed	= 'scmX',
+		// string "name", int32 "which" (the alert's button; 1 is Delete)
+	kMsgSaveScheme				= 'scmS',
+		// From the scheme editor: string "original" (empty for a new
+		// scheme) and the scheme's fields (SchemeEditorWindow::AddScheme())
 	kMsgToggleNavigator			= 'tNav',
 	kMsgToggleInspector			= 'tIns',
 	kMsgToggleDebugArea			= 'tDbg',

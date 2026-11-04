@@ -11,12 +11,47 @@
 #include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <vector>
 
 
+// POSIX: the environment of the process. Declared by Haiku's <stdlib.h>
+// but not by macOS's headers, so declared here, with the C linkage of the
+// libraries' own declarations.
+extern "C" char** environ;
+
+
 namespace HaikuCode {
+
+
+// The child's environment: the inherited one with the variables applied in
+// order, each replacing any entry of the same name or else appended.
+static std::vector<std::string>
+ChildEnvironment(const std::vector<EnvironmentVariable>& variables)
+{
+	std::vector<std::string> entries;
+	for (char** entry = environ; entry != nullptr && *entry != nullptr;
+			entry++) {
+		entries.push_back(*entry);
+	}
+
+	for (const EnvironmentVariable& variable : variables) {
+		const std::string prefix = variable.name + "=";
+		const std::string assignment = prefix + variable.value;
+		bool replaced = false;
+		for (std::string& entry : entries) {
+			if (entry.compare(0, prefix.size(), prefix) == 0) {
+				entry = assignment;
+				replaced = true;
+			}
+		}
+		if (!replaced)
+			entries.push_back(assignment);
+	}
+	return entries;
+}
 
 
 static size_t
@@ -89,6 +124,34 @@ ProcessRunner::Start(const Command& command, std::string& error,
 	const char* workingDirectory = command.workingDirectory.empty()
 		? nullptr : command.workingDirectory.c_str();
 
+	// Without variables of its own the child inherits the environment
+	// as it is.
+	std::vector<std::string> environment;
+	std::vector<char*> envp;
+	if (!command.environment.empty()) {
+		environment = ChildEnvironment(command.environment);
+		for (const std::string& entry : environment)
+			envp.push_back(const_cast<char*>(entry.c_str()));
+		envp.push_back(nullptr);
+	}
+
+	// A mistyped working directory fails here, with the reason, rather
+	// than as the child's exit status. The child still reports a chdir()
+	// that fails after all.
+	if (workingDirectory != nullptr) {
+		struct stat status;
+		int reason = 0;
+		if (stat(workingDirectory, &status) != 0)
+			reason = errno;
+		else if (!S_ISDIR(status.st_mode))
+			reason = ENOTDIR;
+		if (reason != 0) {
+			error = "cannot change to directory '" + command.workingDirectory
+				+ "': " + strerror(reason);
+			return false;
+		}
+	}
+
 	int fds[2];
 	if (pipe(fds) != 0) {
 		error = std::string("cannot create a pipe: ") + strerror(errno);
@@ -154,6 +217,14 @@ ProcessRunner::Start(const Command& command, std::string& error,
 
 		if (workingDirectory != nullptr && chdir(workingDirectory) != 0)
 			ExitChild("cannot change to directory", workingDirectory);
+
+		// Only a pointer is assigned here: the block was built before
+		// fork(). execvp() gives the program this environment and looks
+		// the program up on its PATH, as a shell does for "NAME=value
+		// program". (macOS has no execvpe(), so the host tests could not
+		// cover it.)
+		if (!envp.empty())
+			environ = envp.data();
 
 		execvp(argv[0], argv.data());
 		ExitChild("cannot execute", argv[0]);

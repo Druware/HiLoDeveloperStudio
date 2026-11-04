@@ -20,6 +20,7 @@ public:
 			void				TestExitsAndErrors();
 			void				TestBreakpointNotifications();
 			void				TestCommands();
+			void				TestLaunchesSchemeProgram();
 			void				TestInferiorPid();
 			void				TestVariableObjects();
 

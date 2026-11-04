@@ -333,12 +333,15 @@ DebugSessionTest::TestBreakpointNotifications()
 void
 DebugSessionTest::TestCommands()
 {
-	Command launch = DebugSession::LaunchCommand("/bin/gdb",
-		"/x/build/App-Debug/App", { "--flag", "two words" }, "/x");
+	Command program;
+	program.workingDirectory = "/x";
+	program.arguments = { "/x/build/App-Debug/App", "--flag", "two words" };
+	Command launch = DebugSession::LaunchCommand("/bin/gdb", program);
 	CPPUNIT_ASSERT_EQUAL(std::string("/x"), launch.workingDirectory);
 	CPPUNIT_ASSERT(launch.arguments == (std::vector<std::string>{ "/bin/gdb",
 		"--interpreter=mi2", "-q", "--args", "/x/build/App-Debug/App",
 		"--flag", "two words" }));
+	CPPUNIT_ASSERT(launch.environment.empty());
 
 	CPPUNIT_ASSERT(DebugSession::SetupCommands() == (std::vector<std::string>{
 		"-gdb-set mi-async off", "-gdb-set confirm off" }));
@@ -368,6 +371,43 @@ DebugSessionTest::TestCommands()
 		DebugSession::SelectFrameCommand(2));
 	CPPUNIT_ASSERT_EQUAL(std::string("-gdb-exit"),
 		std::string(DebugSession::ExitCommand()));
+}
+
+
+// gdb runs on the Debug configuration's product, in the scheme's working
+// directory and with its environment, which the program inherits.
+void
+DebugSessionTest::TestLaunchesSchemeProgram()
+{
+	Project project;
+	project.directory = "/boot/home/App";
+	Configuration debug;
+	debug.name = "Debug";
+	Configuration release;
+	release.name = "Release";
+	project.configurations = { debug, release };
+	Target target;
+	target.name = "App";
+	project.targets = { target };
+
+	Scheme scheme;
+	scheme.name = "App";
+	scheme.targetName = "App";
+	scheme.configurationName = "Debug";
+	scheme.runConfigurationName = "Debug";
+	scheme.debugConfigurationName = "Release";
+	scheme.arguments = { "--flag", "two words" };
+	scheme.environment = { { "TRACE", "1" }, { "QUOTED", "a \"b\" $c" } };
+	scheme.workingDirectory = "data";
+
+	Command launch = DebugSession::LaunchCommand("gdb",
+		BuildPlanner().RunCommand(project, scheme, SchemeAction::Debug));
+	CPPUNIT_ASSERT(launch.arguments == (std::vector<std::string>{ "gdb",
+		"--interpreter=mi2", "-q", "--args",
+		"/boot/home/App/build/App-Release/App", "--flag", "two words" }));
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/App/data"),
+		launch.workingDirectory);
+	CPPUNIT_ASSERT(launch.environment == scheme.environment);
 }
 
 
@@ -537,6 +577,9 @@ DebugSessionTest::suite()
 		&DebugSessionTest::TestBreakpointNotifications));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("Commands",
 		&DebugSessionTest::TestCommands));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
+		"LaunchesSchemeProgram",
+		&DebugSessionTest::TestLaunchesSchemeProgram));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("InferiorPid",
 		&DebugSessionTest::TestInferiorPid));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(

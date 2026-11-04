@@ -16,7 +16,6 @@
 namespace HaikuCode {
 
 
-static const int kFormatVersion = 1;
 static const char* kWhitespace = " \t\r";
 
 // The writer emits the settings the generator knows about in this order,
@@ -40,6 +39,26 @@ static const TargetList kTargetLists[] = {
 	{ "library", &Target::libraries },
 	{ "include", &Target::includePaths }
 };
+
+
+// The configuration references of a scheme, in writer order. The first is
+// required; the others are optional.
+struct SchemeConfigurationKey {
+	const char*					key;
+	std::string					Scheme::* name;
+};
+
+
+static const SchemeConfigurationKey kSchemeConfigurationKeys[] = {
+	{ "configuration", &Scheme::configurationName },
+	{ "run-configuration", &Scheme::runConfigurationName },
+	{ "debug-configuration", &Scheme::debugConfigurationName },
+	{ "test-configuration", &Scheme::testConfigurationName }
+};
+
+
+static const size_t kSchemeConfigurationKeyCount
+	= sizeof(kSchemeConfigurationKeys) / sizeof(kSchemeConfigurationKeys[0]);
 
 
 static std::string
@@ -126,7 +145,9 @@ private:
 			std::vector<Group>	fOpenGroups;
 			std::vector<int>	fOpenGroupLines;
 			int					fSchemeTargetLine;
-			int					fSchemeConfigurationLine;
+			// By index in kSchemeConfigurationKeys.
+			int					fSchemeConfigurationLines[
+									kSchemeConfigurationKeyCount];
 };
 
 
@@ -137,7 +158,7 @@ ProjectParser::ProjectParser(std::vector<std::string>* warnings)
 	fBlock(Block::None),
 	fBlockLine(0),
 	fSchemeTargetLine(0),
-	fSchemeConfigurationLine(0)
+	fSchemeConfigurationLines()
 {
 }
 
@@ -172,6 +193,8 @@ ProjectParser::Parse(const std::string& text, Project& project,
 		return false;
 	}
 
+	// The declared version only had to be one this build reads.
+	fProject.formatVersion = RequiredFormatVersion(fProject);
 	project = fProject;
 	return true;
 }
@@ -246,12 +269,11 @@ ProjectParser::ParseTopLevelKey(const std::string& key,
 		long version = strtol(value.c_str(), &end, 10);
 		if (value.empty() || *end != '\0' || version < 1)
 			return Fail(fLine, "invalid format version '" + value + "'");
-		if (version > kFormatVersion) {
+		if (version > kNewestFormatVersion) {
 			return Fail(fLine, "unsupported format version " + value
 				+ " (newest supported is "
-				+ std::to_string(kFormatVersion) + ")");
+				+ std::to_string(kNewestFormatVersion) + ")");
 		}
-		fProject.formatVersion = (int)version;
 		return true;
 	}
 
@@ -344,18 +366,40 @@ ProjectParser::ParseSchemeKey(const std::string& key,
 		return true;
 	}
 
-	if (key == "configuration") {
-		if (!RequireValue(key, value))
-			return false;
-		scheme.configurationName = value;
-		fSchemeConfigurationLine = fLine;
-		return true;
+	for (size_t i = 0; i < kSchemeConfigurationKeyCount; i++) {
+		if (key == kSchemeConfigurationKeys[i].key) {
+			if (!RequireValue(key, value))
+				return false;
+			scheme.*kSchemeConfigurationKeys[i].name = value;
+			fSchemeConfigurationLines[i] = fLine;
+			return true;
+		}
 	}
 
 	if (key == "argument") {
 		if (!RequireValue(key, value))
 			return false;
 		scheme.arguments.push_back(value);
+		return true;
+	}
+
+	if (key == "environment") {
+		if (!RequireValue(key, value))
+			return false;
+		EnvironmentVariable variable;
+		if (!ParseEnvironmentVariable(value, variable)) {
+			return Fail(fLine, "invalid environment variable '" + value
+				+ "' (expected NAME=value, NAME made of letters, digits "
+				"and '_', not starting with a digit)");
+		}
+		scheme.environment.push_back(variable);
+		return true;
+	}
+
+	if (key == "working-directory") {
+		if (!RequireValue(key, value))
+			return false;
+		scheme.workingDirectory = value;
 		return true;
 	}
 
@@ -400,7 +444,8 @@ ProjectParser::OpenBlock(const std::string& key, const std::string& name)
 		scheme.name = name;
 		fProject.schemes.push_back(scheme);
 		fSchemeTargetLine = fLine;
-		fSchemeConfigurationLine = fLine;
+		for (int& line : fSchemeConfigurationLines)
+			line = fLine;
 		fBlock = Block::Scheme;
 	}
 
@@ -425,11 +470,16 @@ ProjectParser::CloseBlock()
 					+ "' references unknown target '" + scheme.targetName
 					+ "'");
 			}
-			if (fProject.FindConfiguration(scheme.configurationName)
-					== nullptr) {
-				return Fail(fSchemeConfigurationLine, "scheme '"
-					+ scheme.name + "' references unknown configuration '"
-					+ scheme.configurationName + "'");
+			// Build's configuration is required, the others are optional.
+			for (size_t i = 0; i < kSchemeConfigurationKeyCount; i++) {
+				const std::string& name
+					= scheme.*kSchemeConfigurationKeys[i].name;
+				if ((i == 0 || !name.empty())
+					&& fProject.FindConfiguration(name) == nullptr) {
+					return Fail(fSchemeConfigurationLines[i], "scheme '"
+						+ scheme.name + "' references unknown configuration '"
+						+ name + "'");
+				}
 			}
 			break;
 		}
@@ -606,6 +656,22 @@ ReadFile(const std::string& path, std::string& text, std::string& error)
 }
 
 
+int
+RequiredFormatVersion(const Project& project)
+{
+	for (const Scheme& scheme : project.schemes) {
+		if (!scheme.runConfigurationName.empty()
+			|| !scheme.debugConfigurationName.empty()
+			|| !scheme.testConfigurationName.empty()
+			|| !scheme.environment.empty()
+			|| !scheme.workingDirectory.empty()) {
+			return 2;
+		}
+	}
+	return 1;
+}
+
+
 bool
 ProjectFile::Parse(const std::string& text, Project& project,
 	std::string& error, std::vector<std::string>* warnings)
@@ -629,7 +695,7 @@ ProjectFile::Serialize(const Project& project)
 	std::string out = std::string(kProjectFileHeader) + "\n";
 	if (!project.name.empty())
 		out += "project " + project.name + "\n";
-	out += "format " + std::to_string(project.formatVersion) + "\n";
+	out += "format " + std::to_string(RequiredFormatVersion(project)) + "\n";
 
 	for (const Configuration& configuration : project.configurations) {
 		out += "\nconfiguration " + configuration.name + "\n";
@@ -658,10 +724,19 @@ ProjectFile::Serialize(const Project& project)
 		out += "\nscheme " + scheme.name + "\n";
 		if (!scheme.targetName.empty())
 			out += "\ttarget " + scheme.targetName + "\n";
-		if (!scheme.configurationName.empty())
-			out += "\tconfiguration " + scheme.configurationName + "\n";
+		for (const SchemeConfigurationKey& entry : kSchemeConfigurationKeys) {
+			const std::string& name = scheme.*entry.name;
+			if (!name.empty())
+				out += std::string("\t") + entry.key + " " + name + "\n";
+		}
 		for (const std::string& argument : scheme.arguments)
 			out += "\targument " + argument + "\n";
+		for (const EnvironmentVariable& variable : scheme.environment) {
+			out += "\tenvironment " + variable.name + "=" + variable.value
+				+ "\n";
+		}
+		if (!scheme.workingDirectory.empty())
+			out += "\tworking-directory " + scheme.workingDirectory + "\n";
 		out += "end\n";
 	}
 

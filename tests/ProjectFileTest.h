@@ -24,6 +24,11 @@ public:
 			void				TestTargetSettingSelector();
 			void				TestUnknownKeyIsWarning();
 			void				TestErrorsReportLineNumbers();
+			void				TestReadsSchemeActionKeys();
+			void				TestRoundTripsSchemeActionKeys();
+			void				TestWritesLowestFormatVersion();
+			void				TestFormatVersionFollowsContent();
+			void				TestSchemeActionKeyErrors();
 			void				TestParseFailureLeavesProjectUntouched();
 			void				TestSavesAndLoads();
 			void				TestLoadAndSaveReportErrors();

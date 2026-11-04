@@ -50,6 +50,7 @@ SRCS = \
 	src/core/ProjectSearch.cpp \
 	src/core/ProjectTemplates.cpp \
 	src/core/RecentPaths.cpp \
+	src/core/SchemeEdit.cpp \
 	src/core/SseParser.cpp \
 	src/core/SymbolIndex.cpp \
 	src/core/SymbolScanner.cpp \
@@ -87,6 +88,8 @@ SRCS = \
 	src/ui/ProjectEditorView.cpp \
 	src/ui/ProjectItem.cpp \
 	src/ui/ProjectNavigatorView.cpp \
+	src/ui/SchemeEditorWindow.cpp \
+	src/ui/SchemeMenu.cpp \
 	src/ui/SourceControlNavigatorView.cpp \
 	src/ui/SourceTextView.cpp \
 	src/ui/SymbolsNavigatorView.cpp \

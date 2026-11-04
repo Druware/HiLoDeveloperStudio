@@ -6,11 +6,15 @@
 
 #include "ProcessRunnerTest.h"
 
+#include <cerrno>
 #include <chrono>
 #include <cstdlib>
+#include <cstring>
+#include <fstream>
 #include <pthread.h>
 #include <signal.h>
 #include <string>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <vector>
@@ -150,13 +154,96 @@ ProcessRunnerTest::TestReportsExecFailure()
 	CPPUNIT_ASSERT_EQUAL(size_t(1), lines.size());
 	CPPUNIT_ASSERT(Contains(lines[0], "cannot execute"));
 	CPPUNIT_ASSERT(Contains(lines[0], "/nonexistent/program"));
+}
 
-	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "true" }, "/nonexistent/dir"),
+
+// A working directory that is missing or not a directory fails Start()
+// with the reason, and nothing is started.
+void
+ProcessRunnerTest::TestRejectsMissingWorkingDirectory()
+{
+	ProcessRunner runner;
+	std::string error;
+	CPPUNIT_ASSERT(!runner.Start(MakeCommand({ "true" }, "/nonexistent/dir"),
 		error));
-	lines.clear();
-	CPPUNIT_ASSERT_EQUAL(127, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "/nonexistent/dir"));
+	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, strerror(ENOENT)));
+	CPPUNIT_ASSERT(!runner.IsRunning());
+
+	std::string directory = FreshDirectory("ProcessRunnerNotADirectory");
+	CPPUNIT_ASSERT(!directory.empty());
+	std::string file = directory + "/file";
+	std::ofstream(file) << "text";
+	error.clear();
+	CPPUNIT_ASSERT(!runner.Start(MakeCommand({ "true" }, file), error));
+	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, file));
+	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, strerror(ENOTDIR)));
+	CPPUNIT_ASSERT(!runner.IsRunning());
+}
+
+
+// The variables are set on top of the inherited environment, in order: a
+// later one replaces an earlier one and an inherited one.
+void
+ProcessRunnerTest::TestAppliesEnvironment()
+{
+	CPPUNIT_ASSERT_EQUAL(0, setenv("HAIKUCODE_TEST_INHERITED", "parent", 1));
+	CPPUNIT_ASSERT_EQUAL(0, setenv("HAIKUCODE_TEST_KEPT", "kept", 1));
+
+	// HAIKUCODE_TEST_EMPTY is set, to an empty value.
+	Command command = MakeCommand({ "/bin/sh", "-c",
+		"echo \"$HAIKUCODE_TEST_NEW|$HAIKUCODE_TEST_INHERITED"
+		"|$HAIKUCODE_TEST_KEPT|$HAIKUCODE_TEST_EMPTY"
+		"|${HAIKUCODE_TEST_EMPTY-unset}\"" });
+	command.environment = {
+		{ "HAIKUCODE_TEST_NEW", "first" },
+		{ "HAIKUCODE_TEST_INHERITED", "child value" },
+		{ "HAIKUCODE_TEST_NEW", "a \"quoted\" $value" },
+		{ "HAIKUCODE_TEST_EMPTY", "" }
+	};
+
+	ProcessRunner runner;
+	std::string error;
+	bool started = runner.Start(command, error);
+	std::vector<std::string> lines;
+	int status = started ? RunAndCollect(runner, lines) : -1;
+	unsetenv("HAIKUCODE_TEST_INHERITED");
+	unsetenv("HAIKUCODE_TEST_KEPT");
+	CPPUNIT_ASSERT_MESSAGE(error, started);
+	CPPUNIT_ASSERT_EQUAL(0, status);
 	CPPUNIT_ASSERT_EQUAL(size_t(1), lines.size());
-	CPPUNIT_ASSERT(Contains(lines[0], "/nonexistent/dir"));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("a \"quoted\" $value|child value|kept||"), lines[0]);
+
+	// The parent's environment is unchanged.
+	CPPUNIT_ASSERT(getenv("HAIKUCODE_TEST_NEW") == nullptr);
+}
+
+
+// The program is looked up on the PATH of the child's environment.
+void
+ProcessRunnerTest::TestLooksUpProgramOnChildPath()
+{
+	std::string directory = FreshDirectory("ProcessRunnerPath");
+	CPPUNIT_ASSERT(!directory.empty());
+	std::string script = directory + "/haikucode-test-tool";
+	std::ofstream(script) << "#!/bin/sh\necho \"tool in $PWD\"\n";
+	CPPUNIT_ASSERT_EQUAL(0, chmod(script.c_str(), 0755));
+	char* resolved = realpath(directory.c_str(), nullptr);
+	CPPUNIT_ASSERT(resolved != nullptr);
+	std::string expected = resolved;
+	free(resolved);
+
+	Command command = MakeCommand({ "haikucode-test-tool" }, directory);
+	command.environment = { { "PATH", directory + ":/bin:/usr/bin" } };
+	ProcessRunner runner;
+	std::string error;
+	CPPUNIT_ASSERT(runner.Start(command, error));
+	std::vector<std::string> lines;
+	CPPUNIT_ASSERT_EQUAL(0, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), lines.size());
+	CPPUNIT_ASSERT(lines[0] == "tool in " + directory
+		|| lines[0] == "tool in " + expected);
 }
 
 
@@ -370,6 +457,14 @@ ProcessRunnerTest::suite()
 		"UsesWorkingDirectory", &ProcessRunnerTest::TestUsesWorkingDirectory));
 	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
 		"ReportsExecFailure", &ProcessRunnerTest::TestReportsExecFailure));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"RejectsMissingWorkingDirectory",
+		&ProcessRunnerTest::TestRejectsMissingWorkingDirectory));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"AppliesEnvironment", &ProcessRunnerTest::TestAppliesEnvironment));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"LooksUpProgramOnChildPath",
+		&ProcessRunnerTest::TestLooksUpProgramOnChildPath));
 	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
 		"RejectsInvalidUse", &ProcessRunnerTest::TestRejectsInvalidUse));
 	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
