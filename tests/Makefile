@@ -32,7 +32,7 @@ CPPUNIT_LDFLAGS := -L$(CPPUNIT_PREFIX)/lib
 endif
 CPPUNIT_LIBS := -lcppunit
 
-# The vendored Markedly kit (third_party/markedly, GPLv3 or commercial; see
+# The vendored Markedly kit (third_party/markedly, MIT or commercial; see
 # its PROVENANCE.md). md4c is C and is compiled with the C compiler.
 KIT_DIR := $(ROOT)/third_party/markedly/kit
 MD4C_DIR := $(KIT_DIR)/third_party/md4c

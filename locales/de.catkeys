@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	2684449257
+1	German	x-vnd.Druware-HaikuCode	228632675
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Not built yet	TestsNavigatorView		Noch nicht erstellt
@@ -202,6 +202,7 @@ Import Makefile or Jamfile…	MainWindow		Makefile oder Jamfile importieren …
 Quit	MainWindow		Beenden
 The test runner of %target% has not been built.	TestsNavigatorView		Der Test-Runner von %target% wurde noch nicht erstellt.
 Project Settings	MainWindow		Projekteinstellungen
+HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HaikuCode %version%\n\nEine IDE für Haiku im Stil von Xcode.\n\nCopyright 2026, HaikuCode-Mitwirkende.\nDer eigene Code von HaikuCode wird unter den Bedingungen der MIT-Lizenz verbreitet. Die Markdown-Vorschau enthält Code aus Markedly, der unter einer eigenen Lizenz steht (MIT oder kommerziell); die von Druware Software Designs verbreiteten Programmdateien enthalten ihn unter der kommerziellen Lizenz. Siehe docs/licensing.md.
 Delete Scheme	SchemeMenu		Schema löschen
 Issues	NavigatorView	Navigator tab tooltip	Probleme
 Stopped.	MainWindow		Gestoppt.
@@ -384,7 +385,6 @@ Could not create the New Project window.	MainWindow		Das Fenster \"Neues Projekt
 This project has no targets.	ProjectEditorView		Dieses Projekt hat keine Ziele.
 Target:	ProjectEditorView		Ziel:
 Command-Line Tool	NewProjectWindow		Kommandozeilenprogramm
-HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (GPLv3 or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HaikuCode %version%\n\nEine IDE für Haiku im Stil von Xcode.\n\nCopyright 2026, HaikuCode-Mitwirkende.\nDer eigene Code von HaikuCode wird unter den Bedingungen der MIT-Lizenz verbreitet. Die Markdown-Vorschau enthält Code aus Markedly, der unter einer eigenen Lizenz steht (GPLv3 oder kommerziell); die von Druware Software Designs verbreiteten Programmdateien enthalten ihn unter der kommerziellen Lizenz. Siehe docs/licensing.md.
 \"%path%\" is outside the project directory.	MainWindow		\"%path%\" liegt außerhalb des Projektordners.
 Tests	MainWindow	View > Navigators item	Tests
 Static Library	NewProjectWindow		Statische Bibliothek

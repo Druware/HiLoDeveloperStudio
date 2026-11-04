@@ -116,7 +116,7 @@ RDEFS = resources/HaikuCode.rdef
 # BFilePanel.
 LIBS = be localestub tracker $(STDCPPLIBS)
 
-# The vendored Markedly kit (third_party/markedly, GPLv3 or commercial; see
+# The vendored Markedly kit (third_party/markedly, MIT or commercial; see
 # its PROVENANCE.md) is included as <markedlykit/X.h>. The engine compiles
 # with LOCAL_INCLUDE_PATHS as -iquote, which <...> does not search, and
 # SYSTEM_INCLUDE_PATHS as -isystem, which it does; its mkdepend step sees
