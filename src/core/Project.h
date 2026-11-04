@@ -25,6 +25,9 @@ enum class TargetType {
 
 const char*		TargetTypeName(TargetType type);
 bool			TargetTypeFromName(const std::string& name, TargetType& type);
+// Whether the product of a target of that type is a program that Run and
+// Debug can start: false for the libraries.
+bool			CanLaunch(TargetType type);
 
 
 using Settings = std::map<std::string, std::string>;
@@ -54,11 +57,54 @@ struct Target {
 };
 
 
+// What a scheme is used for. Clean uses Build's configuration.
+enum class SchemeAction {
+	Build,
+	Run,
+	Debug,
+	Test
+};
+
+
+struct EnvironmentVariable {
+	std::string		name;
+	std::string		value;
+};
+
+
+// A portable environment variable name: letters, digits and '_', not
+// starting with a digit.
+bool			IsEnvironmentVariableName(const std::string& name);
+
+// Reads "NAME=value": the name is the text before the first '=' and the
+// value the text after it, both without leading and trailing blanks. The
+// value may be empty. False when there is no '=' or the name is not
+// portable.
+bool			ParseEnvironmentVariable(const std::string& text,
+					EnvironmentVariable& variable);
+
+
 struct Scheme {
 	std::string		name;
 	std::string		targetName;
+	// Build's (and Clean's) configuration. Run, Debug and Test use their
+	// own when it is set, else this one.
 	std::string		configurationName;
+	std::string		runConfigurationName;
+	std::string		debugConfigurationName;
+	std::string		testConfigurationName;
+	// Run and Debug: the program's arguments; the variables set on top of
+	// the inherited environment, in order, so that a later one replaces an
+	// earlier one and the inherited value; and the working directory, empty
+	// for the project directory, else relative to it unless it begins with
+	// '/'.
 	std::vector<std::string> arguments;
+	std::vector<EnvironmentVariable> environment;
+	std::string		workingDirectory;
+
+	// The action's own configuration, or configurationName when it has
+	// none.
+	const std::string&	ConfigurationName(SchemeAction action) const;
 };
 
 
@@ -72,6 +118,9 @@ struct Group {
 struct Project {
 	std::string		name;
 	std::string		directory;
+	// The format version the project needs (RequiredFormatVersion() in
+	// ProjectFile.h). The parser and the scheme edits of SchemeEdit.h keep
+	// it up to date; the writer writes RequiredFormatVersion() regardless.
 	int				formatVersion = 1;
 	std::vector<Configuration> configurations;
 	std::vector<Target> targets;
@@ -87,6 +136,7 @@ struct Project {
 
 bool operator==(const Configuration& a, const Configuration& b);
 bool operator==(const Target& a, const Target& b);
+bool operator==(const EnvironmentVariable& a, const EnvironmentVariable& b);
 bool operator==(const Scheme& a, const Scheme& b);
 bool operator==(const Group& a, const Group& b);
 bool operator==(const Project& a, const Project& b);

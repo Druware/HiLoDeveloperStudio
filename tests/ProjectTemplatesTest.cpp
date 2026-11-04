@@ -101,10 +101,11 @@ CreateAndCheck(TemplateKind kind, TargetType type, const std::string& name,
 
 	CPPUNIT_ASSERT_EQUAL(size_t(1), project.schemes.size());
 	BuildPlanner planner;
-	CPPUNIT_ASSERT(planner.Prepare(project, project.schemes[0], error));
+	CPPUNIT_ASSERT(planner.Prepare(project, project.schemes[0],
+		SchemeAction::Build, error));
 
 	Command dryRun = planner.MakeCommand(project, project.schemes[0],
-		BuildAction::Build);
+		SchemeAction::Build, BuildAction::Build);
 	dryRun.arguments = { "make", "-n", "-f", "Makefile", "all" };
 	std::string output;
 	CPPUNIT_ASSERT_EQUAL(0, Run(dryRun, output));
@@ -203,7 +204,7 @@ ProjectTemplatesTest::TestCommandLineToolBuildsAndRuns()
 	BuildPlanner planner;
 	std::string output;
 	CPPUNIT_ASSERT_EQUAL(0, Run(planner.MakeCommand(project, project.schemes[0],
-		BuildAction::Build), output));
+		SchemeAction::Run, BuildAction::Build), output));
 	output.clear();
 	CPPUNIT_ASSERT_EQUAL(0,
 		Run(planner.RunCommand(project, project.schemes[0]), output));
@@ -233,7 +234,7 @@ ProjectTemplatesTest::TestLibraries()
 	BuildPlanner planner;
 	std::string output;
 	CPPUNIT_ASSERT_EQUAL(0, Run(planner.MakeCommand(archive, archive.schemes[0],
-		BuildAction::Build), output));
+		SchemeAction::Build, BuildAction::Build), output));
 	CPPUNIT_ASSERT(Exists(BuildPlanner::ProductPath(archive, archive.targets[0],
 		archive.configurations[0])));
 }
@@ -376,8 +377,9 @@ ProjectTemplatesTest::TestUnitTestTarget()
 	scheme.targetName = "Tested-Unit";
 	scheme.configurationName = "Debug";
 	BuildPlanner planner;
-	CPPUNIT_ASSERT(planner.Prepare(project, scheme, error));
-	Command dryRun = planner.MakeCommand(project, scheme, BuildAction::Build);
+	CPPUNIT_ASSERT(planner.Prepare(project, scheme, SchemeAction::Test, error));
+	Command dryRun = planner.MakeCommand(project, scheme, SchemeAction::Test,
+		BuildAction::Build);
 	dryRun.arguments = { "make", "-n", "-f", "Makefile", "all" };
 	std::string output;
 	CPPUNIT_ASSERT_EQUAL(0, Run(dryRun, output));

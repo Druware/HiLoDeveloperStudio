@@ -124,7 +124,8 @@ BuildPlannerTest::TestPrepareWritesMakefileOnlyWhenChanged()
 
 	BuildPlanner planner;
 	std::string error;
-	CPPUNIT_ASSERT(planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT(planner.Prepare(project, scheme, SchemeAction::Build,
+		error));
 	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
 	CPPUNIT_ASSERT(IsDirectory(buildDirectory));
 	CPPUNIT_ASSERT_EQUAL(ReadTextFile(makefilePath),
@@ -134,11 +135,13 @@ BuildPlannerTest::TestPrepareWritesMakefileOnlyWhenChanged()
 
 	struct utimbuf times = { kOldTime, kOldTime };
 	CPPUNIT_ASSERT_EQUAL(0, utime(makefilePath.c_str(), &times));
-	CPPUNIT_ASSERT(planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT(planner.Prepare(project, scheme, SchemeAction::Build,
+		error));
 	CPPUNIT_ASSERT_EQUAL(kOldTime, ModificationTime(makefilePath));
 
 	project.configurations.at(0).settings["DEFINES"] = "CHANGED";
-	CPPUNIT_ASSERT(planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT(planner.Prepare(project, scheme, SchemeAction::Build,
+		error));
 	CPPUNIT_ASSERT(ModificationTime(makefilePath) != kOldTime);
 	CPPUNIT_ASSERT(Contains(ReadTextFile(makefilePath), "-DCHANGED"));
 }
@@ -153,32 +156,76 @@ BuildPlannerTest::TestPrepareReportsErrors()
 	std::string error;
 
 	Project unsaved = FixtureIn("");
-	CPPUNIT_ASSERT(!planner.Prepare(unsaved, unsaved.schemes.at(0), error));
+	CPPUNIT_ASSERT(!planner.Prepare(unsaved, unsaved.schemes.at(0),
+		SchemeAction::Build, error));
 	CPPUNIT_ASSERT(!error.empty());
 
 	Project project = FixtureIn(directory);
 	Scheme scheme = project.schemes.at(0);
 	scheme.targetName = "Missing";
 	error.clear();
-	CPPUNIT_ASSERT(!planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT(!planner.Prepare(project, scheme, SchemeAction::Build,
+		error));
 	CPPUNIT_ASSERT(Contains(error, "Missing"));
 
 	scheme = project.schemes.at(0);
 	scheme.configurationName = "Profile";
 	error.clear();
-	CPPUNIT_ASSERT(!planner.Prepare(project, scheme, error));
+	CPPUNIT_ASSERT(!planner.Prepare(project, scheme, SchemeAction::Build,
+		error));
 	CPPUNIT_ASSERT(Contains(error, "Profile"));
+
+	// Only the action's own configuration is checked (before anything is
+	// created).
+	scheme = project.schemes.at(0);
+	scheme.testConfigurationName = "Coverage";
+	error.clear();
+	CPPUNIT_ASSERT(!planner.Prepare(project, scheme, SchemeAction::Test,
+		error));
+	CPPUNIT_ASSERT(Contains(error, "Coverage"));
+	CPPUNIT_ASSERT(!IsDirectory(directory + "/build"));
 
 	Project invalid = project;
 	invalid.targets.at(0).sources.push_back("other/main.cpp");
 	error.clear();
-	CPPUNIT_ASSERT(!planner.Prepare(invalid, invalid.schemes.at(0), error));
+	CPPUNIT_ASSERT(!planner.Prepare(invalid, invalid.schemes.at(0),
+		SchemeAction::Build, error));
 	CPPUNIT_ASSERT(Contains(error, "other/main.cpp"));
 
 	std::ofstream(directory + "/build") << "not a directory";
 	error.clear();
-	CPPUNIT_ASSERT(!planner.Prepare(project, project.schemes.at(0), error));
+	CPPUNIT_ASSERT(!planner.Prepare(project, project.schemes.at(0),
+		SchemeAction::Build, error));
 	CPPUNIT_ASSERT(Contains(error, "build"));
+}
+
+
+// Run, Debug and Test build and run their own configuration; the others
+// fall back to Build's.
+void
+BuildPlannerTest::TestPrepareBuildsActionConfiguration()
+{
+	std::string directory = FreshDirectory("BuildPlannerActions");
+	CPPUNIT_ASSERT(!directory.empty());
+	Project project = FixtureIn(directory);
+	Scheme scheme = project.schemes.at(0);
+	scheme.runConfigurationName = "Release";
+	// Not checked by Run or Debug.
+	scheme.testConfigurationName = "Coverage";
+
+	BuildPlanner planner;
+	std::string error;
+	CPPUNIT_ASSERT(planner.Prepare(project, scheme, SchemeAction::Run, error));
+	CPPUNIT_ASSERT(IsDirectory(directory + "/build/HelloHaiku-Release"));
+	CPPUNIT_ASSERT(!IsDirectory(directory + "/build/HelloHaiku-Debug"));
+	CPPUNIT_ASSERT_EQUAL(
+		ReadTextFile(directory + "/build/HelloHaiku-Release/Makefile"),
+		MakefileGenerator().Generate(project, project.targets.at(0),
+			*project.FindConfiguration("Release")));
+
+	CPPUNIT_ASSERT(planner.Prepare(project, scheme, SchemeAction::Debug,
+		error));
+	CPPUNIT_ASSERT(IsDirectory(directory + "/build/HelloHaiku-Debug"));
 }
 
 
@@ -190,7 +237,8 @@ BuildPlannerTest::TestCommands()
 	scheme.arguments = { "--verbose", "two words" };
 	BuildPlanner planner;
 
-	Command build = planner.MakeCommand(project, scheme, BuildAction::Build);
+	Command build = planner.MakeCommand(project, scheme, SchemeAction::Build,
+		BuildAction::Build);
 	CPPUNIT_ASSERT_EQUAL(
 		std::string("/boot/home/HelloHaiku/build/HelloHaiku-Debug"),
 		build.workingDirectory);
@@ -200,7 +248,8 @@ BuildPlannerTest::TestCommands()
 	CPPUNIT_ASSERT(build.arguments == (std::vector<std::string>{ "make", "-f",
 		"Makefile", "all" }));
 
-	Command clean = planner.MakeCommand(project, scheme, BuildAction::Clean);
+	Command clean = planner.MakeCommand(project, scheme, SchemeAction::Build,
+		BuildAction::Clean);
 	CPPUNIT_ASSERT_EQUAL(clean.workingDirectory, build.workingDirectory);
 	CPPUNIT_ASSERT_EQUAL(size_t(5), clean.arguments.size());
 	CPPUNIT_ASSERT(IsJobsArgument(clean.arguments[1]));
@@ -214,9 +263,72 @@ BuildPlannerTest::TestCommands()
 	CPPUNIT_ASSERT(run.arguments == (std::vector<std::string>{
 		"/boot/home/HelloHaiku/build/HelloHaiku-Debug/HelloHaiku",
 		"--verbose", "two words" }));
+	CPPUNIT_ASSERT(run.environment.empty());
 
 	scheme.targetName = "Missing";
 	CPPUNIT_ASSERT(planner.RunCommand(project, scheme).arguments.empty());
+}
+
+
+void
+BuildPlannerTest::TestActionCommands()
+{
+	Project project = FixtureIn("/boot/home/HelloHaiku");
+	Scheme scheme = project.schemes.at(0);
+	scheme.runConfigurationName = "Release";
+	scheme.testConfigurationName = "Release";
+	scheme.arguments = { "--verbose" };
+	scheme.environment = { { "TRACE", "1" }, { "TRACE", "2" } };
+	BuildPlanner planner;
+
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/HelloHaiku/build/HelloHaiku-Debug"),
+		planner.MakeCommand(project, scheme, SchemeAction::Build,
+			BuildAction::Build).workingDirectory);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/HelloHaiku/build/HelloHaiku-Release"),
+		planner.MakeCommand(project, scheme, SchemeAction::Run,
+			BuildAction::Build).workingDirectory);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/HelloHaiku/build/HelloHaiku-Debug"),
+		planner.MakeCommand(project, scheme, SchemeAction::Debug,
+			BuildAction::Build).workingDirectory);
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("/boot/home/HelloHaiku/build/HelloHaiku-Release"),
+		planner.MakeCommand(project, scheme, SchemeAction::Test,
+			BuildAction::Build).workingDirectory);
+
+	const std::string releaseProduct
+		= "/boot/home/HelloHaiku/build/HelloHaiku-Release/HelloHaiku";
+	Command run = planner.RunCommand(project, scheme);
+	CPPUNIT_ASSERT(run.arguments == (std::vector<std::string>{
+		releaseProduct, "--verbose" }));
+	CPPUNIT_ASSERT(run.environment == scheme.environment);
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/HelloHaiku"),
+		run.workingDirectory);
+
+	Command debug = planner.RunCommand(project, scheme, SchemeAction::Debug);
+	CPPUNIT_ASSERT(debug.arguments == (std::vector<std::string>{
+		"/boot/home/HelloHaiku/build/HelloHaiku-Debug/HelloHaiku",
+		"--verbose" }));
+
+	// The product path stays absolute in another working directory.
+	scheme.workingDirectory = "data/in";
+	run = planner.RunCommand(project, scheme);
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/HelloHaiku/data/in"),
+		run.workingDirectory);
+	CPPUNIT_ASSERT_EQUAL(releaseProduct, run.arguments.at(0));
+	scheme.workingDirectory = "/boot/home/elsewhere";
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/elsewhere"),
+		planner.RunCommand(project, scheme).workingDirectory);
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/elsewhere"),
+		BuildPlanner::WorkingDirectory(project, scheme));
+
+	CPPUNIT_ASSERT(CanLaunch(TargetType::Application));
+	CPPUNIT_ASSERT(CanLaunch(TargetType::CommandLineTool));
+	CPPUNIT_ASSERT(CanLaunch(TargetType::UnitTest));
+	CPPUNIT_ASSERT(!CanLaunch(TargetType::SharedLibrary));
+	CPPUNIT_ASSERT(!CanLaunch(TargetType::StaticLibrary));
 }
 
 
@@ -231,7 +343,12 @@ BuildPlannerTest::suite()
 		&BuildPlannerTest::TestPrepareWritesMakefileOnlyWhenChanged));
 	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>(
 		"PrepareReportsErrors", &BuildPlannerTest::TestPrepareReportsErrors));
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>(
+		"PrepareBuildsActionConfiguration",
+		&BuildPlannerTest::TestPrepareBuildsActionConfiguration));
 	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("Commands",
 		&BuildPlannerTest::TestCommands));
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("ActionCommands",
+		&BuildPlannerTest::TestActionCommands));
 	return suite;
 }

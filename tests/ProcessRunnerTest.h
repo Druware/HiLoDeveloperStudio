@@ -19,6 +19,9 @@ public:
 			void				TestKillTerminatesPromptly();
 			void				TestUsesWorkingDirectory();
 			void				TestReportsExecFailure();
+			void				TestRejectsMissingWorkingDirectory();
+			void				TestAppliesEnvironment();
+			void				TestLooksUpProgramOnChildPath();
 			void				TestRejectsInvalidUse();
 			void				TestKillHardStopsChildIgnoringTerm();
 			void				TestKillHardWhenIdleDoesNothing();

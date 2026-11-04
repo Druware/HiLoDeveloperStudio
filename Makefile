@@ -50,6 +50,7 @@ SRCS = \
 	src/core/ProjectSearch.cpp \
 	src/core/ProjectTemplates.cpp \
 	src/core/RecentPaths.cpp \
+	src/core/SchemeEdit.cpp \
 	src/core/SseParser.cpp \
 	src/core/SymbolIndex.cpp \
 	src/core/SymbolScanner.cpp \

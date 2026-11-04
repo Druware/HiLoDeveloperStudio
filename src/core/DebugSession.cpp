@@ -85,15 +85,12 @@ DebugSession::DebugSession()
 
 Command
 DebugSession::LaunchCommand(const std::string& gdbPath,
-	const std::string& product, const std::vector<std::string>& arguments,
-	const std::string& workingDirectory)
+	const Command& program)
 {
-	Command command;
-	command.workingDirectory = workingDirectory;
-	command.arguments = { gdbPath, "--interpreter=mi2", "-q", "--args",
-		product };
-	command.arguments.insert(command.arguments.end(), arguments.begin(),
-		arguments.end());
+	Command command = program;
+	command.arguments = { gdbPath, "--interpreter=mi2", "-q", "--args" };
+	command.arguments.insert(command.arguments.end(),
+		program.arguments.begin(), program.arguments.end());
 	return command;
 }
 

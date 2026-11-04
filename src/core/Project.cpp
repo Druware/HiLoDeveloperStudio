@@ -25,6 +25,22 @@ static const TargetTypeEntry kTargetTypes[] = {
 };
 
 
+// The blanks the project file trims from values.
+static const char* kBlanks = " \t\r";
+
+
+static std::string
+TrimBlanks(const std::string& text)
+{
+	size_t start = text.find_first_not_of(kBlanks);
+	if (start == std::string::npos)
+		return std::string();
+
+	size_t end = text.find_last_not_of(kBlanks);
+	return text.substr(start, end - start + 1);
+}
+
+
 // Settings whose layers are joined with a space instead of replaced.
 static bool
 IsConcatenatedSetting(const std::string& name)
@@ -73,6 +89,56 @@ TargetTypeFromName(const std::string& name, TargetType& type)
 }
 
 
+bool
+CanLaunch(TargetType type)
+{
+	switch (type) {
+		case TargetType::SharedLibrary:
+		case TargetType::StaticLibrary:
+			return false;
+		case TargetType::Application:
+		case TargetType::CommandLineTool:
+		case TargetType::UnitTest:
+			break;
+	}
+	return true;
+}
+
+
+bool
+IsEnvironmentVariableName(const std::string& name)
+{
+	if (name.empty() || (name[0] >= '0' && name[0] <= '9'))
+		return false;
+
+	for (char c : name) {
+		bool valid = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+			|| (c >= '0' && c <= '9') || c == '_';
+		if (!valid)
+			return false;
+	}
+	return true;
+}
+
+
+bool
+ParseEnvironmentVariable(const std::string& text,
+	EnvironmentVariable& variable)
+{
+	size_t equals = text.find('=');
+	if (equals == std::string::npos)
+		return false;
+
+	std::string name = TrimBlanks(text.substr(0, equals));
+	if (!IsEnvironmentVariableName(name))
+		return false;
+
+	variable.name = name;
+	variable.value = TrimBlanks(text.substr(equals + 1));
+	return true;
+}
+
+
 std::string
 Target::ProductName() const
 {
@@ -102,6 +168,29 @@ Target::EffectiveSettings(const Configuration& configuration) const
 		OverlaySettings(result, perConfiguration->second);
 
 	return result;
+}
+
+
+const std::string&
+Scheme::ConfigurationName(SchemeAction action) const
+{
+	const std::string* own = nullptr;
+	switch (action) {
+		case SchemeAction::Build:
+			break;
+		case SchemeAction::Run:
+			own = &runConfigurationName;
+			break;
+		case SchemeAction::Debug:
+			own = &debugConfigurationName;
+			break;
+		case SchemeAction::Test:
+			own = &testConfigurationName;
+			break;
+	}
+	if (own != nullptr && !own->empty())
+		return *own;
+	return configurationName;
 }
 
 
@@ -158,11 +247,22 @@ operator==(const Target& a, const Target& b)
 
 
 bool
+operator==(const EnvironmentVariable& a, const EnvironmentVariable& b)
+{
+	return a.name == b.name && a.value == b.value;
+}
+
+
+bool
 operator==(const Scheme& a, const Scheme& b)
 {
 	return a.name == b.name && a.targetName == b.targetName
 		&& a.configurationName == b.configurationName
-		&& a.arguments == b.arguments;
+		&& a.runConfigurationName == b.runConfigurationName
+		&& a.debugConfigurationName == b.debugConfigurationName
+		&& a.testConfigurationName == b.testConfigurationName
+		&& a.arguments == b.arguments && a.environment == b.environment
+		&& a.workingDirectory == b.workingDirectory;
 }
 
 

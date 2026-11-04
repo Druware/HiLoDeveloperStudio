@@ -176,6 +176,7 @@ private:
 									bool debugAfterBuild = false);
 			bool				_StartSchemeBuild(
 									const HaikuCode::Scheme& scheme,
+									HaikuCode::SchemeAction schemeAction,
 									HaikuCode::BuildAction buildAction,
 									Action action);
 			void				_StartRun();

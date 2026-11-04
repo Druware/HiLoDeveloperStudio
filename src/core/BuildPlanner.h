@@ -24,9 +24,17 @@ enum class BuildAction {
 struct Command {
 	std::string		workingDirectory;
 	std::vector<std::string> arguments;
+	// Set on top of the inherited environment, in order. The initializer
+	// lets Command{directory, {arguments...}} leave it out without a
+	// -Wmissing-field-initializers warning.
+	std::vector<EnvironmentVariable> environment = {};
 };
 
 
+// The configuration of each call is the scheme's for the given
+// SchemeAction (Scheme::ConfigurationName()): Run, Debug and Test build
+// their own configuration before they start the product, and Clean cleans
+// Build's.
 class BuildPlanner {
 public:
 	static	std::string	BuildDirectory(const Project& project,
@@ -35,18 +43,28 @@ public:
 	static	std::string	ProductPath(const Project& project,
 							const Target& target,
 							const Configuration& configuration);
+			// The scheme's working directory as an absolute path: the
+			// project directory when it is empty, else the directory
+			// itself when it begins with '/', else relative to the project
+			// directory.
+	static	std::string	WorkingDirectory(const Project& project,
+							const Scheme& scheme);
 
 			bool		Prepare(const Project& project,
-							const Scheme& scheme,
+							const Scheme& scheme, SchemeAction action,
 							std::string& error) const;
 			// {buildDirectory, {"make", "-j<N>", "-f", "Makefile",
 			// "all" | "clean"}} with N the number of online processors
 			// (at least 1).
 			Command		MakeCommand(const Project& project,
-							const Scheme& scheme,
-							BuildAction action) const;
+							const Scheme& scheme, SchemeAction action,
+							BuildAction buildAction) const;
+			// The product of action's configuration (Run or Debug) with
+			// the scheme's arguments, environment and working directory.
+			// The product path is absolute, as the project directory is.
 			Command		RunCommand(const Project& project,
-							const Scheme& scheme) const;
+							const Scheme& scheme,
+							SchemeAction action = SchemeAction::Run) const;
 };
 
 

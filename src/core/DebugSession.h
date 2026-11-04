@@ -109,11 +109,15 @@ class DebugSession {
 public:
 								DebugSession();
 
+			// gdb on program (BuildPlanner::RunCommand() for
+			// SchemeAction::Debug): "gdbPath --interpreter=mi2 -q --args"
+			// followed by program's arguments, the product first, started
+			// in program's working directory with program's environment.
+			// The program inherits both from gdb, which needs no command
+			// of its own for them and passes the values unquoted; gdb
+			// itself runs with that environment too.
 	static	Command				LaunchCommand(const std::string& gdbPath,
-									const std::string& product,
-									const std::vector<std::string>&
-										arguments,
-									const std::string& workingDirectory);
+									const Command& program);
 	static	std::vector<std::string> SetupCommands();
 	static	std::string			BreakInsertCommand(const std::string& file,
 									int32_t line);

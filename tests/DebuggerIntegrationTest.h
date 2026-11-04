@@ -16,6 +16,7 @@ public:
 								DebuggerIntegrationTest(std::string name = "");
 
 			void				TestWithGdb();
+			void				TestProgramSeesSchemeSettings();
 
 	static	CppUnit::Test*		suite();
 };

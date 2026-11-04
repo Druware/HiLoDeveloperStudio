@@ -53,6 +53,7 @@ target HaikuCode
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
 	source src/core/RecentPaths.cpp
+	source src/core/SchemeEdit.cpp
 	source src/core/SseParser.cpp
 	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
@@ -146,6 +147,7 @@ target HaikuCode
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
 	header src/core/RecentPaths.h
+	header src/core/SchemeEdit.h
 	header src/core/SseParser.h
 	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
@@ -248,6 +250,7 @@ target CoreTests
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
 	source src/core/RecentPaths.cpp
+	source src/core/SchemeEdit.cpp
 	source src/core/SseParser.cpp
 	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
@@ -295,6 +298,7 @@ target CoreTests
 	source tests/ProjectSearchTest.cpp
 	source tests/ProjectTemplatesTest.cpp
 	source tests/RecentPathsTest.cpp
+	source tests/SchemeEditTest.cpp
 	source tests/SseParserTest.cpp
 	source tests/SymbolIndexTest.cpp
 	source tests/SymbolScannerTest.cpp
@@ -344,6 +348,7 @@ target CoreTests
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
 	header src/core/RecentPaths.h
+	header src/core/SchemeEdit.h
 	header src/core/SseParser.h
 	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
@@ -394,6 +399,7 @@ target CoreTests
 	header tests/ProjectSearchTest.h
 	header tests/ProjectTemplatesTest.h
 	header tests/RecentPathsTest.h
+	header tests/SchemeEditTest.h
 	header tests/SseParserTest.h
 	header tests/SymbolIndexTest.h
 	header tests/SymbolScannerTest.h
@@ -503,6 +509,8 @@ group Core
 	file src/core/ProjectTemplates.h
 	file src/core/RecentPaths.cpp
 	file src/core/RecentPaths.h
+	file src/core/SchemeEdit.cpp
+	file src/core/SchemeEdit.h
 	file src/core/SseParser.cpp
 	file src/core/SseParser.h
 	file src/core/SymbolIndex.cpp
@@ -682,6 +690,8 @@ group Tests
 	file tests/ProjectTemplatesTest.h
 	file tests/RecentPathsTest.cpp
 	file tests/RecentPathsTest.h
+	file tests/SchemeEditTest.cpp
+	file tests/SchemeEditTest.h
 	file tests/SseParserTest.cpp
 	file tests/SseParserTest.h
 	file tests/SymbolIndexTest.cpp

@@ -2465,14 +2465,16 @@ MainWindow::_StartDebugging()
 	const HaikuCode::Target* target = scheme != NULL
 		? fProject.FindTarget(scheme->targetName) : NULL;
 	const HaikuCode::Configuration* configuration = scheme != NULL
-		? fProject.FindConfiguration(scheme->configurationName) : NULL;
+		? fProject.FindConfiguration(
+			scheme->ConfigurationName(HaikuCode::SchemeAction::Debug))
+		: NULL;
 	if (target == NULL || configuration == NULL || fDebugRunner == NULL)
 		return;
 
-	const std::string product = HaikuCode::BuildPlanner::ProductPath(
-		fProject, *target, *configuration);
+	HaikuCode::BuildPlanner planner;
 	HaikuCode::Command command = HaikuCode::DebugSession::LaunchCommand("gdb",
-		product, scheme->arguments, fProject.directory);
+		planner.RunCommand(fProject, *scheme,
+			HaikuCode::SchemeAction::Debug));
 
 	fDebugSession = HaikuCode::DebugSession();
 	fDebugExecFailed = false;
@@ -3021,7 +3023,13 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 
 	const Action kind = action == HaikuCode::BuildAction::Build
 		? kBuildAction : kCleanAction;
-	if (!_StartSchemeBuild(*scheme, action, kind))
+	// Run and Debug build the configuration they run.
+	HaikuCode::SchemeAction schemeAction = HaikuCode::SchemeAction::Build;
+	if (debugAfterBuild)
+		schemeAction = HaikuCode::SchemeAction::Debug;
+	else if (runAfterBuild)
+		schemeAction = HaikuCode::SchemeAction::Run;
+	if (!_StartSchemeBuild(*scheme, schemeAction, action, kind))
 		return;
 
 	fRunAfterBuild = runAfterBuild;
@@ -3033,7 +3041,8 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 // could not start, after logging why.
 bool
 MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
-	HaikuCode::BuildAction buildAction, Action action)
+	HaikuCode::SchemeAction schemeAction, HaikuCode::BuildAction buildAction,
+	Action action)
 {
 	const bool build = buildAction == HaikuCode::BuildAction::Build;
 	const char* failedActivity = build
@@ -3052,14 +3061,14 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 	status_t status = B_NO_MEMORY;
 	if (fBuildRunner == NULL)
 		error = strerror(status);
-	else if (planner.Prepare(fProject, scheme, error))
+	else if (planner.Prepare(fProject, scheme, schemeAction, error))
 		status = B_OK;
 	else
 		status = B_ERROR;
 
 	const HaikuCode::Target* target = fProject.FindTarget(scheme.targetName);
 	const HaikuCode::Configuration* configuration
-		= fProject.FindConfiguration(scheme.configurationName);
+		= fProject.FindConfiguration(scheme.ConfigurationName(schemeAction));
 	if (status == B_OK) {
 		// Prepare() has checked that both exist.
 		fBuildDirectory = HaikuCode::BuildPlanner::BuildDirectory(fProject,
@@ -3073,7 +3082,7 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 		}
 
 		status = fBuildRunner->Start(planner.MakeCommand(fProject, scheme,
-			buildAction), kMsgBuildFinished, error);
+			schemeAction, buildAction), kMsgBuildFinished, error);
 	}
 
 	if (status != B_OK) {
@@ -3310,9 +3319,11 @@ MainWindow::_TestConfigurationName() const
 {
 	const HaikuCode::Scheme* scheme
 		= fProject.FindScheme(fActiveScheme.String());
-	if (scheme != NULL
-		&& fProject.FindConfiguration(scheme->configurationName) != NULL) {
-		return scheme->configurationName;
+	if (scheme != NULL) {
+		const std::string& name
+			= scheme->ConfigurationName(HaikuCode::SchemeAction::Test);
+		if (fProject.FindConfiguration(name) != NULL)
+			return name;
 	}
 	if (!fProject.configurations.empty())
 		return fProject.configurations.front().name;
@@ -3394,8 +3405,8 @@ MainWindow::_StartNextTest()
 	fTestScheme.configurationName = _TestConfigurationName();
 	fTestName = request.name;
 	fTestsRunning = false;
-	if (!_StartSchemeBuild(fTestScheme, HaikuCode::BuildAction::Build,
-			kTestAction)) {
+	if (!_StartSchemeBuild(fTestScheme, HaikuCode::SchemeAction::Test,
+			HaikuCode::BuildAction::Build, kTestAction)) {
 		fTestQueue.clear();
 	}
 }

@@ -112,9 +112,21 @@ BuildPlanner::ProductPath(const Project& project, const Target& target,
 }
 
 
+std::string
+BuildPlanner::WorkingDirectory(const Project& project, const Scheme& scheme)
+{
+	const std::string& directory = scheme.workingDirectory;
+	if (directory.empty())
+		return project.directory;
+	if (directory[0] == '/')
+		return directory;
+	return project.directory + "/" + directory;
+}
+
+
 bool
 BuildPlanner::Prepare(const Project& project, const Scheme& scheme,
-	std::string& error) const
+	SchemeAction action, std::string& error) const
 {
 	if (project.directory.empty()) {
 		error = "the project has not been saved yet";
@@ -128,12 +140,13 @@ BuildPlanner::Prepare(const Project& project, const Scheme& scheme,
 		return false;
 	}
 
+	const std::string& configurationName = scheme.ConfigurationName(action);
 	const Configuration* configuration
-		= project.FindConfiguration(scheme.configurationName);
+		= project.FindConfiguration(configurationName);
 	if (configuration == nullptr) {
 		error = "scheme '" + scheme.name
-			+ "' references unknown configuration '"
-			+ scheme.configurationName + "'";
+			+ "' references unknown configuration '" + configurationName
+			+ "'";
 		return false;
 	}
 
@@ -160,15 +173,15 @@ BuildPlanner::Prepare(const Project& project, const Scheme& scheme,
 
 Command
 BuildPlanner::MakeCommand(const Project& project, const Scheme& scheme,
-	BuildAction action) const
+	SchemeAction action, BuildAction buildAction) const
 {
 	Command command;
 	command.workingDirectory = BuildDirectoryFor(project, scheme.targetName,
-		scheme.configurationName);
+		scheme.ConfigurationName(action));
 	long processors = sysconf(_SC_NPROCESSORS_ONLN);
 	command.arguments = { "make",
 		"-j" + std::to_string(processors < 1 ? 1 : processors), "-f",
-		"Makefile", action == BuildAction::Build ? "all" : "clean" };
+		"Makefile", buildAction == BuildAction::Build ? "all" : "clean" };
 	return command;
 }
 
@@ -176,14 +189,16 @@ BuildPlanner::MakeCommand(const Project& project, const Scheme& scheme,
 // Returns a command without arguments when the scheme cannot be resolved;
 // Prepare() reports the reason.
 Command
-BuildPlanner::RunCommand(const Project& project, const Scheme& scheme) const
+BuildPlanner::RunCommand(const Project& project, const Scheme& scheme,
+	SchemeAction action) const
 {
 	Command command;
-	command.workingDirectory = project.directory;
+	command.workingDirectory = WorkingDirectory(project, scheme);
+	command.environment = scheme.environment;
 
 	const Target* target = project.FindTarget(scheme.targetName);
 	const Configuration* configuration
-		= project.FindConfiguration(scheme.configurationName);
+		= project.FindConfiguration(scheme.ConfigurationName(action));
 	if (target == nullptr || configuration == nullptr)
 		return command;
 
