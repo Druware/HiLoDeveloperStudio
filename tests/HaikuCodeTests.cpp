@@ -13,6 +13,7 @@
 #include "CatkeysTest.h"
 #include "ChatModeTest.h"
 #include "ChatProtocolTest.h"
+#include "ChatReadAccessTest.h"
 #include "ChatSessionTest.h"
 #include "ChatToolsTest.h"
 #include "ChatTransportTest.h"
@@ -66,6 +67,7 @@ addonTestFunc()
 	suite->addTest(CatkeysTest::suite());
 	suite->addTest(ChatModeTest::suite());
 	suite->addTest(ChatProtocolTest::suite());
+	suite->addTest(ChatReadAccessTest::suite());
 	suite->addTest(ChatSessionTest::suite());
 	suite->addTest(ChatToolsTest::suite());
 	suite->addTest(ChatTransportTest::suite());

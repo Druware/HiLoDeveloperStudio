@@ -20,6 +20,8 @@ public:
 			void				TestActions();
 			void				TestNotes();
 			void				TestRefusalAndDenial();
+			void				TestOutsideReadPredicate();
+			void				TestReadDeniedResult();
 
 	static	CppUnit::Test*		suite();
 };

@@ -3772,8 +3772,10 @@ MainWindow::ReadProjectFile(const std::string& relativePath,
 		return false;
 	}
 
-	// The open tab's text, so that unsaved edits count.
-	const std::string path = fProject.directory + "/" + relativePath;
+	// The open tab's text, so that unsaved edits count. An absolute path
+	// comes from the chat's read check (CheckReadPath).
+	const std::string path = !relativePath.empty() && relativePath[0] == '/'
+		? relativePath : fProject.directory + "/" + relativePath;
 	if (_DocumentText(path, text)) {
 		exists = true;
 		return true;

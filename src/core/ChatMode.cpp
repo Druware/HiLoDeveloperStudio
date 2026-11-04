@@ -14,6 +14,23 @@ namespace HaikuCode {
 static const char* const kReadOnlyToolList = "list_files, read_file, "
 	"search_project, build_issues and build_output";
 
+// How read_file treats a file outside the project directory, as the notes
+// say it. Each replaces the sentence of the read_file description that
+// refuses such paths, as the tool definitions stay the same in every mode.
+static const char* const kOutsideAskClause = " read_file can also read a "
+	"file outside the project directory, named by an absolute path or by a "
+	"path with \"..\" components, but the user is asked first and may deny "
+	"it; a denied read comes back as a tool result, so do not ask for that "
+	"file again unless the user says you may. propose_change and the other "
+	"tools stay inside the project. This replaces what the read_file "
+	"description says about absolute and \"..\" paths being refused.";
+static const char* const kOutsideAutoClause = " read_file can also read any "
+	"file outside the project directory that the user's account can read, "
+	"named by an absolute path or by a path with \"..\" components, without "
+	"asking. propose_change and the other tools stay inside the project. "
+	"This replaces what the read_file description says about absolute and "
+	"\"..\" paths being refused.";
+
 
 const char*
 ChatModeName(ChatMode mode)
@@ -89,6 +106,13 @@ ChatCallActionFor(ChatMode mode, ChatTool tool)
 }
 
 
+bool
+ChatModeAsksToReadOutside(ChatMode mode)
+{
+	return mode != ChatMode::Auto;
+}
+
+
 std::string
 ChatModeNote(ChatMode mode)
 {
@@ -100,19 +124,19 @@ ChatModeNote(ChatMode mode)
 			return prefix + "Plan mode: only the read-only tools run ("
 				+ kReadOnlyToolList + "); build, run_tests and "
 				"propose_change are refused. Investigate and answer with a "
-				"plan; change nothing." + suffix;
+				"plan; change nothing." + kOutsideAskClause + suffix;
 		case ChatMode::Ask:
 			return prefix + "Ask mode: the user must approve each build and "
 				"test run before it starts, and reviews each proposed "
-				"change." + suffix;
+				"change." + kOutsideAskClause + suffix;
 		case ChatMode::Allow:
 			return prefix + "Allow mode: builds and test runs start "
 				"without asking, and the user reviews each proposed "
-				"change." + suffix;
+				"change." + kOutsideAskClause + suffix;
 		case ChatMode::Auto:
 			return prefix + "Auto mode: builds and test runs start without "
 				"asking, and each proposed change is applied at once, "
-				"without the user's review." + suffix;
+				"without the user's review." + kOutsideAutoClause + suffix;
 	}
 	return std::string();
 }
@@ -136,6 +160,15 @@ ChatDeniedResult(ChatTool tool, const std::string& action)
 	if (action == "clean")
 		return "The user denied this clean.";
 	return "The user denied this build.";
+}
+
+
+std::string
+ChatReadDeniedResult(const std::string& path)
+{
+	return "The user denied reading " + path + ", which is outside the "
+		"project directory. Do not ask for it again unless the user says you "
+		"may; continue with the project's files or ask the user.";
 }
 
 

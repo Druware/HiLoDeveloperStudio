@@ -162,6 +162,28 @@ ChatModeTest::TestNotes()
 	// are applied without review.
 	CPPUNIT_ASSERT(Contains(ChatModeNote(ChatMode::Ask), "approve"));
 	CPPUNIT_ASSERT(Contains(ChatModeNote(ChatMode::Auto), "without"));
+
+	// Reading outside the project: Plan, Ask and Allow ask first, Auto does
+	// not; each note says that it replaces the read_file description's
+	// rule, and that the other tools stay inside the project.
+	for (ChatMode mode : { ChatMode::Plan, ChatMode::Ask, ChatMode::Allow }) {
+		const std::string note = ChatModeNote(mode);
+		CPPUNIT_ASSERT_MESSAGE(note,
+			Contains(note, "outside the project directory"));
+		CPPUNIT_ASSERT_MESSAGE(note, Contains(note, "asked first"));
+		CPPUNIT_ASSERT_MESSAGE(note, Contains(note, "propose_change"));
+		CPPUNIT_ASSERT_MESSAGE(note,
+			Contains(note, "This replaces what the read_file description"));
+		CPPUNIT_ASSERT_MESSAGE(note, Contains(note, "This holds until"));
+	}
+	const std::string automatic = ChatModeNote(ChatMode::Auto);
+	CPPUNIT_ASSERT(Contains(automatic, "outside the project directory"));
+	CPPUNIT_ASSERT(Contains(automatic, "without asking"));
+	CPPUNIT_ASSERT(!Contains(automatic, "asked first"));
+	CPPUNIT_ASSERT(Contains(automatic, "propose_change"));
+	CPPUNIT_ASSERT(Contains(automatic,
+		"This replaces what the read_file description"));
+	CPPUNIT_ASSERT(Contains(automatic, "This holds until"));
 }
 
 
@@ -188,6 +210,26 @@ ChatModeTest::TestRefusalAndDenial()
 }
 
 
+void
+ChatModeTest::TestOutsideReadPredicate()
+{
+	CPPUNIT_ASSERT(ChatModeAsksToReadOutside(ChatMode::Plan));
+	CPPUNIT_ASSERT(ChatModeAsksToReadOutside(ChatMode::Ask));
+	CPPUNIT_ASSERT(ChatModeAsksToReadOutside(ChatMode::Allow));
+	CPPUNIT_ASSERT(!ChatModeAsksToReadOutside(ChatMode::Auto));
+}
+
+
+void
+ChatModeTest::TestReadDeniedResult()
+{
+	const std::string result = ChatReadDeniedResult("/x/y");
+	CPPUNIT_ASSERT(Contains(result, "/x/y"));
+	CPPUNIT_ASSERT(Contains(result, "denied"));
+	CPPUNIT_ASSERT(Contains(result, "outside the project directory"));
+}
+
+
 CppUnit::Test*
 ChatModeTest::suite()
 {
@@ -202,5 +244,9 @@ ChatModeTest::suite()
 		&ChatModeTest::TestNotes));
 	suite->addTest(new CppUnit::TestCaller<ChatModeTest>(
 		"RefusalAndDenial", &ChatModeTest::TestRefusalAndDenial));
+	suite->addTest(new CppUnit::TestCaller<ChatModeTest>(
+		"OutsideReadPredicate", &ChatModeTest::TestOutsideReadPredicate));
+	suite->addTest(new CppUnit::TestCaller<ChatModeTest>(
+		"ReadDeniedResult", &ChatModeTest::TestReadDeniedResult));
 	return suite;
 }
