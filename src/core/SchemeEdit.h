@@ -70,9 +70,11 @@ bool			ValidateScheme(const Project& project, const Scheme& scheme,
 // directory trimmed as the project file would read them back, then replaces
 // the stored scheme named originalName in place (a rename keeps its
 // position) or, when no stored scheme has that name (a default or a new
-// scheme), appends it. Updates project.formatVersion.
+// scheme), appends it. Updates project.formatVersion. savedName, when not
+// nullptr, receives the name as stored, trimmed.
 bool			SaveScheme(Project& project, const std::string& originalName,
-					const Scheme& scheme, std::string& error);
+					const Scheme& scheme, std::string& error,
+					std::string* savedName = nullptr);
 
 // Removes a stored scheme; a default scheme cannot be removed. Updates
 // project.formatVersion.

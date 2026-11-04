@@ -88,6 +88,8 @@ SRCS = \
 	src/ui/ProjectEditorView.cpp \
 	src/ui/ProjectItem.cpp \
 	src/ui/ProjectNavigatorView.cpp \
+	src/ui/SchemeEditorWindow.cpp \
+	src/ui/SchemeMenu.cpp \
 	src/ui/SourceControlNavigatorView.cpp \
 	src/ui/SourceTextView.cpp \
 	src/ui/SymbolsNavigatorView.cpp \

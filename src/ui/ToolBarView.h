@@ -7,12 +7,14 @@
 
 
 #include <GroupView.h>
+#include <String.h>
 
 #include <string>
 #include <vector>
 
 
 class BButton;
+class BMenuField;
 class BPopUpMenu;
 class BStringView;
 
@@ -24,8 +26,12 @@ public:
 			void				SetActivity(const char* text);
 			void				SetSchemes(
 									const std::vector<std::string>& names);
-									// An empty list shows "No Scheme".
-			void				SetActiveScheme(const char* name);
+									// The pop-up of SchemeMenu.h; an empty
+									// list shows "No Scheme".
+			void				SetActiveScheme(const char* name,
+									bool canDelete);
+									// Marks the scheme and shows its name;
+									// an empty name shows "No Scheme".
 			const char*			SchemeName() const;
 			void				SetPanesVisible(bool navigator,
 									bool debugArea, bool inspector);
@@ -34,9 +40,9 @@ public:
 									// them.
 
 private:
-			void				_AddNoSchemeItem();
-
 			BPopUpMenu*			fSchemeMenu;
+			BMenuField*			fSchemeField;
+			BString				fSchemeName;
 			BStringView*		fActivityView;
 			BButton*			fNavigatorButton;
 			BButton*			fDebugAreaButton;

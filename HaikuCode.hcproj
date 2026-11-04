@@ -91,6 +91,8 @@ target HaikuCode
 	source src/ui/ProjectEditorView.cpp
 	source src/ui/ProjectItem.cpp
 	source src/ui/ProjectNavigatorView.cpp
+	source src/ui/SchemeEditorWindow.cpp
+	source src/ui/SchemeMenu.cpp
 	source src/ui/SourceControlNavigatorView.cpp
 	source src/ui/SourceTextView.cpp
 	source src/ui/SymbolsNavigatorView.cpp
@@ -186,6 +188,8 @@ target HaikuCode
 	header src/ui/ProjectEditorView.h
 	header src/ui/ProjectItem.h
 	header src/ui/ProjectNavigatorView.h
+	header src/ui/SchemeEditorWindow.h
+	header src/ui/SchemeMenu.h
 	header src/ui/SourceControlNavigatorView.h
 	header src/ui/SourceTextView.h
 	header src/ui/SymbolsNavigatorView.h
@@ -589,6 +593,10 @@ group UI
 	file src/ui/ProjectItem.h
 	file src/ui/ProjectNavigatorView.cpp
 	file src/ui/ProjectNavigatorView.h
+	file src/ui/SchemeEditorWindow.cpp
+	file src/ui/SchemeEditorWindow.h
+	file src/ui/SchemeMenu.cpp
+	file src/ui/SchemeMenu.h
 	file src/ui/SourceControlNavigatorView.cpp
 	file src/ui/SourceControlNavigatorView.h
 	file src/ui/SourceTextView.cpp

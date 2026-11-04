@@ -279,7 +279,7 @@ ValidateScheme(const Project& project, const Scheme& scheme,
 
 bool
 SaveScheme(Project& project, const std::string& originalName,
-	const Scheme& scheme, std::string& error)
+	const Scheme& scheme, std::string& error, std::string* savedName)
 {
 	const Scheme saved = Normalized(scheme);
 	if (!CheckNormalizedScheme(project, saved, originalName, error))
@@ -297,6 +297,8 @@ SaveScheme(Project& project, const std::string& originalName,
 		project.schemes.push_back(saved);
 
 	project.formatVersion = RequiredFormatVersion(project);
+	if (savedName != nullptr)
+		*savedName = saved.name;
 	return true;
 }
 

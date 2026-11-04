@@ -366,7 +366,10 @@ SchemeEditTest::TestSaveNormalizesAndKeepsFileStable()
 	scheme.environment = { { " TRACE ", "  1 " } };
 	scheme.workingDirectory = " data ";
 	std::string error;
-	CPPUNIT_ASSERT_MESSAGE(error, SaveScheme(project, "", scheme, error));
+	std::string savedName;
+	CPPUNIT_ASSERT_MESSAGE(error, SaveScheme(project, "", scheme, error,
+		&savedName));
+	CPPUNIT_ASSERT_EQUAL(std::string("Spaced Name"), savedName);
 
 	const Scheme& saved = project.schemes.back();
 	CPPUNIT_ASSERT_EQUAL(std::string("Spaced Name"), saved.name);

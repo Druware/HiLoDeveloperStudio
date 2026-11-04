@@ -18,6 +18,7 @@
 
 #include "IconButtons.h"
 #include "Messages.h"
+#include "SchemeMenu.h"
 #include "ToolBarIcons.h"
 
 
@@ -29,11 +30,15 @@ ToolBarView::ToolBarView()
 	:
 	BGroupView("toolBar", B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
 {
-	fSchemeMenu = new (std::nothrow) BPopUpMenu(B_TRANSLATE("Scheme"));
-	_AddNoSchemeItem();
-	BMenuField* schemeField = new (std::nothrow) BMenuField("scheme", NULL,
+	// Not in radio mode and not labelled from the marked item, so that the
+	// commands below the schemes neither take the mark nor the label.
+	fSchemeMenu = new (std::nothrow) BPopUpMenu(B_TRANSLATE("Scheme"), false,
+		false);
+	FillSchemeMenu(fSchemeMenu, std::vector<std::string>());
+	fSchemeField = new (std::nothrow) BMenuField("scheme", NULL,
 		fSchemeMenu);
-	schemeField->SetExplicitMaxSize(BSize(240, B_SIZE_UNSET));
+	fSchemeField->SetExplicitMaxSize(BSize(240, B_SIZE_UNSET));
+	SetActiveScheme("", false);
 
 	// The buttons are as tall as the scheme field.
 	const float height = IconButtonHeight();
@@ -88,7 +93,7 @@ ToolBarView::ToolBarView()
 		.Add(runButton)
 		.Add(stopButton)
 		.Add(debugButton)
-		.Add(schemeField)
+		.Add(fSchemeField)
 		.Add(fActivityView)
 		.Add(fNavigatorButton)
 		.Add(fDebugAreaButton)
@@ -106,41 +111,31 @@ ToolBarView::SetActivity(const char* text)
 void
 ToolBarView::SetSchemes(const std::vector<std::string>& names)
 {
-	for (int32 i = fSchemeMenu->CountItems() - 1; i >= 0; i--)
-		delete fSchemeMenu->RemoveItem(i);
-
-	if (names.empty()) {
-		_AddNoSchemeItem();
-		return;
-	}
-
-	for (const std::string& name : names) {
-		BMessage* message = new (std::nothrow) BMessage(kMsgSelectScheme);
-		if (message != NULL)
-			message->AddString("name", name.c_str());
-		fSchemeMenu->AddItem(new (std::nothrow) BMenuItem(name.c_str(),
-			message));
-	}
+	FillSchemeMenu(fSchemeMenu, names);
 	fSchemeMenu->SetTargetForItems(Window());
+	SetActiveScheme("", false);
 }
 
 
 void
-ToolBarView::SetActiveScheme(const char* name)
+ToolBarView::SetActiveScheme(const char* name, bool canDelete)
 {
-	BMenuItem* item = fSchemeMenu->FindItem(name);
-	if (item != NULL)
-		item->SetMarked(true);
+	MarkActiveScheme(fSchemeMenu, name, canDelete);
+	fSchemeName = fSchemeMenu->FindMarked() != NULL ? name : "";
+	BMenuItem* label = fSchemeField->MenuItem();
+	if (label != NULL) {
+		label->SetLabel(fSchemeName.IsEmpty()
+			? B_TRANSLATE("No Scheme") : fSchemeName.String());
+	}
 }
 
 
 const char*
 ToolBarView::SchemeName() const
 {
-	BMenuItem* item = fSchemeMenu->FindMarked();
-	if (item == NULL)
+	if (fSchemeName.IsEmpty())
 		return B_TRANSLATE("No Scheme");
-	return item->Label();
+	return fSchemeName.String();
 }
 
 
@@ -156,13 +151,3 @@ ToolBarView::SetPanesVisible(bool navigator, bool debugArea, bool inspector)
 		fInspectorButton->SetValue(inspector ? B_CONTROL_ON : B_CONTROL_OFF);
 }
 
-
-void
-ToolBarView::_AddNoSchemeItem()
-{
-	BMenuItem* item = new (std::nothrow) BMenuItem(B_TRANSLATE("No Scheme"),
-		NULL);
-	item->SetMarked(true);
-	item->SetEnabled(false);
-	fSchemeMenu->AddItem(item);
-}
