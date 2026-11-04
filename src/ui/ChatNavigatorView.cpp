@@ -1238,7 +1238,7 @@ ChatNavigatorView::_ReadFile(const HaikuCode::ChatToolCall& call)
 	const std::string path = call.input.StringAt("path");
 	BString note(B_TRANSLATE("Could not read %path%"));
 	note.ReplaceFirst("%path%", MarkdownEscaped(path).String());
-	if (!HaikuCode::IsSafeProjectPath(path)) {
+	if (!HaikuCode::IsAllowedToolPath(fProject, path)) {
 		_Answer(call.id, "\"" + path + "\" is not a safe project-relative "
 			"path: give the path relative to the project directory, as "
 			"list_files prints it.", true, note);
@@ -1289,8 +1289,9 @@ ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call,
 	std::string text;
 	bool exists = false;
 	std::string error;
-	// MakeChangeProposal() refuses an unsafe path itself.
-	if (HaikuCode::IsSafeProjectPath(path)) {
+	// MakeChangeProposal() itself refuses a path that IsAllowedToolPath()
+	// refuses.
+	if (HaikuCode::IsAllowedToolPath(fProject, path)) {
 		if (!fHost->ReadProjectFile(path, text, exists, error)) {
 			_Answer(call.id, "Could not read \"" + path + "\": " + error,
 				true, note);
@@ -1303,8 +1304,8 @@ ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call,
 	}
 
 	HaikuCode::ChangeProposal proposal;
-	if (!HaikuCode::MakeChangeProposal(call.input, exists, text, proposal,
-			error)) {
+	if (!HaikuCode::MakeChangeProposal(fProject, call.input, exists, text,
+			proposal, error)) {
 		_Answer(call.id, error, true, note);
 		return true;
 	}

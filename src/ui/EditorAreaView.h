@@ -77,7 +77,9 @@ public:
 									// DocumentView::SelectRange().
 			DocumentView*		DocumentForPath(const char* path) const;
 									// The open document of the absolute
-									// path, or NULL.
+									// path, or NULL. A path with "." or
+									// ".." components is normalized
+									// first.
 			bool				SingleLineSelection(BString& text) const;
 									// The selection of the current
 									// document, when it is not empty and
