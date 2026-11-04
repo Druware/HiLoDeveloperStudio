@@ -76,6 +76,17 @@ bool			ValidateToolInput(ChatTool tool, const JsonValue& input,
 // without backslashes and without control characters.
 bool			IsSafeProjectPath(const std::string& path);
 
+// Whether a tool may read or change the file at path: a safe
+// project-relative path (IsSafeProjectPath), or else exactly one of the
+// project's listed files (AllFiles), which may lie outside the project
+// directory through ".." components, as File > Import keeps the sources of
+// a library compiled in from a sibling directory, but may not be absolute.
+// The listed files are the user's own project file, which the model cannot
+// change except through a proposal the user applies, so every other path
+// with ".." components and every absolute path is refused.
+bool			IsAllowedToolPath(const Project& project,
+					const std::string& path);
+
 // Every file of the project, one per line, each followed by the names of
 // the targets it belongs to in parentheses when there are any, as in
 // "src/main.cpp (App, Tests)"; "No files." when the project has none.
@@ -137,16 +148,18 @@ struct ChangeProposal {
 
 
 // Makes the proposal of a propose_change call: checks the input
-// (ValidateToolInput, IsSafeProjectPath), applies its edits with
-// ApplyTextEdits to currentText, the file's text when fileExists (and empty
-// otherwise), and builds the diff. False, with an error for the model and
-// proposal left as it was, for an invalid input or unsafe path, for an
-// edit with a non-empty old_text when the file does not exist, for one with
-// an empty old_text when the file exists and is not empty (an empty
-// existing file is filled like a new one, but isNew stays false), for
-// edits that ApplyTextEdits rejects (its error is passed through) and for
-// edits that leave an existing file as it was.
-bool			MakeChangeProposal(const JsonValue& input, bool fileExists,
+// (ValidateToolInput, IsAllowedToolPath, so that a file the project lists
+// outside its directory may be changed by its listed path), applies its
+// edits with ApplyTextEdits to currentText, the file's text when fileExists
+// (and empty otherwise), and builds the diff. False, with an error for the
+// model and proposal left as it was, for an invalid input or a path that
+// IsAllowedToolPath refuses, for an edit with a non-empty old_text when the
+// file does not exist, for one with an empty old_text when the file exists
+// and is not empty (an empty existing file is filled like a new one, but
+// isNew stays false), for edits that ApplyTextEdits rejects (its error is
+// passed through) and for edits that leave an existing file as it was.
+bool			MakeChangeProposal(const Project& project,
+					const JsonValue& input, bool fileExists,
 					const std::string& currentText,
 					ChangeProposal& proposal, std::string& error);
 

@@ -50,7 +50,15 @@ static const char* kReadFileDescription =
 	"text, unsaved edits included. Call it before answering any question "
 	"about a file's contents and before proposing a change to it. A text "
 	"longer than 200 KB is cut and ends with a note saying so; read the "
-	"rest by line range.";
+	"rest by line range. The path must be inside the project directory, "
+	"or else exactly one of the paths list_files prints: a file the "
+	"project lists outside its directory, such as a library source "
+	"compiled in from a sibling directory "
+	"(../../libs/issueskit/src/IssueModel.cpp), is read by that listed "
+	"path and by no other spelling. Every other path with \"..\" "
+	"components and every absolute path is refused, so that the chat "
+	"reads nothing outside the project directory except the files the "
+	"user's project lists.";
 
 static const char* kSearchProjectDescription =
 	"Searches the project's files for plain text (no regular expressions) "
@@ -98,8 +106,9 @@ static const char* kProposeChangeDescription =
 	"its new_text; include enough of the surrounding text to make "
 	"old_text unique, and keep the edits minimal. To create a file that "
 	"does not exist yet, or to fill an empty one, give a single edit with "
-	"an empty old_text and the whole content as new_text. Read the file "
-	"with read_file first.";
+	"an empty old_text and the whole content as new_text. The path is "
+	"checked as for read_file: inside the project directory, or exactly a "
+	"path list_files prints. Read the file with read_file first.";
 
 
 static JsonValue
@@ -156,7 +165,8 @@ ReadFileSchema()
 	JsonValue properties = JsonValue::Object();
 	properties.Set("path", Property("string",
 		"The file's path relative to the project directory, as list_files "
-		"prints it, such as \"src/main.cpp\"."));
+		"prints it, such as \"src/main.cpp\"; a file outside the project "
+		"directory only by the exact path list_files prints."));
 	properties.Set("start_line", Property("integer",
 		"The first line to return, 1-based. Defaults to the first line."));
 	properties.Set("end_line", Property("integer",
@@ -213,7 +223,8 @@ ProposeChangeSchema()
 	JsonValue properties = JsonValue::Object();
 	properties.Set("path", Property("string",
 		"The path of the file to change or create, relative to the "
-		"project directory."));
+		"project directory; a file outside it only by the exact path "
+		"list_files prints."));
 	properties.Set("description", Property("string",
 		"One sentence for the user saying what the change does."));
 	properties.Set("edits", edits);
@@ -491,6 +502,19 @@ IsSafeProjectPath(const std::string& path)
 }
 
 
+bool
+IsAllowedToolPath(const Project& project, const std::string& path)
+{
+	if (IsSafeProjectPath(path))
+		return true;
+	if (path.empty() || path[0] == '/')
+		return false;
+
+	std::vector<std::string> files = AllFiles(project);
+	return std::find(files.begin(), files.end(), path) != files.end();
+}
+
+
 std::string
 ListFilesResult(const Project& project)
 {
@@ -726,15 +750,15 @@ TestOutcomeText(int32_t exitCode, int32_t passed, int32_t failed,
 
 
 bool
-MakeChangeProposal(const JsonValue& input, bool fileExists,
-	const std::string& currentText, ChangeProposal& proposal,
-	std::string& error)
+MakeChangeProposal(const Project& project, const JsonValue& input,
+	bool fileExists, const std::string& currentText,
+	ChangeProposal& proposal, std::string& error)
 {
 	if (!ValidateToolInput(ChatTool::ProposeChange, input, error))
 		return false;
 
 	std::string path = input.StringAt("path");
-	if (!IsSafeProjectPath(path)) {
+	if (!IsAllowedToolPath(project, path)) {
 		error = Quoted(path) + " is not a safe project-relative path: give "
 			"the path relative to the project directory, without \".\" or "
 			"\"..\" components";

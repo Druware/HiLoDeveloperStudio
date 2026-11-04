@@ -23,6 +23,7 @@ SRCS = \
 	src/core/BuildPlanner.cpp \
 	src/core/ChatMode.cpp \
 	src/core/ChatProtocol.cpp \
+	src/core/ChatReadAccess.cpp \
 	src/core/ChatSession.cpp \
 	src/core/ChatTools.cpp \
 	src/core/ChatTransport.cpp \

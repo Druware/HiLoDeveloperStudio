@@ -25,7 +25,11 @@ namespace HaikuCode {
 // blocks already in it (the API checks them against the tools and the
 // system prompt they were made with) and the prompt cache. The mode
 // reaches the model as a note in a user message (ChatModeNote) and through
-// the results of the calls it refuses (ChatModeRefusal).
+// the results of the calls it refuses (ChatModeRefusal). So does the rule
+// for reading outside the project directory, which every mode but Auto
+// asks the user about (ChatModeAsksToReadOutside): through the note, which
+// says that it replaces what the read_file description says about such
+// paths, and through the result of a denied read (ChatReadDeniedResult).
 enum class ChatMode {
 	Plan,
 	Ask,
@@ -70,9 +74,15 @@ bool			IsReadOnlyChatTool(ChatTool tool);
 // and Allow, Apply in Auto.
 ChatCallAction	ChatCallActionFor(ChatMode mode, ChatTool tool);
 
+// Whether read_file asks the user before it reads a file outside the
+// project directory that the project does not list: in every mode but
+// Auto, which reads it without asking.
+bool			ChatModeAsksToReadOutside(ChatMode mode);
+
 // The note for the model that the chat adds to a user message, before the
 // user's text, when the mode differs from the one last noted in the
-// conversation: it names the mode and says what it allows.
+// conversation: it names the mode, says what it allows and how read_file
+// treats a file outside the project directory.
 std::string		ChatModeNote(ChatMode mode);
 
 // The error result of a call that Plan mode refuses: the tool was not
@@ -83,6 +93,10 @@ std::string		ChatModeRefusal(ChatTool tool);
 // "... this clean." for the build action "clean", and "... this test run."
 // for run_tests.
 std::string		ChatDeniedResult(ChatTool tool, const std::string& action);
+
+// The result of a read_file call of a file outside the project directory
+// that the user denied; path is the file's physical path.
+std::string		ChatReadDeniedResult(const std::string& path);
 
 
 } // namespace HaikuCode

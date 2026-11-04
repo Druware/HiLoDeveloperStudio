@@ -32,6 +32,8 @@ public:
 			void				TestProposalNewFile();
 			void				TestProposalFillsEmptyFile();
 			void				TestProposalRejects();
+			void				TestAllowedPaths();
+			void				TestProposalListedPath();
 
 	static	CppUnit::Test*		suite();
 };

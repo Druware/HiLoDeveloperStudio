@@ -104,6 +104,33 @@ ReadLines(const std::string& text, const std::string& input,
 }
 
 
+// A project in /boot/home/app that lists src/App.cpp and, as File > Import
+// keeps a library compiled in from a sibling directory,
+// ../lib/src/Alpha.cpp.
+static Project
+LibraryProject()
+{
+	Project project;
+	project.name = "App";
+	project.directory = "/boot/home/app";
+
+	Group sources;
+	sources.name = "src";
+	sources.files = { "../lib/src/Alpha.cpp" };
+	Group library;
+	library.name = "lib";
+	library.groups = { sources };
+	project.rootGroup.files = { "src/App.cpp" };
+	project.rootGroup.groups = { library };
+
+	Target app;
+	app.name = "App";
+	app.sources = { "src/App.cpp", "../lib/src/Alpha.cpp" };
+	project.targets = { app };
+	return project;
+}
+
+
 ChatToolsTest::ChatToolsTest(std::string name)
 	:
 	CppUnit::TestCase(name)
@@ -201,6 +228,13 @@ ChatToolsTest::TestDefinitions()
 	std::string proposeDescription = tools.At(7).StringAt("description");
 	CPPUNIT_ASSERT(Contains(proposeDescription, "applies or rejects"));
 	CPPUNIT_ASSERT(Contains(proposeDescription, "Never claim"));
+	CPPUNIT_ASSERT(Contains(proposeDescription, "checked as for read_file"));
+
+	// They state which paths read_file and propose_change take.
+	std::string readDescription = tools.At(1).StringAt("description");
+	CPPUNIT_ASSERT(Contains(readDescription, "list_files prints"));
+	CPPUNIT_ASSERT(Contains(readDescription,
+		"every absolute path is refused"));
 
 	// The definitions survive a round trip through JSON text.
 	JsonValue parsed = Input(tools.Serialize());
@@ -607,7 +641,7 @@ ChatToolsTest::TestProposalApplies()
 	ChangeProposal proposal;
 	std::string error;
 	CPPUNIT_ASSERT_MESSAGE(error,
-		MakeChangeProposal(input, true, text, proposal, error));
+		MakeChangeProposal(Project(), input, true, text, proposal, error));
 	CPPUNIT_ASSERT_EQUAL(std::string("src/x.cpp"), proposal.path);
 	CPPUNIT_ASSERT_EQUAL(std::string("Fix the answer."),
 		proposal.description);
@@ -643,7 +677,7 @@ ChatToolsTest::TestProposalNewFile()
 	ChangeProposal proposal;
 	std::string error;
 	CPPUNIT_ASSERT_MESSAGE(error,
-		MakeChangeProposal(input, false, "", proposal, error));
+		MakeChangeProposal(Project(), input, false, "", proposal, error));
 	CPPUNIT_ASSERT(proposal.isNew);
 	CPPUNIT_ASSERT_EQUAL(std::string(), proposal.oldText);
 	CPPUNIT_ASSERT_EQUAL(std::string("#pragma once\n\nint Answer();\n"),
@@ -671,7 +705,7 @@ ChatToolsTest::TestProposalFillsEmptyFile()
 	ChangeProposal proposal;
 	std::string error;
 	CPPUNIT_ASSERT_MESSAGE(error,
-		MakeChangeProposal(input, true, "", proposal, error));
+		MakeChangeProposal(Project(), input, true, "", proposal, error));
 	CPPUNIT_ASSERT_EQUAL(std::string("src/empty.cpp"), proposal.path);
 	CPPUNIT_ASSERT(!proposal.isNew);
 	CPPUNIT_ASSERT_EQUAL(std::string(), proposal.oldText);
@@ -693,58 +727,130 @@ ChatToolsTest::TestProposalFillsEmptyFile()
 void
 ChatToolsTest::TestProposalRejects()
 {
+	Project noFiles;
 	std::string text = "int x = 1;\nint y = 1;\n";
 	ChangeProposal proposal;
 	proposal.path = "untouched";
 	std::string error;
 
 	// Unsafe paths.
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("../x.cpp",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("../x.cpp",
 		{ { "x", "y" } }), true, text, proposal, error));
 	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "\"../x.cpp\""));
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("/etc/passwd",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("/etc/passwd",
 		{ { "", "x" } }), false, "", proposal, error));
 
 	// An existing file that is not empty cannot be created, a missing one
 	// not edited.
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("src/x.cpp",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("src/x.cpp",
 		{ { "", "int z;\n" } }), true, text, proposal, error));
 	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "cannot create src/x.cpp"));
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("src/x.cpp",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("src/x.cpp",
 		{ { "int x = 1;", "int x = 2;" }, { "", "int z;\n" } }), true, text,
 		proposal, error));
 	CPPUNIT_ASSERT_MESSAGE(error,
 		Contains(error, "edit 2: cannot create src/x.cpp"));
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("src/y.cpp",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("src/y.cpp",
 		{ { "int x", "int z" } }), false, "", proposal, error));
 	CPPUNIT_ASSERT_MESSAGE(error,
 		Contains(error, "there is no file src/y.cpp"));
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("src/y.cpp",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("src/y.cpp",
 		{ { "", "a" } }), false, "text", proposal, error));
 
 	// Edits that ApplyTextEdits rejects; its error is passed through.
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("src/x.cpp",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("src/x.cpp",
 		{ { "int x = 1;", "int x = 2;" }, { "int z", "int w" } }), true,
 		text, proposal, error));
 	CPPUNIT_ASSERT_EQUAL(std::string("edit 2: the old text was not found"),
 		error);
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("src/x.cpp",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("src/x.cpp",
 		{ { " = 1;", " = 2;" } }), true, text, proposal, error));
 	CPPUNIT_ASSERT_EQUAL(std::string("edit 1: the old text was found 2 times"),
 		error);
 
 	// Edits that change nothing, also an empty file filled with nothing,
 	// and an invalid input.
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("src/x.cpp",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("src/x.cpp",
 		{ { "int x", "int x" } }), true, text, proposal, error));
 	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "as it is"));
-	CPPUNIT_ASSERT(!MakeChangeProposal(ProposeInput("src/empty.cpp",
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, ProposeInput("src/empty.cpp",
 		{ { "", "" } }), true, "", proposal, error));
 	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "as it is"));
 	JsonValue input = ProposeInput("src/x.cpp", { { "int x", "int z" } });
 	input.Set("edits", JsonValue::Array());
-	CPPUNIT_ASSERT(!MakeChangeProposal(input, true, text, proposal, error));
+	CPPUNIT_ASSERT(!MakeChangeProposal(noFiles, input, true, text, proposal,
+		error));
 	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "\"edits\""));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("untouched"), proposal.path);
+}
+
+
+void
+ChatToolsTest::TestAllowedPaths()
+{
+	Project project = LibraryProject();
+
+	const char* allowed[] = { "src/App.cpp", "README.md",
+		"../lib/src/Alpha.cpp" };
+	for (const char* path : allowed)
+		CPPUNIT_ASSERT_MESSAGE(path, IsAllowedToolPath(project, path));
+
+	// Unlisted paths outside the project directory, absolute ones, other
+	// spellings of a listed file and unlisted paths with ".." components
+	// inside the project directory.
+	const char* refused[] = { "../x.cpp", "/etc/passwd", "", "..",
+		"../lib/src/../src/Alpha.cpp", "lib/../../lib/src/Alpha.cpp",
+		"src/../src/App.cpp", "../lib/src/Alpha.cpp/",
+		"../lib/src/Alpha.cpp ", "./src/App.cpp" };
+	for (const char* path : refused)
+		CPPUNIT_ASSERT_MESSAGE(path, !IsAllowedToolPath(project, path));
+
+	// A listed absolute path stays refused.
+	Project absolute = project;
+	absolute.rootGroup.files.push_back("/etc/passwd");
+	CPPUNIT_ASSERT(!IsAllowedToolPath(absolute, "/etc/passwd"));
+
+	CPPUNIT_ASSERT(!IsAllowedToolPath(Project(), "../x.cpp"));
+}
+
+
+void
+ChatToolsTest::TestProposalListedPath()
+{
+	Project project = LibraryProject();
+	ChangeProposal proposal;
+	std::string error;
+
+	// A listed file outside the project directory is changed by its listed
+	// path.
+	CPPUNIT_ASSERT_MESSAGE(error, MakeChangeProposal(project,
+		ProposeInput("../lib/src/Alpha.cpp",
+			{ { "int a = 1;", "int a = 2;" } }), true, "int a = 1;\n",
+		proposal, error));
+	CPPUNIT_ASSERT_EQUAL(std::string("../lib/src/Alpha.cpp"), proposal.path);
+	CPPUNIT_ASSERT(!proposal.isNew);
+	CPPUNIT_ASSERT_MESSAGE(proposal.diff, proposal.diff.find(
+		"--- a/../lib/src/Alpha.cpp\n+++ b/../lib/src/Alpha.cpp\n") == 0);
+	CPPUNIT_ASSERT_EQUAL((int32_t)1, proposal.added);
+	CPPUNIT_ASSERT_EQUAL((int32_t)1, proposal.removed);
+
+	// Unlisted and absolute paths are refused, and a listed file that no
+	// longer exists is not edited.
+	proposal = ChangeProposal();
+	proposal.path = "untouched";
+	CPPUNIT_ASSERT(!MakeChangeProposal(project, ProposeInput("../x.cpp",
+		{ { "x", "y" } }), true, "x\n", proposal, error));
+	CPPUNIT_ASSERT_MESSAGE(error, Contains(error,
+		"\"../x.cpp\" is not a safe project-relative path"));
+	CPPUNIT_ASSERT(!MakeChangeProposal(project, ProposeInput("/etc/passwd",
+		{ { "", "x" } }), false, "", proposal, error));
+	CPPUNIT_ASSERT(!MakeChangeProposal(project,
+		ProposeInput("../lib/src/Alpha.cpp", { { "int a", "int b" } }),
+		false, "", proposal, error));
+	CPPUNIT_ASSERT_EQUAL(std::string("edit 1: there is no file "
+		"../lib/src/Alpha.cpp; to create it, give one edit with an empty "
+		"old_text"), error);
 
 	CPPUNIT_ASSERT_EQUAL(std::string("untouched"), proposal.path);
 }
@@ -789,5 +895,9 @@ ChatToolsTest::suite()
 		"ProposalFillsEmptyFile", &ChatToolsTest::TestProposalFillsEmptyFile));
 	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>(
 		"ProposalRejects", &ChatToolsTest::TestProposalRejects));
+	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>("AllowedPaths",
+		&ChatToolsTest::TestAllowedPaths));
+	suite->addTest(new CppUnit::TestCaller<ChatToolsTest>(
+		"ProposalListedPath", &ChatToolsTest::TestProposalListedPath));
 	return suite;
 }
