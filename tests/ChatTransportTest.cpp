@@ -278,19 +278,13 @@ struct CurlRun {
 };
 
 
-// Writes the request files for body, runs curl with them, feeding each line
-// of its output to ParseChatStatusLine() or else to an SseParser, and
-// removes the files again.
+// Runs curl with the request files, feeding each line of its output to
+// ParseChatStatusLine() or else to an SseParser, and removes the files
+// again.
 static CurlRun
-RunCurl(const std::string& parentDirectory, const std::string& apiKey,
-	const std::string& baseUrl, bool fallbackBeta, std::string& error)
+RunCurlWithFiles(const ChatRequestFiles& files, std::string& error)
 {
 	CurlRun run;
-	ChatRequestFiles files;
-	if (!WriteChatRequestFiles(parentDirectory, apiKey, baseUrl,
-			fallbackBeta, kRequestBody, files, error))
-		return run;
-
 	ProcessRunner runner;
 	if (!runner.Start(ChatCurlCommand(files), error)) {
 		RemoveChatRequestFiles(files);
@@ -327,6 +321,33 @@ RunCurl(const std::string& parentDirectory, const std::string& apiKey,
 	if (!run.finished)
 		error = "curl did not finish: " + run.output;
 	return run;
+}
+
+
+// Writes the request files for body and runs curl with them.
+static CurlRun
+RunCurl(const std::string& parentDirectory, const std::string& apiKey,
+	const std::string& baseUrl, bool fallbackBeta, std::string& error)
+{
+	ChatRequestFiles files;
+	if (!WriteChatRequestFiles(parentDirectory, apiKey, baseUrl,
+			fallbackBeta, kRequestBody, files, error))
+		return CurlRun();
+	return RunCurlWithFiles(files, error);
+}
+
+
+// An endpoint of the mock server, without a key.
+static ChatEndpoint
+MockEndpoint(const std::string& baseUrl)
+{
+	ChatEndpoint endpoint;
+	endpoint.id = "mock";
+	endpoint.name = "Mock";
+	endpoint.baseUrl = baseUrl;
+	endpoint.auth = ChatEndpointAuth::None;
+	endpoint.models = { "mock-model" };
+	return endpoint;
 }
 
 
@@ -473,6 +494,209 @@ ChatTransportTest::TestQuotingInValues()
 	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, parent + "/missing"));
 	CPPUNIT_ASSERT(files.configPath.empty());
 	CPPUNIT_ASSERT_EQUAL((int32_t)0, EntryCount(parent));
+}
+
+
+void
+ChatTransportTest::TestCompletionsFiles()
+{
+	std::string parent = FreshDirectory("ChatTransportCompletions");
+	CPPUNIT_ASSERT(!parent.empty());
+
+	ChatEndpoint endpoint;
+	endpoint.id = "openrouter";
+	endpoint.name = "OpenRouter";
+	endpoint.baseUrl = "https://openrouter.ai/api/v1/";
+	endpoint.models = { "some/model" };
+	endpoint.headers = { "HTTP-Referer: https://www.haiku-os.org",
+		"X-Title: Haiku\"Code" };
+	endpoint.query = "a=b";
+
+	ChatRequestFiles files;
+	std::string error;
+	mode_t mask = umask(0277);
+	bool written = WriteCompletionsRequestFiles(parent, endpoint, "sk-or-x",
+		"{}", files, error);
+	umask(mask);
+	CPPUNIT_ASSERT_MESSAGE(error, written);
+	CPPUNIT_ASSERT_EQUAL(
+		"url = \"https://openrouter.ai/api/v1/chat/completions?a=b\"\n"
+		"request = \"POST\"\n"
+		"header = \"content-type: application/json\"\n"
+		"header = \"authorization: Bearer sk-or-x\"\n"
+		"header = \"HTTP-Referer: https://www.haiku-os.org\"\n"
+		"header = \"X-Title: Haiku\\\"Code\"\n"
+		"data-binary = \"@" + files.bodyPath + "\"\n"
+		+ kTrailingLines, ReadTextFile(files.configPath));
+	CPPUNIT_ASSERT_EQUAL(std::string("{}"), ReadTextFile(files.bodyPath));
+	CPPUNIT_ASSERT_EQUAL(0600, Mode(files.configPath));
+	CPPUNIT_ASSERT_EQUAL(0600, Mode(files.bodyPath));
+	CPPUNIT_ASSERT_EQUAL(0700, Mode(files.directory));
+	for (const std::string& argument : ChatCurlCommand(files).arguments)
+		CPPUNIT_ASSERT(!Contains(argument, "sk-or-x"));
+	RemoveChatRequestFiles(files);
+
+	// A key in a header of its own, and none at all.
+	endpoint.headers.clear();
+	endpoint.query.clear();
+	endpoint.auth = ChatEndpointAuth::Header;
+	endpoint.authHeader = "api-key";
+	CPPUNIT_ASSERT_MESSAGE(error, WriteCompletionsRequestFiles(parent,
+		endpoint, "azure-key", "{}", files, error));
+	std::string config = ReadTextFile(files.configPath);
+	RemoveChatRequestFiles(files);
+	CPPUNIT_ASSERT_MESSAGE(config,
+		Contains(config, "\nheader = \"api-key: azure-key\"\n"));
+	CPPUNIT_ASSERT_MESSAGE(config, !Contains(config, "authorization"));
+
+	endpoint.auth = ChatEndpointAuth::None;
+	CPPUNIT_ASSERT_MESSAGE(error, WriteCompletionsRequestFiles(parent,
+		endpoint, "unused", "{}", files, error));
+	config = ReadTextFile(files.configPath);
+	RemoveChatRequestFiles(files);
+	CPPUNIT_ASSERT_MESSAGE(config, !Contains(config, "unused"));
+	CPPUNIT_ASSERT_MESSAGE(config, !Contains(config, "api-key"));
+
+	// Refused before anything is created: a missing key, a key with a
+	// line end, an endpoint that is not valid.
+	endpoint.auth = ChatEndpointAuth::Bearer;
+	CPPUNIT_ASSERT(!WriteCompletionsRequestFiles(parent, endpoint, "", "{}",
+		files, error));
+	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "API key"));
+	CPPUNIT_ASSERT(!WriteCompletionsRequestFiles(parent, endpoint,
+		"key\nurl = \"x\"", "{}", files, error));
+	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "API key"));
+	endpoint.baseUrl = "http://example.com/v1";
+	CPPUNIT_ASSERT(!WriteCompletionsRequestFiles(parent, endpoint, "key",
+		"{}", files, error));
+	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "https"));
+	CPPUNIT_ASSERT(files.directory.empty());
+	CPPUNIT_ASSERT_EQUAL((int32_t)0, EntryCount(parent));
+}
+
+
+void
+ChatTransportTest::TestModelsFiles()
+{
+	std::string parent = FreshDirectory("ChatTransportModels");
+	CPPUNIT_ASSERT(!parent.empty());
+
+	// An endpoint without models yet may list them.
+	ChatEndpoint endpoint = MockEndpoint("https://api.openai.com/v1");
+	endpoint.auth = ChatEndpointAuth::Bearer;
+	endpoint.models.clear();
+	ChatRequestFiles files;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, WriteModelsRequestFiles(parent, endpoint,
+		"sk-test", files, error));
+	CPPUNIT_ASSERT(files.bodyPath.empty());
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("url = \"https://api.openai.com/v1/models\"\n"
+		"request = \"GET\"\n"
+		"header = \"authorization: Bearer sk-test\"\n"
+		"max-time = 60\n") + kTrailingLines,
+		ReadTextFile(files.configPath));
+	CPPUNIT_ASSERT_EQUAL((int32_t)1, EntryCount(files.directory));
+	RemoveChatRequestFiles(files);
+	CPPUNIT_ASSERT_EQUAL((int32_t)0, EntryCount(parent));
+}
+
+
+void
+ChatTransportTest::TestOpenAiErrorTexts()
+{
+	CPPUNIT_ASSERT_EQUAL(std::string("invalid_request_error: Incorrect API "
+		"key provided"), ChatErrorText(401, { "{\"error\":{\"message\":"
+		"\"Incorrect API key provided\",\"type\":\"invalid_request_error\","
+		"\"param\":null,\"code\":\"invalid_api_key\"}}" }));
+	// GitHub's form, with a code but no type, written over several lines.
+	CPPUNIT_ASSERT_EQUAL(std::string("unauthorized: Bad credentials"),
+		ChatErrorText(401, { "{", "  \"error\": {",
+			"    \"code\": \"unauthorized\",",
+			"    \"message\": \"Bad credentials\"", "  }", "}" }));
+	// A message alone, and Ollama's string.
+	CPPUNIT_ASSERT_EQUAL(std::string("The model is overloaded"),
+		ChatErrorText(503, { "{\"error\":{\"message\":"
+			"\"The model is overloaded\",\"code\":503}}" }));
+	CPPUNIT_ASSERT_EQUAL(std::string("model \"x\" not found"),
+		ChatErrorText(404, { "{\"error\":\"model \\\"x\\\" not found\"}" }));
+	// An error object with nothing in it says nothing.
+	CPPUNIT_ASSERT_EQUAL(std::string("HTTP 500"),
+		ChatErrorText(500, { "{\"error\":{}}" }));
+}
+
+
+void
+ChatTransportTest::TestCompletionsWithCurl()
+{
+	std::string python = FindOnPath("python3");
+	if (python.empty())
+		python = FindOnPath("python3.10");
+	if (FindOnPath("curl").empty() || python.empty()) {
+		std::cout << "note: curl or python3 is not on the PATH, skipping "
+			"the Chat Completions transport integration test" << std::endl;
+		return;
+	}
+
+	std::string directory = FreshDirectory("ChatTransportCompletionsCurl");
+	CPPUNIT_ASSERT(!directory.empty());
+	std::string record = directory + "/record";
+	std::string error;
+
+	MockServer server;
+	CPPUNIT_ASSERT_MESSAGE(error, server.Start(python, { "--fixture",
+		"tests/fixtures/chat/openai-text-reply.sse", "--record", record },
+		error));
+	ChatEndpoint endpoint = MockEndpoint(server.BaseUrl() + "/v1");
+	endpoint.auth = ChatEndpointAuth::Bearer;
+	endpoint.headers = { "X-Title: HaikuCode" };
+
+	// A stream.
+	ChatRequestFiles files;
+	CPPUNIT_ASSERT_MESSAGE(error, WriteCompletionsRequestFiles(directory,
+		endpoint, "test-key", kRequestBody, files, error));
+	CurlRun run = RunCurlWithFiles(files, error);
+	CPPUNIT_ASSERT_MESSAGE(error, run.finished);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(run.output, 0, run.exitCode);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(run.output, (int32_t)200, run.status);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(run.output, (size_t)6, run.events.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("[DONE]"), run.events.back().data);
+	CPPUNIT_ASSERT_MESSAGE(run.output, run.strayLines.empty());
+	CPPUNIT_ASSERT_EQUAL(std::string(kRequestBody),
+		ReadTextFile(record + "/request-1.json"));
+	std::string headers = Lowercase(ReadTextFile(record + "/headers-1.txt"));
+	CPPUNIT_ASSERT_MESSAGE(headers,
+		Contains(headers, "authorization: bearer test-key\n"));
+	CPPUNIT_ASSERT_MESSAGE(headers, Contains(headers, "x-title: haikucode\n"));
+	CPPUNIT_ASSERT_MESSAGE(headers, !Contains(headers, "anthropic"));
+
+	// The model list.
+	CPPUNIT_ASSERT_MESSAGE(error, WriteModelsRequestFiles(directory,
+		endpoint, "test-key", files, error));
+	run = RunCurlWithFiles(files, error);
+	CPPUNIT_ASSERT_MESSAGE(error, run.finished);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(run.output, (int32_t)200, run.status);
+	std::string body;
+	for (const std::string& line : run.strayLines)
+		body += line;
+	std::vector<std::string> models;
+	CPPUNIT_ASSERT_MESSAGE(error + ": " + body,
+		ParseChatModelList(body, models, error));
+	CPPUNIT_ASSERT(models == std::vector<std::string>(
+		{ "mock-model", "mock-model-mini" }));
+
+	// Without a key the mock answers as OpenAI does.
+	endpoint.auth = ChatEndpointAuth::None;
+	CPPUNIT_ASSERT_MESSAGE(error, WriteCompletionsRequestFiles(directory,
+		endpoint, "", kRequestBody, files, error));
+	run = RunCurlWithFiles(files, error);
+	CPPUNIT_ASSERT_MESSAGE(error, run.finished);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(run.output, (int32_t)401, run.status);
+	CPPUNIT_ASSERT_EQUAL(std::string("invalid_request_error: missing "
+		"Authorization header"), ChatErrorText(run.status, run.strayLines));
+	server.Stop();
+
+	CPPUNIT_ASSERT_EQUAL((int32_t)1, EntryCount(directory));
 }
 
 
@@ -664,6 +888,14 @@ ChatTransportTest::suite()
 		"NoFallbackBeta", &ChatTransportTest::TestNoFallbackBeta));
 	suite->addTest(new CppUnit::TestCaller<ChatTransportTest>(
 		"QuotingInValues", &ChatTransportTest::TestQuotingInValues));
+	suite->addTest(new CppUnit::TestCaller<ChatTransportTest>(
+		"CompletionsFiles", &ChatTransportTest::TestCompletionsFiles));
+	suite->addTest(new CppUnit::TestCaller<ChatTransportTest>("ModelsFiles",
+		&ChatTransportTest::TestModelsFiles));
+	suite->addTest(new CppUnit::TestCaller<ChatTransportTest>(
+		"OpenAiErrorTexts", &ChatTransportTest::TestOpenAiErrorTexts));
+	suite->addTest(new CppUnit::TestCaller<ChatTransportTest>(
+		"CompletionsWithCurl", &ChatTransportTest::TestCompletionsWithCurl));
 	suite->addTest(new CppUnit::TestCaller<ChatTransportTest>("StatusLine",
 		&ChatTransportTest::TestStatusLine));
 	suite->addTest(new CppUnit::TestCaller<ChatTransportTest>("ErrorTexts",

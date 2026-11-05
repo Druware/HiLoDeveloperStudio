@@ -24,6 +24,8 @@ target HaikuCode
 	source src/app/main.cpp
 	source src/core/BreakpointTable.cpp
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatCompletions.cpp
+	source src/core/ChatEndpoint.cpp
 	source src/core/ChatHistory.cpp
 	source src/core/ChatMode.cpp
 	source src/core/ChatProtocol.cpp
@@ -67,6 +69,7 @@ target HaikuCode
 	source src/core/Version.cpp
 	source src/ui/BreakpointItem.cpp
 	source src/ui/BreakpointsNavigatorView.cpp
+	source src/ui/ChatEndpointWindow.cpp
 	source src/ui/ChatNavigatorView.cpp
 	source src/ui/ChatSettingsWindow.cpp
 	source src/ui/DebugAreaView.cpp
@@ -122,6 +125,8 @@ target HaikuCode
 	header src/app/Settings.h
 	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
+	header src/core/ChatCompletions.h
+	header src/core/ChatEndpoint.h
 	header src/core/ChatHistory.h
 	header src/core/ChatMode.h
 	header src/core/ChatProtocol.h
@@ -165,6 +170,7 @@ target HaikuCode
 	header src/core/Version.h
 	header src/ui/BreakpointItem.h
 	header src/ui/BreakpointsNavigatorView.h
+	header src/ui/ChatEndpointWindow.h
 	header src/ui/ChatNavigatorView.h
 	header src/ui/ChatSettingsWindow.h
 	header src/ui/DebugAreaView.h
@@ -229,6 +235,8 @@ target CoreTests
 	type unit-test
 	source src/core/BreakpointTable.cpp
 	source src/core/BuildPlanner.cpp
+	source src/core/ChatCompletions.cpp
+	source src/core/ChatEndpoint.cpp
 	source src/core/ChatHistory.cpp
 	source src/core/ChatMode.cpp
 	source src/core/ChatProtocol.cpp
@@ -273,6 +281,8 @@ target CoreTests
 	source tests/BreakpointTableTest.cpp
 	source tests/BuildPlannerTest.cpp
 	source tests/CatkeysTest.cpp
+	source tests/ChatCompletionsTest.cpp
+	source tests/ChatEndpointTest.cpp
 	source tests/ChatModeTest.cpp
 	source tests/ChatProtocolTest.cpp
 	source tests/ChatReadAccessTest.cpp
@@ -330,6 +340,8 @@ target CoreTests
 	source third_party/markedly/kit/third_party/md4c/md4c.c
 	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
+	header src/core/ChatCompletions.h
+	header src/core/ChatEndpoint.h
 	header src/core/ChatHistory.h
 	header src/core/ChatMode.h
 	header src/core/ChatProtocol.h
@@ -374,6 +386,8 @@ target CoreTests
 	header tests/BreakpointTableTest.h
 	header tests/BuildPlannerTest.h
 	header tests/CatkeysTest.h
+	header tests/ChatCompletionsTest.h
+	header tests/ChatEndpointTest.h
 	header tests/ChatFixtures.h
 	header tests/ChatModeTest.h
 	header tests/ChatProtocolTest.h
@@ -467,6 +481,10 @@ group Core
 	file src/core/BreakpointTable.h
 	file src/core/BuildPlanner.cpp
 	file src/core/BuildPlanner.h
+	file src/core/ChatCompletions.cpp
+	file src/core/ChatCompletions.h
+	file src/core/ChatEndpoint.cpp
+	file src/core/ChatEndpoint.h
 	file src/core/ChatHistory.cpp
 	file src/core/ChatHistory.h
 	file src/core/ChatMode.cpp
@@ -556,6 +574,8 @@ group UI
 	file src/ui/BreakpointItem.h
 	file src/ui/BreakpointsNavigatorView.cpp
 	file src/ui/BreakpointsNavigatorView.h
+	file src/ui/ChatEndpointWindow.cpp
+	file src/ui/ChatEndpointWindow.h
 	file src/ui/ChatNavigatorView.cpp
 	file src/ui/ChatNavigatorView.h
 	file src/ui/ChatSettingsWindow.cpp
@@ -641,6 +661,10 @@ group Tests
 	file tests/BuildPlannerTest.h
 	file tests/CatkeysTest.cpp
 	file tests/CatkeysTest.h
+	file tests/ChatCompletionsTest.cpp
+	file tests/ChatCompletionsTest.h
+	file tests/ChatEndpointTest.cpp
+	file tests/ChatEndpointTest.h
 	file tests/ChatFixtures.h
 	file tests/ChatModeTest.cpp
 	file tests/ChatModeTest.h

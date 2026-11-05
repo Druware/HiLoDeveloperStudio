@@ -21,6 +21,8 @@ SRCS = \
 	src/app/main.cpp \
 	src/core/BreakpointTable.cpp \
 	src/core/BuildPlanner.cpp \
+	src/core/ChatCompletions.cpp \
+	src/core/ChatEndpoint.cpp \
 	src/core/ChatHistory.cpp \
 	src/core/ChatMode.cpp \
 	src/core/ChatProtocol.cpp \
@@ -64,6 +66,7 @@ SRCS = \
 	src/core/Version.cpp \
 	src/ui/BreakpointItem.cpp \
 	src/ui/BreakpointsNavigatorView.cpp \
+	src/ui/ChatEndpointWindow.cpp \
 	src/ui/ChatNavigatorView.cpp \
 	src/ui/ChatSettingsWindow.cpp \
 	src/ui/DebugAreaView.cpp \

@@ -11,6 +11,8 @@
 #include "BreakpointTableTest.h"
 #include "BuildPlannerTest.h"
 #include "CatkeysTest.h"
+#include "ChatCompletionsTest.h"
+#include "ChatEndpointTest.h"
 #include "ChatModeTest.h"
 #include "ChatProtocolTest.h"
 #include "ChatReadAccessTest.h"
@@ -65,6 +67,8 @@ addonTestFunc()
 	suite->addTest(BreakpointTableTest::suite());
 	suite->addTest(BuildPlannerTest::suite());
 	suite->addTest(CatkeysTest::suite());
+	suite->addTest(ChatCompletionsTest::suite());
+	suite->addTest(ChatEndpointTest::suite());
 	suite->addTest(ChatModeTest::suite());
 	suite->addTest(ChatProtocolTest::suite());
 	suite->addTest(ChatReadAccessTest::suite());

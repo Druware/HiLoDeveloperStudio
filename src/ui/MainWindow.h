@@ -10,13 +10,16 @@
 #include <String.h>
 #include <Window.h>
 
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "BreakpointStore.h"
 #include "BuildPlanner.h"
 #include "ChatNavigatorView.h"
 #include "DebugSession.h"
+#include "FileChange.h"
 #include "MarkdownLayout.h"
 #include "Project.h"
 #include "SchemeEdit.h"
@@ -47,6 +50,7 @@ public:
 
 	virtual	void				MessageReceived(BMessage* message);
 	virtual	void				MenusBeginning();
+	virtual	void				WindowActivated(bool active);
 	virtual	bool				QuitRequested();
 
 private:
@@ -83,8 +87,12 @@ private:
 									const HaikuCode::ChangeProposal&
 										proposal,
 									std::string& error);
-	virtual	bool				ChatApiKey(BString& key, BString& source);
+	virtual	bool				ChatApiKey(const std::string& endpointId,
+									BString& key, BString& source);
 	virtual	BString				ChatModel();
+	virtual	std::string			ChatEndpointId();
+	virtual	bool				FindChatEndpoint(const std::string& id,
+									HaikuCode::ChatEndpoint& endpoint);
 	virtual	HaikuCode::ChatMode	ChatMode();
 	virtual	void				SetChatMode(HaikuCode::ChatMode mode);
 	virtual	BString				ChatRequestDirectory();
@@ -117,6 +125,11 @@ private:
 			void				_UpdateRecentMenu();
 			void				_ShowNewProjectWindow();
 			bool				_SaveProject();
+			status_t			_ReadProjectStamp(
+									HaikuCode::FileStamp& stamp) const;
+			void				_CheckProjectFile();
+			bool				_ConfirmProjectOverwrite();
+			void				_ReloadProject();
 			void				_RefreshProjectTree();
 			const HaikuCode::Group* _FindGroup(
 									const std::vector<std::string>& path)
@@ -224,7 +237,7 @@ private:
 			void				_ChatTestsDone();
 			void				_ShowChatSettingsWindow();
 			void				_ChatSettingsChanged(BMessage* message);
-			void				_RemoveChatKey();
+			void				_RemoveChatKey(BMessage* message);
 			void				_SendChatKeyStatus();
 
 			Settings*			fSettings;
@@ -345,6 +358,13 @@ private:
 			bool				fChatKeyLoaded;
 				// fChatKey and fChatKeySource hold the last key found;
 				// never logged.
+			HaikuCode::FileStamp fProjectStamp;
+				// The project file as it was when HaikuCode read or wrote it
+				// last; a change on disk reloads the project.
+			std::map<std::string, std::pair<BString, BString> >
+								fChatEndpointKeys;
+				// The key and its source of each endpoint found so far, by
+				// endpoint id, as fChatKey is kept; never logged.
 };
 
 

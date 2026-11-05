@@ -506,6 +506,7 @@ ChatNavigatorView::ChatNavigatorView()
 	fRequestGeneration(0),
 	fRequestRunning(false),
 	fRequestDeferred(false),
+	fCompletions(false),
 	fHttpStatus(0),
 	fProposalShown(false),
 	fApprovalShown(false),
@@ -520,6 +521,11 @@ ChatNavigatorView::ChatNavigatorView()
 	fCommandTimedOut(false)
 {
 	fNoticeView = new (std::nothrow) ChatNoticeView();
+	fModelView = new (std::nothrow) BStringView("chatModel", "");
+	// Neither the text width nor its maximum may size the navigator pane.
+	fModelView->SetTruncation(B_TRUNCATE_MIDDLE);
+	fModelView->SetExplicitMinSize(BSize(50, B_SIZE_UNSET));
+	fModelView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 	fTranscript = new (std::nothrow) MarkdownPreviewView(B_FANCY_BORDER);
 
 	fProposalTitleView = new (std::nothrow) BStringView("proposalTitle", "");
@@ -737,10 +743,11 @@ ChatNavigatorView::ChatNavigatorView()
 	// need.
 	BLayoutBuilder::Group<>(this)
 		.Add(fNoticeView, 0.0f)
-		.AddGroup(B_VERTICAL, 0, 1.0f)
+		.AddGroup(B_VERTICAL, B_USE_HALF_ITEM_SPACING, 1.0f)
 			.SetInsets(B_USE_HALF_ITEM_INSETS, B_USE_HALF_ITEM_INSETS,
 				B_USE_HALF_ITEM_INSETS, 0)
-			.Add(fTranscript)
+			.Add(fModelView, 0.0f)
+			.Add(fTranscript, 1.0f)
 		.End()
 		.Add(fProposalPanel, 0.0f)
 		.Add(fApprovalPanel, 0.0f)
@@ -975,6 +982,7 @@ ChatNavigatorView::SetHost(ChatHost* host)
 	// here: a window that is not used for the chat shows no alert.
 	fMode = fHost->ChatMode();
 	_MarkMode(fMode);
+	_UpdateModelLine();
 }
 
 
@@ -992,11 +1000,12 @@ ChatNavigatorView::SetProject(const HaikuCode::Project& project)
 		_ResetConversation();
 	fHasProject = true;
 	fProject = project;
-	fSession.SetSystemPrompt(HaikuCode::ChatSystemPrompt(project.name,
-		project.directory));
 	fSession.SetTools(HaikuCode::ChatToolDefinitions());
-	if (fHost != NULL)
+	if (fHost != NULL) {
 		fSession.SetModel(fHost->ChatModel().String());
+		fSession.SetEndpoint(fHost->ChatEndpointId());
+	}
+	_ApplyEndpoint();
 	_SetStatus(ReadyText());
 	_UpdateControls();
 }
@@ -1100,6 +1109,13 @@ ChatNavigatorView::IsBusy() const
 }
 
 
+void
+ChatNavigatorView::ChatSettingsChanged()
+{
+	_UpdateModelLine();
+}
+
+
 // Stops the turn and forgets the conversation, with the files allowed for
 // it; a curl or an action that still runs ends unheard.
 void
@@ -1126,7 +1142,7 @@ ChatNavigatorView::_ResetConversation()
 	// The next turn saves to a new file.
 	fConversationPath.clear();
 	fParser = HaikuCode::SseParser();
-	fAssembler = HaikuCode::ChatStreamAssembler();
+	_ResetAssemblers();
 	_Render();
 	_SetStatus(fHasProject ? ReadyText() : B_TRANSLATE("No project"));
 	_UpdateControls();
@@ -1148,9 +1164,13 @@ ChatNavigatorView::_Send()
 	}
 
 	// A model chosen in the settings applies from the next conversation;
-	// a conversation stays with the model it started with.
-	if (fSession.Messages().empty())
+	// a conversation stays with the model and the endpoint it started
+	// with.
+	if (fSession.Messages().empty()) {
 		fSession.SetModel(fHost->ChatModel().String());
+		fSession.SetEndpoint(fHost->ChatEndpointId());
+		_ApplyEndpoint();
+	}
 	// The mode's note goes to Claude with the first text of a conversation
 	// and again after the mode changed.
 	fSession.AddUserMessage(ValidUtf8(std::string(fInputView->Text(),
@@ -1217,38 +1237,147 @@ ChatNavigatorView::_Stop()
 }
 
 
+// The system prompt for the conversation's endpoint: only the Anthropic
+// API's model is told it is Claude. It is set before a conversation's first
+// request and is not changed during it.
+void
+ChatNavigatorView::_ApplyEndpoint()
+{
+	if (!fHasProject)
+		return;
+	fSession.SetSystemPrompt(HaikuCode::ChatSystemPrompt(fProject.name,
+		fProject.directory, fSession.Endpoint().empty()
+			? "Claude" : "an AI assistant"));
+}
+
+
+// The name the status line, the panels and the transcript give the model:
+// Claude, or the model id of an endpoint's model, which is not translated.
+BString
+ChatNavigatorView::_AssistantName() const
+{
+	if (fSession.Endpoint().empty()) {
+		return B_TRANSLATE_COMMENT("Claude",
+			"Chat transcript: heading of the replies; the name of the model");
+	}
+	return fSession.Model().c_str();
+}
+
+
+HaikuCode::ChatReplyAssembler&
+ChatNavigatorView::_Assembler()
+{
+	if (fCompletions)
+		return fCompletionsAssembler;
+	return fAssembler;
+}
+
+
+const HaikuCode::ChatReplyAssembler&
+ChatNavigatorView::_Assembler() const
+{
+	if (fCompletions)
+		return fCompletionsAssembler;
+	return fAssembler;
+}
+
+
+void
+ChatNavigatorView::_ResetAssemblers()
+{
+	fAssembler = HaikuCode::ChatStreamAssembler();
+	fCompletionsAssembler = HaikuCode::ChatCompletionsAssembler();
+}
+
+
 void
 ChatNavigatorView::_StartRequest()
 {
 	fState = kRequesting;
 	_UpdateControls();
+	BString waiting(B_TRANSLATE("Waiting for %assistant%" B_UTF8_ELLIPSIS));
+	waiting.ReplaceFirst("%assistant%", _AssistantName().String());
 	if (fRequestRunning) {
 		// A request of a cleared conversation is still ending; this one
 		// starts when it has.
 		fRequestDeferred = true;
-		_SetStatus(B_TRANSLATE("Waiting for Claude" B_UTF8_ELLIPSIS));
+		_SetStatus(waiting.String());
+		return;
+	}
+
+	// A conversation with an endpoint speaks Chat Completions with it; one
+	// without speaks the Messages API.
+	const std::string endpointId = fSession.Endpoint();
+	const bool completions = !endpointId.empty();
+	HaikuCode::ChatEndpoint endpoint;
+	if (completions && (fHost == NULL
+			|| !fHost->FindChatEndpoint(endpointId, endpoint))) {
+		BString text(B_TRANSLATE("The endpoint \"%endpoint%\" of this "
+			"conversation is no longer configured. Add it again in View > "
+			"Chat Settings" B_UTF8_ELLIPSIS ", or start a new "
+			"conversation."));
+		text.ReplaceFirst("%endpoint%", endpointId.c_str());
+		_FailTurn(text.String());
 		return;
 	}
 
 	BString key;
 	BString source;
-	if (fHost == NULL || !fHost->ChatApiKey(key, source)) {
-		_FailTurn(B_TRANSLATE("No API key is configured. Set one in View > "
-			"Chat Settings" B_UTF8_ELLIPSIS " or export ANTHROPIC_API_KEY."));
+	const bool needsKey = !completions
+		|| endpoint.auth != HaikuCode::ChatEndpointAuth::None;
+	if (needsKey && (fHost == NULL
+			|| !fHost->ChatApiKey(endpointId, key, source))) {
+		if (!completions) {
+			_FailTurn(B_TRANSLATE("No API key is configured. Set one in "
+				"View > Chat Settings" B_UTF8_ELLIPSIS " or export "
+				"ANTHROPIC_API_KEY."));
+			return;
+		}
+		BString text;
+		if (endpoint.keyVariable.empty()) {
+			text = B_TRANSLATE("No API key is configured for %endpoint%. "
+				"Set one in View > Chat Settings" B_UTF8_ELLIPSIS);
+		} else {
+			text = B_TRANSLATE("No API key is configured for %endpoint%. "
+				"Set one in View > Chat Settings" B_UTF8_ELLIPSIS " or "
+				"export %variable%.");
+			text.ReplaceFirst("%variable%", endpoint.keyVariable.c_str());
+		}
+		text.ReplaceFirst("%endpoint%", endpoint.name.c_str());
+		_FailTurn(text.String());
 		return;
 	}
-	if (source != fKeySource) {
-		fKeySource = source;
-		BString line(B_TRANSLATE("Chat: the API key comes from %source%."));
+	BString keySource(endpointId.c_str());
+	keySource << "\n" << source;
+	if (needsKey && keySource != fKeySource) {
+		fKeySource = keySource;
+		BString line;
+		if (completions) {
+			line = B_TRANSLATE("Chat: the API key of %endpoint% comes from "
+				"%source%.");
+			line.ReplaceFirst("%endpoint%", endpoint.name.c_str());
+		} else
+			line = B_TRANSLATE("Chat: the API key comes from %source%.");
 		line.ReplaceFirst("%source%", source.String());
 		_Log(line.String());
 	}
 
-	const char* baseUrl = getenv("ANTHROPIC_BASE_URL");
-	const std::string url = baseUrl != NULL ? baseUrl : "";
+	std::string url;
+	if (completions)
+		url = HaikuCode::ChatCompletionsUrl(endpoint);
+	else {
+		const char* baseUrl = getenv("ANTHROPIC_BASE_URL");
+		url = baseUrl != NULL ? baseUrl : "";
+	}
 	if (url != fBaseUrl) {
 		fBaseUrl = url;
-		if (!url.empty()) {
+		if (completions) {
+			BString line(B_TRANSLATE("Chat: requests go to %url% "
+				"(%endpoint%)."));
+			line.ReplaceFirst("%url%", url.c_str());
+			line.ReplaceFirst("%endpoint%", endpoint.name.c_str());
+			_Log(line.String());
+		} else if (!url.empty()) {
 			BString line(B_TRANSLATE("Chat: requests go to %url% "
 				"(ANTHROPIC_BASE_URL)."));
 			line.ReplaceFirst("%url%", url.c_str());
@@ -1258,10 +1387,18 @@ ChatNavigatorView::_StartRequest()
 
 	HaikuCode::ChatRequestFiles files;
 	std::string error;
-	if (!HaikuCode::WriteChatRequestFiles(
-			fHost->ChatRequestDirectory().String(), key.String(), url,
-			HaikuCode::ChatModelSupportsFallbacks(fSession.Model()),
-			fSession.BuildRequest(), files, error)) {
+	const std::string directory = fHost->ChatRequestDirectory().String();
+	bool written;
+	if (completions) {
+		written = HaikuCode::WriteCompletionsRequestFiles(directory,
+			endpoint, key.String(), fSession.BuildCompletionsRequest(endpoint),
+			files, error);
+	} else {
+		written = HaikuCode::WriteChatRequestFiles(directory, key.String(),
+			url, HaikuCode::ChatModelSupportsFallbacks(fSession.Model()),
+			fSession.BuildRequest(), files, error);
+	}
+	if (!written) {
 		BString text(B_TRANSLATE("Could not write the request: %error%"));
 		text.ReplaceFirst("%error%", error.c_str());
 		_FailTurn(text.String());
@@ -1287,9 +1424,10 @@ ChatNavigatorView::_StartRequest()
 	fRequestRunning = true;
 	fRequestGeneration = fGeneration;
 	fParser = HaikuCode::SseParser();
-	fAssembler = HaikuCode::ChatStreamAssembler();
+	fCompletions = completions;
+	_ResetAssemblers();
 	fHttpStatus = 0;
-	_SetStatus(B_TRANSLATE("Waiting for Claude" B_UTF8_ELLIPSIS));
+	_SetStatus(waiting.String());
 }
 
 
@@ -1327,10 +1465,11 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 
 	fParser.Finish();
 	_DrainEvents();
+	_Assembler().Finish();
 
-	if (fAssembler.IsComplete()) {
-		fSession.AddAssistantMessage(fAssembler.Message());
-		fAssembler = HaikuCode::ChatStreamAssembler();
+	if (_Assembler().IsComplete()) {
+		fSession.AddAssistantMessage(_Assembler().Message());
+		_ResetAssemblers();
 		if (fStopRequested) {
 			_StopPendingCalls();
 			_EndTurn(StoppedText());
@@ -1345,14 +1484,14 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 		// What had streamed of the reply is dropped: a partial reply has
 		// no stop reason and possibly thinking blocks without their
 		// signatures, so it is not replayed.
-		fAssembler = HaikuCode::ChatStreamAssembler();
+		_ResetAssemblers();
 		_StopTurn();
 		return;
 	}
 
 	std::string error;
-	if (fAssembler.IsFailed())
-		error = fAssembler.Error();
+	if (_Assembler().IsFailed())
+		error = _Assembler().Error();
 	else if (exitCode == kExitNotExecutable) {
 		error = B_TRANSLATE("curl could not be run. Install it with "
 			"\"pkgman install curl\".");
@@ -1362,7 +1501,7 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 		if (fHttpStatus == 200 && error == "HTTP 200")
 			error = B_TRANSLATE("The reply ended before it was complete.");
 	}
-	fAssembler = HaikuCode::ChatStreamAssembler();
+	_ResetAssemblers();
 	_FailTurn(error.c_str());
 }
 
@@ -1371,21 +1510,27 @@ void
 ChatNavigatorView::_DrainEvents()
 {
 	HaikuCode::SseEvent event;
+	HaikuCode::ChatReplyAssembler& assembler = _Assembler();
 	while (fParser.NextEvent(event)) {
-		fAssembler.HandleEvent(event);
-		switch (fAssembler.LastChange()) {
-			case HaikuCode::ChatStreamAssembler::Change::Started:
-				_SetStatus(B_TRANSLATE("Claude is replying" B_UTF8_ELLIPSIS));
+		assembler.HandleEvent(event);
+		switch (assembler.LastChange()) {
+			case HaikuCode::ChatReplyAssembler::Change::Started:
+			{
+				BString status(B_TRANSLATE("%assistant% is replying"
+					B_UTF8_ELLIPSIS));
+				status.ReplaceFirst("%assistant%", _AssistantName().String());
+				_SetStatus(status.String());
 				break;
+			}
 
-			case HaikuCode::ChatStreamAssembler::Change::TextDelta:
+			case HaikuCode::ChatReplyAssembler::Change::TextDelta:
 				_ScheduleRender();
 				break;
 
-			case HaikuCode::ChatStreamAssembler::Change::BlockStarted:
+			case HaikuCode::ChatReplyAssembler::Change::BlockStarted:
 			{
-				const HaikuCode::ChatMessage& message = fAssembler.Message();
-				const size_t index = fAssembler.LastBlockIndex();
+				const HaikuCode::ChatMessage& message = assembler.Message();
+				const size_t index = assembler.LastBlockIndex();
 				if (index >= message.blocks.size()
 					|| message.blocks[index].type != "tool_use") {
 					break;
@@ -1604,7 +1749,8 @@ ChatNavigatorView::_StartCommand(const HaikuCode::ChatToolCall& call)
 	fCommandTimer = new (std::nothrow) BMessageRunner(BMessenger(this),
 		&timeout, (bigtime_t)fCommandTimeout * 1000000, 1);
 
-	BString logLine(B_TRANSLATE("Chat: Claude runs %command%"));
+	BString logLine(B_TRANSLATE("Chat: %assistant% runs %command%"));
+	logLine.ReplaceFirst("%assistant%", _AssistantName().String());
 	logLine.ReplaceFirst("%command%", line.c_str());
 	_Log(logLine.String());
 	_SetStatus(B_TRANSLATE("Running a command" B_UTF8_ELLIPSIS));
@@ -1754,8 +1900,9 @@ ChatNavigatorView::_ReadFileAt(const HaikuCode::ChatToolCall& call,
 		return;
 	}
 	if (outside) {
-		BString line(B_TRANSLATE("Chat: Claude read %path% (outside the "
-			"project)"));
+		BString line(B_TRANSLATE("Chat: %assistant% read %path% (outside "
+			"the project)"));
+		line.ReplaceFirst("%assistant%", _AssistantName().String());
 		line.ReplaceFirst("%path%", path.c_str());
 		_Log(line.String());
 		note = B_TRANSLATE("Read %path% (outside the project)");
@@ -1897,8 +2044,9 @@ ChatNavigatorView::_ApplyChange(const std::string& id,
 			note = B_TRANSLATE("Change to %path%: applied");
 		note.ReplaceFirst("%path%", path.String());
 		if (proposal.outside) {
-			BString line(B_TRANSLATE("Chat: Claude changed %path% (outside "
-				"the project)"));
+			BString line(B_TRANSLATE("Chat: %assistant% changed %path% "
+				"(outside the project)"));
+			line.ReplaceFirst("%assistant%", _AssistantName().String());
 			line.ReplaceFirst("%path%", proposal.path.c_str());
 			_Log(line.String());
 		}
@@ -2061,9 +2209,9 @@ ChatNavigatorView::_ConfirmAuto(bool thenSend)
 		return;
 	reply->AddBool("send", thenSend);
 
-	BString text(B_TRANSLATE("Auto mode lets Claude read any file your "
+	BString text(B_TRANSLATE("Auto mode lets the model read any file your "
 		"account can read, anywhere on this computer, without asking; what it "
-		"reads is sent to the Anthropic service."));
+		"reads is sent to the service the model runs on."));
 	text << "\n\n" << B_TRANSLATE("It also builds the project, runs its tests "
 		"and every command it asks for, and applies every change it proposes "
 		"at once, to files outside the project too, without showing you a "
@@ -2302,6 +2450,8 @@ ChatNavigatorView::_OpenConversation(const char* path)
 		_SetStatus(FailedText(error.c_str()).String());
 		return;
 	}
+	// The prompt the conversation was made with, for its endpoint.
+	_ApplyEndpoint();
 	fConversationPath = path;
 	_Render();
 	_SetStatus(ReadyText());
@@ -2407,21 +2557,22 @@ ChatNavigatorView::_ShowApproval(const HaikuCode::ChatToolCall& call)
 	fApprovalCall = call;
 
 	const HaikuCode::ChatTool tool = HaikuCode::ChatToolForName(call.name);
-	const char* title;
+	BString title;
 	std::string detail;
 	if (tool == HaikuCode::ChatTool::RunCommand) {
-		title = B_TRANSLATE("Claude wants to run a command in the project "
-			"directory");
+		title = B_TRANSLATE("%assistant% wants to run a command in the "
+			"project directory");
 		detail = HaikuCode::CommandLineText(
 			HaikuCode::CommandArguments(call.input));
 	} else if (tool == HaikuCode::ChatTool::RunTests)
-		title = B_TRANSLATE("Claude wants to run the tests");
+		title = B_TRANSLATE("%assistant% wants to run the tests");
 	else if (call.input.StringAt("action") == "clean")
-		title = B_TRANSLATE("Claude wants to clean the project");
+		title = B_TRANSLATE("%assistant% wants to clean the project");
 	else
-		title = B_TRANSLATE("Claude wants to build the project");
-	fApprovalTitleView->SetText(title);
-	fApprovalTitleView->SetToolTip(title);
+		title = B_TRANSLATE("%assistant% wants to build the project");
+	title.ReplaceFirst("%assistant%", _AssistantName().String());
+	fApprovalTitleView->SetText(title.String());
+	fApprovalTitleView->SetToolTip(title.String());
 	fApprovalDetailView->SetText(detail.c_str(), (int32)detail.size());
 	fApprovalDetailView->SetToolTip(detail.empty() ? NULL : detail.c_str());
 	// The scroll view that gives it its border is shown and hidden.
@@ -2466,8 +2617,9 @@ ChatNavigatorView::_ShowPermission(const HaikuCode::ChatToolCall& call,
 	fPermissionCall = call;
 	fPermissionPath = physicalPath;
 
-	BString title(B_TRANSLATE("Claude wants to read a file outside the "
-		"project (%tool%)"));
+	BString title(B_TRANSLATE("%assistant% wants to read a file outside "
+		"the project (%tool%)"));
+	title.ReplaceFirst("%assistant%", _AssistantName().String());
 	title.ReplaceFirst("%tool%", call.name.c_str());
 	fPermissionTitleView->SetText(title.String());
 	fPermissionTitleView->SetToolTip(title.String());
@@ -2532,7 +2684,7 @@ ChatNavigatorView::_StreamingText() const
 
 	std::string text;
 	for (const HaikuCode::ChatContentBlock& block
-			: fAssembler.Message().blocks) {
+			: _Assembler().Message().blocks) {
 		std::string part;
 		if (block.type == "text")
 			part = block.text;
@@ -2589,12 +2741,18 @@ ChatNavigatorView::_Render()
 	HaikuCode::ChatTranscriptLabels labels;
 	labels.user = B_TRANSLATE_COMMENT("You",
 		"Chat transcript: heading of the user's messages");
-	labels.assistant = B_TRANSLATE_COMMENT("Claude",
-		"Chat transcript: heading of the replies; the name of the model");
+	// A model id may hold characters that Markdown reads.
+	const BString assistant = MarkdownEscaped(_AssistantName().String());
+	labels.assistant = assistant.String();
 	labels.calling = B_TRANSLATE("Calling %tool%" B_UTF8_ELLIPSIS);
-	labels.declined = B_TRANSLATE("Claude declined this request "
-		"(%category%).");
-	labels.declinedNoCategory = B_TRANSLATE("Claude declined this request.");
+	BString declined(B_TRANSLATE("%assistant% declined this request "
+		"(%category%)."));
+	declined.ReplaceFirst("%assistant%", assistant.String());
+	labels.declined = declined.String();
+	BString declinedNoCategory(B_TRANSLATE("%assistant% declined this "
+		"request."));
+	declinedNoCategory.ReplaceFirst("%assistant%", assistant.String());
+	labels.declinedNoCategory = declinedNoCategory.String();
 	labels.cutOff = B_TRANSLATE("The reply was cut off at the token limit.");
 	labels.failed = B_TRANSLATE("The request failed: %error%");
 	std::string markdown = fSession.TranscriptMarkdown(_StreamingText(),
@@ -2604,6 +2762,80 @@ ChatNavigatorView::_Render()
 	fTranscript->SetMarkdown(markdown.c_str(), (int32)markdown.size());
 	if (atBottom)
 		fTranscript->ScrollToBottom();
+}
+
+
+// The model's product name (for a Claude model the chat lists) or id, and
+// the provider: Anthropic, or the endpoint's name.
+static BString
+ModelText(ChatHost* host, const std::string& model,
+	const std::string& endpointId)
+{
+	BString modelName(model.c_str());
+	BString provider;
+	if (endpointId.empty()) {
+		// The product names are not translated.
+		provider = "Anthropic";
+		for (const HaikuCode::ChatModelInfo& info : HaikuCode::ChatModels()) {
+			if (model == info.id)
+				modelName = info.label;
+		}
+	} else {
+		HaikuCode::ChatEndpoint endpoint;
+		if (host != NULL && host->FindChatEndpoint(endpointId, endpoint))
+			provider = endpoint.name.c_str();
+		else {
+			provider = B_TRANSLATE("%endpoint% (no longer configured)");
+			provider.ReplaceFirst("%endpoint%", endpointId.c_str());
+		}
+	}
+	BString text(modelName);
+	text << " \xE2\x80\x94 " << provider;
+	return text;
+}
+
+
+// An empty conversation shows the model its first message will use, the
+// one Chat Settings names; a started one shows its own, which it keeps.
+void
+ChatNavigatorView::_UpdateModelLine()
+{
+	if (fModelView == NULL)
+		return;
+
+	std::string nextModel;
+	std::string nextEndpoint;
+	if (fHost != NULL) {
+		nextModel = fHost->ChatModel().String();
+		nextEndpoint = fHost->ChatEndpointId();
+	}
+	const bool started = !fSession.Messages().empty();
+	const std::string model = started ? fSession.Model() : nextModel;
+	const std::string endpoint = started ? fSession.Endpoint() : nextEndpoint;
+	if (model.empty()) {
+		fModelView->SetText("");
+		fModelView->SetToolTip((const char*)NULL);
+		return;
+	}
+
+	BString text(B_TRANSLATE_COMMENT("Model: %model%",
+		"Chat: the line above the transcript; %model% is the model and its "
+		"provider, such as \"Claude Opus 5.5 \xE2\x80\x94 Anthropic\""));
+	text.ReplaceFirst("%model%", ModelText(fHost, model, endpoint).String());
+	BString toolTip;
+	if (started && (model != nextModel || endpoint != nextEndpoint)
+		&& !nextModel.empty()) {
+		toolTip = B_TRANSLATE("This conversation keeps the model it started "
+			"with; New Conversation uses %model%.");
+		toolTip.ReplaceFirst("%model%",
+			ModelText(fHost, nextModel, nextEndpoint).String());
+	} else {
+		toolTip = B_TRANSLATE("Chosen in View > Chat Settings"
+			B_UTF8_ELLIPSIS "; a conversation keeps the model it started "
+			"with.");
+	}
+	fModelView->SetText(text.String());
+	fModelView->SetToolTip(toolTip.String());
 }
 
 
@@ -2631,6 +2863,7 @@ ChatNavigatorView::_UpdateControls()
 	fSendStopButton->SetEnabled(!idle || (fHasProject
 		&& !IsBlank(fInputView->Text(), fInputView->TextLength())));
 	fNewButton->SetEnabled(!fSession.Messages().empty());
+	_UpdateModelLine();
 	fHistoryButton->SetEnabled(fHasProject);
 	fInputView->MakeEditable(fHasProject);
 	fApplyButton->SetEnabled(fState == kAwaitingDecision);

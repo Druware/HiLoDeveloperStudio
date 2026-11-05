@@ -297,6 +297,84 @@ ProjectEditTest::TestAllFiles()
 
 
 void
+ProjectEditTest::TestPlaceNewFile()
+{
+	Project project;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, ProjectFile::Parse(
+		"project Placed\n"
+		"configuration Debug\n"
+		"end\n"
+		"target App\n"
+		"\ttype application\n"
+		"\tsource src/main.cpp\n"
+		"\tsource src/core/Model.cpp\n"
+		"\tsource src/ui/View.cpp\n"
+		"\theader src/ui/View.h\n"
+		"\tresource App.rdef\n"
+		"end\n"
+		"target Tests\n"
+		"\ttype unit-test\n"
+		"\tsource src/core/Model.cpp\n"
+		"\tsource tests/ModelTest.cpp\n"
+		"end\n"
+		"file Makefile\n"
+		"group Sources\n"
+		"\tfile src/main.cpp\n"
+		"\tgroup UI\n"
+		"\t\tfile src/ui/View.cpp\n"
+		"\t\tfile src/ui/View.h\n"
+		"\tend\n"
+		"end\n"
+		"group Tests\n"
+		"\tfile tests/ModelTest.cpp\n"
+		"end\n", project, error));
+
+	// The targets of the neighbours in the same directory.
+	CPPUNIT_ASSERT(TargetsForNewFile(project, "tests/ViewTest.cpp")
+		== Strings({ "Tests" }));
+	CPPUNIT_ASSERT(TargetsForNewFile(project, "src/core/Store.h")
+		== Strings({ "App", "Tests" }));
+	CPPUNIT_ASSERT(TargetsForNewFile(project, "src/ui/Dialog.cpp")
+		== Strings({ "App" }));
+	// Up to the nearest directory with a listed file.
+	CPPUNIT_ASSERT(TargetsForNewFile(project, "src/net/Socket.cpp")
+		== Strings({ "App" }));
+	CPPUNIT_ASSERT(TargetsForNewFile(project, "tests/unit/More.cpp")
+		== Strings({ "Tests" }));
+	// The resource at the top counts for files at the top.
+	CPPUNIT_ASSERT(TargetsForNewFile(project, "Other.rdef")
+		== Strings({ "App" }));
+	// Nothing on the way, or a file that no target lists: no target.
+	CPPUNIT_ASSERT(TargetsForNewFile(project, "docs/notes.md").empty());
+	Project twoTargets = project;
+	twoTargets.targets[0].resources.clear();
+	CPPUNIT_ASSERT(TargetsForNewFile(twoTargets, "tools/gen.cpp").empty());
+	// With one target there is no doubt.
+	Project oneTarget = twoTargets;
+	oneTarget.targets.pop_back();
+	CPPUNIT_ASSERT(TargetsForNewFile(oneTarget, "tools/gen.cpp")
+		== Strings({ "App" }));
+	// The file itself is no neighbour.
+	Project alone = oneTarget;
+	alone.targets[0].sources = { "lone/Only.cpp" };
+	alone.targets.push_back(project.targets[1]);
+	alone.targets[1].sources.clear();
+	CPPUNIT_ASSERT(TargetsForNewFile(alone, "lone/Only.cpp").empty());
+
+	// The group of the neighbours, or of the nearest directory's.
+	CPPUNIT_ASSERT(GroupForNewFile(project, "tests/ViewTest.cpp")
+		== Strings({ "Tests" }));
+	CPPUNIT_ASSERT(GroupForNewFile(project, "src/ui/sub/Part.cpp")
+		== Strings({ "Sources", "UI" }));
+	CPPUNIT_ASSERT(GroupForNewFile(project, "src/net/Socket.cpp")
+		== Strings({ "Sources" }));
+	CPPUNIT_ASSERT(GroupForNewFile(project, "README.md").empty());
+	CPPUNIT_ASSERT(GroupForNewFile(project, "tools/gen.py").empty());
+}
+
+
+void
 ProjectEditTest::TestKnownBuildSettings()
 {
 	const std::vector<BuildSettingInfo>& settings = KnownBuildSettings();
@@ -334,6 +412,8 @@ ProjectEditTest::suite()
 		&ProjectEditTest::TestTargetMembership));
 	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("AllFiles",
 		&ProjectEditTest::TestAllFiles));
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("PlaceNewFile",
+		&ProjectEditTest::TestPlaceNewFile));
 	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>(
 		"KnownBuildSettings", &ProjectEditTest::TestKnownBuildSettings));
 	return suite;

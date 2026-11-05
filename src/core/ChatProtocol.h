@@ -130,6 +130,41 @@ struct ChatUsage {
 };
 
 
+// What the chat needs from the assembler of a streamed reply, whatever the
+// protocol of the stream: the Messages API (ChatStreamAssembler) or Chat
+// Completions (ChatCompletionsAssembler). Each builds the assistant message
+// in the form of the Messages API.
+class ChatReplyAssembler {
+public:
+	enum class Change {
+		None,
+		Started,
+		TextDelta,
+		BlockStarted,
+		BlockEnded,
+		Completed,
+		Failed
+	};
+
+	virtual						~ChatReplyAssembler();
+
+			// Handles one event; false when the assembler has failed, with
+			// this event or an earlier one.
+	virtual	bool				HandleEvent(const SseEvent& event) = 0;
+			// The stream ended; an assembler may complete a reply whose
+			// stream lacks its final marker. Nothing by default.
+	virtual	void				Finish();
+
+	virtual	Change				LastChange() const = 0;
+	virtual	const std::string&	LastTextDelta() const = 0;
+	virtual	size_t				LastBlockIndex() const = 0;
+	virtual	bool				IsComplete() const = 0;
+	virtual	bool				IsFailed() const = 0;
+	virtual	const std::string&	Error() const = 0;
+	virtual	const ChatMessage&	Message() const = 0;
+};
+
+
 // Builds the assistant message of a streamed response from its events, as
 // SseParser delivers them: message_start, content_block_start,
 // content_block_delta (text_delta, thinking_delta, signature_delta and
@@ -148,23 +183,13 @@ struct ChatUsage {
 // block index that is missing, unknown or used twice, a delta that does
 // not fit its block, an event other than message_start before it) fails
 // the assembler; later events are then ignored.
-class ChatStreamAssembler {
+class ChatStreamAssembler : public ChatReplyAssembler {
 public:
-	enum class Change {
-		None,
-		Started,
-		TextDelta,
-		BlockStarted,
-		BlockEnded,
-		Completed,
-		Failed
-	};
-
 								ChatStreamAssembler();
 
 			// Handles one event; false when the assembler has failed, with
 			// this event or an earlier one.
-			bool				HandleEvent(const SseEvent& event);
+	virtual	bool				HandleEvent(const SseEvent& event);
 
 			// What the last HandleEvent() call changed: Started for
 			// message_start, TextDelta for a text_delta, BlockStarted and
@@ -172,24 +197,24 @@ public:
 			// Completed for message_stop, Failed when that call failed the
 			// assembler, and None for anything else, including the events
 			// ignored after completion or failure.
-			Change				LastChange() const;
+	virtual	Change				LastChange() const;
 			// The text of the last TextDelta.
-			const std::string&	LastTextDelta() const;
+	virtual	const std::string&	LastTextDelta() const;
 			// The position in Message().blocks of the block of the last
 			// BlockStarted, TextDelta or BlockEnded.
-			size_t				LastBlockIndex() const;
+	virtual	size_t				LastBlockIndex() const;
 
 			// message_stop was seen.
-			bool				IsComplete() const;
-			bool				IsFailed() const;
+	virtual	bool				IsComplete() const;
+	virtual	bool				IsFailed() const;
 			// Why it failed: "<type>: <message>" of an error event, such
 			// as "overloaded_error: Overloaded", or what was malformed.
-			const std::string&	Error() const;
+	virtual	const std::string&	Error() const;
 
 			// The message so far: role "assistant", the blocks in the
 			// order of their indices, and stopReason and stopCategory from
 			// message_delta.
-			const ChatMessage&	Message() const;
+	virtual	const ChatMessage&	Message() const;
 			// The stop_details object of message_delta (only a refusal
 			// has one), else null.
 			const JsonValue&	StopDetails() const;

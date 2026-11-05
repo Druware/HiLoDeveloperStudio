@@ -317,11 +317,11 @@ ChatToolDefinitions()
 
 std::string
 ChatSystemPrompt(const std::string& projectName,
-	const std::string& projectDirectory)
+	const std::string& projectDirectory, const std::string& assistant)
 {
-	return "You are Claude, working inside HaikuCode, a native IDE for "
-		"Haiku OS. The user has the project \"" + projectName + "\" open, "
-		"in the directory " + projectDirectory + ". Paths in the tools are "
+	return "You are " + assistant + ", working inside HaikuCode, a native "
+		"IDE for Haiku OS. The user has the project \"" + projectName
+		+ "\" open, in the directory " + projectDirectory + ". Paths in the tools are "
 		"relative to that directory.\n"
 		"\n"
 		"Look at files with the tools before you answer questions about "

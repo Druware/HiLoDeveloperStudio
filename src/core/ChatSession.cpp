@@ -6,6 +6,10 @@
 
 #include "ChatSession.h"
 
+#include <set>
+
+#include "ChatCompletions.h"
+
 
 namespace HaikuCode {
 
@@ -115,6 +119,20 @@ ChatSession::Model() const
 
 
 void
+ChatSession::SetEndpoint(const std::string& id)
+{
+	fEndpoint = id;
+}
+
+
+const std::string&
+ChatSession::Endpoint() const
+{
+	return fEndpoint;
+}
+
+
+void
 ChatSession::SetSystemPrompt(const std::string& prompt)
 {
 	fSystemPrompt = prompt;
@@ -177,6 +195,14 @@ ChatSession::BuildRequest() const
 }
 
 
+std::string
+ChatSession::BuildCompletionsRequest(const ChatEndpoint& endpoint) const
+{
+	return BuildChatCompletionsRequest(endpoint, fModel, fSystemPrompt,
+		fTools, fMessages);
+}
+
+
 void
 ChatSession::AddAssistantMessage(const ChatMessage& message)
 {
@@ -189,11 +215,27 @@ ChatSession::AddAssistantMessage(const ChatMessage& message)
 		return;
 	}
 
+	std::set<std::string> usedIds;
+	for (const ChatMessage& earlier : fMessages) {
+		for (const ChatContentBlock& block : earlier.blocks) {
+			if (block.type == "tool_use")
+				usedIds.insert(block.id);
+		}
+	}
+
 	fMessages.push_back(message);
 	fMessages.back().role = "assistant";
+	int number = 1;
+	for (ChatContentBlock& block : fMessages.back().blocks) {
+		if (block.type != "tool_use")
+			continue;
+		while (block.id.empty() || usedIds.count(block.id) != 0)
+			block.id = "toolu_hc_" + std::to_string(number++);
+		usedIds.insert(block.id);
+	}
 
 	fPendingCalls.clear();
-	for (const ChatContentBlock& block : message.blocks) {
+	for (const ChatContentBlock& block : fMessages.back().blocks) {
 		if (block.type != "tool_use")
 			continue;
 		PendingCall pending;
@@ -394,6 +436,8 @@ ChatSession::ToJson() const
 	JsonValue json = JsonValue::Object();
 	json.Set("version", JsonValue::Number(1));
 	json.Set("model", JsonValue::String(fModel));
+	if (!fEndpoint.empty())
+		json.Set("endpoint", JsonValue::String(fEndpoint));
 	json.Set("last_context", JsonValue::String(fLastContext));
 	json.Set("messages", messages);
 	json.Set("notes", notes);
@@ -463,6 +507,7 @@ ChatSession::FromJson(const JsonValue& json, std::string& error)
 	Clear();
 	if (!json.StringAt("model").empty())
 		fModel = json.StringAt("model");
+	fEndpoint = json.StringAt("endpoint");
 	fMessages = messages;
 	fNotes = notes;
 	fToolNotes = toolNotes;

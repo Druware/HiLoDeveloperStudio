@@ -191,6 +191,17 @@ BuildMessagesRequest(const ChatRequestOptions& options,
 }
 
 
+ChatReplyAssembler::~ChatReplyAssembler()
+{
+}
+
+
+void
+ChatReplyAssembler::Finish()
+{
+}
+
+
 ChatStreamAssembler::ChatStreamAssembler()
 	:
 	fLastChange(Change::None),

@@ -369,6 +369,41 @@
       "type" : "task",
       "updatedAt" : "2026-11-05T14:12:17Z",
       "uuid" : "30FAD81D-2043-42C1-AD11-333D06613044"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-05T17:26:28Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 11,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-05T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "A .hcproject should be able to generate an equivalent Makefile for command line builds.",
+      "type" : "task",
+      "updatedAt" : "2026-11-05T17:26:54Z",
+      "uuid" : "C682983C-4A14-445E-AEB8-48493A53F6D5"
     }
   ],
   "labels" : [

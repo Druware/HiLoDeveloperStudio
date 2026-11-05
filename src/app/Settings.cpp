@@ -40,6 +40,9 @@ static const char* const kFieldProject = "project";
 static const char* const kFieldGroup = "group";
 static const char* const kFieldName = "name";
 static const char* const kFieldChatModel = "chat_model";
+static const char* const kFieldChatEndpoint = "chat_endpoint";
+static const char* const kFieldChatEndpoints = "chat_endpoints";
+	// A JSON array (HaikuCode::ChatEndpointsToJson()).
 static const char* const kFieldChatMode = "chat_mode";
 
 
@@ -138,6 +141,16 @@ Settings::Load()
 	const char* chatModel = archive.GetString(kFieldChatModel, "");
 	if (chatModel[0] != '\0')
 		fChatModel = chatModel;
+	std::string endpointsError;
+	HaikuCode::ChatEndpointsFromJson(
+		archive.GetString(kFieldChatEndpoints, ""), fChatEndpoints,
+		endpointsError);
+	fChatEndpointId = archive.GetString(kFieldChatEndpoint, "");
+	if (!fChatEndpointId.IsEmpty() && HaikuCode::FindChatEndpoint(
+			fChatEndpoints, fChatEndpointId.String()) == NULL) {
+		fChatEndpointId = "";
+		fChatModel = HaikuCode::kDefaultChatModel;
+	}
 	// An unknown name leaves the default.
 	HaikuCode::ChatModeForName(archive.GetString(kFieldChatMode, ""),
 		fChatMode);
@@ -194,6 +207,12 @@ Settings::Save() const
 	}
 	if (status == B_OK)
 		status = archive.AddString(kFieldChatModel, fChatModel);
+	if (status == B_OK)
+		status = archive.AddString(kFieldChatEndpoint, fChatEndpointId);
+	if (status == B_OK) {
+		status = archive.AddString(kFieldChatEndpoints,
+			HaikuCode::ChatEndpointsToJson(fChatEndpoints).c_str());
+	}
 	if (status == B_OK) {
 		status = archive.AddString(kFieldChatMode,
 			HaikuCode::ChatModeName(fChatMode));
@@ -387,6 +406,35 @@ Settings::SetChatModel(const char* model)
 {
 	if (model != NULL && model[0] != '\0')
 		fChatModel = model;
+}
+
+
+const char*
+Settings::ChatEndpointId() const
+{
+	return fChatEndpointId.String();
+}
+
+
+void
+Settings::SetChatEndpointId(const char* id)
+{
+	fChatEndpointId = id != NULL ? id : "";
+}
+
+
+const std::vector<HaikuCode::ChatEndpoint>&
+Settings::ChatEndpoints() const
+{
+	return fChatEndpoints;
+}
+
+
+void
+Settings::SetChatEndpoints(
+	const std::vector<HaikuCode::ChatEndpoint>& endpoints)
+{
+	fChatEndpoints = endpoints;
 }
 
 

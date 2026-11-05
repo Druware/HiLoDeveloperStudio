@@ -23,6 +23,7 @@ public:
 			void				TestGroups();
 			void				TestTargetMembership();
 			void				TestAllFiles();
+			void				TestPlaceNewFile();
 			void				TestKnownBuildSettings();
 
 	static	CppUnit::Test*		suite();

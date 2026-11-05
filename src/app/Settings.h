@@ -14,6 +14,7 @@
 #include <string>
 #include <vector>
 
+#include "ChatEndpoint.h"
 #include "ChatMode.h"
 #include "MarkdownLayout.h"
 
@@ -71,6 +72,22 @@ public:
 									// The model id of new chat
 									// conversations; an id the chat does
 									// not list is kept as it is.
+			const char*			ChatEndpointId() const;
+			void				SetChatEndpointId(const char* id);
+									// The endpoint of that model: the id
+									// of one of ChatEndpoints(), or empty
+									// for the Anthropic API. An id that
+									// is no longer configured when the
+									// settings are loaded falls back to
+									// the Anthropic API's default model.
+			const std::vector<HaikuCode::ChatEndpoint>& ChatEndpoints() const;
+			void				SetChatEndpoints(
+									const std::vector<HaikuCode::ChatEndpoint>&
+										endpoints);
+									// The OpenAI-compatible endpoints the
+									// user configured, kept as JSON
+									// (ChatEndpointsToJson()); never
+									// their keys.
 			HaikuCode::ChatMode	ChatMode() const;
 			void				SetChatMode(HaikuCode::ChatMode mode);
 									// What the chat lets Claude do without
@@ -96,6 +113,8 @@ private:
 			std::map<std::string, std::vector<std::vector<std::string>>>
 								fCollapsedGroups;
 			BString				fChatModel;
+			BString				fChatEndpointId;
+			std::vector<HaikuCode::ChatEndpoint> fChatEndpoints;
 			HaikuCode::ChatMode	fChatMode;
 };
 

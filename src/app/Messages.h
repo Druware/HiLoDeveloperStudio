@@ -78,6 +78,9 @@ enum {
 	kMsgCheckDiskChanges		= 'dChk',
 		// To the editor area; optional bool "all": every open document,
 		// not only the current one
+	kMsgCheckProjectFile		= 'pChk',
+		// To the main window: reload the project file when it changed on
+		// disk
 	kMsgJumpToSymbol			= 'jSym',
 		// int32 "line" (0-based)
 	kMsgRescanSymbols			= 'rSym',
@@ -161,14 +164,21 @@ enum {
 		// string "name"
 	kMsgShowChatSettings		= 'sCht',
 	kMsgChatSettingsChanged		= 'chSC',
-		// string "model", optional string "key" (an API key for the key
-		// store)
+		// string "model" and string "endpoint" (its endpoint's id, empty
+		// for the Anthropic API), string "endpoints" (the configured
+		// endpoints as JSON, HaikuCode::ChatEndpointsToJson()), optional
+		// string "key" (an Anthropic API key for the key store), and
+		// repeated strings "endpoint_key_id" and "endpoint_key" (the key
+		// of an endpoint for the key store)
 	kMsgChatRemoveKey			= 'chRK',
-		// Removes the API key from the key store
+		// Removes the Anthropic API key from the key store, or with string
+		// "endpoint" (and string "variable", its key's environment
+		// variable) the key of that endpoint, answered with a reply
 	kMsgChatKeyStatus			= 'chKS'
 		// To the Chat Settings window, after a key was removed or stored:
 		// bool "stored" (the key store has a key) and bool "environment"
-		// (ANTHROPIC_API_KEY is set)
+		// (ANTHROPIC_API_KEY is set); as the reply about an endpoint's key
+		// with string "endpoint" and "environment" for its variable
 };
 
 

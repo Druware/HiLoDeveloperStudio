@@ -230,6 +230,90 @@ AddFile(Project& project, const std::string& relativePath,
 }
 
 
+// The directory part of a project-relative path; empty for a file at the
+// top of the project directory.
+static std::string
+DirectoryOf(const std::string& path)
+{
+	size_t slash = path.rfind('/');
+	return slash == std::string::npos ? std::string() : path.substr(0, slash);
+}
+
+
+// Whether the target lists a file other than except in directory.
+static bool
+ListsFileIn(const Target& target, const std::string& directory,
+	const std::string& except)
+{
+	for (TargetList list : { &Target::sources, &Target::headers,
+			&Target::resources }) {
+		for (const std::string& file : target.*list) {
+			if (file != except && DirectoryOf(file) == directory)
+				return true;
+		}
+	}
+	return false;
+}
+
+
+std::vector<std::string>
+TargetsForNewFile(const Project& project, const std::string& relativePath)
+{
+	std::vector<std::string> names;
+	if (ListForRole(FileRoleForPath(relativePath)) == nullptr)
+		return names;
+
+	std::string directory = DirectoryOf(relativePath);
+	for (;;) {
+		for (const Target& target : project.targets) {
+			if (ListsFileIn(target, directory, relativePath))
+				names.push_back(target.name);
+		}
+		if (!names.empty() || directory.empty())
+			break;
+		directory = DirectoryOf(directory);
+	}
+	if (names.empty() && project.targets.size() == 1)
+		names.push_back(project.targets.front().name);
+	return names;
+}
+
+
+// Finds, depth first, a group under group that holds a file of directory;
+// path is the path to it from group.
+static bool
+FindGroupHolding(const Group& group, const std::string& directory,
+	std::vector<std::string>& path)
+{
+	for (const std::string& file : group.files) {
+		if (DirectoryOf(file) == directory)
+			return true;
+	}
+	for (const Group& child : group.groups) {
+		path.push_back(child.name);
+		if (FindGroupHolding(child, directory, path))
+			return true;
+		path.pop_back();
+	}
+	return false;
+}
+
+
+std::vector<std::string>
+GroupForNewFile(const Project& project, const std::string& relativePath)
+{
+	std::string directory = DirectoryOf(relativePath);
+	for (;;) {
+		std::vector<std::string> path;
+		if (FindGroupHolding(project.rootGroup, directory, path))
+			return path;
+		if (directory.empty())
+			return std::vector<std::string>();
+		directory = DirectoryOf(directory);
+	}
+}
+
+
 bool
 RemoveFile(Project& project, const std::string& relativePath)
 {

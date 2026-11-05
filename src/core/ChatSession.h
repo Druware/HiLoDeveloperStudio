@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "ChatEndpoint.h"
 #include "ChatProtocol.h"
 #include "Json.h"
 
@@ -71,6 +72,12 @@ public:
 			// kDefaultChatModel until set.
 			void				SetModel(const std::string& model);
 			const std::string&	Model() const;
+			// The endpoint the conversation is with: the id of a configured
+			// endpoint (ChatEndpoint), or empty, the default, for the
+			// Anthropic Messages API. Like the model it is meant to stay
+			// for a conversation, and it is saved with it.
+			void				SetEndpoint(const std::string& id);
+			const std::string&	Endpoint() const;
 			void				SetSystemPrompt(const std::string& prompt);
 			// A JSON array of tool objects, as BuildMessagesRequest() takes
 			// it.
@@ -96,6 +103,12 @@ public:
 			// the tools and the messages, with effort "high" and fallbacks
 			// when the model takes them.
 			std::string			BuildRequest() const;
+			// The body of the next request to a configured endpoint, the
+			// one Endpoint() names: Chat Completions with the model, the
+			// system prompt, the tools and the messages
+			// (BuildChatCompletionsRequest()).
+			std::string			BuildCompletionsRequest(
+									const ChatEndpoint& endpoint) const;
 
 			// Adds the reply of a completed stream. With the stop reason
 			// "tool_use" its tool_use blocks wait for results, a block
@@ -105,7 +118,10 @@ public:
 			// tool_use block gets an error result at once. A reply without
 			// any blocks is not added, as the API rejects an empty message
 			// before the last one; its refusal or cut-off is still shown in
-			// the transcript. Afterwards NeedsRequest() is false.
+			// the transcript. A tool_use block whose id is empty or used
+			// before in the conversation gets a new one ("toolu_hc_<n>"),
+			// as some Chat Completions servers repeat ids such as
+			// "call_1" in every reply. Afterwards NeedsRequest() is false.
 			void				AddAssistantMessage(
 									const ChatMessage& message);
 
@@ -146,18 +162,22 @@ public:
 			void				SetToolNote(const std::string& id,
 									const std::string& note);
 
-			// Starts a new conversation; the model, the system prompt and
-			// the tools stay, and the next context is added again.
+			// Starts a new conversation; the model, the endpoint, the
+			// system prompt and the tools stay, and the next context is
+			// added again.
 			void				Clear();
 
-			// The conversation for saving: the model, the messages (with the
+			// The conversation for saving: the model, the endpoint when it
+			// is not the Anthropic one, the messages (with the
 			// stop reasons and the context blocks, which the wire form leaves
 			// out), the transcript's notes and tool notes and the last
 			// context. Calls that still wait are left out, so it is meant
 			// for the time between turns.
 			JsonValue			ToJson() const;
 			// Restores a conversation that ToJson() made, in place of the
-			// current one; the system prompt and the tools stay as set.
+			// current one, with its endpoint (the Anthropic one when the
+			// JSON names none); the system prompt and the tools stay as
+			// set.
 			// Afterwards nothing waits and NeedsRequest() is false: an
 			// unanswered user message is asked again by the next text, as
 			// after a failure. False, with the session unchanged and the
@@ -234,6 +254,7 @@ private:
 									const;
 
 			std::string			fModel;
+			std::string			fEndpoint;
 			std::string			fSystemPrompt;
 			JsonValue			fTools;
 			std::vector<ChatMessage> fMessages;

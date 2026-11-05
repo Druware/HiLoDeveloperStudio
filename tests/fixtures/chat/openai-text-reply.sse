@@ -1,0 +1,14 @@
+: keep-alive
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1793000000,"model":"mock-model","choices":[{"index":0,"delta":{"role":"assistant","content":""},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1793000000,"model":"mock-model","choices":[{"index":0,"delta":{"content":"Hello"},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1793000000,"model":"mock-model","choices":[{"index":0,"delta":{"content":" from the endpoint."},"finish_reason":null}]}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1793000000,"model":"mock-model","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}
+
+data: {"id":"chatcmpl-1","object":"chat.completion.chunk","created":1793000000,"model":"mock-model","choices":[],"usage":{"prompt_tokens":120,"completion_tokens":6,"total_tokens":126,"prompt_tokens_details":{"cached_tokens":64}}}
+
+data: [DONE]
+

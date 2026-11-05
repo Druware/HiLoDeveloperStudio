@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 
+#include "ChatCompletions.h"
+#include "ChatEndpoint.h"
 #include "ChatMode.h"
 #include "ChatProtocol.h"
 #include "ChatReadAccess.h"
@@ -37,7 +39,8 @@ class MarkdownPreviewView;
 
 // What the Chat navigator needs from the window: the project's files and
 // editors, the issues and the Console, the builds and test runs, the API
-// key and the model. Every call is made on the window thread.
+// keys, the model and its endpoint. Every call is made on the window
+// thread.
 class ChatHost {
 public:
 	virtual						~ChatHost();
@@ -75,12 +78,22 @@ public:
 									const HaikuCode::ChangeProposal&
 										proposal,
 									std::string& error) = 0;
-	virtual	bool				ChatApiKey(BString& key,
-									BString& source) = 0;
-									// false when none is configured;
-									// source names where it came from, for
-									// the log.
+	virtual	bool				ChatApiKey(const std::string& endpointId,
+									BString& key, BString& source) = 0;
+									// The key of the endpoint, or of the
+									// Anthropic API for an empty id; false
+									// when none is configured; source
+									// names where it came from, for the
+									// log.
 	virtual	BString				ChatModel() = 0;
+	virtual	std::string			ChatEndpointId() = 0;
+									// The endpoint of ChatModel(): the id
+									// of a configured endpoint, or empty
+									// for the Anthropic API.
+	virtual	bool				FindChatEndpoint(const std::string& id,
+									HaikuCode::ChatEndpoint& endpoint) = 0;
+									// false when no endpoint has the id
+									// (any longer).
 	virtual	HaikuCode::ChatMode	ChatMode() = 0;
 	virtual	void				SetChatMode(HaikuCode::ChatMode mode) = 0;
 									// The mode the navigator starts in, and
@@ -92,7 +105,9 @@ public:
 };
 
 
-// The Chat navigator: a conversation with Claude about the open project.
+// The Chat navigator: a conversation with Claude, or with a model of a
+// configured OpenAI-compatible endpoint, about the open project. A
+// conversation stays with the model and the endpoint it started with.
 // Replies stream into the transcript as they arrive; the tools the model
 // calls run through the host, one after the other in the order of the
 // calls, as the mode picked in the Mode menu lets them (ChatCallActionFor):
@@ -144,6 +159,10 @@ public:
 									// summary was seen.
 			bool				IsBusy() const;
 									// A turn is in progress.
+			void				ChatSettingsChanged();
+									// The model, its endpoint or the
+									// endpoints changed: the model line
+									// follows.
 
 private:
 			enum TurnState {
@@ -162,6 +181,11 @@ private:
 			};
 
 			void				_ResetConversation();
+			void				_ApplyEndpoint();
+			BString				_AssistantName() const;
+			HaikuCode::ChatReplyAssembler& _Assembler();
+			const HaikuCode::ChatReplyAssembler& _Assembler() const;
+			void				_ResetAssemblers();
 			void				_Send();
 			void				_Stop();
 			std::string			_HistoryDirectory() const;
@@ -228,6 +252,7 @@ private:
 			void				_ScheduleRender();
 			void				_Render();
 			void				_SetStatus(const char* status);
+			void				_UpdateModelLine();
 			void				_UpdateControls();
 			void				_Log(const char* line);
 
@@ -235,6 +260,10 @@ private:
 			ChatNoticeView*		fNoticeView;
 									// The notice on LLM-generated code, at
 									// the top; never sent to the model.
+			BStringView*		fModelView;
+									// The model and provider of the
+									// conversation, or of the next one
+									// while it is empty.
 			MarkdownPreviewView* fTranscript;
 			BView*				fProposalPanel;
 			BStringView*		fProposalTitleView;
@@ -290,6 +319,11 @@ private:
 									// Of the running curl.
 			HaikuCode::SseParser fParser;
 			HaikuCode::ChatStreamAssembler fAssembler;
+			HaikuCode::ChatCompletionsAssembler fCompletionsAssembler;
+			bool				fCompletions;
+									// The running request speaks Chat
+									// Completions: fCompletionsAssembler
+									// reads its stream, else fAssembler.
 			int32				fHttpStatus;
 			BString				fKeySource;
 			std::string			fBaseUrl;

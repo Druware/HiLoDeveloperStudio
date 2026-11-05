@@ -74,6 +74,22 @@ bool			SetTargetMembership(Project& project,
 std::vector<std::string> TargetsContaining(const Project& project,
 					const std::string& relativePath);
 
+// The targets a new file should join, judged by its neighbours: those that
+// list a source, header or resource in the file's directory, in target
+// order; when none does, the same for the parent directory, and so on up
+// to the project directory. When no target lists a file on that way, the
+// only target of a project that has one, else none: a new file in an
+// unknown place joins no target rather than a wrong one. A file whose role
+// is Other joins none. The file itself does not count as a neighbour.
+std::vector<std::string> TargetsForNewFile(const Project& project,
+					const std::string& relativePath);
+
+// The group a new file should go to: the first group, depth first, that
+// holds a file of its directory; when none does, the same for the parent
+// directory, and so on; the root group (an empty path) when none holds one.
+std::vector<std::string> GroupForNewFile(const Project& project,
+					const std::string& relativePath);
+
 // Every file of the root group tree, project-relative, depth first in group
 // order: a group's own files before those of its subgroups.
 std::vector<std::string> AllFiles(const Project& project);

@@ -922,6 +922,10 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
+		case kMsgCheckProjectFile:
+			_CheckProjectFile();
+			break;
+
 		case kMsgShowChatSettings:
 			_ShowChatSettingsWindow();
 			break;
@@ -931,13 +935,24 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgChatRemoveKey:
-			_RemoveChatKey();
+			_RemoveChatKey(message);
 			break;
 
 		default:
 			BWindow::MessageReceived(message);
 			break;
 	}
+}
+
+
+// Checked from the message loop, as the editor area checks its documents:
+// an alert shown during the activation would take it away again.
+void
+MainWindow::WindowActivated(bool active)
+{
+	BWindow::WindowActivated(active);
+	if (active && fHasProject)
+		PostMessage(kMsgCheckProjectFile);
 }
 
 
@@ -1340,6 +1355,8 @@ MainWindow::_SaveDocument(DocumentView* document)
 		fNavigator->SourceControlNavigator()->Refresh();
 		// Picks up a runner built outside HaikuCode.
 		_SetTestsProject();
+		// The document may be the project file itself.
+		_CheckProjectFile();
 		return B_OK;
 	}
 
@@ -1703,6 +1720,7 @@ MainWindow::_OpenProject(const char* path)
 	fProject = project;
 	fHasProject = true;
 	fProjectFilePath = path;
+	_ReadProjectStamp(fProjectStamp);
 	SetProjectFileType(path);
 	fBreakpoints.SetProject(path);
 	_ShowBreakpoints();
@@ -1788,6 +1806,7 @@ MainWindow::_CloseProject()
 	fProject = HaikuCode::Project();
 	fHasProject = false;
 	fProjectFilePath = "";
+	fProjectStamp = HaikuCode::FileStamp();
 	fActiveScheme = "";
 	fBreakpoints.SetProject("");
 
@@ -1845,9 +1864,13 @@ MainWindow::_ShowNewProjectWindow()
 bool
 MainWindow::_SaveProject()
 {
+	if (!_ConfirmProjectOverwrite())
+		return false;
+
 	std::string error;
 	if (HaikuCode::ProjectFile::Save(fProject, fProjectFilePath.String(),
 			error)) {
+		_ReadProjectStamp(fProjectStamp);
 		// The file list or the working tree changed.
 		fNavigator->FindNavigator()->SetProject(fProject);
 		fNavigator->SymbolsNavigator()->SetProject(fProject);
@@ -1863,6 +1886,142 @@ MainWindow::_SaveProject()
 	line.ReplaceFirst("%error%", error.c_str());
 	_Log(line.String());
 	return false;
+}
+
+
+// Whole seconds and the size, as the editor stamps its documents; a missing
+// file gives a stamp that does not exist.
+status_t
+MainWindow::_ReadProjectStamp(HaikuCode::FileStamp& stamp) const
+{
+	stamp = HaikuCode::FileStamp();
+	BNode node(fProjectFilePath.String());
+	status_t status = node.InitCheck();
+	if (status == B_ENTRY_NOT_FOUND)
+		return B_OK;
+	if (status != B_OK)
+		return status;
+
+	struct stat info;
+	status = node.GetStat(&info);
+	if (status != B_OK)
+		return status;
+	stamp.exists = true;
+	stamp.modificationTime = (int64)info.st_mtime;
+	stamp.size = info.st_size;
+	return B_OK;
+}
+
+
+// The project in memory is saved after every edit, so it holds nothing the
+// file lacks: a project file changed on disk, by a checkout, another
+// program or a tab of its own, is reloaded without a question. A deleted
+// one is reported once; the next project edit writes it again.
+void
+MainWindow::_CheckProjectFile()
+{
+	if (!fHasProject)
+		return;
+
+	HaikuCode::FileStamp current;
+	if (_ReadProjectStamp(current) != B_OK || current == fProjectStamp)
+		return;
+	if (!current.exists) {
+		fProjectStamp = current;
+		BString line(B_TRANSLATE("The project file %path% was deleted on "
+			"disk; the next change to the project writes it again."));
+		line.ReplaceFirst("%path%", fProjectFilePath.String());
+		_Log(line.String());
+		return;
+	}
+	_ReloadProject();
+}
+
+
+// Before a save: when the file changed on disk since HaikuCode read or
+// wrote it, the user chooses between the file, which drops the change just
+// made in HaikuCode, and HaikuCode's version, which drops the other one.
+// Reload is the default and the escape button. True when the save may go
+// on.
+bool
+MainWindow::_ConfirmProjectOverwrite()
+{
+	HaikuCode::FileStamp current;
+	if (_ReadProjectStamp(current) != B_OK || !current.exists
+		|| !fProjectStamp.exists || current == fProjectStamp) {
+		return true;
+	}
+
+	BString text(B_TRANSLATE("%name% was changed on disk since HaikuCode "
+		"read it. Reload it and drop the change you just made, or overwrite "
+		"it with HaikuCode's version?"));
+	text.ReplaceFirst("%name%", BPath(fProjectFilePath.String()).Leaf());
+	BAlert* alert = new (std::nothrow) BAlert(
+		B_TRANSLATE("Project Changed on Disk"), text.String(),
+		B_TRANSLATE("Overwrite"), B_TRANSLATE("Reload"), NULL,
+		B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	if (alert != NULL) {
+		alert->SetShortcut(1, B_ESCAPE);
+		if (alert->Go() == 0)
+			return true;
+	}
+
+	_ReloadProject();
+	_Log(B_TRANSLATE("The project was reloaded from disk; the change was "
+		"not saved."));
+	return false;
+}
+
+
+// Takes the project file as it is on disk in place of the project in
+// memory; open documents, the chat's conversation, the collapsed groups
+// and the active scheme (while it exists) stay. A file that does not load
+// leaves the project as it was and is not tried again until it changes.
+void
+MainWindow::_ReloadProject()
+{
+	HaikuCode::FileStamp stamp;
+	_ReadProjectStamp(stamp);
+	HaikuCode::Project project;
+	std::string error;
+	const bool loaded = HaikuCode::ProjectFile::Load(
+		fProjectFilePath.String(), project, error);
+	fProjectStamp = stamp;
+	if (!loaded) {
+		BString line(B_TRANSLATE("Could not reload the project \"%path%\": "
+			"%error%"));
+		line.ReplaceFirst("%path%", fProjectFilePath.String());
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+		return;
+	}
+
+	const std::vector<std::vector<std::string>> collapsed
+		= fNavigator->ProjectNavigator()->CollapsedGroups();
+	fProject = project;
+	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HaikuCode"));
+	title.ReplaceFirst("%name%", fProject.name.c_str());
+	SetTitle(title.String());
+
+	fNavigator->ProjectNavigator()->SetProject(fProject);
+	fNavigator->ProjectNavigator()->SetCollapsedGroups(collapsed);
+	fNavigator->FindNavigator()->SetProject(fProject);
+	fNavigator->SymbolsNavigator()->SetProject(fProject);
+	fNavigator->SourceControlNavigator()->Refresh();
+	// The same project directory: the conversation stays.
+	fNavigator->ChatNavigator()->SetProject(fProject);
+	_RefreshSchemes(fActiveScheme);
+	_SetTestsProject();
+	ProjectEditorView* editor = fEditor->ProjectEditor();
+	if (editor != NULL)
+		editor->SetProject(fProject);
+	if (!fInspectorPath.IsEmpty())
+		_ShowInspectorFile(fInspectorPath.String());
+
+	BString line(B_TRANSLATE("The project file %path% changed on disk and "
+		"was reloaded."));
+	line.ReplaceFirst("%path%", fProjectFilePath.String());
+	_Log(line.String());
 }
 
 
@@ -4040,8 +4199,42 @@ MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
 // step of a turn. A load that found no key is not kept, so that a key
 // stored afterwards is found; until then each request asks again.
 bool
-MainWindow::ChatApiKey(BString& key, BString& source)
+MainWindow::ChatApiKey(const std::string& endpointId, BString& key,
+	BString& source)
 {
+	if (!endpointId.empty()) {
+		auto cached = fChatEndpointKeys.find(endpointId);
+		if (cached != fChatEndpointKeys.end()) {
+			key = cached->second.first;
+			source = cached->second.second;
+			return true;
+		}
+		const HaikuCode::ChatEndpoint* endpoint = HaikuCode::FindChatEndpoint(
+			fSettings->ChatEndpoints(), endpointId);
+		if (endpoint == NULL)
+			return false;
+		switch (ApiKeyStore::LoadEndpointKey(endpointId.c_str(),
+				endpoint->keyVariable.c_str(), key)) {
+			case ApiKeySource::KeyStore:
+				source = B_TRANSLATE_COMMENT("the key store",
+					"Fills %source% in \"Chat: the API key comes from "
+					"%source%.\"");
+				break;
+			case ApiKeySource::Environment:
+				source = B_TRANSLATE_COMMENT(
+					"the environment variable %variable%",
+					"Fills %source% in \"Chat: the API key of %endpoint% "
+					"comes from %source%.\"");
+				source.ReplaceFirst("%variable%",
+					endpoint->keyVariable.c_str());
+				break;
+			case ApiKeySource::None:
+				return false;
+		}
+		fChatEndpointKeys[endpointId] = std::make_pair(key, source);
+		return true;
+	}
+
 	if (fChatKeyLoaded && !fChatKey.IsEmpty()) {
 		key = fChatKey;
 		source = fChatKeySource;
@@ -4073,6 +4266,26 @@ BString
 MainWindow::ChatModel()
 {
 	return fSettings->ChatModel();
+}
+
+
+std::string
+MainWindow::ChatEndpointId()
+{
+	return fSettings->ChatEndpointId();
+}
+
+
+bool
+MainWindow::FindChatEndpoint(const std::string& id,
+	HaikuCode::ChatEndpoint& endpoint)
+{
+	const HaikuCode::ChatEndpoint* found = HaikuCode::FindChatEndpoint(
+		fSettings->ChatEndpoints(), id);
+	if (found == NULL)
+		return false;
+	endpoint = *found;
+	return true;
 }
 
 
@@ -4239,9 +4452,10 @@ MainWindow::_ApplyChangeOnDisk(const std::string& path,
 	}
 
 	if (!proposal.isNew) {
-		// As after a save.
+		// As after a save; the file may be the project file itself.
 		fNavigator->SymbolsNavigator()->Refresh();
 		fNavigator->SourceControlNavigator()->Refresh();
+		_CheckProjectFile();
 		return true;
 	}
 
@@ -4251,9 +4465,27 @@ MainWindow::_ApplyChangeOnDisk(const std::string& path,
 		return true;
 	}
 
+	// Into the targets and the group of the files beside it: a test source
+	// joins the unit-test target, not the application.
+	const std::vector<std::string> targets
+		= HaikuCode::TargetsForNewFile(fProject, proposal.path);
 	std::string addError;
-	if (HaikuCode::AddFile(fProject, proposal.path, _DefaultTargetName(),
-			std::vector<std::string>(), addError)) {
+	bool added = HaikuCode::AddFile(fProject, proposal.path,
+		targets.empty() ? std::string() : targets.front(),
+		HaikuCode::GroupForNewFile(fProject, proposal.path), addError);
+	for (size_t i = 1; added && i < targets.size(); i++) {
+		added = HaikuCode::SetTargetMembership(fProject, proposal.path,
+			targets[i], true, addError);
+	}
+	if (added) {
+		if (targets.empty() && HaikuCode::FileRoleForPath(proposal.path)
+				!= HaikuCode::FileRole::Other) {
+			BString line(B_TRANSLATE("\"%path%\" was added to the project "
+				"but to no target; choose its targets in the File "
+				"Inspector."));
+			line.ReplaceFirst("%path%", proposal.path.c_str());
+			_Log(line.String());
+		}
 		if (_SaveProject()) {
 			_RefreshProjectTree();
 			fNavigator->ProjectNavigator()->SelectFile(proposal.path.c_str());
@@ -4361,7 +4593,8 @@ MainWindow::_ShowChatSettingsWindow()
 		source = ApiKeySource::Environment;
 
 	ChatSettingsWindow* window = new (std::nothrow) ChatSettingsWindow(
-		BMessenger(this), Frame(), fSettings->ChatModel(), source,
+		BMessenger(this), Frame(), fSettings->ChatModel(),
+		fSettings->ChatEndpointId(), fSettings->ChatEndpoints(), source,
 		environmentKey);
 	if (window == NULL) {
 		_Log(B_TRANSLATE("Could not create the Chat Settings window."));
@@ -4372,15 +4605,65 @@ MainWindow::_ShowChatSettingsWindow()
 }
 
 
-// The model applies from the next conversation; the key is stored at once
-// and never logged. The next request loads the key again, whether the store
-// succeeded or not, as a failed store may have removed the old key.
+// The model and its endpoint apply from the next conversation; the keys are
+// stored at once and never logged. The next request loads a key again,
+// whether the store succeeded or not, as a failed store may have removed
+// the old key. The stored key of an endpoint that was removed is removed
+// too, so that an endpoint added later with the same id does not get it.
 void
 MainWindow::_ChatSettingsChanged(BMessage* message)
 {
+	const char* endpointsJson;
+	if (message->FindString("endpoints", &endpointsJson) == B_OK) {
+		std::vector<HaikuCode::ChatEndpoint> endpoints;
+		std::string error;
+		if (HaikuCode::ChatEndpointsFromJson(endpointsJson, endpoints,
+				error)) {
+			for (const HaikuCode::ChatEndpoint& old
+					: fSettings->ChatEndpoints()) {
+				if (HaikuCode::FindChatEndpoint(endpoints, old.id) != NULL)
+					continue;
+				fChatEndpointKeys.erase(old.id);
+				ApiKeyStore::RemoveEndpointKey(old.id.c_str());
+			}
+			// An endpoint that changed may take its key from elsewhere
+			// now.
+			fChatEndpointKeys.clear();
+			fSettings->SetChatEndpoints(endpoints);
+		}
+	}
+
 	const char* model;
-	if (message->FindString("model", &model) == B_OK)
+	if (message->FindString("model", &model) == B_OK) {
 		fSettings->SetChatModel(model);
+		fSettings->SetChatEndpointId(message->GetString("endpoint", ""));
+	}
+	fNavigator->ChatNavigator()->ChatSettingsChanged();
+
+	const char* endpointId;
+	const char* endpointKey;
+	for (int32 i = 0; message->FindString("endpoint_key_id", i, &endpointId)
+			== B_OK && message->FindString("endpoint_key", i, &endpointKey)
+			== B_OK; i++) {
+		const HaikuCode::ChatEndpoint* endpoint = HaikuCode::FindChatEndpoint(
+			fSettings->ChatEndpoints(), endpointId);
+		if (endpoint == NULL)
+			continue;
+		fChatEndpointKeys.erase(endpointId);
+		const status_t status = ApiKeyStore::StoreEndpointKey(endpointId,
+			endpointKey);
+		BString line;
+		if (status == B_OK) {
+			line = B_TRANSLATE("The API key of %endpoint% was stored in the "
+				"key store.");
+		} else {
+			line = B_TRANSLATE("Could not store the API key of %endpoint%: "
+				"%error%");
+			line.ReplaceFirst("%error%", strerror(status));
+		}
+		line.ReplaceFirst("%endpoint%", endpoint->name.c_str());
+		_Log(line.String());
+	}
 
 	const char* key;
 	if (message->FindString("key", &key) != B_OK)
@@ -4399,10 +4682,33 @@ MainWindow::_ChatSettingsChanged(BMessage* message)
 
 
 // The key store may refuse; the settings window shows what is there
-// afterwards either way.
+// afterwards either way. The key of an endpoint is removed for the endpoint
+// editor, which is answered with a reply.
 void
-MainWindow::_RemoveChatKey()
+MainWindow::_RemoveChatKey(BMessage* message)
 {
+	const char* endpointId;
+	if (message->FindString("endpoint", &endpointId) == B_OK) {
+		fChatEndpointKeys.erase(endpointId);
+		const status_t status = ApiKeyStore::RemoveEndpointKey(endpointId);
+		if (status == B_OK) {
+			_Log(B_TRANSLATE("The API key was removed from the key "
+				"store."));
+		} else {
+			BString line(B_TRANSLATE("Could not remove the API key: "
+				"%error%"));
+			line.ReplaceFirst("%error%", strerror(status));
+			_Log(line.String());
+		}
+		BMessage reply(kMsgChatKeyStatus);
+		reply.AddString("endpoint", endpointId);
+		reply.AddBool("stored", ApiKeyStore::HasStoredEndpointKey(endpointId));
+		reply.AddBool("environment", ApiKeyStore::HasEnvironmentVariable(
+			message->GetString("variable", "")));
+		message->SendReply(&reply);
+		return;
+	}
+
 	fChatKeyLoaded = false;
 	const status_t status = ApiKeyStore::Remove();
 	if (status == B_OK)

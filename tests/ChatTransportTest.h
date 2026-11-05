@@ -18,6 +18,10 @@ public:
 			void				TestWritesFiles();
 			void				TestNoFallbackBeta();
 			void				TestQuotingInValues();
+			void				TestCompletionsFiles();
+			void				TestModelsFiles();
+			void				TestOpenAiErrorTexts();
+			void				TestCompletionsWithCurl();
 			void				TestStatusLine();
 			void				TestErrorTexts();
 			void				TestRemoveFiles();

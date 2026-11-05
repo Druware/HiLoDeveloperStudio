@@ -65,9 +65,11 @@ const char*		ChatToolName(ChatTool tool);
 JsonValue		ChatToolDefinitions();
 
 // The system prompt for a chat about the project of that name in that
-// directory.
+// directory; it begins "You are <assistant>, working inside HaikuCode", so
+// that a model of another maker is not told it is Claude.
 std::string		ChatSystemPrompt(const std::string& projectName,
-					const std::string& projectDirectory);
+					const std::string& projectDirectory,
+					const std::string& assistant = "Claude");
 
 // Checks the input of a call of tool against the tool's schema: an object
 // with the required members, every member of the type the schema gives and

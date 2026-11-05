@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "BuildPlanner.h"
+#include "ChatEndpoint.h"
 
 
 namespace HaikuCode {
@@ -41,7 +42,7 @@ struct ChatRequestFiles {
 	std::string		configPath;
 		// directory + "/request.conf"
 	std::string		bodyPath;
-		// directory + "/request.json"
+		// directory + "/request.json"; empty for a request without a body
 };
 
 
@@ -72,6 +73,28 @@ bool			WriteChatRequestFiles(const std::string& parentDirectory,
 					bool fallbackBeta, const std::string& body,
 					ChatRequestFiles& files, std::string& error);
 
+// The same for a streaming request to a configured endpoint's Chat
+// Completions API: the config has the URL ChatCompletionsUrl(endpoint),
+// request = "POST", the content type, the key as the endpoint carries it
+// ("authorization: Bearer <key>", "<authHeader>: <key>" or nothing for
+// ChatEndpointAuth::None, when apiKey is not used), the endpoint's own
+// headers in order, then data-binary and the options above from silent
+// on. False with an error, and nothing created, for an endpoint that
+// ValidateChatEndpoint() refuses, a missing key where one is needed, and a
+// key, URL or directory with a control character.
+bool			WriteCompletionsRequestFiles(
+					const std::string& parentDirectory,
+					const ChatEndpoint& endpoint, const std::string& apiKey,
+					const std::string& body, ChatRequestFiles& files,
+					std::string& error);
+
+// The same for GET ChatModelsUrl(endpoint), the endpoint's list of models:
+// no body (files.bodyPath stays empty), no content type, and "max-time =
+// 60" before silent. The endpoint may have no models yet.
+bool			WriteModelsRequestFiles(const std::string& parentDirectory,
+					const ChatEndpoint& endpoint, const std::string& apiKey,
+					ChatRequestFiles& files, std::string& error);
+
 // {files.directory, {"curl", "-q", "-K", files.configPath}}: "-q", which
 // must be the first argument, keeps curl from reading ~/.curlrc.
 Command			ChatCurlCommand(const ChatRequestFiles& files);
@@ -89,8 +112,11 @@ bool			ParseChatStatusLine(const std::string& line,
 // What to tell the user when a request failed, from the HTTP status (0 or
 // less when there was none) and the lines of curl's output that were not
 // part of an event stream (SseParser::StrayLines()): for an API error body
-// {"type":"error","error":{"type":"...","message":"..."}} among them
-// "<type>: <message>", otherwise curl's own message, such as "curl: (6)
+// {"type":"error","error":{"type":"...","message":"..."}} among them, or
+// OpenAI's {"error":{"message":"...","type":"...","code":"..."}},
+// "<type>: <message>" (the code standing in for a missing type, the message
+// alone when there is neither), or the error of {"error":"..."}; otherwise
+// curl's own message, such as "curl: (6)
 // Could not resolve host: api.anthropic.com", otherwise "HTTP <status>",
 // or "The connection ended without a response." without a status.
 std::string		ChatErrorText(int32_t status,

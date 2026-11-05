@@ -11,13 +11,14 @@
 
 #include <cppunit/TestAssert.h>
 
+#include "ChatCompletions.h"
 #include "ChatProtocol.h"
 #include "SseParser.h"
 #include "TestUtilities.h"
 
 
 // The recorded Messages API streams in tests/fixtures/chat, for the chat
-// tests.
+// tests, and the Chat Completions streams there (openai-*.sse).
 
 
 namespace HaikuCodeTest {
@@ -60,6 +61,19 @@ inline HaikuCode::ChatMessage
 ChatFixtureMessage(const std::string& name)
 {
 	HaikuCode::ChatStreamAssembler assembler;
+	for (const HaikuCode::SseEvent& event : ChatFixtureEvents(name))
+		assembler.HandleEvent(event);
+	CPPUNIT_ASSERT_EQUAL_MESSAGE(name, std::string(), assembler.Error());
+	CPPUNIT_ASSERT_MESSAGE(name, assembler.IsComplete());
+	return assembler.Message();
+}
+
+
+// The same for a Chat Completions fixture.
+inline HaikuCode::ChatMessage
+ChatCompletionsFixtureMessage(const std::string& name)
+{
+	HaikuCode::ChatCompletionsAssembler assembler;
 	for (const HaikuCode::SseEvent& event : ChatFixtureEvents(name))
 		assembler.HandleEvent(event);
 	CPPUNIT_ASSERT_EQUAL_MESSAGE(name, std::string(), assembler.Error());
