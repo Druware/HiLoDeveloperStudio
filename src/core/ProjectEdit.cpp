@@ -7,6 +7,7 @@
 #include "ProjectEdit.h"
 
 #include <algorithm>
+#include <cctype>
 
 
 namespace HaikuCode {
@@ -142,6 +143,34 @@ FileRoleForPath(const std::string& relativePath)
 	if (extension == ".rdef")
 		return FileRole::Resource;
 	return FileRole::Other;
+}
+
+
+bool
+OpensInEditor(const std::string& mimeType)
+{
+	std::string type;
+	for (char c : mimeType)
+		type += (char)std::tolower((unsigned char)c);
+
+	if (type.empty() || type == "application/octet-stream"
+		|| type.compare(0, 5, "text/") == 0) {
+		return true;
+	}
+
+	static const char* const kTextualTypes[] = {
+		"application/json",
+		"application/javascript",
+		"application/xml",
+		"application/x-sh",
+		"application/x-shellscript",
+		"application/x-yaml"
+	};
+	for (const char* textual : kTextualTypes) {
+		if (type == textual)
+			return true;
+	}
+	return false;
 }
 
 

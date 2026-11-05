@@ -2,6 +2,21 @@
 
 All notable changes to HaikuCode are listed here, newest first. Version numbers follow the `VERSION` file at the repository root (`MAJOR.MIDDLE.MINOR[-VARIETY[.INTERNAL]]`, see `docs/releasing.md`); `tools/bump-version` starts a new section.
 
+## Unreleased
+
+The work of 2026-11-05 after the 1.0.4-alpha release, in a chat session inside HaikuCode on a Haiku machine: HaikuCode's own Debug build finished with 0 errors and 0 warnings and its `CoreTests` target passed 514 of 514 (1 new test case, `ProjectEditTest/OpensInEditor`). None of the changes below was tried by hand in the running IDE.
+
+### Added
+
+- The Project navigator remembers which groups are collapsed, for each project file, and shows them so again when the project is opened, after a restart too. They are stored in the settings file (`collapsed_groups`: per project its "project" file and one "group" message per collapsed group, with the group path as repeated "name" strings) when the project is closed or the window quits; a project with nothing collapsed is not stored. Rebuilding the tree of the open project (adding, removing or creating files and groups) now keeps the collapsed groups as well; before, it expanded everything.
+- Project files that are not text open in their preferred application when invoked in the Project navigator, as a double-click in Tracker does: images, an I Have Issues `.issues` document and the like. The file's own type is used, or the type the registrar guesses when it has none or only `application/octet-stream`. `text/` types, a few textual application types (JSON, XML, JavaScript, shell scripts, YAML) and files of unknown or generic type, such as `Makefile` or `LICENSE`, still open in the editor (`OpensInEditor` in `ProjectEdit`). A file no application opens is reported in the Console.
+- Open as Text in the Project navigator's right-click menu opens the selected file in the editor whatever its type, such as an SVG icon or an `.issues` document as JSON. It is disabled for groups. The string is in both catalogs (German "Als Text öffnen"); `locales/en.catkeys` was regenerated with `make catkeys`, which added only that key and the new fingerprint.
+
+### Known limitations
+
+- File > Open, Find and the Symbols navigator still treat every project file as text; only the Project navigator decides by type.
+- A renamed or moved group comes back expanded, entries of projects that no longer exist stay in the settings, and a crash loses the collapsed groups changed since the settings were last written.
+
 ## 1.0.4-alpha - 2026-11-04
 
 The work of 2026-11-04 after the 1.0.3-alpha release (13:29 to 16:01 EST). The chat gains a `run_command` tool, may change files outside the project, saves its conversations and gets icon buttons; the Source Control navigator stages, ignores and deletes files and pulls, pushes and stashes; the Find navigator searches and replaces regular expressions; the Symbols navigator becomes an outline of the whole project; the Debug area becomes two tabs, Debug and a Terminal that runs a shell in the project directory; the Project navigator's menu gains Show in Tracker; the tool bar's Stop button is enabled only while something runs; and the navigator lists get a 3D border. New source: `src/core/ChatHistory.cpp`; 12 new test cases (`ChatSessionTest` 2, `ChatToolsTest` 3, `GitStatusTest` 3, `ProjectSearchTest` 3, `SymbolIndexTest` 1), 513 in all. Written in a chat session inside HaikuCode on a Haiku machine: there HaikuCode's own Debug build of `HaikuCode.hcproj` finished with 0 errors and 0 warnings after every change, and the IDE's `CoreTests` target passed 513 of 513. The Terminal tab was tried by hand on that machine (see Added). Before the release, on the same machine (R1/beta6 hrev60337, x86_64, gcc 13.3.0, 2026-11-04, about 16:10 to 16:30 EST): `make -j4` with 0 warnings, and `make test` 513 of 513 in five of six runs; one run had 1 failure that the next four runs did not repeat, and which test it was is not known. `make catkeys` (the old file moved away first) wrote the same 547 keys and the same fingerprint, 1577671959, as the hand-edited catalog, in another order; `locales/en.catkeys` is that file and `locales/de.catkeys` was put in its key order with its content unchanged. Not run for this release: `make -f Makefile.host test` and `syntax-check` on the Mac.

@@ -173,6 +173,8 @@ private:
 			void				_AskDeleteScheme();
 			void				_DeleteScheme(BMessage* message);
 			void				_InvokeNavigatorItem(int32 index);
+			void				_OpenProjectFile(const char* relativePath,
+									bool asText);
 			void				_SelectIssue(int32 index);
 			void				_OpenFileAtLine(BMessage* message);
 			void				_ReplaceAll(BMessage* message);

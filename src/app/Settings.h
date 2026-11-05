@@ -10,6 +10,7 @@
 #include <Rect.h>
 #include <String.h>
 #include <SupportDefs.h>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -57,6 +58,14 @@ public:
 			void				SetLastScheme(const char* name);
 			const BMessage&		Breakpoints() const;
 			void				SetBreakpoints(const BMessage& breakpoints);
+			std::vector<std::vector<std::string>> CollapsedGroups(
+									const char* projectFile) const;
+			void				SetCollapsedGroups(const char* projectFile,
+									const std::vector<std::vector<std::string>>&
+										groups);
+									// The groups the Project navigator shows
+									// collapsed, by group path (empty for
+									// the root), for each project file.
 			const char*			ChatModel() const;
 			void				SetChatModel(const char* model);
 									// The model id of new chat
@@ -84,6 +93,8 @@ private:
 			std::vector<std::string> fRecentPaths;
 			BString				fLastScheme;
 			BMessage			fBreakpoints;
+			std::map<std::string, std::vector<std::vector<std::string>>>
+								fCollapsedGroups;
 			BString				fChatModel;
 			HaikuCode::ChatMode	fChatMode;
 };

@@ -31,6 +31,14 @@ public:
 
 			void				Clear();
 			void				SetProject(const HaikuCode::Project& project);
+									// Keeps the collapsed groups when the
+									// project directory stays the same.
+			std::vector<std::vector<std::string>> CollapsedGroups() const;
+			void				SetCollapsedGroups(
+									const std::vector<std::vector<std::string>>&
+										groups);
+									// By group path, empty for the root;
+									// the other groups are expanded.
 
 			ProjectItem*		ItemAt(int32 index) const;
 									// Index into the visible items, as in

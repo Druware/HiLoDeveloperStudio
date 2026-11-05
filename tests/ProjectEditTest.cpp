@@ -90,6 +90,25 @@ ProjectEditTest::TestFileRoles()
 
 
 void
+ProjectEditTest::TestOpensInEditor()
+{
+	CPPUNIT_ASSERT(OpensInEditor(""));
+	CPPUNIT_ASSERT(OpensInEditor("application/octet-stream"));
+	CPPUNIT_ASSERT(OpensInEditor("text/x-source-code"));
+	CPPUNIT_ASSERT(OpensInEditor("text/markdown"));
+	CPPUNIT_ASSERT(OpensInEditor("text/x-vnd.Be.ResourceDef"));
+	CPPUNIT_ASSERT(OpensInEditor("Application/JSON"));
+	CPPUNIT_ASSERT(OpensInEditor("application/x-sh"));
+
+	CPPUNIT_ASSERT(!OpensInEditor("application/x-vnd.Druware-issues"));
+	CPPUNIT_ASSERT(!OpensInEditor("image/png"));
+	CPPUNIT_ASSERT(!OpensInEditor("image/svg+xml"));
+	CPPUNIT_ASSERT(!OpensInEditor("application/pdf"));
+	CPPUNIT_ASSERT(!OpensInEditor("textual/plain"));
+}
+
+
+void
 ProjectEditTest::TestRelativeProjectPath()
 {
 	Project project = SampleProject();
@@ -301,6 +320,8 @@ ProjectEditTest::suite()
 	CppUnit::TestSuite* suite = new CppUnit::TestSuite("ProjectEditTest");
 	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("FileRoles",
 		&ProjectEditTest::TestFileRoles));
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("OpensInEditor",
+		&ProjectEditTest::TestOpensInEditor));
 	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>(
 		"RelativeProjectPath", &ProjectEditTest::TestRelativeProjectPath));
 	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("AddFile",

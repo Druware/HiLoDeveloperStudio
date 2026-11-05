@@ -200,6 +200,27 @@ SetProjectFileType(const char* path)
 }
 
 
+// The file's own type, or the type the registrar guesses from its name and
+// contents when it has none or only the generic one.
+static BString
+FileType(const char* path)
+{
+	BNode node(path);
+	BNodeInfo info(&node);
+	char type[B_MIME_TYPE_LENGTH];
+	if (info.InitCheck() == B_OK && info.GetType(type) == B_OK
+		&& type[0] != '\0'
+		&& strcasecmp(type, B_FILE_MIME_TYPE) != 0) {
+		return type;
+	}
+
+	BMimeType guess;
+	if (BMimeType::GuessMimeType(path, &guess) == B_OK)
+		return guess.Type();
+	return "";
+}
+
+
 // The import panel shows directories, so that the user can browse, and the
 // files that the importer understands.
 class BuildFileFilter : public BRefFilter {
@@ -434,6 +455,14 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgAddFilesChosen:
 			_AddFiles(message);
 			break;
+
+		case kMsgOpenAsText:
+		{
+			const char* path;
+			if (fHasProject && message->FindString("path", &path) == B_OK)
+				_OpenProjectFile(path, true);
+			break;
+		}
 
 		case kMsgRemoveFromProject:
 			_RemoveSelectedFile();
@@ -1030,6 +1059,10 @@ MainWindow::QuitRequested()
 		!fMainSplit->IsItemCollapsed(kInspectorPane));
 	fSettings->SetDebugAreaVisible(
 		!fCenterSplit->IsItemCollapsed(kDebugAreaPane));
+	if (fHasProject) {
+		fSettings->SetCollapsedGroups(fProjectFilePath.String(),
+			fNavigator->ProjectNavigator()->CollapsedGroups());
+	}
 	return true;
 }
 
@@ -1679,6 +1712,8 @@ MainWindow::_OpenProject(const char* path)
 	SetTitle(title.String());
 
 	fNavigator->ProjectNavigator()->SetProject(fProject);
+	fNavigator->ProjectNavigator()->SetCollapsedGroups(
+		fSettings->CollapsedGroups(path));
 	fNavigator->FindNavigator()->SetProject(fProject);
 	fNavigator->SymbolsNavigator()->SetProject(fProject);
 	fNavigator->SourceControlNavigator()->SetProject(fProject);
@@ -1747,6 +1782,8 @@ MainWindow::_CloseProject()
 	fChatActionPending = false;
 	fNavigator->ChatNavigator()->Clear();
 	_CloseSchemeEditor();
+	fSettings->SetCollapsedGroups(fProjectFilePath.String(),
+		fNavigator->ProjectNavigator()->CollapsedGroups());
 
 	fProject = HaikuCode::Project();
 	fHasProject = false;
@@ -3041,18 +3078,37 @@ MainWindow::_InvokeNavigatorItem(int32 index)
 		return;
 	}
 
-	BPath path(fProject.directory.c_str(), item->RelativePath());
+	_OpenProjectFile(item->RelativePath(), false);
+}
+
+
+// Text opens in the editor, and so does any file asText; other files, such
+// as images or an application's documents, open in their preferred
+// application.
+void
+MainWindow::_OpenProjectFile(const char* relativePath, bool asText)
+{
+	BPath path(fProject.directory.c_str(), relativePath);
 	entry_ref ref;
 	status_t status = path.InitCheck();
 	if (status == B_OK)
 		status = get_ref_for_path(path.Path(), &ref);
-	if (status == B_OK) {
+	if (status == B_OK && (asText
+			|| HaikuCode::OpensInEditor(FileType(path.Path()).String()))) {
 		_OpenRef(ref);
 		return;
 	}
 
+	// Such as an image or an application's document: its preferred
+	// application opens it, as a double-click in Tracker does.
+	if (status == B_OK) {
+		status = be_roster->Launch(&ref);
+		if (status == B_OK || status == B_ALREADY_RUNNING)
+			return;
+	}
+
 	BString line(B_TRANSLATE("Could not open \"%path%\": %error%"));
-	line.ReplaceFirst("%path%", item->RelativePath());
+	line.ReplaceFirst("%path%", relativePath);
 	line.ReplaceFirst("%error%", strerror(status));
 	_Log(line.String());
 }

@@ -1,0 +1,389 @@
+{
+  "export" : {
+    "preambleMarkdown" : "# Issues\n\nA running log of known issues, bugs, and feature requests.\n\n> **Note:** This file is a markdown export from an I Have Issues document. The source of\n> truth is the `.issues` document, stored as JSON and managed through the I Have Issues\n> app. Edit issues in the app, not in this file.\n\n---\n"
+  },
+  "integrations" : {
+
+  },
+  "issues" : [
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "closedAt" : "2026-11-03T23:07:07Z",
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-03T16:46:59Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 1,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-03T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "Added a Build button (hammer icon) as the first tool bar button, left of Run; it sends kMsgBuild, like Product > Build. Commit e691faa, merged in c8e02d1, pushed with main at 81ba8c1.",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Add a Build Buton to the left of the Run Button on the top toolbar",
+      "type" : "task",
+      "updatedAt" : "2026-11-03T23:07:07Z",
+      "uuid" : "69C3C22F-89BB-40AB-8160-3E973225DB59"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "closedAt" : "2026-11-03T23:07:07Z",
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-03T20:08:13Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 2,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-03T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "File > Open Recent was a disabled placeholder that nothing filled. It now lists up to ten recently opened projects and files, newest first, kept in the settings (RecentPaths). Commit 01a594c, merged in cfcc179, pushed with main at 81ba8c1.",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Open Recent MRU does not populate or work",
+      "type" : "task",
+      "updatedAt" : "2026-11-03T23:07:07Z",
+      "uuid" : "80A06ECF-27D7-49A8-A1DC-F4CF731DF55E"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "closedAt" : "2026-11-03T23:07:07Z",
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-03T20:08:43Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 3,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-03T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "The Variables pane is now a tree of gdb variable objects: structs, classes, base classes, arrays and pointers expand to their members, fetched when a row is opened and kept open across steps (VariableTree). Commit f66e3db, merged in af82c79, pushed with main at 81ba8c1.",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Debug Variable watches do not expand for complex objects",
+      "type" : "task",
+      "updatedAt" : "2026-11-03T23:07:07Z",
+      "uuid" : "4E56FAFE-9403-4A77-973F-808A02CAEC45"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "closedAt" : "2026-11-03T23:07:07Z",
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-03T20:09:05Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 4,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-03T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "Added a Mode menu to the Chat navigator: Plan (read-only tools only), Ask (builds, test runs and changes ask first), Allow (the default: builds and tests run, changes are reviewed) and Auto (nothing asks; changes are applied as if Apply were pressed). Commit d263d5f, merged in cf24341, pushed with main at 81ba8c1. The modes in use have not been seen on Haiku yet.",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Claude Chat window needs a swtich to define guardrails, Plan, Ask, Allow, Auto",
+      "type" : "task",
+      "updatedAt" : "2026-11-03T23:07:07Z",
+      "uuid" : "73CA0371-4702-44E4-99CB-1CEAD3C2038A"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "closedAt" : "2026-11-03T23:07:07Z",
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-03T20:10:19Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 5,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-03T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "Project files have their own MIME type, text/x-vnd.Druware-HaikuCode-project (recognised by their header line), and a Haiku-style document icon: a sheet with a folded corner carrying the toolbox motif of the application icon. Commit 361f741, merged in c379ad1, pushed with main at 81ba8c1.",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "hcproject files need an icon that fits BeOS / Haiku visual styles",
+      "type" : "task",
+      "updatedAt" : "2026-11-03T23:07:07Z",
+      "uuid" : "1C7FEC23-4445-4931-BCBE-D57958C69C81"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "closedAt" : "2026-11-03T23:07:07Z",
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-03T20:12:43Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 6,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-03T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "Jamfile import now follows SubInclude and HaikuSubInclude and treats SEARCH_SOURCE as a search path, so sources in subdirectories are imported and build. Commit e75a2f3, merged in 5ced0e5, pushed with main at 81ba8c1.",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Jamfile import fails if the sourcefiles are in a subdirectory",
+      "type" : "task",
+      "updatedAt" : "2026-11-03T23:07:07Z",
+      "uuid" : "3509E091-419B-4916-825C-596980E281E7"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "closedAt" : "2026-11-05T14:09:53Z",
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-04T17:40:26Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 7,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-04T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Git integration: needs options to pull,push,stash, and to riight click revert, delete, or ignore a file",
+      "type" : "task",
+      "updatedAt" : "2026-11-05T14:09:53Z",
+      "uuid" : "79F440D6-0ADD-4148-B9BB-E816DBB3D34E"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-05T14:10:02Z",
+      "description" : "Both variables and  expressions",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 8,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-05T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Still missing a Watch list",
+      "type" : "task",
+      "updatedAt" : "2026-11-05T14:10:31Z",
+      "uuid" : "9D1EB08B-64E9-4362-914E-173E42EE2AF8"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-05T14:10:33Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 9,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-05T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Need a Register, Thread and MEmory viewer for debugging",
+      "type" : "task",
+      "updatedAt" : "2026-11-05T14:10:54Z",
+      "uuid" : "7053FB61-1110-4653-9D24-134C45E3F7C6"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-05T14:11:08Z",
+      "description" : "Ollama, CoPilot, GEmini, ChatGPT, etc.",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 10,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-05T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Need to alter the Chat system to be able to choose and configure other providers",
+      "type" : "task",
+      "updatedAt" : "2026-11-05T14:12:17Z",
+      "uuid" : "30FAD81D-2043-42C1-AD11-333D06613044"
+    }
+  ],
+  "labels" : [
+
+  ],
+  "milestones" : [
+
+  ],
+  "people" : [
+
+  ],
+  "project" : {
+    "id" : "0FA01CCF-2429-43F1-A908-112235AC1AF1",
+    "name" : "",
+    "summary" : ""
+  },
+  "schemaVersion" : 1
+}

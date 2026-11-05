@@ -443,6 +443,8 @@ scheme HaikuCode
 	configuration Debug
 end
 
+file HaikuCode.issues
+
 group App
 	file src/app/ApiKeyStore.cpp
 	file src/app/ApiKeyStore.h

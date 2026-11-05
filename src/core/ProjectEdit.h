@@ -30,6 +30,14 @@ enum class FileRole {
 
 FileRole		FileRoleForPath(const std::string& relativePath);
 
+// Whether a project file of the MIME type opens in the editor: text types,
+// a few textual application types, and an unknown type or
+// application/octet-stream, which is what files without a known extension,
+// such as Makefile or LICENSE, get. Other files, such as images or an
+// application's documents, open in their preferred application. The type
+// is compared without regard to case.
+bool			OpensInEditor(const std::string& mimeType);
+
 // Strips "<project.directory>/" from absolutePath. Fails for paths outside
 // the project directory and for the directory itself.
 bool			RelativeProjectPath(const Project& project,

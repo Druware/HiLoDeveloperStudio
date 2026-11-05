@@ -18,6 +18,7 @@
 #include <Roster.h>
 #include <ScrollView.h>
 #include <Window.h>
+#include <algorithm>
 #include <new>
 #include <string.h>
 
@@ -100,6 +101,23 @@ ProjectOutlineView::_ShowContextMenu(BPoint where)
 		false);
 	if (menu == NULL)
 		return;
+
+	// For a file that opens in another application, such as an image.
+	BMessage* textMessage = new (std::nothrow) BMessage(kMsgOpenAsText);
+	BMenuItem* textItem = NULL;
+	if (textMessage != NULL) {
+		if (item != NULL)
+			textMessage->AddString("path", item->RelativePath());
+		textItem = new (std::nothrow) BMenuItem(B_TRANSLATE("Open as Text"),
+			textMessage);
+		if (textItem == NULL)
+			delete textMessage;
+	}
+	if (textItem != NULL) {
+		textItem->SetEnabled(item != NULL && !item->IsGroup());
+		menu->AddItem(textItem);
+		menu->AddSeparatorItem();
+	}
 
 	menu->AddItem(new (std::nothrow) BMenuItem(
 		B_TRANSLATE("New File" B_UTF8_ELLIPSIS),
@@ -216,6 +234,11 @@ ProjectNavigatorView::Clear()
 void
 ProjectNavigatorView::SetProject(const HaikuCode::Project& project)
 {
+	// A rebuilt tree of the same project shows the groups as they were.
+	std::vector<std::vector<std::string>> collapsedGroups;
+	if (fDirectory == project.directory)
+		collapsedGroups = CollapsedGroups();
+
 	Clear();
 	fDirectory = project.directory;
 
@@ -231,6 +254,43 @@ ProjectNavigatorView::SetProject(const HaikuCode::Project& project)
 	}
 	if (_AddItem(root, NULL))
 		_AddGroup(project.rootGroup, rootPath, root);
+	SetCollapsedGroups(collapsedGroups);
+}
+
+
+std::vector<std::vector<std::string>>
+ProjectNavigatorView::CollapsedGroups() const
+{
+	std::vector<std::vector<std::string>> groups;
+	for (int32 i = 0; i < fListView->FullListCountItems(); i++) {
+		ProjectItem* item
+			= dynamic_cast<ProjectItem*>(fListView->FullListItemAt(i));
+		if (item != NULL && item->IsGroup() && !item->IsExpanded())
+			groups.push_back(item->GroupPath());
+	}
+	return groups;
+}
+
+
+void
+ProjectNavigatorView::SetCollapsedGroups(
+	const std::vector<std::vector<std::string>>& groups)
+{
+	// From the end, so that each group is collapsed while its parent still
+	// shows it.
+	for (int32 i = fListView->FullListCountItems() - 1; i >= 0; i--) {
+		ProjectItem* item
+			= dynamic_cast<ProjectItem*>(fListView->FullListItemAt(i));
+		if (item == NULL || !item->IsGroup())
+			continue;
+
+		const bool collapse = std::find(groups.begin(), groups.end(),
+			item->GroupPath()) != groups.end();
+		if (collapse && item->IsExpanded())
+			fListView->Collapse(item);
+		else if (!collapse && !item->IsExpanded())
+			fListView->Expand(item);
+	}
 }
 
 

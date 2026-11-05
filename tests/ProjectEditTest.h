@@ -16,6 +16,7 @@ public:
 								ProjectEditTest(std::string name = "");
 
 			void				TestFileRoles();
+			void				TestOpensInEditor();
 			void				TestRelativeProjectPath();
 			void				TestAddFile();
 			void				TestRemoveFile();

@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	1577671959
+1	German	x-vnd.Druware-HaikuCode	25223274
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 Not built yet	TestsNavigatorView		Noch nicht erstellt
@@ -451,6 +451,7 @@ Find	MainWindow	Menu title	Suchen
 Stop	MainWindow	Product menu item: stop the program, build or tests	Stopp
 Find…	MainWindow		Suchen …
 Input:	DebugAreaView		Eingabe:
+Open as Text	ProjectNavigatorView		Als Text öffnen
 The C++ compiler.	ProjectEditorView		Der C++-Compiler.
 Tests Failed (%count%)	MainWindow		Tests fehlgeschlagen (%count%)
 The build failed (%errors%, %warnings%)	ChatNavigatorView		Erstellen fehlgeschlagen (%errors%, %warnings%)

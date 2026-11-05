@@ -99,6 +99,9 @@ enum {
 	kMsgNewGroup				= 'nGrp',
 	kMsgNewGroupNamed			= 'nGrN',
 		// string "name", strings "group"
+	kMsgOpenAsText				= 'oTxt',
+		// string "path", relative to the project directory: opens the
+		// file in the editor whatever its type
 	kMsgRemoveFromProject		= 'rFil',
 	kMsgDeleteGroup				= 'dGrp',
 	kMsgToggleTargetMembership	= 'tMbr',

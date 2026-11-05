@@ -33,6 +33,12 @@ static const char* const kFieldLastProject = "last_project";
 static const char* const kFieldRecentPaths = "recent_paths";
 static const char* const kFieldLastScheme = "last_scheme";
 static const char* const kFieldBreakpoints = "breakpoints";
+static const char* const kFieldCollapsedGroups = "collapsed_groups";
+	// One message per project: its "project" file and one "group" message
+	// per collapsed group, with the group path as repeated "name" strings.
+static const char* const kFieldProject = "project";
+static const char* const kFieldGroup = "group";
+static const char* const kFieldName = "name";
 static const char* const kFieldChatModel = "chat_model";
 static const char* const kFieldChatMode = "chat_mode";
 
@@ -107,6 +113,28 @@ Settings::Load()
 	BMessage breakpoints;
 	if (archive.FindMessage(kFieldBreakpoints, &breakpoints) == B_OK)
 		fBreakpoints = breakpoints;
+	fCollapsedGroups.clear();
+	BMessage project;
+	for (int32 i = 0; archive.FindMessage(kFieldCollapsedGroups, i, &project)
+			== B_OK; i++) {
+		const char* projectFile = project.GetString(kFieldProject, "");
+		if (projectFile[0] == '\0')
+			continue;
+		std::vector<std::vector<std::string>> groups;
+		BMessage group;
+		for (int32 j = 0; project.FindMessage(kFieldGroup, j, &group) == B_OK;
+				j++) {
+			std::vector<std::string> path;
+			const char* name;
+			for (int32 k = 0; group.FindString(kFieldName, k, &name) == B_OK;
+					k++) {
+				path.push_back(name);
+			}
+			groups.push_back(path);
+		}
+		if (!groups.empty())
+			fCollapsedGroups[projectFile] = groups;
+	}
 	const char* chatModel = archive.GetString(kFieldChatModel, "");
 	if (chatModel[0] != '\0')
 		fChatModel = chatModel;
@@ -145,6 +173,25 @@ Settings::Save() const
 		status = archive.AddString(kFieldLastScheme, fLastScheme);
 	if (status == B_OK)
 		status = archive.AddMessage(kFieldBreakpoints, &fBreakpoints);
+	for (auto project = fCollapsedGroups.begin(); status == B_OK
+			&& project != fCollapsedGroups.end(); project++) {
+		BMessage projectArchive;
+		status = projectArchive.AddString(kFieldProject,
+			project->first.c_str());
+		for (size_t i = 0; status == B_OK && i < project->second.size();
+				i++) {
+			BMessage group;
+			const std::vector<std::string>& path = project->second[i];
+			for (size_t j = 0; status == B_OK && j < path.size(); j++)
+				status = group.AddString(kFieldName, path[j].c_str());
+			if (status == B_OK)
+				status = projectArchive.AddMessage(kFieldGroup, &group);
+		}
+		if (status == B_OK) {
+			status = archive.AddMessage(kFieldCollapsedGroups,
+				&projectArchive);
+		}
+	}
 	if (status == B_OK)
 		status = archive.AddString(kFieldChatModel, fChatModel);
 	if (status == B_OK) {
@@ -300,6 +347,31 @@ void
 Settings::SetBreakpoints(const BMessage& breakpoints)
 {
 	fBreakpoints = breakpoints;
+}
+
+
+std::vector<std::vector<std::string>>
+Settings::CollapsedGroups(const char* projectFile) const
+{
+	auto found = fCollapsedGroups.find(projectFile);
+	return found != fCollapsedGroups.end() ? found->second
+		: std::vector<std::vector<std::string>>();
+}
+
+
+// A project without collapsed groups is dropped, so that the settings do
+// not keep projects that show everything expanded.
+void
+Settings::SetCollapsedGroups(const char* projectFile,
+	const std::vector<std::vector<std::string>>& groups)
+{
+	if (projectFile == NULL || projectFile[0] == '\0')
+		return;
+
+	if (groups.empty())
+		fCollapsedGroups.erase(projectFile);
+	else
+		fCollapsedGroups[projectFile] = groups;
 }
 
 
