@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -10,7 +10,7 @@
 #include <map>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static const char* const kLabelSeparator = " \xE2\x80\x93 ";
@@ -96,4 +96,4 @@ RecentPathLabels(const std::vector<std::string>& paths)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

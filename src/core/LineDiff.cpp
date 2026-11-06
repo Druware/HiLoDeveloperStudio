@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -9,7 +9,7 @@
 #include <algorithm>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Beyond this many removed and added lines between the common prefix and
@@ -322,4 +322,4 @@ ChangedLines(const LineDiff& diff)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

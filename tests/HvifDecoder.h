@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef HVIF_DECODER_H
@@ -14,7 +14,7 @@
 #include "HvifWriter.h"
 
 
-namespace HaikuCodeTest {
+namespace HiLoTest {
 
 
 // A reader for what EncodeHvif() writes, following Haiku's
@@ -48,11 +48,11 @@ public:
 		return (float)(coordinate / 102.0 - 128.0);
 	}
 
-	HaikuCode::HvifPoint Point()
+	HiLo::HvifPoint Point()
 	{
 		float x = Coordinate();
 		float y = Coordinate();
-		return HaikuCode::HvifPoint(x, y);
+		return HiLo::HvifPoint(x, y);
 	}
 
 	float Float24()
@@ -83,7 +83,7 @@ private:
 
 
 inline bool
-DecodeStyle(Reader& reader, HaikuCode::HvifStyle& style)
+DecodeStyle(Reader& reader, HiLo::HvifStyle& style)
 {
 	uint8_t type = reader.Byte();
 	if (type == 1 || type == 3) {
@@ -109,7 +109,7 @@ DecodeStyle(Reader& reader, HaikuCode::HvifStyle& style)
 	bool alpha = (flags & 0x04) == 0;
 	bool grays = (flags & 0x10) != 0;
 	for (int i = 0; i < stopCount; i++) {
-		HaikuCode::HvifGradientStop stop;
+		HiLo::HvifGradientStop stop;
 		stop.offset = reader.Byte();
 		stop.r = reader.Byte();
 		stop.g = grays ? stop.r : reader.Byte();
@@ -122,7 +122,7 @@ DecodeStyle(Reader& reader, HaikuCode::HvifStyle& style)
 
 
 inline bool
-DecodePath(Reader& reader, HaikuCode::HvifPath& path)
+DecodePath(Reader& reader, HiLo::HvifPath& path)
 {
 	uint8_t flags = reader.Byte();
 	if ((flags & ~0x0e) != 0)
@@ -151,12 +151,12 @@ DecodePath(Reader& reader, HaikuCode::HvifPath& path)
 	std::vector<uint8_t> commands;
 	for (int i = 0; i < (pointCount + 3) / 4; i++)
 		commands.push_back(reader.Byte());
-	HaikuCode::HvifPoint last(0, 0);
+	HiLo::HvifPoint last(0, 0);
 	for (int i = 0; i < pointCount; i++) {
 		uint8_t command = (commands[i / 4] >> (2 * (i % 4))) & 3;
-		HaikuCode::HvifPoint point = last;
-		HaikuCode::HvifPoint in;
-		HaikuCode::HvifPoint out;
+		HiLo::HvifPoint point = last;
+		HiLo::HvifPoint in;
+		HiLo::HvifPoint out;
 		if (command == 0)
 			point.first = reader.Coordinate();
 		else if (command == 1)
@@ -180,7 +180,7 @@ DecodePath(Reader& reader, HaikuCode::HvifPath& path)
 
 
 inline bool
-DecodeShape(Reader& reader, HaikuCode::HvifShape& shape)
+DecodeShape(Reader& reader, HiLo::HvifShape& shape)
 {
 	if (reader.Byte() != 10)
 		return false;
@@ -217,7 +217,7 @@ DecodeShape(Reader& reader, HaikuCode::HvifShape& shape)
 
 
 inline bool
-Decode(const std::vector<uint8_t>& bytes, HaikuCode::HvifIcon& icon)
+Decode(const std::vector<uint8_t>& bytes, HiLo::HvifIcon& icon)
 {
 	Reader reader(bytes);
 	if (reader.Byte() != 'n' || reader.Byte() != 'c' || reader.Byte() != 'i'
@@ -226,7 +226,7 @@ Decode(const std::vector<uint8_t>& bytes, HaikuCode::HvifIcon& icon)
 
 	uint8_t styleCount = reader.Byte();
 	for (int i = 0; i < styleCount; i++) {
-		HaikuCode::HvifStyle style;
+		HiLo::HvifStyle style;
 		if (!DecodeStyle(reader, style))
 			return false;
 		icon.styles.push_back(style);
@@ -234,7 +234,7 @@ Decode(const std::vector<uint8_t>& bytes, HaikuCode::HvifIcon& icon)
 
 	uint8_t pathCount = reader.Byte();
 	for (int i = 0; i < pathCount; i++) {
-		HaikuCode::HvifPath path;
+		HiLo::HvifPath path;
 		if (!DecodePath(reader, path))
 			return false;
 		icon.paths.push_back(path);
@@ -242,7 +242,7 @@ Decode(const std::vector<uint8_t>& bytes, HaikuCode::HvifIcon& icon)
 
 	uint8_t shapeCount = reader.Byte();
 	for (int i = 0; i < shapeCount; i++) {
-		HaikuCode::HvifShape shape;
+		HiLo::HvifShape shape;
 		if (!DecodeShape(reader, shape))
 			return false;
 		icon.shapes.push_back(shape);
@@ -251,7 +251,7 @@ Decode(const std::vector<uint8_t>& bytes, HaikuCode::HvifIcon& icon)
 }
 
 
-} // namespace HaikuCodeTest
+} // namespace HiLoTest
 
 
 #endif // HVIF_DECODER_H

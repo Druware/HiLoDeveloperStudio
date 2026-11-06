@@ -1,5 +1,5 @@
-# HaikuCode project file
-project HaikuCode
+# HiLo project file
+project HiLo
 format 1
 
 configuration Debug
@@ -12,9 +12,9 @@ configuration Release
 	setting DEBUG 0
 end
 
-target HaikuCode
+target HiLo
 	type application
-	signature application/x-vnd.Druware-HaikuCode
+	signature application/x-vnd.Druware-HiLo
 	source src/app/ApiKeyStore.cpp
 	source src/app/App.cpp
 	source src/app/AtomicFile.cpp
@@ -39,12 +39,13 @@ target HaikuCode
 	source src/core/GdbMi.cpp
 	source src/core/GitChanges.cpp
 	source src/core/GitStatus.cpp
-	source src/core/HaikuCodeIcon.cpp
 	source src/core/HelpPaths.cpp
+	source src/core/HiLoIcon.cpp
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/Json.cpp
 	source src/core/JsonOutline.cpp
+	source src/core/KeyStoreIdentifiers.cpp
 	source src/core/LineDiff.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
@@ -58,6 +59,7 @@ target HaikuCode
 	source src/core/ProjectTemplates.cpp
 	source src/core/RecentPaths.cpp
 	source src/core/SchemeEdit.cpp
+	source src/core/SettingsDirectory.cpp
 	source src/core/SseParser.cpp
 	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
@@ -140,12 +142,13 @@ target HaikuCode
 	header src/core/GdbMi.h
 	header src/core/GitChanges.h
 	header src/core/GitStatus.h
-	header src/core/HaikuCodeIcon.h
 	header src/core/HelpPaths.h
+	header src/core/HiLoIcon.h
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
 	header src/core/Json.h
 	header src/core/JsonOutline.h
+	header src/core/KeyStoreIdentifiers.h
 	header src/core/LineDiff.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
@@ -159,6 +162,7 @@ target HaikuCode
 	header src/core/ProjectTemplates.h
 	header src/core/RecentPaths.h
 	header src/core/SchemeEdit.h
+	header src/core/SettingsDirectory.h
 	header src/core/SseParser.h
 	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
@@ -218,7 +222,7 @@ target HaikuCode
 	header third_party/markedly/kit/include/markedlykit/RenderTree.h
 	header third_party/markedly/kit/third_party/md4c/entity.h
 	header third_party/markedly/kit/third_party/md4c/md4c.h
-	resource resources/HaikuCode.rdef
+	resource resources/HiLo.rdef
 	library be
 	library localestub
 	library tracker
@@ -250,12 +254,13 @@ target CoreTests
 	source src/core/GdbMi.cpp
 	source src/core/GitChanges.cpp
 	source src/core/GitStatus.cpp
-	source src/core/HaikuCodeIcon.cpp
 	source src/core/HelpPaths.cpp
+	source src/core/HiLoIcon.cpp
 	source src/core/HvifSvg.cpp
 	source src/core/HvifWriter.cpp
 	source src/core/Json.cpp
 	source src/core/JsonOutline.cpp
+	source src/core/KeyStoreIdentifiers.cpp
 	source src/core/LineDiff.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
@@ -269,6 +274,7 @@ target CoreTests
 	source src/core/ProjectTemplates.cpp
 	source src/core/RecentPaths.cpp
 	source src/core/SchemeEdit.cpp
+	source src/core/SettingsDirectory.cpp
 	source src/core/SseParser.cpp
 	source src/core/SymbolIndex.cpp
 	source src/core/SymbolScanner.cpp
@@ -297,12 +303,13 @@ target CoreTests
 	source tests/GdbMiTest.cpp
 	source tests/GitChangesTest.cpp
 	source tests/GitStatusTest.cpp
-	source tests/HaikuCodeTests.cpp
 	source tests/HelpPathsTest.cpp
+	source tests/HiLoTests.cpp
 	source tests/HvifSvgTest.cpp
 	source tests/HvifWriterTest.cpp
 	source tests/JsonOutlineTest.cpp
 	source tests/JsonTest.cpp
+	source tests/KeyStoreIdentifiersTest.cpp
 	source tests/LineDiffTest.cpp
 	source tests/MakefileGeneratorTest.cpp
 	source tests/MarkedlyAdapterTest.cpp
@@ -320,6 +327,7 @@ target CoreTests
 	source tests/ProjectTemplatesTest.cpp
 	source tests/RecentPathsTest.cpp
 	source tests/SchemeEditTest.cpp
+	source tests/SettingsDirectoryTest.cpp
 	source tests/SseParserTest.cpp
 	source tests/SymbolIndexTest.cpp
 	source tests/SymbolScannerTest.cpp
@@ -355,12 +363,13 @@ target CoreTests
 	header src/core/GdbMi.h
 	header src/core/GitChanges.h
 	header src/core/GitStatus.h
-	header src/core/HaikuCodeIcon.h
 	header src/core/HelpPaths.h
+	header src/core/HiLoIcon.h
 	header src/core/HvifSvg.h
 	header src/core/HvifWriter.h
 	header src/core/Json.h
 	header src/core/JsonOutline.h
+	header src/core/KeyStoreIdentifiers.h
 	header src/core/LineDiff.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
@@ -374,6 +383,7 @@ target CoreTests
 	header src/core/ProjectTemplates.h
 	header src/core/RecentPaths.h
 	header src/core/SchemeEdit.h
+	header src/core/SettingsDirectory.h
 	header src/core/SseParser.h
 	header src/core/SymbolIndex.h
 	header src/core/SymbolScanner.h
@@ -403,13 +413,14 @@ target CoreTests
 	header tests/GdbMiTest.h
 	header tests/GitChangesTest.h
 	header tests/GitStatusTest.h
-	header tests/HaikuCodeTests.h
 	header tests/HelpPathsTest.h
+	header tests/HiLoTests.h
 	header tests/HvifDecoder.h
 	header tests/HvifSvgTest.h
 	header tests/HvifWriterTest.h
 	header tests/JsonOutlineTest.h
 	header tests/JsonTest.h
+	header tests/KeyStoreIdentifiersTest.h
 	header tests/LineDiffTest.h
 	header tests/MakefileGeneratorTest.h
 	header tests/MarkedlyAdapterTest.h
@@ -428,6 +439,7 @@ target CoreTests
 	header tests/ProjectTemplatesTest.h
 	header tests/RecentPathsTest.h
 	header tests/SchemeEditTest.h
+	header tests/SettingsDirectoryTest.h
 	header tests/SseParserTest.h
 	header tests/SymbolIndexTest.h
 	header tests/SymbolScannerTest.h
@@ -452,8 +464,8 @@ target CoreTests
 	include third_party/markedly/kit/include
 end
 
-scheme HaikuCode
-	target HaikuCode
+scheme HiLo
+	target HiLo
 	configuration Debug
 end
 
@@ -511,10 +523,10 @@ group Core
 	file src/core/GitChanges.h
 	file src/core/GitStatus.cpp
 	file src/core/GitStatus.h
-	file src/core/HaikuCodeIcon.cpp
-	file src/core/HaikuCodeIcon.h
 	file src/core/HelpPaths.cpp
 	file src/core/HelpPaths.h
+	file src/core/HiLoIcon.cpp
+	file src/core/HiLoIcon.h
 	file src/core/HvifSvg.cpp
 	file src/core/HvifSvg.h
 	file src/core/HvifWriter.cpp
@@ -523,6 +535,8 @@ group Core
 	file src/core/Json.h
 	file src/core/JsonOutline.cpp
 	file src/core/JsonOutline.h
+	file src/core/KeyStoreIdentifiers.cpp
+	file src/core/KeyStoreIdentifiers.h
 	file src/core/LineDiff.cpp
 	file src/core/LineDiff.h
 	file src/core/MakefileGenerator.cpp
@@ -549,6 +563,8 @@ group Core
 	file src/core/RecentPaths.h
 	file src/core/SchemeEdit.cpp
 	file src/core/SchemeEdit.h
+	file src/core/SettingsDirectory.cpp
+	file src/core/SettingsDirectory.h
 	file src/core/SseParser.cpp
 	file src/core/SseParser.h
 	file src/core/SymbolIndex.cpp
@@ -650,8 +666,8 @@ end
 group Resources
 	file locales/de.catkeys
 	file locales/en.catkeys
-	file resources/HaikuCode.rdef
-	file resources/HaikuCode.svg
+	file resources/HiLo.rdef
+	file resources/HiLo.svg
 end
 
 group Tests
@@ -694,10 +710,10 @@ group Tests
 	file tests/GitChangesTest.h
 	file tests/GitStatusTest.cpp
 	file tests/GitStatusTest.h
-	file tests/HaikuCodeTests.cpp
-	file tests/HaikuCodeTests.h
 	file tests/HelpPathsTest.cpp
 	file tests/HelpPathsTest.h
+	file tests/HiLoTests.cpp
+	file tests/HiLoTests.h
 	file tests/HvifDecoder.h
 	file tests/HvifSvgTest.cpp
 	file tests/HvifSvgTest.h
@@ -707,6 +723,8 @@ group Tests
 	file tests/JsonOutlineTest.h
 	file tests/JsonTest.cpp
 	file tests/JsonTest.h
+	file tests/KeyStoreIdentifiersTest.cpp
+	file tests/KeyStoreIdentifiersTest.h
 	file tests/LineDiffTest.cpp
 	file tests/LineDiffTest.h
 	file tests/MakefileGeneratorTest.cpp
@@ -742,6 +760,8 @@ group Tests
 	file tests/RecentPathsTest.h
 	file tests/SchemeEditTest.cpp
 	file tests/SchemeEditTest.h
+	file tests/SettingsDirectoryTest.cpp
+	file tests/SettingsDirectoryTest.h
 	file tests/SseParserTest.cpp
 	file tests/SseParserTest.h
 	file tests/SymbolIndexTest.cpp

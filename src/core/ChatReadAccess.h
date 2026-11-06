@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_READ_ACCESS_H
@@ -15,7 +15,7 @@
 #include "Project.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Whether read_file may read the file a call names. A path inside the
@@ -124,7 +124,7 @@ ReadCheck		CheckReadPath(const Project& project, ChatMode mode,
 					const PathResolver& resolve = ResolvePhysicalPath);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // CHAT_READ_ACCESS_H

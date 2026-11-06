@@ -1,6 +1,6 @@
 // Part of Markedly (Druware Software Designs), copied from libs/markedlykit
 // at commit 80fb040; see third_party/markedly/PROVENANCE.md for the licence.
-// Ported to HaikuCode's test harness from
+// Ported to HiLo's test harness from
 // libs/markedlykit/tests/LinkSafetyTests.cpp.
 #ifndef MARKEDLY_LINK_SAFETY_TEST_H
 #define MARKEDLY_LINK_SAFETY_TEST_H

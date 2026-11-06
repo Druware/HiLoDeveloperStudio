@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef API_KEY_STORE_H
@@ -19,11 +19,15 @@ enum class ApiKeySource {
 
 // The Anthropic API key of the chat: a password key in the default keyring
 // of Haiku's key store (identifier "api.anthropic.com", secondary
-// identifier "HaikuCode"), else the environment variable ANTHROPIC_API_KEY.
-// The key of a configured endpoint (HaikuCode::ChatEndpoint) is a password
-// key with the identifier "haikucode-chat-endpoint:<id>" and the same
-// secondary identifier, else the environment variable the endpoint names.
-// The key is never logged or shown; callers say only where it came from.
+// identifier "HiLo"), else the environment variable ANTHROPIC_API_KEY.
+// The key of a configured endpoint (HiLo::ChatEndpoint) is a password
+// key with the identifier "hilo-chat-endpoint:<id>" and the same
+// secondary identifier, else the environment variable the endpoint names
+// (HiLo::AnthropicKeyIdentifiers(), HiLo::EndpointKeyIdentifiers()). A key
+// found only under the identifiers of HaikuCode, HiLo's earlier name, is
+// stored under HiLo's too and left in place; Remove() and
+// RemoveEndpointKey() remove both. The key is never logged or shown;
+// callers say only where it came from.
 class ApiKeyStore {
 public:
 	static	ApiKeySource		Load(BString& key);

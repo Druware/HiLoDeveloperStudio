@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -11,7 +11,7 @@
 #include "Json.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static const size_t kMaxIdLength = 40;
@@ -402,7 +402,7 @@ ValidateChatEndpoint(const ChatEndpoint& endpoint, std::string& error)
 		}
 		std::string lower = LowerAscii(name);
 		if (lower == "content-type" || lower == keyHeader) {
-			error = "the header " + name + " is set by HaikuCode";
+			error = "the header " + name + " is set by HiLo";
 			return false;
 		}
 	}
@@ -645,4 +645,4 @@ ParseChatModelList(const std::string& text, std::vector<std::string>& models,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

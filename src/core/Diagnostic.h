@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef DIAGNOSTIC_H
@@ -9,7 +9,7 @@
 #include <string>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 enum class Severity {
@@ -35,7 +35,7 @@ public:
 };
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // DIAGNOSTIC_H

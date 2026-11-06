@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -10,7 +10,7 @@
 #include <cctype>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 typedef std::vector<std::string> Target::* TargetList;
@@ -449,4 +449,4 @@ KnownBuildSettings()
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

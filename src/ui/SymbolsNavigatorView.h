@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SYMBOLS_NAVIGATOR_VIEW_H
@@ -39,7 +39,7 @@ public:
 	virtual	void				AttachedToWindow();
 	virtual	void				MessageReceived(BMessage* message);
 
-			void				SetProject(const HaikuCode::Project& project);
+			void				SetProject(const HiLo::Project& project);
 									// Remembers the directory and file
 									// list and starts a scan.
 			void				Clear();
@@ -51,12 +51,12 @@ private:
 			void				_StartScan();
 			void				_ScanFinished(int32 exitCode);
 			void				_ShowSymbols(
-									std::vector<HaikuCode::IndexedSymbol>
+									std::vector<HiLo::IndexedSymbol>
 										symbols,
 									const char* note);
 			void				_ApplyFilter();
 			void				_AddNodes(const std::vector<
-									HaikuCode::SymbolNode>& nodes,
+									HiLo::SymbolNode>& nodes,
 									BListItem* parent,
 									const std::string& parentKey,
 									bool filtered);
@@ -75,7 +75,7 @@ private:
 			bool				fHasProject;
 			std::string			fDirectory;
 			std::vector<std::string> fFiles;
-			std::vector<HaikuCode::IndexedSymbol> fSymbols;
+			std::vector<HiLo::IndexedSymbol> fSymbols;
 			std::string			fNote;
 									// Shown instead of the count when the
 									// built-in outline stands in for ctags.

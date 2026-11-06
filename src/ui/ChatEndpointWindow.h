@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_ENDPOINT_WINDOW_H
@@ -29,14 +29,14 @@ class BuildRunner;
 enum {
 	kMsgChatEndpointEdited		= 'ceEd'
 		// To the Chat Settings window: string "endpoint" (the endpoint,
-		// as HaikuCode::ChatEndpointsToJson() writes a list of one),
+		// as HiLo::ChatEndpointsToJson() writes a list of one),
 		// string "original" (its id; empty for a new endpoint) and
 		// optional string "key" (a key typed for it)
 };
 
 
 // Chat Settings > Add... or Edit...: one OpenAI-compatible endpoint. A new
-// endpoint starts from a preset (HaikuCode::ChatEndpointPresets()). The
+// endpoint starts from a preset (HiLo::ChatEndpointPresets()). The
 // key is never shown: the field starts empty and hides what is typed, and
 // a line says where the key in use comes from; a typed key goes to the
 // Chat Settings window, which stores it when its OK is clicked. Remove Key
@@ -44,13 +44,13 @@ enum {
 // line. Fetch Models asks the endpoint for its models (GET <base
 // URL>/models, by curl on the window's own runner) with the typed key, or
 // else the one in use, and puts them in the model list. OK checks the
-// endpoint (HaikuCode::ValidateChatEndpoint()), shows why it cannot be
+// endpoint (HiLo::ValidateChatEndpoint()), shows why it cannot be
 // saved in an alert, or sends it with kMsgChatEndpointEdited.
 class ChatEndpointWindow : public BWindow {
 public:
 								ChatEndpointWindow(BMessenger target,
 									BMessenger mainWindow, BRect frame,
-									const HaikuCode::ChatEndpoint& endpoint,
+									const HiLo::ChatEndpoint& endpoint,
 									bool isNew, const BString& pendingKey);
 									// pendingKey: a key typed for the
 									// endpoint before, not stored yet.
@@ -60,10 +60,10 @@ public:
 
 private:
 			void				_SetFields(
-									const HaikuCode::ChatEndpoint& endpoint);
-			bool				_ReadFields(HaikuCode::ChatEndpoint& endpoint,
+									const HiLo::ChatEndpoint& endpoint);
+			bool				_ReadFields(HiLo::ChatEndpoint& endpoint,
 									std::string& error) const;
-			void				_SetAuth(HaikuCode::ChatEndpointAuth auth);
+			void				_SetAuth(HiLo::ChatEndpointAuth auth);
 			void				_UpdateKeyStatus();
 			void				_FetchModels();
 			void				_FetchFinished(int32 exitCode);
@@ -72,7 +72,7 @@ private:
 
 			BMessenger			fTarget;
 			BMessenger			fMainWindow;
-			HaikuCode::ChatEndpoint fOriginal;
+			HiLo::ChatEndpoint fOriginal;
 			bool				fIsNew;
 			BTextControl*		fNameControl;
 			BTextControl*		fUrlControl;
@@ -89,14 +89,14 @@ private:
 			BTextControl*		fQueryControl;
 			BTextControl*		fMaxTokensControl;
 			BCheckBox*			fCompletionTokensBox;
-			HaikuCode::ChatEndpointAuth fAuth;
+			HiLo::ChatEndpointAuth fAuth;
 			bool				fKeyStored;
 									// The key store holds a key for the
 									// endpoint's id.
 			BString				fPendingKey;
 			BuildRunner*		fRunner;
 			bool				fFetching;
-			HaikuCode::ChatRequestFiles fFetchFiles;
+			HiLo::ChatRequestFiles fFetchFiles;
 			std::vector<std::string> fFetchLines;
 			int32				fFetchStatus;
 };

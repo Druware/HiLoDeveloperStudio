@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef DEBUG_SESSION_H
@@ -15,7 +15,7 @@
 #include "VariableTree.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 struct MiRecord;
@@ -209,7 +209,7 @@ private:
 };
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // DEBUG_SESSION_H

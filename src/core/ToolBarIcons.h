@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef TOOL_BAR_ICONS_H
@@ -12,7 +12,7 @@
 #include "HvifWriter.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The glyphs of the icon buttons: those of the tool bar, in its order,
@@ -53,7 +53,7 @@ std::vector<uint8_t> ToolBarIconData(ToolBarIcon icon);
 const char*		ToolBarIconName(ToolBarIcon icon);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // TOOL_BAR_ICONS_H

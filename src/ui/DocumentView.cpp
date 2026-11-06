@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -84,22 +84,22 @@ enum {
 
 
 static const char*
-KindPrefix(HaikuCode::SymbolKind kind)
+KindPrefix(HiLo::SymbolKind kind)
 {
 	switch (kind) {
-		case HaikuCode::SymbolKind::Class:
+		case HiLo::SymbolKind::Class:
 			return "class ";
-		case HaikuCode::SymbolKind::Struct:
+		case HiLo::SymbolKind::Struct:
 			return "struct ";
-		case HaikuCode::SymbolKind::Enum:
+		case HiLo::SymbolKind::Enum:
 			return "enum ";
-		case HaikuCode::SymbolKind::Namespace:
+		case HiLo::SymbolKind::Namespace:
 			return "namespace ";
-		case HaikuCode::SymbolKind::Macro:
+		case HiLo::SymbolKind::Macro:
 			return "#define ";
-		case HaikuCode::SymbolKind::Heading:
+		case HiLo::SymbolKind::Heading:
 			return "";
-		case HaikuCode::SymbolKind::Function:
+		case HiLo::SymbolKind::Function:
 			break;
 	}
 	return "fn ";
@@ -108,10 +108,10 @@ KindPrefix(HaikuCode::SymbolKind kind)
 
 // Whole seconds: two changes within the same second that keep the size are
 // not told apart.
-static HaikuCode::FileStamp
+static HiLo::FileStamp
 StampFor(const struct stat& info)
 {
-	HaikuCode::FileStamp stamp;
+	HiLo::FileStamp stamp;
 	stamp.exists = true;
 	stamp.modificationTime = (int64)info.st_mtime;
 	stamp.size = info.st_size;
@@ -119,7 +119,7 @@ StampFor(const struct stat& info)
 }
 
 
-DocumentView::DocumentView(HaikuCode::SourceLanguage language,
+DocumentView::DocumentView(HiLo::SourceLanguage language,
 	bool readOnly)
 	:
 	BGroupView("document", B_VERTICAL, 0),
@@ -148,8 +148,8 @@ DocumentView::DocumentView(HaikuCode::SourceLanguage language,
 	fChangesRunGeneration(0),
 	fChangesRefreshPending(false)
 {
-	const bool markdown = language == HaikuCode::SourceLanguage::Markdown;
-	const bool json = language == HaikuCode::SourceLanguage::Json;
+	const bool markdown = language == HiLo::SourceLanguage::Markdown;
+	const bool json = language == HiLo::SourceLanguage::Json;
 
 	// A tab must not cap the editor: its size comes from the split weights
 	// and the window frame, not from its content.
@@ -405,7 +405,7 @@ DocumentView::OpenFile(const entry_ref& ref)
 	fDiskStamp = StampFor(info);
 	fDiskChangedSinceLoad = false;
 	fReportedDeleted = false;
-	fLanguage = HaikuCode::SourceLanguageForPath(fPath.Path());
+	fLanguage = HiLo::SourceLanguageForPath(fPath.Path());
 	fTextView->SetLanguage(fLanguage);
 	// Toggling undo drops the undo history of the previous file.
 	fTextView->SetDoesUndo(false);
@@ -464,7 +464,7 @@ DocumentView::Save()
 	// After the rename the file is a new node with a new modification time.
 	// Without a stamp no change is noticed until the next load.
 	if (_ReadDiskStamp(fDiskStamp) != B_OK)
-		fDiskStamp = HaikuCode::FileStamp();
+		fDiskStamp = HiLo::FileStamp();
 	fDiskChangedSinceLoad = false;
 	fReportedDeleted = false;
 	// A save often follows a commit or a checkout made elsewhere.
@@ -507,18 +507,18 @@ bool
 DocumentView::CheckDiskChange(BString& logLine)
 {
 	logLine = "";
-	HaikuCode::FileStamp current;
+	HiLo::FileStamp current;
 	if (CurrentPath() == NULL || _ReadDiskStamp(current) != B_OK)
 		return false;
 
-	switch (HaikuCode::ClassifyDiskChange(fDiskStamp, current,
+	switch (HiLo::ClassifyDiskChange(fDiskStamp, current,
 			IsModified())) {
-		case HaikuCode::DiskChange::None:
+		case HiLo::DiskChange::None:
 			if (current.exists)
 				fReportedDeleted = false;
 			return false;
 
-		case HaikuCode::DiskChange::Deleted:
+		case HiLo::DiskChange::Deleted:
 			if (!fReportedDeleted) {
 				fReportedDeleted = true;
 				logLine = B_TRANSLATE(
@@ -527,7 +527,7 @@ DocumentView::CheckDiskChange(BString& logLine)
 			}
 			return false;
 
-		case HaikuCode::DiskChange::AskToReload:
+		case HiLo::DiskChange::AskToReload:
 			fReportedDeleted = false;
 			if (!_AskToReload()) {
 				// Keep Mine: this version is not asked about again, and
@@ -538,7 +538,7 @@ DocumentView::CheckDiskChange(BString& logLine)
 			}
 			break;
 
-		case HaikuCode::DiskChange::ReloadSilently:
+		case HiLo::DiskChange::ReloadSilently:
 			fReportedDeleted = false;
 			break;
 	}
@@ -559,9 +559,9 @@ DocumentView::CheckDiskChange(BString& logLine)
 
 
 status_t
-DocumentView::_ReadDiskStamp(HaikuCode::FileStamp& stamp) const
+DocumentView::_ReadDiskStamp(HiLo::FileStamp& stamp) const
 {
-	stamp = HaikuCode::FileStamp();
+	stamp = HiLo::FileStamp();
 	BNode node(fPath.Path());
 	status_t status = node.InitCheck();
 	if (status == B_ENTRY_NOT_FOUND)
@@ -602,12 +602,12 @@ DocumentView::_AskToReload()
 bool
 DocumentView::_ConfirmOverwrite()
 {
-	HaikuCode::FileStamp current;
+	HiLo::FileStamp current;
 	if (_ReadDiskStamp(current) != B_OK || !current.exists)
 		return true;
 	if (!fDiskChangedSinceLoad
-		&& HaikuCode::ClassifyDiskChange(fDiskStamp, current, true)
-			!= HaikuCode::DiskChange::AskToReload) {
+		&& HiLo::ClassifyDiskChange(fDiskStamp, current, true)
+			!= HiLo::DiskChange::AskToReload) {
 		return true;
 	}
 
@@ -776,7 +776,7 @@ DocumentView::TextView() const
 }
 
 
-HaikuCode::SourceLanguage
+HiLo::SourceLanguage
 DocumentView::Language() const
 {
 	return fLanguage;
@@ -932,7 +932,7 @@ DocumentView::TextChanged()
 
 	_ScheduleChangesUpdate();
 
-	if (fLanguage == HaikuCode::SourceLanguage::None || Window() == NULL)
+	if (fLanguage == HiLo::SourceLanguage::None || Window() == NULL)
 		return;
 
 	// JSON has no symbols to rescan.
@@ -987,8 +987,8 @@ void
 DocumentView::_RescanSymbols()
 {
 	fSymbols.clear();
-	if (fLanguage != HaikuCode::SourceLanguage::None) {
-		fSymbols = HaikuCode::ScanSymbols(
+	if (fLanguage != HiLo::SourceLanguage::None) {
+		fSymbols = HiLo::ScanSymbols(
 			std::string(fTextView->Text(), fTextView->TextLength()),
 			fLanguage);
 	}
@@ -1009,12 +1009,12 @@ DocumentView::_RescanSymbols()
 		return;
 	}
 
-	for (const HaikuCode::Symbol& symbol : fSymbols) {
+	for (const HiLo::Symbol& symbol : fSymbols) {
 		BMessage* message = new (std::nothrow) BMessage(kMsgJumpToSymbol);
 		if (message != NULL)
 			message->AddInt32("line", symbol.line);
 		BString label(KindPrefix(symbol.kind));
-		if (symbol.kind == HaikuCode::SymbolKind::Heading
+		if (symbol.kind == HiLo::SymbolKind::Heading
 			&& symbol.level > 1)
 			label.Append(' ', 2 * (symbol.level - 1));
 		label << symbol.name.c_str();
@@ -1116,8 +1116,8 @@ DocumentView::_SyncPreview()
 	fTextView->GetSelection(&selectionStart, &selectionEnd);
 	std::vector<std::string> headingTexts;
 	std::vector<int32> headingLines;
-	for (const HaikuCode::Symbol& symbol : fSymbols) {
-		if (symbol.kind != HaikuCode::SymbolKind::Heading)
+	for (const HiLo::Symbol& symbol : fSymbols) {
+		if (symbol.kind != HiLo::SymbolKind::Heading)
 			continue;
 		headingTexts.push_back(symbol.name);
 		headingLines.push_back(symbol.line);
@@ -1156,12 +1156,12 @@ DocumentView::_UpdateJsonPreview()
 	if (fJsonPreview == NULL || CurrentPath() == NULL)
 		return;
 
-	HaikuCode::JsonValue value;
-	HaikuCode::JsonError error;
-	if (HaikuCode::ParseJson(
+	HiLo::JsonValue value;
+	HiLo::JsonError error;
+	if (HiLo::ParseJson(
 			std::string(fTextView->Text(), fTextView->TextLength()), value,
 			error)) {
-		fJsonPreview->SetRows(HaikuCode::JsonOutlineRows(value));
+		fJsonPreview->SetRows(HiLo::JsonOutlineRows(value));
 		fHasParseError = false;
 	} else {
 		fJsonPreview->SetError(error.message.c_str());
@@ -1170,7 +1170,7 @@ DocumentView::_UpdateJsonPreview()
 			= std::max(fTextView->NumberedLineCount() - 1, (int32)0);
 		fParseAnnotation.line
 			= std::min(std::max((int32)error.line - 1, (int32)0), lastLine);
-		fParseAnnotation.severity = HaikuCode::Severity::Error;
+		fParseAnnotation.severity = HiLo::Severity::Error;
 		fParseAnnotation.message = error.message.c_str();
 	}
 	_ShowParseAnnotation();
@@ -1222,16 +1222,16 @@ DocumentView::_StartChangesRefresh()
 void
 DocumentView::_StartChangesStep(ChangesStep step)
 {
-	HaikuCode::Command command;
+	HiLo::Command command;
 	if (step == kChangesStepFileInfo) {
 		BPath directory;
 		if (fPath.GetParent(&directory) != B_OK) {
 			_ChangesFailed(NULL);
 			return;
 		}
-		command = HaikuCode::GitFileInfoCommand(directory.Path());
+		command = HiLo::GitFileInfoCommand(directory.Path());
 	} else
-		command = HaikuCode::GitShowHeadCommand(fGitRoot, fGitPath);
+		command = HiLo::GitShowHeadCommand(fGitRoot, fGitPath);
 
 	fGitOutput.clear();
 	std::string error;
@@ -1280,7 +1280,7 @@ DocumentView::_FileInfoFinished(int32 exitCode)
 			output += line + "\n";
 		std::string root;
 		std::string prefix;
-		if (HaikuCode::ParseGitFileInfo(output, root, prefix)) {
+		if (HiLo::ParseGitFileInfo(output, root, prefix)) {
 			fInRepository = true;
 			fGitRoot = root;
 			fGitPath = prefix + fPath.Leaf();
@@ -1402,13 +1402,13 @@ DocumentView::_UpdateChanges()
 void
 DocumentView::_RecomputeChanges()
 {
-	fChanges = HaikuCode::LineDiff();
+	fChanges = HiLo::LineDiff();
 	if (fInRepository && fCommittedKnown) {
-		fChanges = HaikuCode::DiffLines(fCommittedLines,
-			HaikuCode::SplitLines(
+		fChanges = HiLo::DiffLines(fCommittedLines,
+			HiLo::SplitLines(
 				std::string(fTextView->Text(), fTextView->TextLength())));
 	}
-	fTextView->SetLineChanges(HaikuCode::ChangedLines(fChanges));
+	fTextView->SetLineChanges(HiLo::ChangedLines(fChanges));
 	if (IsShowingChanges())
 		fDiffView->SetDiff(fChanges);
 }

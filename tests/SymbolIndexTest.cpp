@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -19,8 +19,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 // Universal Ctags 6.1 output for -n --fields=+nK --sort=no, plus an
@@ -211,9 +211,9 @@ SymbolIndexTest::TestScopeField()
 			"\tfunction:Run"));
 
 	// Anonymous parts inside a scope are removed too.
-	CPPUNIT_ASSERT_EQUAL(std::string("HaikuCode::kRed enumerator src/a.h:28"),
+	CPPUNIT_ASSERT_EQUAL(std::string("HiLo::kRed enumerator src/a.h:28"),
 		ParsedLine("kRed\tsrc/a.h\t28;\"\tenumerator\tline:28"
-			"\tenum:HaikuCode::__anon6870ab340103"));
+			"\tenum:HiLo::__anon6870ab340103"));
 	CPPUNIT_ASSERT_EQUAL(std::string("Outer::Inner::x member src/a.h:9"),
 		ParsedLine("x\tsrc/a.h\t9;\"\tmember\tline:9"
 			"\tunion:Outer::__anon1a2b::__anon3c4d::Inner"));

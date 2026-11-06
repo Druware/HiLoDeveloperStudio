@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef ISSUE_ITEM_H
@@ -19,21 +19,21 @@ class IssueItem : public BStringItem {
 public:
 								IssueItem(const char* path, int32 line,
 									int32 column,
-									HaikuCode::Severity severity,
+									HiLo::Severity severity,
 									const char* message);
 
 			const char*			Path() const;
 									// Absolute, or "" for no file.
 			int32				Line() const;
 			int32				Column() const;
-			HaikuCode::Severity	Severity() const;
+			HiLo::Severity		Severity() const;
 			const char*			Message() const;
 
 private:
 			BString				fPath;
 			int32				fLine;
 			int32				fColumn;
-			HaikuCode::Severity	fSeverity;
+			HiLo::Severity		fSeverity;
 			BString				fMessage;
 };
 

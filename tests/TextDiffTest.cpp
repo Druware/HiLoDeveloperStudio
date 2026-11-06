@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -22,7 +22,7 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
+using namespace HiLo;
 
 
 // The lines first to last, each its number and '\n'.
@@ -345,11 +345,11 @@ TextDiffTest::TestDiffReplaceMiddle()
 	oldText += "bottom\n";
 	newText += "bottom\n";
 	std::string diff = UnifiedDiff(oldText, newText, "old", "new");
-	CPPUNIT_ASSERT(HaikuCodeTest::Contains(diff,
+	CPPUNIT_ASSERT(HiLoTest::Contains(diff,
 		"+++ new\n@@ -1,3003 +1,3003 @@\n top\n-old 0\n"));
-	CPPUNIT_ASSERT(HaikuCodeTest::Contains(diff,
+	CPPUNIT_ASSERT(HiLoTest::Contains(diff,
 		"-old again 1499\n+new 0\n"));
-	CPPUNIT_ASSERT(HaikuCodeTest::Contains(diff,
+	CPPUNIT_ASSERT(HiLoTest::Contains(diff,
 		"+new again 1499\n bottom\n"));
 	int32_t added = 0;
 	int32_t removed = 0;
@@ -543,7 +543,7 @@ TextDiffTest::TestDiffAgainstSystemDiff()
 		{ largeOld, largeNew }
 	};
 
-	std::string directory = HaikuCodeTest::FreshDirectory("TextDiff");
+	std::string directory = HiLoTest::FreshDirectory("TextDiff");
 	CPPUNIT_ASSERT(!directory.empty());
 	for (size_t i = 0; i < cases.size(); i++) {
 		std::string number = std::to_string(i + 1);

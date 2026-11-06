@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -7,7 +7,7 @@
 #include "ChatMode.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The tools Plan mode offers, as the notes and the refusal name them.
@@ -129,9 +129,9 @@ ChatModeAsksToReadOutside(ChatMode mode)
 std::string
 ChatModeNote(ChatMode mode)
 {
-	const std::string prefix = "[HaikuCode] The chat is now in ";
+	const std::string prefix = "[HiLo] The chat is now in ";
 	const std::string suffix = " This holds until another note from "
-		"HaikuCode says otherwise.";
+		"HiLo says otherwise.";
 	switch (mode) {
 		case ChatMode::Plan:
 			return prefix + "Plan mode: only the read-only tools run ("
@@ -190,4 +190,4 @@ ChatReadDeniedResult(const std::string& path)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

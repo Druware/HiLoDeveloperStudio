@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -14,7 +14,7 @@
 #include "SyntaxHighlighter.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static const char* const kSourceExtensions[] = {
@@ -528,4 +528,4 @@ BuildSymbolOutline(const std::vector<IndexedSymbol>& symbols)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

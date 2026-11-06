@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef TEST_UTILITIES_H
@@ -18,14 +18,14 @@
 #include "VariableTree.h"
 
 
-// HAIKUCODE_SOURCE_DIR (the HaikuCode checkout) and HAIKUCODE_TEST_DIR (the
+// HILO_SOURCE_DIR (the HiLo checkout) and HILO_TEST_DIR (the
 // scratch directory) are defined by tests/Makefile. Without them, as in the
-// CoreTests target of HaikuCode.hcproj, whose runner the Tests navigator
+// CoreTests target of HiLo.hiloproj, whose runner the Tests navigator
 // starts in the project directory, the checkout is the current working
 // directory and the scratch directory is build/test-scratch below it.
 
 
-namespace HaikuCodeTest {
+namespace HiLoTest {
 
 
 inline std::string
@@ -41,8 +41,8 @@ CurrentDirectory()
 inline std::string
 SourceDirectory()
 {
-#ifdef HAIKUCODE_SOURCE_DIR
-	return HAIKUCODE_SOURCE_DIR;
+#ifdef HILO_SOURCE_DIR
+	return HILO_SOURCE_DIR;
 #else
 	return CurrentDirectory();
 #endif
@@ -52,8 +52,8 @@ SourceDirectory()
 inline std::string
 TestDirectory()
 {
-#ifdef HAIKUCODE_TEST_DIR
-	return HAIKUCODE_TEST_DIR;
+#ifdef HILO_TEST_DIR
+	return HILO_TEST_DIR;
 #else
 	return CurrentDirectory() + "/build/test-scratch";
 #endif
@@ -121,10 +121,10 @@ DirectoryEntries(const std::string& path)
 // "name = value", " +" for a collapsed and " -" for an expanded row with
 // members, and "?" while its members are not known.
 inline std::string
-VariableRows(const std::vector<HaikuCode::Variable>& rows)
+VariableRows(const std::vector<HiLo::Variable>& rows)
 {
 	std::string text;
-	for (const HaikuCode::Variable& row : rows) {
+	for (const HiLo::Variable& row : rows) {
 		text += std::string(row.depth * 2, ' ') + row.name + " = " + row.value;
 		if (row.expandable)
 			text += row.expanded ? " -" : " +";
@@ -136,7 +136,7 @@ VariableRows(const std::vector<HaikuCode::Variable>& rows)
 }
 
 
-} // namespace HaikuCodeTest
+} // namespace HiLoTest
 
 
 #endif // TEST_UTILITIES_H

@@ -1,6 +1,6 @@
 /*
  * HangTests
- * Created by HaikuCode.
+ * Created by HiLo Developer Studio.
  */
 
 

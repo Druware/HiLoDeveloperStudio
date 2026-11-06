@@ -1,6 +1,6 @@
 // Part of Markedly (Druware Software Designs), copied from libs/markedlykit
 // at commit 80fb040; see third_party/markedly/PROVENANCE.md for the licence.
-// Ported to HaikuCode's test harness from
+// Ported to HiLo's test harness from
 // libs/markedlykit/tests/AdapterTests.cpp.
 /*
  * AdapterTests.cpp -- focused tests for the md4c adapter obligations (§4.3).

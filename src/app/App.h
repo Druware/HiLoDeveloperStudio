@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef APP_H
@@ -12,7 +12,11 @@
 #include "Settings.h"
 
 
-const char* const kApplicationSignature = "application/x-vnd.Druware-HaikuCode";
+const char* const kApplicationSignature = "application/x-vnd.Druware-HiLo";
+
+// The signature of HaikuCode, as HiLo was named before.
+const char* const kLegacyApplicationSignature
+	= "application/x-vnd.Druware-HaikuCode";
 
 
 class App : public BApplication {

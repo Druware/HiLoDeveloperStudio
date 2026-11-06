@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PROJECT_EDIT_H
@@ -12,7 +12,7 @@
 #include "Project.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // In-memory edits of a Project; callers save the project afterwards.
@@ -107,7 +107,7 @@ struct BuildSettingInfo {
 const std::vector<BuildSettingInfo>& KnownBuildSettings();
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // PROJECT_EDIT_H

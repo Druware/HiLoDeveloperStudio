@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -17,7 +17,7 @@
 #include "SseParser.h"
 
 
-using namespace HaikuCode;
+using namespace HiLo;
 
 
 // The data of a stream recorded from "curl -N" against the Messages API

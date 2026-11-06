@@ -2,7 +2,7 @@
 
 NAME = SiblingApp
 TYPE = APP
-APP_MIME_SIG = application/x-vnd.HaikuCode-SiblingApp
+APP_MIME_SIG = application/x-vnd.HiLo-SiblingApp
 
 LIB_DIR = ../lib
 LIB_SRCS = $(filter-out %/Skip.cpp,$(wildcard $(LIB_DIR)/src/*.cpp))

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -287,8 +287,8 @@ EditorAreaView::OpenFile(const entry_ref& ref, bool readOnly)
 		return B_OK;
 	}
 
-	const HaikuCode::SourceLanguage language
-		= HaikuCode::SourceLanguageForPath(path.Path());
+	const HiLo::SourceLanguage language
+		= HiLo::SourceLanguageForPath(path.Path());
 	DocumentView* document = new (std::nothrow) DocumentView(language,
 		readOnly);
 	BTab* tab = new (std::nothrow) DocumentTab(document);
@@ -302,7 +302,7 @@ EditorAreaView::OpenFile(const entry_ref& ref, bool readOnly)
 	fTabView->AddTab(document, tab);
 	// Before the text is loaded, so that a hidden preview is not rendered.
 	// Does nothing without a preview.
-	document->SetPaneLayout(language == HaikuCode::SourceLanguage::Json
+	document->SetPaneLayout(language == HiLo::SourceLanguage::Json
 		? fJsonPaneLayout : fMarkdownPaneLayout);
 	const int32 tabIndex = fTabView->CountTabs() - 1;
 	status = document->OpenFile(ref);

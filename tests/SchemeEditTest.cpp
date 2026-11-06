@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -18,8 +18,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static Configuration
@@ -474,7 +474,7 @@ SchemeEditTest::TestEnvironmentText()
 }
 
 
-// HaikuCode's own project stores one scheme; its unit-test target gets a
+// HiLo's own project stores one scheme; its unit-test target gets a
 // default one, so that it can be picked.
 void
 SchemeEditTest::TestDogfoodProjectOffersCoreTests()
@@ -482,7 +482,7 @@ SchemeEditTest::TestDogfoodProjectOffersCoreTests()
 	Project project;
 	std::string error;
 	CPPUNIT_ASSERT_MESSAGE(error, ProjectFile::Load(
-		SourcePath("HaikuCode.hcproj"), project, error));
+		SourcePath("HiLo.hiloproj"), project, error));
 	CPPUNIT_ASSERT_EQUAL(size_t(1), project.schemes.size());
 
 	Scheme scheme;

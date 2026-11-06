@@ -1,8 +1,8 @@
 #!/bin/sh
-# Copyright 2026, HaikuCode contributors.
+# Copyright 2026, HiLo Developer Studio contributors.
 # All rights reserved. Distributed under the terms of the MIT License.
 #
-# Moves HaikuCode to a new version:
+# Moves HiLo to a new version:
 #
 #	tools/bump-version <version> [<repository root>]
 #
@@ -14,10 +14,10 @@
 # root defaults to the directory above this script.
 #
 # The script writes VERSION, rewrites the major, middle, minor, variety and
-# internal lines of the app_version block in resources/HaikuCode.rdef
+# internal lines of the app_version block in resources/HiLo.rdef
 # (nothing else in the file changes), adds a "## <version> - <today>"
 # section to CHANGELOG.md before the first existing "## " section when there
-# is none for <version> yet, and renames packaging/haikucode-*.recipe to the
+# is none for <version> yet, and renames packaging/hilo-*.recipe to the
 # new package version when there is such a file. It checks everything
 # before it changes anything, never runs git, and prints the next steps.
 
@@ -152,15 +152,15 @@ else
 fi
 
 versionFile=$root/VERSION
-rdefFile=$root/resources/HaikuCode.rdef
+rdefFile=$root/resources/HiLo.rdef
 changelogFile=$root/CHANGELOG.md
 [ -f "$rdefFile" ] || fail "no such file: $rdefFile"
 [ -f "$changelogFile" ] || fail "no such file: $changelogFile"
 
 recipe=
-for candidate in "$root"/packaging/haikucode-*.recipe; do
+for candidate in "$root"/packaging/hilo-*.recipe; do
 	[ -f "$candidate" ] || continue
-	[ -z "$recipe" ] || fail "more than one packaging/haikucode-*.recipe"
+	[ -z "$recipe" ] || fail "more than one packaging/hilo-*.recipe"
 	recipe=$candidate
 done
 
@@ -241,15 +241,15 @@ cat "$temporary/rdef" > "$rdefFile"
 
 newRecipe=
 if [ -n "$recipe" ]; then
-	newRecipe=$root/packaging/haikucode-$packageVersion.recipe
+	newRecipe=$root/packaging/hilo-$packageVersion.recipe
 	[ "$recipe" = "$newRecipe" ] || mv "$recipe" "$newRecipe"
 fi
 
 echo "VERSION: $oldVersion -> $version"
-echo "resources/HaikuCode.rdef: app_version $major.$middle.$minor," \
+echo "resources/HiLo.rdef: app_version $major.$middle.$minor," \
 	"$rdefVariety, internal $internal"
 echo "CHANGELOG.md: $changelogNews"
-paths="VERSION resources/HaikuCode.rdef CHANGELOG.md"
+paths="VERSION resources/HiLo.rdef CHANGELOG.md"
 if [ -n "$recipe" ]; then
 	if [ "$recipe" = "$newRecipe" ]; then
 		echo "packaging/${newRecipe##*/}: name unchanged"
@@ -264,5 +264,5 @@ echo "  1. Describe the release in CHANGELOG.md."
 echo "  2. make -f Makefile.host test"
 echo "  3. git add -A $paths"
 echo "     git commit -m \"Version $version\""
-echo "  4. git tag -a v$version -m \"HaikuCode $displayVersion\""
+echo "  4. git tag -a v$version -m \"HiLo $displayVersion\""
 echo "  5. git push --follow-tags"

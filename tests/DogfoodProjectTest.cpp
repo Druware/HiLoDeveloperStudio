@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -24,12 +24,12 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
-static const char* kProjectFile = "HaikuCode.hcproj";
-static const char* kTargetName = "HaikuCode";
+static const char* kProjectFile = "HiLo.hiloproj";
+static const char* kTargetName = "HiLo";
 static const char* kTestsTargetName = "CoreTests";
 static const std::vector<const char*> kSourceDirectories = {
 	"src/app",
@@ -292,7 +292,7 @@ DogfoodProjectTest::TestTestsGroupListsEveryTestFile()
 }
 
 
-// tests/TestRunner.cpp is the runner HaikuCode generates for every
+// tests/TestRunner.cpp is the runner HiLo generates for every
 // unit-test target, not a fork of it.
 void
 DogfoodProjectTest::TestTestRunnerMatchesTemplate()

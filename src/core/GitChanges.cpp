@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -7,7 +7,7 @@
 #include "GitChanges.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Returns the line starting at start, without its '\n' and a '\r' before
@@ -56,4 +56,4 @@ GitShowHeadCommand(const std::string& root, const std::string& path)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

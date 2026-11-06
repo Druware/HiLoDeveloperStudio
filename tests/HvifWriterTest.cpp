@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -18,15 +18,15 @@
 #include <cppunit/TestCaller.h>
 #include <cppunit/TestSuite.h>
 
-#include "HaikuCodeIcon.h"
+#include "HiLoIcon.h"
 #include "HvifDecoder.h"
 #include "HvifWriter.h"
 #include "ProjectFile.h"
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 typedef std::vector<uint8_t> Bytes;
@@ -558,9 +558,9 @@ WholeNumber(float value)
 
 
 void
-HvifWriterTest::TestHaikuCodeIcon()
+HvifWriterTest::TestHiLoIcon()
 {
-	HvifIcon icon = HaikuCodeIcon();
+	HvifIcon icon = HiLoIcon();
 	CPPUNIT_ASSERT(icon.shapes.size() >= 12 && icon.shapes.size() <= 30);
 
 	Bytes bytes = EncodeHvif(icon);
@@ -639,9 +639,9 @@ HvifWriterTest::TestHaikuCodeIcon()
 	CPPUNIT_ASSERT(icon.shapes[0].hasLod && icon.shapes[0].minLod == 96);
 	CPPUNIT_ASSERT(icon.styles[icon.shapes[1].style].a < 255);
 
-	// The resource in HaikuCode.rdef is the current encoding.
+	// The resource in HiLo.rdef is the current encoding.
 	CPPUNIT_ASSERT(
-		Contains(ReadTextFile(SourcePath("resources/HaikuCode.rdef")),
+		Contains(ReadTextFile(SourcePath("resources/HiLo.rdef")),
 			HvifToRdefResource(bytes)));
 
 	std::istringstream lines(HvifToRdefResource(bytes));
@@ -661,9 +661,9 @@ HvifWriterTest::TestHaikuCodeIcon()
 
 
 void
-HvifWriterTest::TestHaikuCodeProjectIcon()
+HvifWriterTest::TestHiLoProjectIcon()
 {
-	HvifIcon icon = HaikuCodeProjectIcon();
+	HvifIcon icon = HiLoProjectIcon();
 	CPPUNIT_ASSERT(icon.shapes.size() >= 20 && icon.shapes.size() <= 40);
 
 	Bytes bytes = EncodeHvif(icon);
@@ -728,7 +728,7 @@ HvifWriterTest::TestHaikuCodeProjectIcon()
 	// The motif is the application icon's, at half size: every path of
 	// the application icon but the backdrop disc's is there, scaled by 0.5
 	// and moved by (2, 30).
-	HvifIcon application = HaikuCodeIcon();
+	HvifIcon application = HiLoIcon();
 	std::vector<bool> backdrop(application.paths.size(), false);
 	for (const HvifShape& shape : application.shapes) {
 		if (shape.hasLod && shape.minLod == 96) {
@@ -757,9 +757,9 @@ HvifWriterTest::TestHaikuCodeProjectIcon()
 		CPPUNIT_ASSERT(found);
 	}
 
-	// The resource in HaikuCode.rdef is the current encoding, named after
+	// The resource in HiLo.rdef is the current encoding, named after
 	// the project file type, which the rdef also lists as supported.
-	std::string rdef = ReadTextFile(SourcePath("resources/HaikuCode.rdef"));
+	std::string rdef = ReadTextFile(SourcePath("resources/HiLo.rdef"));
 	CPPUNIT_ASSERT(Contains(rdef, HvifToRdefResource(bytes, 1,
 		std::string("BEOS:") + kProjectFileMimeType)));
 	CPPUNIT_ASSERT(Contains(rdef,
@@ -791,9 +791,9 @@ HvifWriterTest::suite()
 		&HvifWriterTest::TestRdefResource));
 	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("NamedRdefResource",
 		&HvifWriterTest::TestNamedRdefResource));
-	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("HaikuCodeIcon",
-		&HvifWriterTest::TestHaikuCodeIcon));
+	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>("HiLoIcon",
+		&HvifWriterTest::TestHiLoIcon));
 	suite->addTest(new CppUnit::TestCaller<HvifWriterTest>(
-		"HaikuCodeProjectIcon", &HvifWriterTest::TestHaikuCodeProjectIcon));
+		"HiLoProjectIcon", &HvifWriterTest::TestHiLoProjectIcon));
 	return suite;
 }

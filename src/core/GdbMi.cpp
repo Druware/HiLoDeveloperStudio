@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -7,7 +7,7 @@
 #include "GdbMi.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // A recursive descent parser for the GDB/MI output syntax.
@@ -323,4 +323,4 @@ ParseMiLine(const std::string& line, MiRecord& out)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

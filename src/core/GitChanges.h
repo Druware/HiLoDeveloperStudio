@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef GIT_CHANGES_H
@@ -11,7 +11,7 @@
 #include "BuildPlanner.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The git commands of the editor's Changes view, which diffs a file
@@ -39,7 +39,7 @@ Command			GitShowHeadCommand(const std::string& root,
 					const std::string& path);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // GIT_CHANGES_H

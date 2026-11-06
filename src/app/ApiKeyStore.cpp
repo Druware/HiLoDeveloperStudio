@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -8,21 +8,20 @@
 
 #include <Key.h>
 #include <KeyStore.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+
+#include "KeyStoreIdentifiers.h"
 
 
-static const char* const kIdentifier = "api.anthropic.com";
-static const char* const kSecondaryIdentifier = "HaikuCode";
 static const char* const kEnvironmentVariable = "ANTHROPIC_API_KEY";
-static const char* const kEndpointPrefix = "haikucode-chat-endpoint:";
 
 
-static BString
-EndpointIdentifier(const char* id)
+static std::string
+EndpointId(const char* id)
 {
-	BString identifier(kEndpointPrefix);
-	identifier << (id != NULL ? id : "");
-	return identifier;
+	return id != NULL ? id : "";
 }
 
 
@@ -30,10 +29,80 @@ EndpointIdentifier(const char* id)
 // secondary identifier is not optional, so that a password another
 // application keeps for the same host is never taken.
 static status_t
-GetStoredKey(BKeyStore& store, const char* identifier, BPasswordKey& key)
+GetStoredKey(BKeyStore& store, const HiLo::KeyIdentifiers& identifiers,
+	BPasswordKey& key)
 {
-	return store.GetKey(B_KEY_TYPE_PASSWORD, identifier,
-		kSecondaryIdentifier, false, key);
+	return store.GetKey(B_KEY_TYPE_PASSWORD, identifiers.identifier.c_str(),
+		identifiers.secondaryIdentifier.c_str(), false, key);
+}
+
+
+// The key is removed as the key store returned it, with its data.
+static status_t
+RemoveKey(const HiLo::KeyIdentifiers& identifiers)
+{
+	BKeyStore store;
+	BPasswordKey stored;
+	status_t status = GetStoredKey(store, identifiers, stored);
+	if (status != B_OK)
+		return status;
+	return store.RemoveKey(stored);
+}
+
+
+static status_t
+StoreKey(const HiLo::KeyIdentifiers& identifiers, const char* key)
+{
+	if (key == NULL || key[0] == '\0')
+		return B_BAD_VALUE;
+
+	// The key store refuses a second key with the same identifiers. When
+	// there is none, or the keyring cannot be read, AddKey() says so.
+	RemoveKey(identifiers);
+
+	BKeyStore store;
+	BPasswordKey newKey(key, B_KEY_PURPOSE_WEB,
+		identifiers.identifier.c_str(),
+		identifiers.secondaryIdentifier.c_str());
+	return store.AddKey(newKey);
+}
+
+
+// The stored key, under the identifiers HiLo uses, else under HaikuCode's,
+// which is then stored under HiLo's too and left in place.
+static bool
+FindKey(const HiLo::KeyIdentifiers& current,
+	const HiLo::KeyIdentifiers& legacy, BString& key)
+{
+	HiLo::StoredKeyFinder find
+		= [](const HiLo::KeyIdentifiers& identifiers, std::string& found) {
+		BKeyStore store;
+		BPasswordKey stored;
+		if (GetStoredKey(store, identifiers, stored) != B_OK
+			|| stored.Password() == NULL) {
+			return false;
+		}
+		found = stored.Password();
+		return true;
+	};
+	status_t saveStatus = B_OK;
+	HiLo::StoredKeySaver save = [&saveStatus](
+		const HiLo::KeyIdentifiers& identifiers, const std::string& found) {
+		saveStatus = StoreKey(identifiers, found.c_str());
+		return saveStatus == B_OK;
+	};
+
+	std::string found;
+	HiLo::KeyMigration migration;
+	const bool exists = HiLo::FindStoredKey(current, legacy, find, save,
+		found, migration);
+	if (migration == HiLo::KeyMigration::Failed) {
+		fprintf(stderr, "HiLo: could not store the key %s under %s: %s\n",
+			legacy.identifier.c_str(), current.identifier.c_str(),
+			strerror(saveStatus));
+	}
+	key = found.c_str();
+	return exists;
 }
 
 
@@ -48,17 +117,12 @@ IsSet(const char* variable)
 
 
 static ApiKeySource
-LoadKey(const char* identifier, const char* variable, BString& key)
+LoadKey(const HiLo::KeyIdentifiers& current,
+	const HiLo::KeyIdentifiers& legacy, const char* variable, BString& key)
 {
 	key = "";
-
-	BKeyStore store;
-	BPasswordKey stored;
-	if (GetStoredKey(store, identifier, stored) == B_OK
-		&& stored.Password() != NULL && stored.Password()[0] != '\0') {
-		key = stored.Password();
+	if (FindKey(current, legacy, key))
 		return ApiKeySource::KeyStore;
-	}
 
 	if (IsSet(variable)) {
 		key = getenv(variable);
@@ -68,70 +132,57 @@ LoadKey(const char* identifier, const char* variable, BString& key)
 }
 
 
-// The key is removed as the key store returned it, with its data.
+// Both the key under HiLo's identifiers and the one HaikuCode stored, so
+// that a removed key does not come back from HaikuCode's at the next load.
 static status_t
-RemoveKey(const char* identifier)
+RemoveKeys(const HiLo::KeyIdentifiers& current,
+	const HiLo::KeyIdentifiers& legacy)
 {
-	BKeyStore store;
-	BPasswordKey stored;
-	status_t status = GetStoredKey(store, identifier, stored);
-	if (status != B_OK)
-		return status;
-	return store.RemoveKey(stored);
-}
-
-
-static status_t
-StoreKey(const char* identifier, const char* key)
-{
-	if (key == NULL || key[0] == '\0')
-		return B_BAD_VALUE;
-
-	// The key store refuses a second key with the same identifiers. When
-	// there is none, or the keyring cannot be read, AddKey() says so.
-	RemoveKey(identifier);
-
-	BKeyStore store;
-	BPasswordKey newKey(key, B_KEY_PURPOSE_WEB, identifier,
-		kSecondaryIdentifier);
-	return store.AddKey(newKey);
+	status_t status = RemoveKey(current);
+	status_t legacyStatus = RemoveKey(legacy);
+	if (status == B_OK || legacyStatus == B_OK)
+		return B_OK;
+	return status;
 }
 
 
 static bool
-HasKey(const char* identifier)
+HasKey(const HiLo::KeyIdentifiers& current,
+	const HiLo::KeyIdentifiers& legacy)
 {
-	BKeyStore store;
-	BPasswordKey stored;
-	return GetStoredKey(store, identifier, stored) == B_OK;
+	BString key;
+	return FindKey(current, legacy, key);
 }
 
 
 /*static*/ ApiKeySource
 ApiKeyStore::Load(BString& key)
 {
-	return LoadKey(kIdentifier, kEnvironmentVariable, key);
+	return LoadKey(HiLo::AnthropicKeyIdentifiers(),
+		HiLo::LegacyAnthropicKeyIdentifiers(), kEnvironmentVariable, key);
 }
 
 
 /*static*/ status_t
 ApiKeyStore::Store(const char* key)
 {
-	return StoreKey(kIdentifier, key);
+	return StoreKey(HiLo::AnthropicKeyIdentifiers(), key);
 }
 
 
 /*static*/ status_t
 ApiKeyStore::Remove()
 {
-	return RemoveKey(kIdentifier);
+	return RemoveKeys(HiLo::AnthropicKeyIdentifiers(),
+		HiLo::LegacyAnthropicKeyIdentifiers());
 }
 
 
 /*static*/ bool
 ApiKeyStore::HasStoredKey()
 {
-	return HasKey(kIdentifier);
+	return HasKey(HiLo::AnthropicKeyIdentifiers(),
+		HiLo::LegacyAnthropicKeyIdentifiers());
 }
 
 
@@ -146,28 +197,31 @@ ApiKeyStore::HasEnvironmentKey()
 ApiKeyStore::LoadEndpointKey(const char* id, const char* variable,
 	BString& key)
 {
-	return LoadKey(EndpointIdentifier(id).String(), variable, key);
+	return LoadKey(HiLo::EndpointKeyIdentifiers(EndpointId(id)),
+		HiLo::LegacyEndpointKeyIdentifiers(EndpointId(id)), variable, key);
 }
 
 
 /*static*/ status_t
 ApiKeyStore::StoreEndpointKey(const char* id, const char* key)
 {
-	return StoreKey(EndpointIdentifier(id).String(), key);
+	return StoreKey(HiLo::EndpointKeyIdentifiers(EndpointId(id)), key);
 }
 
 
 /*static*/ status_t
 ApiKeyStore::RemoveEndpointKey(const char* id)
 {
-	return RemoveKey(EndpointIdentifier(id).String());
+	return RemoveKeys(HiLo::EndpointKeyIdentifiers(EndpointId(id)),
+		HiLo::LegacyEndpointKeyIdentifiers(EndpointId(id)));
 }
 
 
 /*static*/ bool
 ApiKeyStore::HasStoredEndpointKey(const char* id)
 {
-	return HasKey(EndpointIdentifier(id).String());
+	return HasKey(HiLo::EndpointKeyIdentifiers(EndpointId(id)),
+		HiLo::LegacyEndpointKeyIdentifiers(EndpointId(id)));
 }
 
 

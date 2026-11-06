@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_COMPLETIONS_H
@@ -18,7 +18,7 @@
 #include "SseParser.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The OpenAI Chat Completions API, which the chat speaks with every
@@ -131,7 +131,7 @@ private:
 };
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // CHAT_COMPLETIONS_H

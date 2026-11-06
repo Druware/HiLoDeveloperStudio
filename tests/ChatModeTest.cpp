@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -19,8 +19,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static const ChatMode kModes[] = {
@@ -146,7 +146,7 @@ ChatModeTest::TestNotes()
 	std::set<std::string> notes;
 	for (ChatMode mode : kModes) {
 		const std::string note = ChatModeNote(mode);
-		CPPUNIT_ASSERT(Contains(note, "HaikuCode"));
+		CPPUNIT_ASSERT(Contains(note, "HiLo"));
 		notes.insert(note);
 	}
 	CPPUNIT_ASSERT_EQUAL((size_t)4, notes.size());

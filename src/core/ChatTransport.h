@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_TRANSPORT_H
@@ -14,7 +14,7 @@
 #include "ChatEndpoint.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // A request to the Messages API is made by curl, run through ProcessRunner,
@@ -34,7 +34,7 @@ extern const char* const kChatFallbackBeta;
 extern const char* const kChatDefaultBaseUrl;
 	// "https://api.anthropic.com".
 extern const char* const kChatStatusMarker;
-	// "x-haikucode-http-status: ", which starts the status line.
+	// "x-hilo-http-status: ", which starts the status line.
 
 
 struct ChatRequestFiles {
@@ -61,7 +61,7 @@ struct ChatRequestFiles {
 //	show-error
 //	no-buffer
 //	connect-timeout = 30
-//	write-out = "\nx-haikucode-http-status: %{http_code}\n"
+//	write-out = "\nx-hilo-http-status: %{http_code}\n"
 // The anthropic-beta header is there only when fallbackBeta is set. A
 // trailing '/' of baseUrl is dropped, and an empty baseUrl stands for
 // kChatDefaultBaseUrl. False with an error, nothing left behind and files
@@ -123,7 +123,7 @@ std::string		ChatErrorText(int32_t status,
 					const std::vector<std::string>& strayLines);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // CHAT_TRANSPORT_H

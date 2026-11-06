@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -15,7 +15,7 @@
 #include <utility>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static const int32_t kMaxDepth = 512;
@@ -973,4 +973,4 @@ ParseJson(const std::string& text, JsonValue& value, std::string& error)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

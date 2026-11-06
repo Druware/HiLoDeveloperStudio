@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -23,8 +23,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 typedef std::vector<std::string> Strings;
@@ -32,10 +32,10 @@ typedef std::vector<std::string> Strings;
 
 static const char* kConfigurationsNote = "the Debug configuration builds "
 	"with OPTIMIZE 0 and DEBUG 1, Release with OPTIMIZE 2 and DEBUG 0";
-static const char* kCxxLibraryNote = "HaikuCode links C++ targets with g++, "
+static const char* kCxxLibraryNote = "HiLo links C++ targets with g++, "
 	"which adds the C++ standard library";
 static const char* kUnitTestNote = ": imported as a unit-test target linked "
-	"with cppunit; HaikuCode runs it with its own runner, so its main() must "
+	"with cppunit; HiLo runs it with its own runner, so its main() must "
 	"speak the runner protocol of the TestRunner.cpp that File > New Unit "
 	"Test Target... generates";
 
@@ -195,7 +195,7 @@ ProjectImportTest::TestKindForFileName()
 		ImportKindForFileName("Makefile.host"));
 	CPPUNIT_ASSERT_EQUAL(ImportKind::Unknown, ImportKindForFileName(".mk"));
 	CPPUNIT_ASSERT_EQUAL(ImportKind::Unknown,
-		ImportKindForFileName("App.hcproj"));
+		ImportKindForFileName("App.hiloproj"));
 	CPPUNIT_ASSERT_EQUAL(ImportKind::Unknown, ImportKindForFileName(""));
 }
 
@@ -232,7 +232,7 @@ ProjectImportTest::TestMakefileVariables()
 		});
 
 	CPPUNIT_ASSERT_EQUAL(std::string(
-		"# HaikuCode project file\n"
+		"# HiLo project file\n"
 		"project HelloWorld\n"
 		"format 1\n"
 		"\n"
@@ -248,7 +248,7 @@ ProjectImportTest::TestMakefileVariables()
 		"\n"
 		"target HelloWorld\n"
 		"\ttype application\n"
-		"\tsignature application/x-vnd.HaikuCode-HelloWorld\n"
+		"\tsignature application/x-vnd.HiLo-HelloWorld\n"
 		"\tsource src/App.cpp\n"
 		"\tsource src/MainWindow.cpp\n"
 		"\tsource src/util/Strings.c\n"
@@ -297,7 +297,7 @@ ProjectImportTest::TestMakefileVariables()
 		"line 28: WARNINGS = ALL is not imported",
 		"line 29: SYMBOLS = TRUE is not imported",
 		"line 18: 'Icons.rsrc' is not a resource definition (.rdef); "
-			"HaikuCode compiles resources with rc, which reads .rdef files"
+			"HiLo compiles resources with rc, which reads .rdef files"
 	}), Describe(warnings));
 
 	// Without a file-existence callback there are no headers.
@@ -416,7 +416,7 @@ ProjectImportTest::TestMakefileSiblingLibrary()
 		});
 
 	CPPUNIT_ASSERT_EQUAL(std::string(
-		"# HaikuCode project file\n"
+		"# HiLo project file\n"
 		"project SiblingApp\n"
 		"format 1\n"
 		"\n"
@@ -432,7 +432,7 @@ ProjectImportTest::TestMakefileSiblingLibrary()
 		"\n"
 		"target SiblingApp\n"
 		"\ttype application\n"
-		"\tsignature application/x-vnd.HaikuCode-SiblingApp\n"
+		"\tsignature application/x-vnd.HiLo-SiblingApp\n"
 		"\tsource ../lib/src/Alpha.cpp\n"
 		"\tsource ../lib/src/Beta.cpp\n"
 		"\tsource src/App.cpp\n"
@@ -794,17 +794,17 @@ ProjectImportTest::TestJamfileKernelAddon()
 }
 
 
-// HaikuCode's own Makefile imports as the HaikuCode target of the dogfood
+// HiLo's own Makefile imports as the HiLo target of the dogfood
 // project, apart from the headers, settings and groups the Makefile does
 // not describe.
 void
-ProjectImportTest::TestHaikuCodeMakefile()
+ProjectImportTest::TestHiLoMakefile()
 {
 	Project dogfood;
 	std::string error;
 	CPPUNIT_ASSERT_MESSAGE(error, ProjectFile::Load(
-		SourcePath("HaikuCode.hcproj"), dogfood, error));
-	const Target* expected = dogfood.FindTarget("HaikuCode");
+		SourcePath("HiLo.hiloproj"), dogfood, error));
+	const Target* expected = dogfood.FindTarget("HiLo");
 	CPPUNIT_ASSERT(expected != nullptr);
 
 	Strings warnings;
@@ -814,10 +814,10 @@ ProjectImportTest::TestHaikuCodeMakefile()
 			return IsRegularFile(SourcePath(path));
 		});
 	const Target& target = OnlyTarget(project);
-	CPPUNIT_ASSERT_EQUAL(std::string("HaikuCode"), project.name);
-	CPPUNIT_ASSERT_EQUAL(std::string("HaikuCode"), target.name);
+	CPPUNIT_ASSERT_EQUAL(std::string("HiLo"), project.name);
+	CPPUNIT_ASSERT_EQUAL(std::string("HiLo"), target.name);
 	CPPUNIT_ASSERT_EQUAL(TargetType::Application, target.type);
-	CPPUNIT_ASSERT_EQUAL(std::string("application/x-vnd.Druware-HaikuCode"),
+	CPPUNIT_ASSERT_EQUAL(std::string("application/x-vnd.Druware-HiLo"),
 		target.signature);
 	CPPUNIT_ASSERT_EQUAL(Describe(expected->sources),
 		Describe(target.sources));
@@ -865,7 +865,7 @@ ProjectImportTest::TestJamfileNetworkStatus()
 		Fixture("jam/networkstatus/Jamfile"), warnings);
 
 	CPPUNIT_ASSERT_EQUAL(std::string(
-		"# HaikuCode project file\n"
+		"# HiLo project file\n"
 		"project NetworkStatus\n"
 		"format 1\n"
 		"\n"
@@ -990,7 +990,7 @@ ProjectImportTest::TestJamfileInspector()
 		std::string("line 25: '[ TargetLibsupc++ ]' was dropped: ")
 			+ kCxxLibraryNote,
 		"line 4: 'Inspector.rsrc' is not a resource definition (.rdef); "
-			"HaikuCode compiles resources with rc, which reads .rdef files"
+			"HiLo compiles resources with rc, which reads .rdef files"
 	}), Describe(warnings));
 }
 
@@ -1436,7 +1436,7 @@ ProjectImportTest::TestJamfileSubInclude()
 		ImportListDirectory(), ReadBelow(directory));
 
 	CPPUNIT_ASSERT_EQUAL(std::string(
-		"# HaikuCode project file\n"
+		"# HiLo project file\n"
 		"project SubDirApp\n"
 		"format 1\n"
 		"\n"
@@ -1695,7 +1695,7 @@ ProjectImportTest::suite()
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"MakefileWithoutSrcs", &ProjectImportTest::TestMakefileWithoutSrcs));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
-		"HaikuCodeMakefile", &ProjectImportTest::TestHaikuCodeMakefile));
+		"HiLoMakefile", &ProjectImportTest::TestHiLoMakefile));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"JamfileNetworkStatus",
 		&ProjectImportTest::TestJamfileNetworkStatus));

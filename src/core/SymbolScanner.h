@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SYMBOL_SCANNER_H
@@ -13,7 +13,7 @@
 #include "SyntaxHighlighter.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 enum class SymbolKind {
@@ -47,7 +47,7 @@ std::vector<Symbol>	ScanSymbols(const std::string& text,
 						SourceLanguage language);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // SYMBOL_SCANNER_H

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SYMBOL_INDEX_H
@@ -13,7 +13,7 @@
 #include "BuildPlanner.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The project-wide index of the Symbols navigator: ctags output parsing,
@@ -103,7 +103,7 @@ std::vector<SymbolNode> BuildSymbolOutline(
 					const std::vector<IndexedSymbol>& symbols);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // SYMBOL_INDEX_H

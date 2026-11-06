@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_PROTOCOL_H
@@ -16,7 +16,7 @@
 #include "SseParser.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // One content block of a message of the Anthropic Messages API. Which
@@ -254,7 +254,7 @@ private:
 };
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // CHAT_PROTOCOL_H

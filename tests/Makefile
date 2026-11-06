@@ -1,9 +1,9 @@
-# Builds and runs the HaikuCode core unit tests on the host:
+# Builds and runs the HiLo core unit tests on the host:
 #	make -C tests check
 #
 # The tests are CppUnit test cases, one class per area, gathered by
-# addonTestFunc() in HaikuCodeTests.cpp and run by TestRunner.cpp, the
-# runner HaikuCode generates for unit-test targets. Its output is one line
+# addonTestFunc() in HiLoTests.cpp and run by TestRunner.cpp, the
+# runner HiLo generates for unit-test targets. Its output is one line
 # "<Suite>/<Test>: OK|FAILED|ERROR (<n> us)" per test, the failures of a
 # test that did not pass as "  <file>:<line>: <message>" and finally
 # "Ran <N> tests, <P> passed, <F> failed, <E> errors"; the exit status is 0
@@ -14,7 +14,7 @@
 # CppUnit: on Haiku its headers are in the default include path and
 # libcppunit in /boot/system/lib. Elsewhere CPPUNIT_PREFIX defaults to
 # Homebrew's cppunit, when there is one; its headers are included with
-# -isystem so that -Werror applies to HaikuCode's own code only.
+# -isystem so that -Werror applies to HiLo's own code only.
 
 ROOT := ..
 BUILDDIR := $(ROOT)/build/host
@@ -41,8 +41,8 @@ MD4C_CFLAGS := -std=c11 -Wall -Wextra -g
 TEST_CPPFLAGS := -I$(ROOT)/src/core \
 	-I$(KIT_DIR)/include \
 	$(CPPUNIT_CPPFLAGS) \
-	-DHAIKUCODE_SOURCE_DIR=\"$(abspath $(ROOT))\" \
-	-DHAIKUCODE_TEST_DIR=\"$(SCRATCHDIR)\"
+	-DHILO_SOURCE_DIR=\"$(abspath $(ROOT))\" \
+	-DHILO_TEST_DIR=\"$(SCRATCHDIR)\"
 TEST_FILE_FLAGS := -fmacro-prefix-map=$(abspath $(ROOT))/=
 
 CORE_SOURCES := $(wildcard $(ROOT)/src/core/*.cpp)

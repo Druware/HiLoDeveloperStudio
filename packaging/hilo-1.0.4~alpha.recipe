@@ -1,4 +1,4 @@
-# HaikuCode, the HaikuPorts recipe.
+# HiLo Developer Studio, the HaikuPorts recipe.
 #
 # Nothing in this recipe has been run by haikuporter: haikuporter is not
 # installed on the only Haiku machine used so far, and the local package is
@@ -8,10 +8,10 @@
 # tools/bump-version renames this file when the version changes.
 
 SUMMARY="An Xcode-style IDE for Haiku"
-DESCRIPTION="HaikuCode is a native IDE for Haiku, written in C++17 against \
-the public Haiku API and modeled on the workflow of Apple's Xcode: one window \
-with a navigator, an editor area, an inspector and a debug area, and a \
-project model of targets, configurations and schemes.
+DESCRIPTION="HiLo Developer Studio is a native IDE for Haiku, written in \
+C++17 against the public Haiku API and modeled on the workflow of Apple's \
+Xcode: one window with a navigator, an editor area, an inspector and a \
+debug area, and a project model of targets, configurations and schemes.
 
 - Navigators for the project, issues, find results, symbols, source control \
 and tests.
@@ -28,12 +28,13 @@ annotations.
 
 The debugger needs gdb and the Source Control navigator needs git; neither \
 is installed with this package."
+# The repository keeps its name, Druware/HaikuCode, until it is renamed.
 HOMEPAGE="https://github.com/Druware/HaikuCode"
-COPYRIGHT="2026 HaikuCode contributors
+COPYRIGHT="2026 HiLo Developer Studio contributors
 	2026 Druware Software Designs
 	2016-2026 Martin Mitáš"
 # A HaikuPorts build is a third party's build from source, bound by the
-# tree's licences: HaikuCode's own code and md4c are MIT, and the vendored
+# tree's licences: HiLo's own code and md4c are MIT, and the vendored
 # Markedly code is MIT or commercial at the licensee's choice, so such a
 # build takes it under the MIT License and carries that name alone.
 # The binaries Druware distributes include the Markedly code under its
@@ -73,8 +74,17 @@ SOURCE_DIR="HaikuCode-$srcVersion"
 ARCHITECTURES="?all !x86_gcc2 x86_64"
 
 PROVIDES="
-	haikucode = $portVersion
-	app:HaikuCode = $portVersion
+	hilo = $portVersion
+	app:HiLo = $portVersion
+	"
+# The package was named haikucode before HiLo Developer Studio was renamed
+# from HaikuCode; this one takes its place and is never installed beside it.
+# unverified: haikuporter's handling of both lists.
+REPLACES="
+	haikucode
+	"
+CONFLICTS="
+	haikucode
 	"
 # What Product > Build runs: src/core/MakefileGenerator.cpp emits gcc, g++,
 # ar, rc, xres and mimeset, and the build runs make; rc, xres and mimeset
@@ -89,8 +99,8 @@ REQUIRES="
 	cmd:ar
 	"
 
-# HaikuCode links nothing outside haiku: md4c and Markedly are compiled from
-# third_party, and cppunit is used only by the projects HaikuCode builds.
+# HiLo links nothing outside haiku: md4c and Markedly are compiled from
+# third_party, and cppunit is used only by the projects HiLo builds.
 BUILD_REQUIRES="
 	haiku_devel
 	"
@@ -109,17 +119,17 @@ BUILD()
 	# No BUILDHOME as in Genio: the Makefile finds the makefile-engine with
 	# finddir B_SYSTEM_DEVELOP_DIRECTORY. unverified in a chroot.
 	make DEBUGGER= OPTIMIZE=FULL OBJ_DIR=objects $jobArgs
-	# Embeds the catalogs of LOCALES in objects/HaikuCode as resources.
+	# Embeds the catalogs of LOCALES in objects/HiLo as resources.
 	make bindcatalogs DEBUGGER= OBJ_DIR=objects
 }
 
 INSTALL()
 {
 	mkdir -p "$appsDir"
-	cp objects/HaikuCode "$appsDir"
+	cp objects/HiLo "$appsDir"
 
-	# Help > HaikuCode Help looks first in
-	# documentation/packages/haikucode (src/core/HelpPaths.h). unverified:
+	# Help > HiLo Help looks first in
+	# documentation/packages/hilo (src/core/HelpPaths.h). unverified:
 	# that $docDir is that directory (from memory).
 	mkdir -p "$docDir/screenshots"
 	cp docs/user-guide.md CHANGELOG.md LICENSE "$docDir"
@@ -130,7 +140,9 @@ INSTALL()
 		"$docDir/LICENSE-md4c.md"
 
 	# unverified: the link it makes, from memory
-	# (data/deskbar/menu/Applications/HaikuCode -> ../../../../apps/HaikuCode,
-	# the layout of Haiku's own package, build/jam/packages/Haiku).
-	addAppDeskbarSymlink "$appsDir/HaikuCode"
+	# (data/deskbar/menu/Applications/HiLo Developer Studio ->
+	# ../../../../apps/HiLo, the layout of Haiku's own package,
+	# build/jam/packages/Haiku), and the optional second argument naming
+	# the Deskbar entry.
+	addAppDeskbarSymlink "$appsDir/HiLo" "HiLo Developer Studio"
 }

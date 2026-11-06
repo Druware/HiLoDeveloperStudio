@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -13,7 +13,7 @@
 #include <utility>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The number of differences past which UnifiedDiff stops looking for the
@@ -479,4 +479,4 @@ ChangedRegion(const std::string& oldText, const std::string& newText,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

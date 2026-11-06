@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HaikuCode	2301015182
+1	German	x-vnd.Druware-HiLo	669220744
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Chat Settings…	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Chat-Einstellungen … fest.
@@ -7,7 +7,7 @@ More headers, one \"Name: value\" per line:	ChatEndpointWindow		Weitere Header, 
 Apply	ChatNavigatorView	Button: apply the proposed change	Übernehmen
 Detached HEAD	SourceControlNavigatorView		Losgelöster HEAD
 No project	ChatNavigatorView		Kein Projekt
-HaikuCode	System name		HaikuCode
+HiLo	System name		HiLo
 Step Into	MainWindow		Hineinspringen
 Hide Changes	MainWindow		Änderungen ausblenden
 Editor and Preview	MainWindow		Editor und Vorschau
@@ -155,7 +155,7 @@ Could not reload the project \"%path%\": %error%	MainWindow		Das Projekt \"%path
 Same as Build	SchemeEditorWindow		Wie Erstellen
 The test run ended without a summary (exit code %code%)	ChatNavigatorView		Der Testlauf endete ohne Zusammenfassung (Exit-Code %code%)
 {0, plural, one{# match} other{# matches}}	FindNavigatorView		{0, plural, one{# Treffer} other{# Treffer}}
-About HaikuCode	App		Über HaikuCode
+About HiLo	App		Über HiLo
 Redo	MainWindow		Wiederholen
 Could not open \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht geöffnet werden: %error%
 Could not add group \"%name%\": %error%	MainWindow		Gruppe \"%name%\" konnte nicht hinzugefügt werden: %error%
@@ -222,7 +222,7 @@ Tests are already running; the tests of %target% were not run.	TestsNavigatorVie
 Change to %path%: stopped	ChatNavigatorView		Änderung an %path%: gestoppt
 It also builds the project, runs its tests and every command it asks for, and applies every change it proposes at once, to files outside the project too, without showing you a diff.	ChatNavigatorView		Außerdem erstellt es das Projekt, führt dessen Tests und jeden gewünschten Befehl aus und übernimmt jede vorgeschlagene Änderung sofort, auch an Dateien außerhalb des Projekts, ohne Ihnen die Unterschiede zu zeigen.
 Remove from Project	MainWindow		Aus Projekt entfernen
-HaikuCode project	App		HaikuCode-Projekt
+HiLo Developer Studio project	App		Projekt von HiLo Developer Studio
 %matches% in %files%	FindNavigatorView	Find navigator status, such as \"3 matches in 2 files\"	%matches% in %files%
 The scheme could not be deleted from the project file; the Console says why.	MainWindow		Das Schema konnte nicht aus der Projektdatei gelöscht werden; die Konsole nennt den Grund.
 Cancel	NewProjectWindow		Abbrechen
@@ -232,7 +232,7 @@ Running tests…	ChatNavigatorView		Tests werden ausgeführt …
 Product > Test builds every unit-test target with this configuration.	SchemeEditorWindow		Produkt > Testen erstellt jedes Unit-Test-Ziel mit dieser Konfiguration.
 No project	SourceControlNavigatorView		Kein Projekt
 Debug	ToolBarView	Tool bar button: run the program in the debugger	Debuggen
-%name% – HaikuCode	MainWindow		%name% – HaikuCode
+%name% – HiLo	MainWindow		%name% – HiLo
 No Selection	DocumentView		Keine Auswahl
 Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.	MainWindow		Unit-Test-Ziel %name% hinzugefügt; installiere cppunit aus HaikuPorts (pkgman install cppunit_devel), bevor du es erstellst.
 Full Path	InspectorView		Vollständiger Pfad
@@ -244,7 +244,7 @@ Quit	MainWindow		Beenden
 The test runner of %target% has not been built.	TestsNavigatorView		Der Test-Runner von %target% wurde noch nicht erstellt.
 Project Settings	MainWindow		Projekteinstellungen
 %assistant% wants to build the project	ChatNavigatorView		%assistant% möchte das Projekt erstellen
-HaikuCode %version%\n\nAn Xcode-style IDE for Haiku.\n\nCopyright 2026, HaikuCode contributors.\nHaikuCode's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HaikuCode %version%\n\nEine IDE für Haiku im Stil von Xcode.\n\nCopyright 2026, HaikuCode-Mitwirkende.\nDer eigene Code von HaikuCode wird unter den Bedingungen der MIT-Lizenz verbreitet. Die Markdown-Vorschau enthält Code aus Markedly, der unter einer eigenen Lizenz steht (MIT oder kommerziell); die von Druware Software Designs verbreiteten Programmdateien enthalten ihn unter der kommerziellen Lizenz. Siehe docs/licensing.md.
+HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, die Mitwirkenden an HiLo Developer Studio.\nDer eigene Code von HiLo Developer Studio wird unter den Bedingungen der MIT-Lizenz verbreitet. Die Markdown-Vorschau enthält Code aus Markedly, der unter einer eigenen Lizenz steht (MIT oder kommerziell); die von Druware Software Designs verbreiteten Programmdateien enthalten ihn unter der kommerziellen Lizenz. Siehe docs/licensing.md.
 Delete Scheme	SchemeMenu		Schema löschen
 Issues	NavigatorView	Navigator tab tooltip	Probleme
 Chat: could not open the conversation: %error%	ChatNavigatorView		Chat: Die Unterhaltung konnte nicht geöffnet werden: %error%
@@ -289,7 +289,7 @@ Project	NavigatorView	Navigator tab tooltip	Projekt
 Tests: %passed% passed, %failed% failed, %errors% errors	MainWindow		Tests: %passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
 Find	FindNavigatorView	Button: search the project	Suchen
 The request failed: %error%	ChatNavigatorView		Die Anfrage ist fehlgeschlagen: %error%
-HaikuCode project file	App		HaikuCode-Projektdatei
+HiLo Developer Studio project file	App		Projektdatei von HiLo Developer Studio
 {0, plural, one{# item} other{# items}}	JsonPreviewView		{0, plural, one{# Element} other{# Elemente}}
 %assistant% declined this request (%category%).	ChatNavigatorView		%assistant% hat diese Anfrage abgelehnt (%category%).
 Find:	FindBar		Suche:
@@ -318,7 +318,7 @@ The user kept the unsaved changes of %path%, so the change was not applied.	Main
 Add Files to Project…	MainWindow		Dateien zum Projekt hinzufügen …
 The API key was stored in the key store.	MainWindow		Der API-Schlüssel wurde im Schlüsselspeicher abgelegt.
 Chat: %assistant% runs %command%	ChatNavigatorView		Chat: %assistant% führt %command% aus
-Could not find the HaikuCode user guide. Tried:	MainWindow		Das HaikuCode-Benutzerhandbuch wurde nicht gefunden. Versucht:
+Could not find the HiLo user guide. Tried:	MainWindow		Das HiLo-Benutzerhandbuch wurde nicht gefunden. Versucht:
 Build Failed	MainWindow		Erstellen fehlgeschlagen
 %name%: %warning%	MainWindow		%name%: %warning%
 Saved Conversations	ChatNavigatorView		Gespeicherte Unterhaltungen
@@ -378,7 +378,7 @@ Could not run the tests of %target%: %error%	TestsNavigatorView		Die Tests von %
 No key is configured.	ChatSettingsWindow		Es ist kein Schlüssel eingerichtet.
 Source Control	MainWindow		Versionskontrolle
 Chat: could not delete the conversation: %error%	ChatNavigatorView		Chat: Die Unterhaltung konnte nicht gelöscht werden: %error%
-About HaikuCode	MainWindow		Über HaikuCode
+About HiLo	MainWindow		Über HiLo
 Done	FindBar		Fertig
 Test	MainWindow	Product menu item: run the unit tests	Testen
 %name% was changed on disk since you opened it. Overwrite it?	DocumentView		%name% wurde auf dem Datenträger geändert, seit du die Datei geöffnet hast. Überschreiben?
@@ -401,7 +401,7 @@ Running %path%…	MainWindow		%path% wird ausgeführt …
 Message:	SourceControlNavigatorView		Nachricht:
 Preview Only	MainWindow		Nur Vorschau
 Could not store the API key of %endpoint%: %error%	MainWindow		Der API-Schlüssel von %endpoint% konnte nicht abgelegt werden: %error%
-%name% was changed on disk since HaikuCode read it. Reload it and drop the change you just made, or overwrite it with HaikuCode's version?	MainWindow		%name% wurde auf dem Datenträger geändert, seit HaikuCode es gelesen hat. Neu laden und die eben gemachte Änderung verwerfen, oder mit der Fassung von HaikuCode überschreiben?
+%name% was changed on disk since HiLo read it. Reload it and drop the change you just made, or overwrite it with HiLo's version?	MainWindow		%name% wurde auf dem Datenträger geändert, seit HiLo es gelesen hat. Neu laden und die eben gemachte Änderung verwerfen, oder mit der Fassung von HiLo überschreiben?
 Change to %path%: rejected	ChatNavigatorView		Änderung an %path%: abgelehnt
 Delete the %count% selected files from the disk? Their changes that are not committed are lost; this cannot be undone.	SourceControlNavigatorView		Die %count% ausgewählten Dateien von der Festplatte löschen? Ihre nicht committeten Änderungen gehen verloren; das kann nicht rückgängig gemacht werden.
 Delete files	SourceControlNavigatorView		Dateien löschen
@@ -591,7 +591,7 @@ Replace All	FindNavigatorView		Alle ersetzen
 Terminal	DebugAreaView	Debug area tab: a shell in the project directory	Terminal
 This endpoint needs no key.	ChatEndpointWindow		Dieser Endpunkt braucht keinen Schlüssel.
 The environment cannot be read: %error%	SchemeEditorWindow		Die Umgebung kann nicht gelesen werden: %error%
-HaikuCode Help	MainWindow		HaikuCode-Hilfe
+HiLo Help	MainWindow		HiLo-Hilfe
 OK	SchemeEditorWindow		OK
 No saved conversations	ChatNavigatorView		Keine gespeicherten Unterhaltungen
 New Group	MainWindow		Neue Gruppe
@@ -612,3 +612,8 @@ Process ignored SIGTERM; killed.	MainWindow		Der Prozess hat SIGTERM ignoriert; 
 Step Out	MainWindow		Herausspringen
 Show Inspector	MainWindow		Inspektor einblenden
 Open…	MainWindow		Öffnen …
+HiLo saves %old% as %new% from now on, and %new% exists already. Replace it? %old% stays as it is.	MainWindow		HiLo speichert %old% ab jetzt als %new%, und %new% gibt es bereits. Ersetzen? %old% bleibt, wie es ist.
+Project File Exists	MainWindow		Projektdatei vorhanden
+Replace	MainWindow		Ersetzen
+The project was not saved.	MainWindow		Das Projekt wurde nicht gespeichert.
+Saved the project as %new%; %old% was left as it was.	MainWindow		Das Projekt wurde als %new% gespeichert; %old% blieb, wie es war.

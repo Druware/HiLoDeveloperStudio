@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -15,14 +15,14 @@
 
 
 static const char*
-SeverityLabel(HaikuCode::Severity severity)
+SeverityLabel(HiLo::Severity severity)
 {
 	switch (severity) {
-		case HaikuCode::Severity::Note:
+		case HiLo::Severity::Note:
 			return B_TRANSLATE("note");
-		case HaikuCode::Severity::Warning:
+		case HiLo::Severity::Warning:
 			return B_TRANSLATE("warning");
-		case HaikuCode::Severity::Error:
+		case HiLo::Severity::Error:
 			break;
 	}
 	return B_TRANSLATE("error");
@@ -30,7 +30,7 @@ SeverityLabel(HaikuCode::Severity severity)
 
 
 static BString
-IssueLabel(const char* path, int32 line, HaikuCode::Severity severity,
+IssueLabel(const char* path, int32 line, HiLo::Severity severity,
 	const char* message)
 {
 	if (path[0] == '\0') {
@@ -56,7 +56,7 @@ IssueLabel(const char* path, int32 line, HaikuCode::Severity severity,
 
 
 IssueItem::IssueItem(const char* path, int32 line, int32 column,
-	HaikuCode::Severity severity, const char* message)
+	HiLo::Severity severity, const char* message)
 	:
 	BStringItem(IssueLabel(path, line, severity, message).String()),
 	fPath(path),
@@ -89,7 +89,7 @@ IssueItem::Column() const
 }
 
 
-HaikuCode::Severity
+HiLo::Severity
 IssueItem::Severity() const
 {
 	return fSeverity;

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -13,7 +13,7 @@
 #include "TextDiff.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 struct ToolName {
@@ -79,7 +79,7 @@ static const char* kBuildIssuesDescription =
 	"point to.";
 
 static const char* kBuildOutputDescription =
-	"Returns the end of the Console's text, where HaikuCode shows the "
+	"Returns the end of the Console's text, where HiLo shows the "
 	"output of builds, test runs and the running program. Call it when "
 	"build_issues does not explain a failure, such as a command that "
 	"failed without a diagnostic or a failing test, or when the user asks "
@@ -319,10 +319,10 @@ std::string
 ChatSystemPrompt(const std::string& projectName,
 	const std::string& projectDirectory, const std::string& assistant)
 {
-	return "You are " + assistant + ", working inside HaikuCode, a native "
-		"IDE for Haiku OS. The user has the project \"" + projectName
-		+ "\" open, in the directory " + projectDirectory + ". Paths in the tools are "
-		"relative to that directory.\n"
+	return "You are " + assistant + ", working inside HiLo Developer "
+		"Studio, a native IDE for Haiku OS. The user has the project \""
+		+ projectName + "\" open, in the directory " + projectDirectory
+		+ ". Paths in the tools are relative to that directory.\n"
 		"\n"
 		"Look at files with the tools before you answer questions about "
 		"them. You cannot change files yourself: propose each change with "
@@ -337,7 +337,7 @@ ChatSystemPrompt(const std::string& projectName,
 		"the tools.\n"
 		"\n"
 		"The user sets how much you may do without asking with the chat's "
-		"mode (Plan, Ask, Allow or Auto). A note from HaikuCode in a user "
+		"mode (Plan, Ask, Allow or Auto). A note from HiLo in a user "
 		"message says which mode holds from then on and what it allows; a "
 		"tool result says when the mode refused a call or the user denied "
 		"it.\n"
@@ -958,4 +958,4 @@ MakeChangeProposal(const Project& project, const JsonValue& input,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

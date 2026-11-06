@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -12,7 +12,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // From Haiku's src/libs/icon/flat_icon/FlatIconFormat.{h,cpp}.
@@ -475,4 +475,4 @@ HvifToRdefResource(const std::vector<uint8_t>& bytes, int32_t id,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

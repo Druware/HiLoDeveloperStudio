@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -218,29 +218,29 @@ DiffView::PreferredSize()
 // scroll position stays as far as the new rows reach: a refresh while the
 // view is shown does not jump back to the top.
 void
-DiffView::SetDiff(const HaikuCode::LineDiff& diff)
+DiffView::SetDiff(const HiLo::LineDiff& diff)
 {
 	fRows.clear();
 	int32 largestLine = 0;
-	for (const HaikuCode::DiffHunk& hunk : diff.hunks) {
+	for (const HiLo::DiffHunk& hunk : diff.hunks) {
 		largestLine = std::max(largestLine, (int32)std::max(
 			hunk.oldStart + hunk.oldCount, hunk.newStart + hunk.newCount));
 
 		Row header;
 		header.kind = kHunkRow;
-		header.text = HaikuCode::HunkHeader(hunk).c_str();
+		header.text = HiLo::HunkHeader(hunk).c_str();
 		fRows.push_back(header);
 
-		for (const HaikuCode::DiffLine& line : hunk.lines) {
+		for (const HiLo::DiffLine& line : hunk.lines) {
 			Row row;
 			switch (line.kind) {
-				case HaikuCode::DiffLineKind::Added:
+				case HiLo::DiffLineKind::Added:
 					row.kind = kAddedRow;
 					break;
-				case HaikuCode::DiffLineKind::Removed:
+				case HiLo::DiffLineKind::Removed:
 					row.kind = kRemovedRow;
 					break;
-				case HaikuCode::DiffLineKind::Context:
+				case HiLo::DiffLineKind::Context:
 					row.kind = kContextRow;
 					break;
 			}
@@ -274,7 +274,7 @@ DiffView::SetDiff(const HaikuCode::LineDiff& diff)
 void
 DiffView::Clear()
 {
-	SetDiff(HaikuCode::LineDiff());
+	SetDiff(HiLo::LineDiff());
 }
 
 

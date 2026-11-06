@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SCHEME_EDIT_H
@@ -12,7 +12,7 @@
 #include "Project.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The schemes of the scheme selector and editor. Besides the schemes stored
@@ -96,7 +96,7 @@ std::string		EnvironmentToText(
 					const std::vector<EnvironmentVariable>& environment);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // SCHEME_EDIT_H

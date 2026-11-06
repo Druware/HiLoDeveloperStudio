@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef BUILD_RUNNER_H
@@ -17,7 +17,7 @@
 #include "ProcessRunner.h"
 
 
-// Runs one HaikuCode::Command at a time on a thread of its own. The thread
+// Runs one HiLo::Command at a time on a thread of its own. The thread
 // only talks to the target through the messenger: the output message given
 // to Start() (string "line") for every output line, then the finished
 // message with int32 "exit_code".
@@ -26,7 +26,7 @@ public:
 								BuildRunner(BMessenger target);
 								~BuildRunner();
 
-			status_t			Start(const HaikuCode::Command& command,
+			status_t			Start(const HiLo::Command& command,
 									uint32 finishedWhat, std::string& error,
 									bool openStdin = false,
 									uint32 outputWhat = kMsgBuildOutput);
@@ -52,7 +52,7 @@ private:
 			void				_Send(BMessage* message);
 
 			BMessenger			fTarget;
-			HaikuCode::ProcessRunner fProcess;
+			HiLo::ProcessRunner fProcess;
 			thread_id			fThread;
 			uint32				fFinishedWhat;
 			uint32				fOutputWhat;

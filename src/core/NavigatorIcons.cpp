@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -12,7 +12,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The navigator tab glyphs are drawn flat, unlike the application icon:
@@ -527,4 +527,4 @@ NavigatorIconName(NavigatorIcon icon)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

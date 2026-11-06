@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -34,7 +34,7 @@ static const uint32 kCollapsedLevel = 2;
 class JsonRowItem : public BStringItem {
 public:
 								JsonRowItem(const char* label,
-									const HaikuCode::JsonOutlineRow& row);
+									const HiLo::JsonOutlineRow& row);
 
 			const std::string&	Path() const;
 			int32				Offset() const;
@@ -48,13 +48,13 @@ private:
 
 
 JsonRowItem::JsonRowItem(const char* label,
-	const HaikuCode::JsonOutlineRow& row)
+	const HiLo::JsonOutlineRow& row)
 	:
 	BStringItem(label, row.depth, true),
 	fPath(row.path),
 	fOffset(row.offset),
-	fIsContainer(row.kind == HaikuCode::JsonOutlineKind::Object
-		|| row.kind == HaikuCode::JsonOutlineKind::Array)
+	fIsContainer(row.kind == HiLo::JsonOutlineKind::Object
+		|| row.kind == HiLo::JsonOutlineKind::Array)
 {
 }
 
@@ -83,7 +83,7 @@ JsonRowItem::IsContainer() const
 // "key {3 members}", "[0] [2 items]", "key: \"text\"" or "[1]: 42"; the
 // root has no prefix.
 static BString
-RowLabel(const HaikuCode::JsonOutlineRow& row)
+RowLabel(const HiLo::JsonOutlineRow& row)
 {
 	BString prefix;
 	if (row.index >= 0)
@@ -93,7 +93,7 @@ RowLabel(const HaikuCode::JsonOutlineRow& row)
 
 	BString label;
 	switch (row.kind) {
-		case HaikuCode::JsonOutlineKind::Object:
+		case HiLo::JsonOutlineKind::Object:
 			if (row.depth > 0)
 				label << prefix << " ";
 			label << "{" << PluralText(
@@ -101,7 +101,7 @@ RowLabel(const HaikuCode::JsonOutlineRow& row)
 				row.childCount) << "}";
 			break;
 
-		case HaikuCode::JsonOutlineKind::Array:
+		case HiLo::JsonOutlineKind::Array:
 			if (row.depth > 0)
 				label << prefix << " ";
 			label << "[" << PluralText(
@@ -109,10 +109,10 @@ RowLabel(const HaikuCode::JsonOutlineRow& row)
 				row.childCount) << "]";
 			break;
 
-		case HaikuCode::JsonOutlineKind::String:
-		case HaikuCode::JsonOutlineKind::Number:
-		case HaikuCode::JsonOutlineKind::Bool:
-		case HaikuCode::JsonOutlineKind::Null:
+		case HiLo::JsonOutlineKind::String:
+		case HiLo::JsonOutlineKind::Number:
+		case HiLo::JsonOutlineKind::Bool:
+		case HiLo::JsonOutlineKind::Null:
 			if (row.depth > 0)
 				label << prefix << ": ";
 			label << row.text.c_str();
@@ -168,12 +168,12 @@ JsonPreviewView::AttachedToWindow()
 // from the last to the first, children before their parents. This does not
 // rely on AddItem() hiding the children of a collapsed superitem.
 void
-JsonPreviewView::SetRows(const std::vector<HaikuCode::JsonOutlineRow>& rows)
+JsonPreviewView::SetRows(const std::vector<HiLo::JsonOutlineRow>& rows)
 {
 	_RememberExpandedStates();
 	_EmptyList();
 
-	for (const HaikuCode::JsonOutlineRow& row : rows) {
+	for (const HiLo::JsonOutlineRow& row : rows) {
 		JsonRowItem* item = new (std::nothrow) JsonRowItem(
 			RowLabel(row).String(), row);
 		// A missing row would put the following ones under the wrong

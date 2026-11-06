@@ -1,12 +1,14 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
 
 #include "ProjectFileTest.h"
 
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -20,11 +22,11 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
-static const char* kFixture = "examples/HelloHaiku/HelloHaiku.hcproj";
+static const char* kFixture = "examples/HelloHaiku/HelloHaiku.hiloproj";
 
 
 static void
@@ -148,7 +150,7 @@ ProjectFileTest::TestLoadsFixture()
 	CPPUNIT_ASSERT(target != nullptr);
 	CPPUNIT_ASSERT_EQUAL(TargetType::Application, target->type);
 	CPPUNIT_ASSERT_EQUAL(
-		std::string("application/x-vnd.HaikuCode-HelloHaiku"),
+		std::string("application/x-vnd.HiLo-HelloHaiku"),
 		target->signature);
 	CPPUNIT_ASSERT(target->sources
 		== std::vector<std::string>{ "src/main.cpp" });
@@ -229,7 +231,7 @@ void
 ProjectFileTest::TestRoundTripsUnitTestTarget()
 {
 	const char* text =
-		"# HaikuCode project file\n"
+		"# HiLo project file\n"
 		"project P\n"
 		"format 1\n"
 		"\n"
@@ -364,7 +366,7 @@ ProjectFileTest::TestSavesAndLoads()
 {
 	std::string directory = FreshDirectory("ProjectFileSavesAndLoads");
 	CPPUNIT_ASSERT(!directory.empty());
-	std::string path = directory + "/Everything.hcproj";
+	std::string path = directory + "/Everything.hiloproj";
 
 	Project original = RichProject();
 	std::string error;
@@ -387,13 +389,13 @@ ProjectFileTest::TestLoadAndSaveReportErrors()
 {
 	Project project;
 	std::string error;
-	CPPUNIT_ASSERT(!ProjectFile::Load(SourcePath("does/not/exist.hcproj"),
+	CPPUNIT_ASSERT(!ProjectFile::Load(SourcePath("does/not/exist.hiloproj"),
 		project, error));
-	CPPUNIT_ASSERT(Contains(error, "exist.hcproj"));
+	CPPUNIT_ASSERT(Contains(error, "exist.hiloproj"));
 
 	error.clear();
 	CPPUNIT_ASSERT(!ProjectFile::Save(project,
-		SourcePath("does/not/exist.hcproj"), error));
+		SourcePath("does/not/exist.hiloproj"), error));
 	CPPUNIT_ASSERT(!error.empty());
 }
 
@@ -447,21 +449,32 @@ ProjectFileTest::TestTargetProductNamesAndEffectiveSettings()
 void
 ProjectFileTest::TestFileType()
 {
-	// Untyped and generically typed project files get the type; files with
-	// any other type, such as one the user chose, keep theirs.
+	// Untyped and generically typed project files get the type, as do
+	// those HaikuCode typed; files with any other type, such as one the
+	// user chose, keep theirs.
 	CPPUNIT_ASSERT(ProjectFile::ShouldSetType(""));
 	CPPUNIT_ASSERT(ProjectFile::ShouldSetType("text/plain"));
 	CPPUNIT_ASSERT(ProjectFile::ShouldSetType("application/octet-stream"));
 	CPPUNIT_ASSERT(!ProjectFile::ShouldSetType(kProjectFileMimeType));
+	// Files that HaikuCode typed get HiLo's type.
+	CPPUNIT_ASSERT_EQUAL(std::string("text/x-vnd.Druware-HaikuCode-project"),
+		std::string(kLegacyProjectFileMimeType));
+	CPPUNIT_ASSERT(ProjectFile::ShouldSetType(kLegacyProjectFileMimeType));
 	CPPUNIT_ASSERT(!ProjectFile::ShouldSetType("text/x-source-code"));
 	CPPUNIT_ASSERT(!ProjectFile::ShouldSetType("text/plain2"));
 
 	// The sniffer rule matches what Serialize() writes at the start of
-	// every project file, the fixtures included, with a priority above the
-	// 0.25 of Haiku's text sniffer.
+	// every project file, the fixtures included, and the header of the
+	// files HaikuCode wrote, with a priority above the 0.25 of Haiku's text
+	// sniffer.
 	CPPUNIT_ASSERT_EQUAL(
-		"0.50 (\"" + std::string(kProjectFileHeader) + "\")",
+		"0.50 (\"" + std::string(kProjectFileHeader) + "\" | \""
+			+ std::string(kLegacyProjectFileHeader) + "\")",
 		std::string(kProjectFileSnifferRule));
+	CPPUNIT_ASSERT_EQUAL(std::string("# HiLo project file"),
+		std::string(kProjectFileHeader));
+	CPPUNIT_ASSERT_EQUAL(std::string("# HaikuCode project file"),
+		std::string(kLegacyProjectFileHeader));
 	CPPUNIT_ASSERT(std::strtod(kProjectFileSnifferRule, nullptr) > 0.25);
 	CPPUNIT_ASSERT_EQUAL(0u,
 		(unsigned)ProjectFile::Serialize(Project()).find(
@@ -469,21 +482,100 @@ ProjectFileTest::TestFileType()
 	CPPUNIT_ASSERT_EQUAL(0u, (unsigned)ReadTextFile(SourcePath(kFixture))
 		.find(std::string(kProjectFileHeader) + "\n"));
 
-	// The type is a text subtype that HaikuCode's rdef lists as supported.
+	// The type is a text subtype that HiLo's rdef lists as supported.
 	CPPUNIT_ASSERT_EQUAL(0u,
 		(unsigned)std::string(kProjectFileMimeType).find("text/"));
-	std::string rdef = ReadTextFile(SourcePath("resources/HaikuCode.rdef"));
+	std::string rdef = ReadTextFile(SourcePath("resources/HiLo.rdef"));
 	CPPUNIT_ASSERT(Contains(rdef,
 		"resource file_types message {\n\t\"types\" = \""
 			+ std::string(kProjectFileMimeType) + "\"\n};\n"));
-	CPPUNIT_ASSERT_EQUAL(std::string("hcproj"),
+	CPPUNIT_ASSERT_EQUAL(std::string("hiloproj"),
 		std::string(kProjectFileExtension));
+	CPPUNIT_ASSERT_EQUAL(std::string("hcproj"),
+		std::string(kLegacyProjectFileExtension));
+}
+
+
+void
+ProjectFileTest::TestProjectFileNames()
+{
+	CPPUNIT_ASSERT(IsProjectFileName("/p/App.hiloproj"));
+	CPPUNIT_ASSERT(IsProjectFileName("/p/App.hcproj"));
+	CPPUNIT_ASSERT(IsProjectFileName("App.hcproj"));
+	CPPUNIT_ASSERT(!IsProjectFileName("/p/App.hcproj.bak"));
+	CPPUNIT_ASSERT(!IsProjectFileName("/p/App.proj"));
+	CPPUNIT_ASSERT(!IsProjectFileName("/p/hiloproj"));
+	CPPUNIT_ASSERT(!IsProjectFileName(".hcproj"));
+	CPPUNIT_ASSERT(!IsProjectFileName(""));
+
+	// A .hcproj is saved as the .hiloproj next to it; everything else where
+	// it is.
+	CPPUNIT_ASSERT_EQUAL(std::string("/p/App.hiloproj"),
+		ProjectFileSavePath("/p/App.hcproj"));
+	CPPUNIT_ASSERT_EQUAL(std::string("App.hiloproj"),
+		ProjectFileSavePath("App.hcproj"));
+	CPPUNIT_ASSERT_EQUAL(std::string("/p/App.hiloproj"),
+		ProjectFileSavePath("/p/App.hiloproj"));
+	CPPUNIT_ASSERT_EQUAL(std::string("/p.hcproj/App.hiloproj"),
+		ProjectFileSavePath("/p.hcproj/App.hiloproj"));
+	CPPUNIT_ASSERT_EQUAL(std::string("/p/App.hcproj.bak"),
+		ProjectFileSavePath("/p/App.hcproj.bak"));
+}
+
+
+// A project file as HaikuCode, HiLo's earlier name, wrote it.
+static const char* kLegacyText =
+	"# HaikuCode project file\n"
+	"project Old\n"
+	"format 1\n"
+	"\n"
+	"target Old\n"
+	"\ttype application\n"
+	"\tsource src/main.cpp\n"
+	"end\n";
+
+
+void
+ProjectFileTest::TestLegacyProjectFile()
+{
+	std::string directory = FreshDirectory("ProjectFileLegacy");
+	CPPUNIT_ASSERT(!directory.empty());
+	const std::string legacyPath = directory + "/Old.hcproj";
+	FILE* file = fopen(legacyPath.c_str(), "w");
+	CPPUNIT_ASSERT(file != nullptr);
+	CPPUNIT_ASSERT_EQUAL(1u, (unsigned)fwrite(kLegacyText,
+		strlen(kLegacyText), 1, file));
+	CPPUNIT_ASSERT_EQUAL(0, fclose(file));
+
+	Project project;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, ProjectFile::Load(legacyPath, project,
+		error));
+	CPPUNIT_ASSERT_EQUAL(std::string("Old"), project.name);
+	CPPUNIT_ASSERT_EQUAL(directory, project.directory);
+	CPPUNIT_ASSERT_EQUAL(1u, (unsigned)project.targets.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("src/main.cpp"),
+		project.targets[0].sources.at(0));
+
+	// Saving writes the .hiloproj with the new header and leaves the
+	// .hcproj as it was.
+	const std::string savePath = ProjectFileSavePath(legacyPath);
+	CPPUNIT_ASSERT_EQUAL(directory + "/Old.hiloproj", savePath);
+	CPPUNIT_ASSERT(ProjectFile::Save(project, savePath, error));
+	CPPUNIT_ASSERT_EQUAL(std::string(kLegacyText), ReadTextFile(legacyPath));
+	const std::string saved = ReadTextFile(savePath);
+	CPPUNIT_ASSERT_EQUAL(0u,
+		(unsigned)saved.find(std::string(kProjectFileHeader) + "\n"));
+
+	Project reloaded;
+	CPPUNIT_ASSERT(ProjectFile::Load(savePath, reloaded, error));
+	CPPUNIT_ASSERT(reloaded == project);
 }
 
 
 // A canonical version 2 file: every scheme key, empty fields left out.
 static const char* kVersion2Text =
-	"# HaikuCode project file\n"
+	"# HiLo project file\n"
 	"project P\n"
 	"format 2\n"
 	"\n"
@@ -836,5 +928,9 @@ ProjectFileTest::suite()
 		&ProjectFileTest::TestTargetProductNamesAndEffectiveSettings));
 	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>("FileType",
 		&ProjectFileTest::TestFileType));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"ProjectFileNames", &ProjectFileTest::TestProjectFileNames));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"LegacyProjectFile", &ProjectFileTest::TestLegacyProjectFile));
 	return suite;
 }

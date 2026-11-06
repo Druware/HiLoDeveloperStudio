@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -38,12 +38,12 @@ enum {
 		// string "name"
 };
 
-static const HaikuCode::TargetType kTargetTypes[] = {
-	HaikuCode::TargetType::Application,
-	HaikuCode::TargetType::CommandLineTool,
-	HaikuCode::TargetType::SharedLibrary,
-	HaikuCode::TargetType::StaticLibrary,
-	HaikuCode::TargetType::UnitTest
+static const HiLo::TargetType kTargetTypes[] = {
+	HiLo::TargetType::Application,
+	HiLo::TargetType::CommandLineTool,
+	HiLo::TargetType::SharedLibrary,
+	HiLo::TargetType::StaticLibrary,
+	HiLo::TargetType::UnitTest
 };
 
 static const float kFieldMinWidth = 60;
@@ -52,7 +52,7 @@ static const float kFieldMinWidth = 60;
 // The description of a build setting in the user's language, or the
 // English one of KnownBuildSettings() for a setting not listed here.
 static const char*
-SettingDescription(const HaikuCode::BuildSettingInfo& info)
+SettingDescription(const HiLo::BuildSettingInfo& info)
 {
 	if (strcmp(info.name, "OPTIMIZE") == 0)
 		return B_TRANSLATE("Optimization level, passed as -O<value>.");
@@ -200,9 +200,9 @@ JoinWords(const std::vector<std::string>& words)
 
 
 static BString
-SettingValue(const HaikuCode::Settings& settings, const char* name)
+SettingValue(const HiLo::Settings& settings, const char* name)
 {
-	HaikuCode::Settings::const_iterator found = settings.find(name);
+	HiLo::Settings::const_iterator found = settings.find(name);
 	return found != settings.end() ? found->second.c_str() : "";
 }
 
@@ -291,14 +291,14 @@ ProjectEditorView::MessageReceived(BMessage* message)
 
 
 void
-ProjectEditorView::SetProject(const HaikuCode::Project& project)
+ProjectEditorView::SetProject(const HiLo::Project& project)
 {
 	fProject = project;
 
 	std::vector<std::string> structure;
-	for (const HaikuCode::Target& target : fProject.targets)
+	for (const HiLo::Target& target : fProject.targets)
 		structure.push_back("target:" + target.name);
-	for (const HaikuCode::Configuration& configuration
+	for (const HiLo::Configuration& configuration
 			: fProject.configurations) {
 		structure.push_back("configuration:" + configuration.name);
 	}
@@ -316,7 +316,7 @@ ProjectEditorView::SetProject(const HaikuCode::Project& project)
 }
 
 
-const HaikuCode::Target*
+const HiLo::Target*
 ProjectEditorView::_Target() const
 {
 	return fProject.FindTarget(fTargetName.String());
@@ -344,7 +344,7 @@ ProjectEditorView::_Rebuild()
 	int32 row = 0;
 	if (fProject.targets.size() > 1) {
 		fTargetMenu = new (std::nothrow) BPopUpMenu(B_TRANSLATE("Target"));
-		for (const HaikuCode::Target& target : fProject.targets) {
+		for (const HiLo::Target& target : fProject.targets) {
 			BMessage* message
 				= new (std::nothrow) BMessage(kMsgEditorTargetChosen);
 			if (message != NULL)
@@ -365,13 +365,13 @@ ProjectEditorView::_Rebuild()
 
 	if (!fProject.targets.empty()) {
 		fTypeMenu = new (std::nothrow) BPopUpMenu(B_TRANSLATE("Type"));
-		for (HaikuCode::TargetType type : kTargetTypes) {
+		for (HiLo::TargetType type : kTargetTypes) {
 			BMessage* message
 				= new (std::nothrow) BMessage(kMsgEditorTypeChosen);
 			if (message != NULL)
-				message->AddString("type", HaikuCode::TargetTypeName(type));
+				message->AddString("type", HiLo::TargetTypeName(type));
 			fTypeMenu->AddItem(new (std::nothrow) BMenuItem(
-				HaikuCode::TargetTypeName(type), message));
+				HiLo::TargetTypeName(type), message));
 		}
 		generalGrid.AddMenuField(new (std::nothrow) BMenuField("type",
 			B_TRANSLATE("Type:"), fTypeMenu), 0, row++);
@@ -397,8 +397,8 @@ ProjectEditorView::_Rebuild()
 	generalGrid.SetColumnWeight(1, 1.0f);
 	layout.Add(general);
 
-	const std::vector<HaikuCode::BuildSettingInfo>& settings
-		= HaikuCode::KnownBuildSettings();
+	const std::vector<HiLo::BuildSettingInfo>& settings
+		= HiLo::KnownBuildSettings();
 
 	if (!fProject.targets.empty()) {
 		layout.Add(HeadingView(B_TRANSLATE("Build Settings")));
@@ -408,13 +408,13 @@ ProjectEditorView::_Rebuild()
 		grid.Add(HeadingView(B_TRANSLATE("Setting")), 0, 0);
 		grid.Add(HeadingView(B_TRANSLATE("All configurations")), 1, 0);
 		int32 column = 2;
-		for (const HaikuCode::Configuration& configuration
+		for (const HiLo::Configuration& configuration
 				: fProject.configurations) {
 			grid.Add(HeadingView(configuration.name.c_str()), column++, 0);
 		}
 
 		row = 1;
-		for (const HaikuCode::BuildSettingInfo& info : settings) {
+		for (const HiLo::BuildSettingInfo& info : settings) {
 			BString toolTip(SettingDescription(info));
 			toolTip << " " << B_TRANSLATE("Default:") << " "
 				<< info.defaultValue;
@@ -425,7 +425,7 @@ ProjectEditorView::_Rebuild()
 			grid.Add(label, 0, row);
 			grid.Add(_AddField("target", info.name), 1, row);
 			column = 2;
-			for (const HaikuCode::Configuration& configuration
+			for (const HiLo::Configuration& configuration
 					: fProject.configurations) {
 				BString scope("configuration:");
 				scope << configuration.name.c_str();
@@ -444,20 +444,20 @@ ProjectEditorView::_Rebuild()
 		BLayoutBuilder::Grid<> grid(defaults);
 		grid.Add(HeadingView(B_TRANSLATE("Setting")), 0, 0);
 		int32 column = 1;
-		for (const HaikuCode::Configuration& configuration
+		for (const HiLo::Configuration& configuration
 				: fProject.configurations) {
 			grid.Add(HeadingView(configuration.name.c_str()), column++, 0);
 		}
 
 		row = 1;
-		for (const HaikuCode::BuildSettingInfo& info : settings) {
+		for (const HiLo::BuildSettingInfo& info : settings) {
 			BStringView* label = new (std::nothrow) BStringView(NULL,
 				info.name);
 			label->SetAlignment(B_ALIGN_RIGHT);
 			label->SetToolTip(SettingDescription(info));
 			grid.Add(label, 0, row);
 			column = 1;
-			for (const HaikuCode::Configuration& configuration
+			for (const HiLo::Configuration& configuration
 					: fProject.configurations) {
 				BString scope("base:");
 				scope << configuration.name.c_str();
@@ -480,7 +480,7 @@ ProjectEditorView::_Rebuild()
 void
 ProjectEditorView::_UpdateValues()
 {
-	const HaikuCode::Target* target = _Target();
+	const HiLo::Target* target = _Target();
 
 	for (const Field& field : fFields) {
 		BString value;
@@ -501,14 +501,14 @@ ProjectEditorView::_UpdateValues()
 			BString name;
 			field.scope.CopyInto(name, strlen("configuration:"),
 				field.scope.Length());
-			std::map<std::string, HaikuCode::Settings>::const_iterator found
+			std::map<std::string, HiLo::Settings>::const_iterator found
 				= target->configurationSettings.find(name.String());
 			if (found != target->configurationSettings.end())
 				value = SettingValue(found->second, field.setting);
 		} else if (field.scope.StartsWith("base:")) {
 			BString name;
 			field.scope.CopyInto(name, strlen("base:"), field.scope.Length());
-			const HaikuCode::Configuration* configuration
+			const HiLo::Configuration* configuration
 				= fProject.FindConfiguration(name.String());
 			if (configuration != NULL)
 				value = SettingValue(configuration->settings, field.setting);
@@ -525,13 +525,13 @@ ProjectEditorView::_UpdateValues()
 	}
 	if (fTypeMenu != NULL && target != NULL) {
 		BMenuItem* item
-			= fTypeMenu->FindItem(HaikuCode::TargetTypeName(target->type));
+			= fTypeMenu->FindItem(HiLo::TargetTypeName(target->type));
 		if (item != NULL)
 			item->SetMarked(true);
 	}
 	if (fSignatureControl != NULL) {
 		fSignatureControl->SetEnabled(target != NULL
-			&& target->type == HaikuCode::TargetType::Application);
+			&& target->type == HiLo::TargetType::Application);
 	}
 }
 

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -11,7 +11,7 @@
 #include "ChatCompletions.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The error results of tool calls that are not run, which Claude reads.
@@ -689,4 +689,4 @@ ChatSession::_AppendNotes(std::string& markdown, size_t messageCount,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

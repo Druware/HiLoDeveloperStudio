@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -7,7 +7,7 @@
 #include "FileChange.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 bool
@@ -41,4 +41,4 @@ ClassifyDiskChange(const FileStamp& recorded, const FileStamp& current,
 }
 
 
-}	// namespace HaikuCode
+}	// namespace HiLo

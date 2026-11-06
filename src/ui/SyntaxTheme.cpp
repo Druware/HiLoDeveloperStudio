@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -12,7 +12,7 @@
 static const uint8 kCurrentLineAlpha = 14;
 static const uint8 kExecutionLineAlpha = 60;
 
-// Indexed by HaikuCode::TokenKind; the Plain entry is unused because plain
+// Indexed by HiLo::TokenKind; the Plain entry is unused because plain
 // text takes the document text colour.
 static const rgb_color kLightPalette[] = {
 	{ 0, 0, 0, 255 },
@@ -48,16 +48,16 @@ static const rgb_color kDarkPalette[] = {
 
 static const size_t kPaletteSize
 	= sizeof(kLightPalette) / sizeof(kLightPalette[0]);
-static_assert(kPaletteSize == size_t(HaikuCode::TokenKind::Key) + 1
+static_assert(kPaletteSize == size_t(HiLo::TokenKind::Key) + 1
 	&& sizeof(kDarkPalette) == sizeof(kLightPalette),
 	"the palettes must have one entry per token kind");
 
 
 /*static*/ rgb_color
-SyntaxTheme::ColorFor(HaikuCode::TokenKind kind)
+SyntaxTheme::ColorFor(HiLo::TokenKind kind)
 {
 	size_t index = static_cast<size_t>(kind);
-	if (kind == HaikuCode::TokenKind::Plain || index >= kPaletteSize)
+	if (kind == HiLo::TokenKind::Plain || index >= kPaletteSize)
 		return ui_color(B_DOCUMENT_TEXT_COLOR);
 
 	return _IsDarkDocument() ? kDarkPalette[index] : kLightPalette[index];
@@ -95,14 +95,14 @@ SyntaxTheme::GutterCurrentLineTextColor()
 
 
 /*static*/ rgb_color
-SyntaxTheme::AnnotationColor(HaikuCode::Severity severity)
+SyntaxTheme::AnnotationColor(HiLo::Severity severity)
 {
 	switch (severity) {
-		case HaikuCode::Severity::Warning:
+		case HiLo::Severity::Warning:
 			return make_color(221, 170, 29);
-		case HaikuCode::Severity::Note:
+		case HiLo::Severity::Note:
 			return make_color(96, 130, 180);
-		case HaikuCode::Severity::Error:
+		case HiLo::Severity::Error:
 			break;
 	}
 	return make_color(222, 48, 48);
@@ -175,9 +175,9 @@ SyntaxTheme::DiffLineNumberColor()
 // Mid-tone green and blue: they stand out on a light and on a dark panel
 // background, which the gutter uses.
 /*static*/ rgb_color
-SyntaxTheme::ChangeBarColor(HaikuCode::LineChangeKind kind)
+SyntaxTheme::ChangeBarColor(HiLo::LineChangeKind kind)
 {
-	if (kind == HaikuCode::LineChangeKind::Modified)
+	if (kind == HiLo::LineChangeKind::Modified)
 		return make_color(60, 130, 230);
 	return make_color(50, 170, 80);
 }

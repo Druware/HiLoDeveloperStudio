@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -16,14 +16,14 @@
 #include <cppunit/TestCaller.h>
 #include <cppunit/TestSuite.h>
 
-#include "HaikuCodeIcon.h"
+#include "HiLoIcon.h"
 #include "HvifSvg.h"
 #include "HvifWriter.h"
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static size_t
@@ -193,12 +193,13 @@ HvifSvgTest::TestDocument()
 	const std::string declaration
 		= "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
 	CPPUNIT_ASSERT_EQUAL(0, svg.compare(0, declaration.size(), declaration));
-	CPPUNIT_ASSERT(Contains(svg, "\tCopyright 2026, HaikuCode contributors.\n"
+	CPPUNIT_ASSERT(Contains(svg,
+		"\tCopyright 2026, HiLo Developer Studio contributors.\n"
 		"\tAll rights reserved. Distributed under the terms of the MIT"
 		" License.\n"));
 	CPPUNIT_ASSERT(Contains(svg, "<svg xmlns=\"http://www.w3.org/2000/svg\""
 		" width=\"512\" height=\"512\" viewBox=\"0 0 64 64\">"));
-	CPPUNIT_ASSERT(Contains(svg, "<title>HaikuCode</title>"));
+	CPPUNIT_ASSERT(Contains(svg, "<title>HiLo</title>"));
 	CPPUNIT_ASSERT(!Contains(svg, "shape-rendering"));
 	CPPUNIT_ASSERT(Balanced(svg));
 	CPPUNIT_ASSERT(ReferencesDefined(svg));
@@ -346,9 +347,9 @@ HvifSvgTest::TestRejectsInvalidIcons()
 
 
 void
-HvifSvgTest::TestHaikuCodeIcon()
+HvifSvgTest::TestHiLoIcon()
 {
-	HvifIcon icon = HaikuCodeIcon();
+	HvifIcon icon = HiLoIcon();
 	for (float scale : { 0.25f, 0.5f, 1.0f, 4.0f }) {
 		std::string svg = HvifIconToSvg(icon, scale);
 		CPPUNIT_ASSERT(Balanced(svg));
@@ -357,7 +358,7 @@ HvifSvgTest::TestHaikuCodeIcon()
 	}
 
 	// The checked-in SVG is the current icon.
-	CPPUNIT_ASSERT(ReadTextFile(SourcePath("resources/HaikuCode.svg"))
+	CPPUNIT_ASSERT(ReadTextFile(SourcePath("resources/HiLo.svg"))
 		== HvifIconToSvg(icon, 1.0f));
 }
 
@@ -378,7 +379,7 @@ HvifSvgTest::suite()
 		&HvifSvgTest::TestGradients));
 	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("RejectsInvalidIcons",
 		&HvifSvgTest::TestRejectsInvalidIcons));
-	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("HaikuCodeIcon",
-		&HvifSvgTest::TestHaikuCodeIcon));
+	suite->addTest(new CppUnit::TestCaller<HvifSvgTest>("HiLoIcon",
+		&HvifSvgTest::TestHiLoIcon));
 	return suite;
 }

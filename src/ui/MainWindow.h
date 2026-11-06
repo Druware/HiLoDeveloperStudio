@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef MAIN_WINDOW_H
@@ -74,17 +74,17 @@ private:
 	virtual	bool				ReadProjectFile(const std::string& relativePath,
 									std::string& text, bool& exists,
 									std::string& error);
-	virtual	std::vector<HaikuCode::SearchMatch> SearchProject(
+	virtual	std::vector<HiLo::SearchMatch> SearchProject(
 									const std::string& query,
 									bool matchCase);
-	virtual	std::vector<HaikuCode::Diagnostic> BuildIssues();
+	virtual	std::vector<HiLo::Diagnostic> BuildIssues();
 	virtual	BString				ConsoleText();
 	virtual	bool				StartChatBuild(const std::string& action,
 									std::string& error);
 	virtual	bool				StartChatTests(std::string& error);
 	virtual	void				StopChatAction();
 	virtual	bool				ApplyChange(
-									const HaikuCode::ChangeProposal&
+									const HiLo::ChangeProposal&
 										proposal,
 									std::string& error);
 	virtual	bool				ChatApiKey(const std::string& endpointId,
@@ -92,9 +92,9 @@ private:
 	virtual	BString				ChatModel();
 	virtual	std::string			ChatEndpointId();
 	virtual	bool				FindChatEndpoint(const std::string& id,
-									HaikuCode::ChatEndpoint& endpoint);
-	virtual	HaikuCode::ChatMode	ChatMode();
-	virtual	void				SetChatMode(HaikuCode::ChatMode mode);
+									HiLo::ChatEndpoint& endpoint);
+	virtual	HiLo::ChatMode		ChatMode();
+	virtual	void				SetChatMode(HiLo::ChatMode mode);
 	virtual	BString				ChatRequestDirectory();
 	virtual	void				Log(const char* line);
 
@@ -126,12 +126,14 @@ private:
 			void				_ShowNewProjectWindow();
 			bool				_SaveProject();
 			status_t			_ReadProjectStamp(
-									HaikuCode::FileStamp& stamp) const;
+									HiLo::FileStamp& stamp) const;
 			void				_CheckProjectFile();
 			bool				_ConfirmProjectOverwrite();
+			bool				_ConfirmProjectFileReplace(const char* path);
+			void				_UseProjectFile(const char* path);
 			void				_ReloadProject();
 			void				_RefreshProjectTree();
-			const HaikuCode::Group* _FindGroup(
+			const HiLo::Group* _FindGroup(
 									const std::vector<std::string>& path)
 										const;
 			std::string			_DefaultTargetName() const;
@@ -164,7 +166,7 @@ private:
 			void				_SendDebugCommand(const std::string& command);
 			void				_DebugOutput(const char* line);
 			void				_HandleDebugEvent(
-									const HaikuCode::DebugEvent& event);
+									const HiLo::DebugEvent& event);
 			void				_DebugFinished(int32 exitCode);
 			void				_StopDebugging();
 			void				_SelectDebugFrame(int32 index);
@@ -178,7 +180,7 @@ private:
 			void				_SetSchemes();
 			void				_RefreshSchemes(BString activeName);
 			void				_SelectScheme(const char* name);
-			bool				_ActiveScheme(HaikuCode::Scheme& scheme,
+			bool				_ActiveScheme(HiLo::Scheme& scheme,
 									bool* stored = NULL) const;
 			void				_ShowSchemeEditor(bool newScheme);
 			void				_CloseSchemeEditor();
@@ -195,17 +197,17 @@ private:
 
 			bool				_CanStartAction(BString& reason) const;
 			bool				_CheckIdle();
-			void				_StartBuild(HaikuCode::BuildAction action,
+			void				_StartBuild(HiLo::BuildAction action,
 									bool runAfterBuild,
 									bool debugAfterBuild = false);
 			bool				_StartSchemeBuild(
-									const HaikuCode::Scheme& scheme,
-									HaikuCode::SchemeAction schemeAction,
-									HaikuCode::BuildAction buildAction,
+									const HiLo::Scheme& scheme,
+									HiLo::SchemeAction schemeAction,
+									HiLo::BuildAction buildAction,
 									Action action);
 			void				_StartRun();
 			bool				_CheckLaunchable(
-									const HaikuCode::Target& target);
+									const HiLo::Target& target);
 			void				_Stop();
 			void				_UpdateStopButton();
 			void				_BuildOutput(const char* line);
@@ -224,11 +226,11 @@ private:
 			bool				_ApplyChangeToOpenDocument(
 									DocumentView* document,
 									const std::string& path,
-									const HaikuCode::ChangeProposal&
+									const HiLo::ChangeProposal&
 										proposal,
 									std::string& error);
 			bool				_ApplyChangeOnDisk(const std::string& path,
-									const HaikuCode::ChangeProposal&
+									const HiLo::ChangeProposal&
 										proposal,
 									std::string& error);
 			void				_ChatActionFinished(Action action,
@@ -300,20 +302,20 @@ private:
 			BMessenger			fChatSettingsWindow;
 			BMessenger			fSchemeEditorWindow;
 
-			HaikuCode::Project	fProject;
+			HiLo::Project		fProject;
 			BString				fProjectFilePath;
 			BString				fInspectorPath;
 									// Absolute; the file the Inspector
 									// shows.
 			bool				fHasProject;
-			std::vector<HaikuCode::SchemeEntry> fSchemes;
+			std::vector<HiLo::SchemeEntry> fSchemes;
 				// AvailableSchemes() of fProject, refreshed when the
 				// project is opened, closed or saved.
 			BString				fActiveScheme;
 
 			BuildRunner*		fBuildRunner;
 			Action				fAction;
-			HaikuCode::Scheme	fActionScheme;
+			HiLo::Scheme		fActionScheme;
 				// A copy of the scheme the build, run or debug session
 				// acts on.
 			bool				fRunAfterBuild;
@@ -322,7 +324,7 @@ private:
 			BMessageRunner*		fStopTimer;
 			std::vector<TestRequest> fTestQueue;
 				// The targets still to test after the current one.
-			HaikuCode::Scheme	fTestScheme;
+			HiLo::Scheme		fTestScheme;
 				// The transient scheme of the target being tested.
 			std::string			fTestName;
 			bool				fTestsRunning;
@@ -331,7 +333,7 @@ private:
 			BreakpointStore		fBreakpoints;
 
 			BuildRunner*		fDebugRunner;
-			HaikuCode::DebugSession fDebugSession;
+			HiLo::DebugSession fDebugSession;
 			bool				fDebugging;
 			bool				fDebugStoppedOnce;
 			bool				fDebugExecFailed;
@@ -358,8 +360,8 @@ private:
 			bool				fChatKeyLoaded;
 				// fChatKey and fChatKeySource hold the last key found;
 				// never logged.
-			HaikuCode::FileStamp fProjectStamp;
-				// The project file as it was when HaikuCode read or wrote it
+			HiLo::FileStamp fProjectStamp;
+				// The project file as it was when HiLo read or wrote it
 				// last; a change on disk reloads the project.
 			std::map<std::string, std::pair<BString, BString> >
 								fChatEndpointKeys;

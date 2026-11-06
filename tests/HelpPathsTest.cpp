@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -16,7 +16,7 @@
 #include "HelpPaths.h"
 
 
-using namespace HaikuCode;
+using namespace HiLo;
 
 
 typedef std::vector<std::string> Paths;
@@ -35,30 +35,30 @@ void
 HelpPathsTest::TestOrder()
 {
 	const Paths expected = {
-		"/boot/system/documentation/packages/haikucode/user-guide.md",
-		"/boot/home/config/non-packaged/documentation/haikucode/"
+		"/boot/system/documentation/packages/hilo/user-guide.md",
+		"/boot/home/config/non-packaged/documentation/hilo/"
 			"user-guide.md",
-		"/boot/home/HaikuCode/objects.x86_64-cc13-debug/../docs/"
+		"/boot/home/HiLo/objects.x86_64-cc13-debug/../docs/"
 			"user-guide.md",
-		"/boot/home/HaikuCode/objects.x86_64-cc13-debug/docs/user-guide.md"
+		"/boot/home/HiLo/objects.x86_64-cc13-debug/docs/user-guide.md"
 	};
 	CPPUNIT_ASSERT(expected == HelpSearchPaths("/boot/system/documentation",
 		"/boot/home/config/non-packaged/documentation",
-		"/boot/home/HaikuCode/objects.x86_64-cc13-debug"));
+		"/boot/home/HiLo/objects.x86_64-cc13-debug"));
 }
 
 
 void
 HelpPathsTest::TestSkipsEmptyArguments()
 {
-	CPPUNIT_ASSERT(Paths({ "/u/haikucode/user-guide.md",
+	CPPUNIT_ASSERT(Paths({ "/u/hilo/user-guide.md",
 			"/e/../docs/user-guide.md", "/e/docs/user-guide.md" })
 		== HelpSearchPaths("", "/u", "/e"));
-	CPPUNIT_ASSERT(Paths({ "/s/packages/haikucode/user-guide.md",
+	CPPUNIT_ASSERT(Paths({ "/s/packages/hilo/user-guide.md",
 			"/e/../docs/user-guide.md", "/e/docs/user-guide.md" })
 		== HelpSearchPaths("/s", "", "/e"));
-	CPPUNIT_ASSERT(Paths({ "/s/packages/haikucode/user-guide.md",
-			"/u/haikucode/user-guide.md" })
+	CPPUNIT_ASSERT(Paths({ "/s/packages/hilo/user-guide.md",
+			"/u/hilo/user-guide.md" })
 		== HelpSearchPaths("/s", "/u", ""));
 }
 
@@ -74,8 +74,8 @@ HelpPathsTest::TestAllEmpty()
 void
 HelpPathsTest::TestTrailingSlash()
 {
-	CPPUNIT_ASSERT(Paths({ "/s/packages/haikucode/user-guide.md",
-			"/u/haikucode/user-guide.md", "/../docs/user-guide.md",
+	CPPUNIT_ASSERT(Paths({ "/s/packages/hilo/user-guide.md",
+			"/u/hilo/user-guide.md", "/../docs/user-guide.md",
 			"/docs/user-guide.md" })
 		== HelpSearchPaths("/s/", "/u/", "/"));
 }
@@ -85,7 +85,7 @@ HelpPathsTest::TestTrailingSlash()
 void
 HelpPathsTest::TestNoDuplicates()
 {
-	CPPUNIT_ASSERT(Paths({ "/s/packages/haikucode/user-guide.md",
+	CPPUNIT_ASSERT(Paths({ "/s/packages/hilo/user-guide.md",
 			"/e/../docs/user-guide.md", "/e/docs/user-guide.md" })
 		== HelpSearchPaths("/s", "/s/packages", "/e"));
 }

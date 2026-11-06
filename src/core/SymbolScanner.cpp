@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -10,7 +10,7 @@
 #include <set>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // How many lines a parameter list may span.
@@ -494,4 +494,4 @@ ScanSymbols(const std::string& text, SourceLanguage language)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

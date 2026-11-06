@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef DOCUMENT_VIEW_H
@@ -45,8 +45,8 @@ class MarkdownPreviewView;
 // modified, and its jump bar says that it is read-only.
 class DocumentView : public BGroupView {
 public:
-								DocumentView(HaikuCode::SourceLanguage language
-									= HaikuCode::SourceLanguage::None,
+								DocumentView(HiLo::SourceLanguage language
+									= HiLo::SourceLanguage::None,
 									bool readOnly = false);
 	virtual						~DocumentView();
 
@@ -87,7 +87,7 @@ public:
 			void				SetExecutionLine(int32 line);
 									// 1-based; 0 for none.
 			SourceTextView*		TextView() const;
-			HaikuCode::SourceLanguage Language() const;
+			HiLo::SourceLanguage Language() const;
 									// Of the file, by its extension.
 
 			bool				HasPreview() const;
@@ -142,7 +142,7 @@ private:
 			void				_JumpToSelectedRow();
 			bool				_IsSplitItemVisible(int32 index) const;
 			status_t			_ReadDiskStamp(
-									HaikuCode::FileStamp& stamp) const;
+									HiLo::FileStamp& stamp) const;
 									// A missing file is B_OK with a stamp
 									// that does not exist.
 			bool				_AskToReload();
@@ -171,8 +171,8 @@ private:
 									// NULL unless JSON.
 			entry_ref			fRef;
 			BPath				fPath;
-			HaikuCode::SourceLanguage fLanguage;
-			std::vector<HaikuCode::Symbol> fSymbols;
+			HiLo::SourceLanguage fLanguage;
+			std::vector<HiLo::Symbol> fSymbols;
 			BMessageRunner*		fRescanRunner;
 			BMessageRunner*		fPreviewSyncRunner;
 									// Pending while a preview sync waits.
@@ -184,7 +184,7 @@ private:
 									// failed.
 			bool				fReadOnly;
 			bool				fReportedModified;
-			HaikuCode::FileStamp fDiskStamp;
+			HiLo::FileStamp fDiskStamp;
 									// Of the file as loaded or saved last,
 									// or as last seen after Keep Mine.
 			bool				fDiskChangedSinceLoad;
@@ -210,7 +210,7 @@ private:
 			bool				fInRepository;
 			bool				fChangesErrorLogged;
 				// git's failure was logged for this file.
-			HaikuCode::LineDiff	fChanges;
+			HiLo::LineDiff		fChanges;
 			ChangesStep			fChangesStep;
 			int32				fChangesGeneration;
 				// Bumped when a file is opened or reloaded.

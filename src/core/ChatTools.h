@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_TOOLS_H
@@ -17,7 +17,7 @@
 #include "ProjectSearch.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The tools the chat offers the model, and the portable half of running
@@ -65,7 +65,7 @@ const char*		ChatToolName(ChatTool tool);
 JsonValue		ChatToolDefinitions();
 
 // The system prompt for a chat about the project of that name in that
-// directory; it begins "You are <assistant>, working inside HaikuCode", so
+// directory; it begins "You are <assistant>, working inside HiLo", so
 // that a model of another maker is not told it is Claude.
 std::string		ChatSystemPrompt(const std::string& projectName,
 					const std::string& projectDirectory,
@@ -198,7 +198,7 @@ bool			MakeChangeProposal(const Project& project,
 					const std::string& outsidePath = std::string());
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // CHAT_TOOLS_H

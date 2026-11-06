@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -32,7 +32,7 @@
 
 
 static_assert(B_DEVELOPMENT_VERSION == 0 && B_FINAL_VERSION == 5,
-	"HaikuCode::VersionVariety follows info_variety");
+	"HiLo::VersionVariety follows info_variety");
 
 
 // The version in the app_version resource of the running executable, for
@@ -57,11 +57,11 @@ ResourceVersion()
 	if (appInfo.GetVersionInfo(&versionInfo, B_APP_VERSION_KIND) != B_OK)
 		return BString();
 
-	HaikuCode::Version version = HaikuCode::VersionFromParts(
+	HiLo::Version version = HiLo::VersionFromParts(
 		(int)versionInfo.major, (int)versionInfo.middle,
 		(int)versionInfo.minor, (int)versionInfo.variety,
 		(int)versionInfo.internal);
-	return BString(HaikuCode::DisplayVersion(version).c_str());
+	return BString(HiLo::DisplayVersion(version).c_str());
 }
 
 
@@ -69,25 +69,25 @@ static void
 ReportTypeError(const char* what, status_t status)
 {
 	if (status != B_OK) {
-		fprintf(stderr, "HaikuCode: project file type %s: could not %s: "
-			"%s\n", HaikuCode::kProjectFileMimeType, what, strerror(status));
+		fprintf(stderr, "HiLo: project file type %s: could not %s: "
+			"%s\n", HiLo::kProjectFileMimeType, what, strerror(status));
 	}
 }
 
 
 // Installs the project file type, or completes it: the registrar installs
-// the types of the file_types resource itself when it enters HaikuCode into
-// the MIME database (with HaikuCode as their preferred application), but
+// the types of the file_types resource itself when it enters HiLo into
+// the MIME database (with HiLo as their preferred application), but
 // without a description, an extension or a sniffer rule. Only what is
 // missing is set, as the registrar does for the application's own entry, so
 // that what the user changed in FileTypes stays. No icon is set on the type:
 // Tracker shows the type's own icon when it has one (one the user chose) and
-// otherwise the one its preferred application supplies for it, HaikuCode's
+// otherwise the one its preferred application supplies for it, HiLo's
 // (see UpdateProjectFileIcon()).
 static void
 CompleteProjectFileType()
 {
-	BMimeType type(HaikuCode::kProjectFileMimeType);
+	BMimeType type(HiLo::kProjectFileMimeType);
 	if (type.InitCheck() != B_OK)
 		return;
 
@@ -103,11 +103,13 @@ CompleteProjectFileType()
 	char text[B_MIME_TYPE_LENGTH];
 	if (type.GetShortDescription(text) != B_OK) {
 		ReportTypeError("set its short description",
-			type.SetShortDescription(B_TRANSLATE("HaikuCode project")));
+			type.SetShortDescription(
+				B_TRANSLATE("HiLo Developer Studio project")));
 	}
 	if (type.GetLongDescription(text) != B_OK) {
 		ReportTypeError("set its long description",
-			type.SetLongDescription(B_TRANSLATE("HaikuCode project file")));
+			type.SetLongDescription(
+				B_TRANSLATE("HiLo Developer Studio project file")));
 	}
 
 	BMessage extensions;
@@ -115,7 +117,11 @@ CompleteProjectFileType()
 		|| !extensions.HasString("extensions")) {
 		extensions.MakeEmpty();
 		status = extensions.AddString("extensions",
-			HaikuCode::kProjectFileExtension);
+			HiLo::kProjectFileExtension);
+		if (status == B_OK) {
+			status = extensions.AddString("extensions",
+				HiLo::kLegacyProjectFileExtension);
+		}
 		if (status == B_OK)
 			status = type.SetFileExtensions(&extensions);
 		ReportTypeError("set its extension", status);
@@ -124,7 +130,7 @@ CompleteProjectFileType()
 	BString rule;
 	if (type.GetSnifferRule(&rule) != B_OK || rule.IsEmpty()) {
 		ReportTypeError("set its sniffer rule",
-			type.SetSnifferRule(HaikuCode::kProjectFileSnifferRule));
+			type.SetSnifferRule(HiLo::kProjectFileSnifferRule));
 	}
 
 	if (type.GetPreferredApp(text) != B_OK) {
@@ -134,7 +140,31 @@ CompleteProjectFileType()
 }
 
 
-// Gives HaikuCode's entry in the MIME database the project file icon from
+// Makes HiLo the preferred application of the project file type of
+// HaikuCode, HiLo's earlier name, while HaikuCode still is, so that the
+// .hcproj files typed with it open in HiLo. A type the user gave another
+// preferred application keeps it.
+static void
+AdoptLegacyProjectFileType()
+{
+	BMimeType type(HiLo::kLegacyProjectFileMimeType);
+	char preferred[B_MIME_TYPE_LENGTH];
+	if (type.InitCheck() != B_OK || !type.IsInstalled()
+		|| type.GetPreferredApp(preferred) != B_OK
+		|| strcasecmp(preferred, kLegacyApplicationSignature) != 0) {
+		return;
+	}
+
+	status_t status = type.SetPreferredApp(kApplicationSignature);
+	if (status != B_OK) {
+		fprintf(stderr, "HiLo: project file type %s: could not set its "
+			"preferred application: %s\n", HiLo::kLegacyProjectFileMimeType,
+			strerror(status));
+	}
+}
+
+
+// Gives HiLo's entry in the MIME database the project file icon from
 // this executable's resources, unless it has it already. The registrar
 // copies the icons of the file_types resource there too, but only when it
 // first enters the application into the database, so an icon that a later
@@ -154,7 +184,7 @@ UpdateProjectFileIcon()
 
 	uint8* icon = NULL;
 	size_t iconSize = 0;
-	status_t status = appInfo.GetIconForType(HaikuCode::kProjectFileMimeType,
+	status_t status = appInfo.GetIconForType(HiLo::kProjectFileMimeType,
 		&icon, &iconSize);
 	if (status != B_OK) {
 		ReportTypeError("read its icon from the resources", status);
@@ -165,14 +195,14 @@ UpdateProjectFileIcon()
 	uint8* current = NULL;
 	size_t currentSize = 0;
 	bool upToDate = application.GetIconForType(
-			HaikuCode::kProjectFileMimeType, &current, &currentSize) == B_OK
+			HiLo::kProjectFileMimeType, &current, &currentSize) == B_OK
 		&& currentSize == iconSize && memcmp(current, icon, iconSize) == 0;
 	// BMimeType allocates with new[], BAppFileInfo with malloc().
 	delete[] current;
 
 	if (!upToDate) {
-		ReportTypeError("set HaikuCode's icon for it",
-			application.SetIconForType(HaikuCode::kProjectFileMimeType, icon,
+		ReportTypeError("set HiLo's icon for it",
+			application.SetIconForType(HiLo::kProjectFileMimeType, icon,
 				iconSize));
 	}
 	free(icon);
@@ -187,7 +217,7 @@ App::App()
 {
 	status_t status = fSettings.Load();
 	if (status != B_OK && status != B_ENTRY_NOT_FOUND) {
-		fprintf(stderr, "HaikuCode: could not load settings: %s\n",
+		fprintf(stderr, "HiLo: could not load settings: %s\n",
 			strerror(status));
 	}
 
@@ -195,6 +225,7 @@ App::App()
 	// before ReadyToRun(), and opening a project file sets its type when
 	// the type is installed.
 	CompleteProjectFileType();
+	AdoptLegacyProjectFileType();
 	UpdateProjectFileIcon();
 }
 
@@ -242,7 +273,7 @@ App::ArgvReceived(int32 argc, char** argv)
 		if (status == B_OK)
 			status = message.AddRef("refs", &ref);
 		if (status != B_OK) {
-			fprintf(stderr, "HaikuCode: %s: %s\n", argv[i],
+			fprintf(stderr, "HiLo: %s: %s\n", argv[i],
 				strerror(status));
 		}
 	}
@@ -264,20 +295,21 @@ App::RefsReceived(BMessage* message)
 void
 App::AboutRequested()
 {
-	BString text(B_TRANSLATE("HaikuCode %version%\n\n"
-		"An Xcode-style IDE for Haiku.\n\n"
-		"Copyright 2026, HaikuCode contributors.\n"
-		"HaikuCode's own code is distributed under the terms of the MIT "
-		"License. The Markdown preview includes code from Markedly, which is "
-		"under its own licence (MIT or commercial); the binaries Druware "
+	BString text(B_TRANSLATE("HiLo Developer Studio. Ideas to "
+		"Applications.\n\n"
+		"%version%\n\n"
+		"Copyright 2026, HiLo Developer Studio contributors.\n"
+		"HiLo Developer Studio's own code is distributed under the terms of "
+		"the MIT License. The Markdown preview includes code from Markedly, "
+		"which is under its own licence (MIT or commercial); the binaries Druware "
 		"Software Designs distributes include it under the commercial "
 		"licence. See docs/licensing.md."));
 	const BString version = ResourceVersion();
 	if (version.IsEmpty())
-		text.ReplaceFirst(" %version%", "");
+		text.ReplaceFirst("%version%\n\n", "");
 	text.ReplaceAll("%version%", version.String());
 
-	BAlert* alert = new (std::nothrow) BAlert(B_TRANSLATE("About HaikuCode"),
+	BAlert* alert = new (std::nothrow) BAlert(B_TRANSLATE("About HiLo"),
 		text.String(), B_TRANSLATE("OK"));
 	if (alert == NULL)
 		return;
@@ -295,7 +327,7 @@ App::QuitRequested()
 
 	status_t status = fSettings.Save();
 	if (status != B_OK) {
-		fprintf(stderr, "HaikuCode: could not save settings: %s\n",
+		fprintf(stderr, "HiLo: could not save settings: %s\n",
 			strerror(status));
 	}
 	return true;
@@ -310,7 +342,7 @@ App::_ShowWindow()
 
 	MainWindow* window = new (std::nothrow) MainWindow(&fSettings);
 	if (window == NULL) {
-		fprintf(stderr, "HaikuCode: could not create the main window\n");
+		fprintf(stderr, "HiLo: could not create the main window\n");
 		return B_NO_MEMORY;
 	}
 
@@ -331,7 +363,7 @@ App::_PostToWindow(BMessage* message)
 	if (status == B_OK)
 		status = fWindowMessenger.SendMessage(message);
 	if (status != B_OK) {
-		fprintf(stderr, "HaikuCode: could not open the requested files: %s\n",
+		fprintf(stderr, "HiLo: could not open the requested files: %s\n",
 			strerror(status));
 	}
 	return status;

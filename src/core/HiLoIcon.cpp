@@ -1,10 +1,10 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
 
-#include "HaikuCodeIcon.h"
+#include "HiLoIcon.h"
 
 #include <cmath>
 #include <cstdint>
@@ -12,7 +12,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Level-of-detail split used by Haiku's own icons: byte 21 (scale 0.329)
@@ -422,7 +422,7 @@ AddHiLoMotif(HvifIcon& icon, uint8_t black, const MotifPlacement& placement)
 
 
 HvifIcon
-HaikuCodeIcon()
+HiLoIcon()
 {
 	HvifIcon icon;
 	uint8_t black = AddSolid(icon, 0x000000);
@@ -432,7 +432,7 @@ HaikuCodeIcon()
 
 
 HvifIcon
-HaikuCodeProjectIcon()
+HiLoProjectIcon()
 {
 	// Haiku's document sheets lie flat on the floor: a parallelogram whose
 	// near-left edge falls toward the near corner and whose near-right edge
@@ -521,4 +521,4 @@ HaikuCodeProjectIcon()
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

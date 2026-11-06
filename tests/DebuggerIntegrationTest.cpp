@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -32,8 +32,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static const char* kProgram =
@@ -321,7 +321,7 @@ static const char* kSettingsProgram =
 	"main(int argc, char** argv)\n"
 	"{\n"
 	"\tchar directory[1024];\n"
-	"\tconst char* value = getenv(\"HAIKUCODE_TEST_SCHEME\");\n"
+	"\tconst char* value = getenv(\"HILO_TEST_SCHEME\");\n"
 	"\tprintf(\"argument=%s\\n\", argc > 1 ? argv[1] : \"(none)\");\n"
 	"\tprintf(\"environment=%s\\n\", value != NULL ? value : \"(unset)\");\n"
 	"\tprintf(\"directory=%s\\n\",\n"
@@ -372,7 +372,7 @@ DebuggerIntegrationTest::TestProgramSeesSchemeSettings()
 	program.workingDirectory = runDirectory;
 	program.arguments = { directory + "/settings", "two words" };
 	program.environment = {
-		{ "HAIKUCODE_TEST_SCHEME", "a \"quoted\" $value" } };
+		{ "HILO_TEST_SCHEME", "a \"quoted\" $value" } };
 	ProcessRunner runner;
 	CPPUNIT_ASSERT(runner.Start(DebugSession::LaunchCommand(gdb, program),
 		error, true));

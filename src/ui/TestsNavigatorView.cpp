@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -32,9 +32,9 @@
 #define B_TRANSLATION_CONTEXT "TestsNavigatorView"
 
 
-using HaikuCode::TestFailure;
-using HaikuCode::TestOutcome;
-using HaikuCode::TestStatus;
+using HiLo::TestFailure;
+using HiLo::TestOutcome;
+using HiLo::TestStatus;
 
 
 enum {
@@ -433,7 +433,7 @@ TestsNavigatorView::MessageReceived(BMessage* message)
 
 
 void
-TestsNavigatorView::SetProject(const HaikuCode::Project& project)
+TestsNavigatorView::SetProject(const HiLo::Project& project)
 {
 	if (!fHasProject || project.directory != fDirectory) {
 		// Another project: what runs is for the previous one.
@@ -461,8 +461,8 @@ TestsNavigatorView::SetProject(const HaikuCode::Project& project)
 
 	// The targets found before keep their tests and outcomes.
 	std::vector<TargetTests> targets;
-	for (const HaikuCode::Target& target : project.targets) {
-		if (target.type != HaikuCode::TargetType::UnitTest)
+	for (const HiLo::Target& target : project.targets) {
+		if (target.type != HiLo::TargetType::UnitTest)
 			continue;
 		TargetTests* existing = _FindTarget(target.name);
 		if (existing != NULL)
@@ -712,7 +712,7 @@ TestsNavigatorView::_StartList(const std::string& target, bool forRun)
 	fOutput.clear();
 	std::string error;
 	status_t status = fRunner->Start(
-		HaikuCode::TestListCommand(fDirectory, productPath),
+		HiLo::TestListCommand(fDirectory, productPath),
 		kMsgTestsProcessFinished, error, false, kMsgTestsOutput);
 	if (status != B_OK) {
 		if (error.empty())
@@ -755,7 +755,7 @@ TestsNavigatorView::_StartTestRun()
 
 	std::string error;
 	status_t status = fRunner->Start(
-		HaikuCode::TestRunCommand(fDirectory, _ProductPath(fRunTarget),
+		HiLo::TestRunCommand(fDirectory, _ProductPath(fRunTarget),
 			names),
 		kMsgTestsProcessFinished, error, false, kMsgTestsOutput);
 	if (status != B_OK) {
@@ -875,7 +875,7 @@ TestsNavigatorView::_ListFinished(int32 exitCode)
 		output += line;
 		output += '\n';
 	}
-	const std::vector<std::string> names = HaikuCode::ParseTestList(output);
+	const std::vector<std::string> names = HiLo::ParseTestList(output);
 	const bool changed = tests->state != kListed || tests->tests != names;
 	tests->state = kListed;
 	tests->tests = names;
@@ -900,13 +900,13 @@ TestsNavigatorView::_ListFinished(int32 exitCode)
 void
 TestsNavigatorView::_RunOutput(const std::string& line)
 {
-	const HaikuCode::TestSummary before = fParser.Summary();
+	const HiLo::TestSummary before = fParser.Summary();
 	if (!fParser.AddLine(line)) {
 		_Log(line.c_str());
 		return;
 	}
 
-	const HaikuCode::TestSummary& summary = fParser.Summary();
+	const HiLo::TestSummary& summary = fParser.Summary();
 	if (summary.seen && (!before.seen || summary.ran != before.ran
 			|| summary.passed != before.passed
 			|| summary.failed != before.failed
@@ -987,7 +987,7 @@ TestsNavigatorView::_EndRun(int32 exitCode, bool ran)
 	if (!fRunActive)
 		return;
 
-	const HaikuCode::TestSummary& summary = fParser.Summary();
+	const HiLo::TestSummary& summary = fParser.Summary();
 	const bool hasSummary = ran && summary.seen;
 	if (hasSummary) {
 		fRunSummary = B_TRANSLATE("%passed% passed, %failed% failed, "
@@ -1010,7 +1010,7 @@ TestsNavigatorView::_EndRun(int32 exitCode, bool ran)
 
 void
 TestsNavigatorView::_PostFinished(const char* target, int32 exitCode,
-	const HaikuCode::TestSummary* summary)
+	const HiLo::TestSummary* summary)
 {
 	if (Window() == NULL)
 		return;
@@ -1125,7 +1125,7 @@ TestsNavigatorView::_AddTargetItems(const TargetTests& target)
 	for (const std::string& test : target.tests) {
 		std::vector<std::string> suites;
 		std::string testName;
-		HaikuCode::SplitTestName(test, suites, testName);
+		HiLo::SplitTestName(test, suites, testName);
 		TestNode* node = &root;
 		std::string path;
 		for (const std::string& suite : suites) {

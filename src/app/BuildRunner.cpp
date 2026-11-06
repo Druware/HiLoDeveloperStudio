@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -58,7 +58,7 @@ BuildRunner::~BuildRunner()
 
 
 status_t
-BuildRunner::Start(const HaikuCode::Command& command, uint32 finishedWhat,
+BuildRunner::Start(const HiLo::Command& command, uint32 finishedWhat,
 	std::string& error, bool openStdin, uint32 outputWhat)
 {
 	if (IsRunning()) {

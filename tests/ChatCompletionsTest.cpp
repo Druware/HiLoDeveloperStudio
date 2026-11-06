@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -20,8 +20,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 typedef ChatReplyAssembler::Change Change;
@@ -196,7 +196,7 @@ ChatCompletionsTest::TestMessages()
 {
 	std::vector<ChatMessage> messages(4);
 	messages[0].role = "user";
-	messages[0].blocks = { TextBlock("[HaikuCode] Mode note", true),
+	messages[0].blocks = { TextBlock("[HiLo] Mode note", true),
 		TextBlock("Read main.cpp") };
 
 	ChatContentBlock thinking;
@@ -217,7 +217,7 @@ ChatCompletionsTest::TestMessages()
 	CPPUNIT_ASSERT_EQUAL(std::string("["
 		"{\"role\":\"system\",\"content\":\"Prompt\"},"
 		"{\"role\":\"user\",\"content\":"
-			"\"[HaikuCode] Mode note\\n\\nRead main.cpp\"},"
+			"\"[HiLo] Mode note\\n\\nRead main.cpp\"},"
 		"{\"role\":\"assistant\",\"content\":\"I'll read it.\","
 			"\"tool_calls\":[") + kFirstToolCall + ","
 			"{\"id\":\"call_build\",\"type\":\"function\",\"function\":"
@@ -235,7 +235,7 @@ ChatCompletionsTest::TestMessages()
 	// Without a system prompt there is no system message.
 	std::vector<ChatMessage> first(messages.begin(), messages.begin() + 1);
 	CPPUNIT_ASSERT_EQUAL(std::string("[{\"role\":\"user\",\"content\":"
-		"\"[HaikuCode] Mode note\\n\\nRead main.cpp\"}]"),
+		"\"[HiLo] Mode note\\n\\nRead main.cpp\"}]"),
 		ChatCompletionsMessages("", first).Serialize());
 }
 

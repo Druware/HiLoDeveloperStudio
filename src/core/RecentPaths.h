@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef RECENT_PATHS_H
@@ -11,7 +11,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The list behind File > Open Recent: absolute paths of projects and files,
@@ -44,7 +44,7 @@ std::vector<std::string> RecentPathLabels(
 	const std::vector<std::string>& paths);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // RECENT_PATHS_H

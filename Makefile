@@ -1,15 +1,15 @@
-## HaikuCode: Haiku Generic Makefile v2.6 ##
+## HiLo: Haiku Generic Makefile v2.6 ##
 #
-# Copyright 2026, HaikuCode contributors.
+# Copyright 2026, HiLo Developer Studio contributors.
 # All rights reserved. Distributed under the terms of the MIT License.
 #
-# Builds the HaikuCode application on Haiku with the standard
+# Builds the HiLo application on Haiku with the standard
 # makefile-engine. "make test" runs the portable core unit tests
 # (see Makefile.host).
 
-NAME = HaikuCode
+NAME = HiLo
 TYPE = APP
-APP_MIME_SIG = x-vnd.Druware-HaikuCode
+APP_MIME_SIG = x-vnd.Druware-HiLo
 
 SRCS = \
 	src/app/ApiKeyStore.cpp \
@@ -36,12 +36,13 @@ SRCS = \
 	src/core/GdbMi.cpp \
 	src/core/GitChanges.cpp \
 	src/core/GitStatus.cpp \
-	src/core/HaikuCodeIcon.cpp \
 	src/core/HelpPaths.cpp \
+	src/core/HiLoIcon.cpp \
 	src/core/HvifSvg.cpp \
 	src/core/HvifWriter.cpp \
 	src/core/Json.cpp \
 	src/core/JsonOutline.cpp \
+	src/core/KeyStoreIdentifiers.cpp \
 	src/core/LineDiff.cpp \
 	src/core/MakefileGenerator.cpp \
 	src/core/NavigatorIcons.cpp \
@@ -55,6 +56,7 @@ SRCS = \
 	src/core/ProjectTemplates.cpp \
 	src/core/RecentPaths.cpp \
 	src/core/SchemeEdit.cpp \
+	src/core/SettingsDirectory.cpp \
 	src/core/SseParser.cpp \
 	src/core/SymbolIndex.cpp \
 	src/core/SymbolScanner.cpp \
@@ -114,7 +116,7 @@ SRCS = \
 	third_party/markedly/kit/third_party/md4c/entity.c \
 	third_party/markedly/kit/third_party/md4c/md4c.c
 
-RDEFS = resources/HaikuCode.rdef
+RDEFS = resources/HiLo.rdef
 
 # The Locale Kit is part of libbe; liblocalestub provides the
 # per-application catalog used by B_TRANSLATE(); libtracker provides

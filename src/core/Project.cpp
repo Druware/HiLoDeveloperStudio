@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -7,7 +7,7 @@
 #include "Project.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 struct TargetTypeEntry {
@@ -284,4 +284,4 @@ operator==(const Project& a, const Project& b)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

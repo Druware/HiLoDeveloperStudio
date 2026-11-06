@@ -17,7 +17,7 @@ event: content_block_start
 data: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_01XsP4nTc8WqM2zKv6RbLy9G","name":"write_file","input":{}}}
 
 event: content_block_delta
-data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"path\": \"README.md\", \"contents\": \"# HaikuCode\\n\\nA native"}}
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"path\": \"README.md\", \"contents\": \"# HiLo\\n\\nA native"}}
 
 event: content_block_delta
 data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":" IDE for Haiku, modeled on"}}

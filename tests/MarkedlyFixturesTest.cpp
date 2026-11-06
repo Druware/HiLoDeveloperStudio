@@ -1,6 +1,6 @@
 // Part of Markedly (Druware Software Designs), copied from libs/markedlykit
 // at commit 80fb040; see third_party/markedly/PROVENANCE.md for the licence.
-// Ported to HaikuCode's test harness from
+// Ported to HiLo's test harness from
 // libs/markedlykit/tests/FixtureTests.cpp.
 /*
  * FixtureTests.cpp -- §12 item 1: every fixtures/render pair, byte for byte.
@@ -9,7 +9,7 @@
  * and compared with NN-name.tree, read as bytes. An .md with no .tree, or a
  * .tree with no .md, is a failure. README.md is documentation, not a fixture.
  *
- * In HaikuCode the fixtures are vendored in third_party/markedly/fixtures/
+ * In HiLo the fixtures are vendored in third_party/markedly/fixtures/
  * render and the §8 text codec is not, so the files are compared exactly as
  * they are on disk; they must hold no CR (the codec would have turned CR LF
  * into LF), which .gitattributes keeps true on every checkout.
@@ -41,7 +41,7 @@
 
 
 using namespace markedlykit;
-using namespace HaikuCodeTest;
+using namespace HiLoTest;
 
 
 static const char* kFixturesDirectory = "third_party/markedly/fixtures/render";

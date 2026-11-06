@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -62,7 +62,7 @@ std::vector<BreakpointStore::Breakpoint>
 BreakpointStore::All() const
 {
 	std::vector<Breakpoint> breakpoints;
-	for (const HaikuCode::SourceBreakpoint& source : fTable.All()) {
+	for (const HiLo::SourceBreakpoint& source : fTable.All()) {
 		Breakpoint breakpoint;
 		breakpoint.path = source.path.c_str();
 		breakpoint.line = source.line;
@@ -80,19 +80,19 @@ BreakpointStore::Clear()
 
 
 // The flat list of 1.0.1-alpha says nothing about projects, and a project
-// may lie inside another one's directory (examples/HelloHaiku in HaikuCode),
+// may lie inside another one's directory (examples/HelloHaiku in HiLo),
 // so its breakpoints are given no project rather than a guessed one.
 status_t
 BreakpointStore::Load(const BMessage& archive)
 {
 	const std::string project = fTable.Project();
-	fTable = HaikuCode::BreakpointTable();
+	fTable = HiLo::BreakpointTable();
 	fTable.SetProject(project);
 
 	const bool hasProjects = archive.HasString(kFieldProject);
 	const char* path;
 	for (int32 i = 0; archive.FindString(kFieldPath, i, &path) == B_OK; i++) {
-		HaikuCode::SourceBreakpoint breakpoint;
+		HiLo::SourceBreakpoint breakpoint;
 		breakpoint.path = path;
 		int32 line;
 		status_t status = archive.FindInt32(kFieldLine, i, &line);
@@ -113,7 +113,7 @@ status_t
 BreakpointStore::Save(BMessage& archive) const
 {
 	archive.MakeEmpty();
-	for (const HaikuCode::SourceBreakpoint& breakpoint : fTable.Stored()) {
+	for (const HiLo::SourceBreakpoint& breakpoint : fTable.Stored()) {
 		status_t status = archive.AddString(kFieldProject,
 			breakpoint.project.c_str());
 		if (status == B_OK)

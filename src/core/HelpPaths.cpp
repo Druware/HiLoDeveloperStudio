@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -9,7 +9,7 @@
 #include <algorithm>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Appends directory/relativePath, unless the directory is empty or the path
@@ -37,13 +37,13 @@ HelpSearchPaths(const std::string& systemDocumentationDirectory,
 {
 	std::vector<std::string> paths;
 	AddPath(paths, systemDocumentationDirectory,
-		"packages/haikucode/user-guide.md");
+		"packages/hilo/user-guide.md");
 	AddPath(paths, userNonPackagedDocumentationDirectory,
-		"haikucode/user-guide.md");
+		"hilo/user-guide.md");
 	AddPath(paths, executableDirectory, "../docs/user-guide.md");
 	AddPath(paths, executableDirectory, "docs/user-guide.md");
 	return paths;
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

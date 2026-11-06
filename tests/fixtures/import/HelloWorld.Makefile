@@ -1,10 +1,10 @@
 ## Haiku Generic Makefile v2.6 ##
 # HelloWorld: the makefile-engine template filled in, for ProjectImportTest.
-# Copyright 2026, HaikuCode contributors. MIT License.
+# Copyright 2026, HiLo Developer Studio contributors. MIT License.
 
 NAME = HelloWorld
 TYPE = APP
-APP_MIME_SIG = x-vnd.HaikuCode-HelloWorld
+APP_MIME_SIG = x-vnd.HiLo-HelloWorld
 
 SOURCE_DIR = src
 

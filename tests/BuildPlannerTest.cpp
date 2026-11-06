@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -22,8 +22,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static const time_t kOldTime = 1000000000;
@@ -35,7 +35,7 @@ FixtureIn(const std::string& directory)
 	Project project;
 	std::string error;
 	CPPUNIT_ASSERT(ProjectFile::Parse(ReadTextFile(
-		SourcePath("examples/HelloHaiku/HelloHaiku.hcproj")), project,
+		SourcePath("examples/HelloHaiku/HelloHaiku.hiloproj")), project,
 		error));
 	project.directory = directory;
 	return project;

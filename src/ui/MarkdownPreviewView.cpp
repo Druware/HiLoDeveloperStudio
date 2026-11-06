@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -148,13 +148,13 @@ MarkdownPreviewView::SetMarkdown(const char* text, int32 length)
 		if (fSyncRequested)
 			_ScrollToSyncedLine();
 	} catch (const markedlykit::ParseError& error) {
-		fprintf(stderr, "HaikuCode: Markdown parse failed, preview kept: "
+		fprintf(stderr, "HiLo: Markdown parse failed, preview kept: "
 			"%s\n", error.what());
 	} catch (const std::bad_alloc& error) {
-		fprintf(stderr, "HaikuCode: out of memory, Markdown preview kept: "
+		fprintf(stderr, "HiLo: out of memory, Markdown preview kept: "
 			"%s\n", error.what());
 	} catch (const std::exception& error) {
-		fprintf(stderr, "HaikuCode: Markdown preview failed, preview kept: "
+		fprintf(stderr, "HiLo: Markdown preview failed, preview kept: "
 			"%s\n", error.what());
 	}
 }
@@ -224,11 +224,11 @@ MarkdownPreviewView::_ScrollToSyncedLine()
 
 	int32 length = fPreview->TextLength();
 	if (!fSyncAnchorsValid) {
-		fSyncAnchors = HaikuCode::FindPreviewAnchors(fSyncHeadingTexts,
+		fSyncAnchors = HiLo::FindPreviewAnchors(fSyncHeadingTexts,
 			fSyncHeadingLines, std::string(fPreview->Text(), length));
 		fSyncAnchorsValid = true;
 	}
-	int32 offset = HaikuCode::PreviewOffsetForLine(fSyncLine,
+	int32 offset = HiLo::PreviewOffsetForLine(fSyncLine,
 		fSyncLineCount, fSyncAnchors, length);
 
 	// PointAt() gives the top of the offset's line in view coordinates, the

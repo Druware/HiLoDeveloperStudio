@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -9,7 +9,7 @@
 #include <cstring>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 struct ResultMarker {
@@ -384,4 +384,4 @@ TestRunCommand(const std::string& projectDirectory,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

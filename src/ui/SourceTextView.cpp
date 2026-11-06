@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -298,10 +298,10 @@ SourceTextView::SetModified(bool modified)
 
 
 void
-SourceTextView::SetLanguage(HaikuCode::SourceLanguage language)
+SourceTextView::SetLanguage(HiLo::SourceLanguage language)
 {
 	fHighlighter.SetLanguage(language);
-	SetStylable(language != HaikuCode::SourceLanguage::None);
+	SetStylable(language != HiLo::SourceLanguage::None);
 }
 
 
@@ -310,7 +310,7 @@ SourceTextView::LoadText(const char* text, int32 length)
 {
 	// Deleting the old text keeps the style of its first character for new
 	// text, so the old text is made plain first.
-	rgb_color plain = SyntaxTheme::ColorFor(HaikuCode::TokenKind::Plain);
+	rgb_color plain = SyntaxTheme::ColorFor(HiLo::TokenKind::Plain);
 	SetFontAndColor(0, TextLength(), be_fixed_font, B_FONT_ALL, &plain);
 
 	fAnnotations.clear();
@@ -329,7 +329,7 @@ SourceTextView::HighlightAll()
 	if (!_IsHighlighting())
 		return;
 
-	std::vector<HaikuCode::Token> tokens
+	std::vector<HiLo::Token> tokens
 		= fHighlighter.Highlight(std::string(Text(), TextLength()));
 	_ApplyTokens(tokens, 0, TextLength());
 }
@@ -404,12 +404,12 @@ SourceTextView::ExecutionLine() const
 
 void
 SourceTextView::SetLineChanges(
-	const std::vector<HaikuCode::LineChange>& changes)
+	const std::vector<HiLo::LineChange>& changes)
 {
 	if (changes.size() == fLineChanges.size()
 		&& std::equal(changes.begin(), changes.end(), fLineChanges.begin(),
-			[](const HaikuCode::LineChange& a,
-				const HaikuCode::LineChange& b) {
+			[](const HiLo::LineChange& a,
+				const HiLo::LineChange& b) {
 				return a.line == b.line && a.kind == b.kind;
 			})) {
 		return;
@@ -421,7 +421,7 @@ SourceTextView::SetLineChanges(
 }
 
 
-const std::vector<HaikuCode::LineChange>&
+const std::vector<HiLo::LineChange>&
 SourceTextView::LineChanges() const
 {
 	return fLineChanges;
@@ -519,8 +519,8 @@ SourceTextView::ReplaceAll(const char* needle, const char* replacement,
 		return 0;
 
 	if (regex) {
-		const std::vector<HaikuCode::SearchReplacement> edits
-			= HaikuCode::ReplacementEdits(std::string(Text(), TextLength()),
+		const std::vector<HiLo::SearchReplacement> edits
+			= HiLo::ReplacementEdits(std::string(Text(), TextLength()),
 				needle, replacement != NULL ? replacement : "", matchCase,
 				true);
 		if (edits.empty())
@@ -528,7 +528,7 @@ SourceTextView::ReplaceAll(const char* needle, const char* replacement,
 
 		int32 shift = 0;
 		int32 caret = 0;
-		for (const HaikuCode::SearchReplacement& edit : edits) {
+		for (const HiLo::SearchReplacement& edit : edits) {
 			const int32 start = edit.start + shift;
 			const int32 length = edit.replacement.size();
 			Delete(start, start + edit.length);
@@ -643,7 +643,7 @@ SourceTextView::DeleteText(int32 fromOffset, int32 toOffset)
 bool
 SourceTextView::_IsHighlighting() const
 {
-	return fHighlighter.Language() != HaikuCode::SourceLanguage::None;
+	return fHighlighter.Language() != HiLo::SourceLanguage::None;
 }
 
 
@@ -671,7 +671,7 @@ SourceTextView::_Update(int32 firstLine, int32 lineDelta)
 
 	int32 offset = 0;
 	int32 length = 0;
-	std::vector<HaikuCode::Token> tokens = fHighlighter.Update(
+	std::vector<HiLo::Token> tokens = fHighlighter.Update(
 		std::string(Text(), TextLength()), firstLine, lineDelta, offset,
 		length);
 	_ApplyTokens(tokens, offset, offset + length);
@@ -738,8 +738,8 @@ SourceTextView::_ShiftLineChanges(int32 firstLine, int32 lineDelta)
 	if (lineDelta == 0 || fLineChanges.empty())
 		return;
 
-	std::vector<HaikuCode::LineChange> shifted;
-	for (HaikuCode::LineChange change : fLineChanges) {
+	std::vector<HiLo::LineChange> shifted;
+	for (HiLo::LineChange change : fLineChanges) {
 		const int32 index = change.line - 1;
 		if (index > firstLine) {
 			if (lineDelta < 0 && index <= firstLine - lineDelta)
@@ -811,7 +811,7 @@ SourceTextView::_DrawAnnotation(const Annotation& annotation,
 // Applies the tokens, which cover startOffset to endOffset, as one style run
 // per token. SetRunArray() takes run offsets relative to its start offset.
 void
-SourceTextView::_ApplyTokens(const std::vector<HaikuCode::Token>& tokens,
+SourceTextView::_ApplyTokens(const std::vector<HiLo::Token>& tokens,
 	int32 startOffset, int32 endOffset)
 {
 	if (tokens.empty() || startOffset >= endOffset)

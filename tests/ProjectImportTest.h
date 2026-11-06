@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PROJECT_IMPORT_TEST_H
@@ -23,7 +23,7 @@ public:
 			void				TestMakefileFunctions();
 			void				TestMakefileShellFind();
 			void				TestMakefileWithoutSrcs();
-			void				TestHaikuCodeMakefile();
+			void				TestHiLoMakefile();
 			void				TestJamfileNetworkStatus();
 			void				TestJamfileTelnet();
 			void				TestJamfileInspector();

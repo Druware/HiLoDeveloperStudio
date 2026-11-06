@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -9,7 +9,7 @@
 #include <algorithm>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Returns the first occurrence of part at or after from that starts a line
@@ -87,4 +87,4 @@ FindPreviewAnchors(const std::vector<std::string>& headingTexts,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

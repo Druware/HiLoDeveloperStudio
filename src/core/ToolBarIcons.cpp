@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -13,7 +13,7 @@
 #include "NavigatorIcons.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The tool bar glyphs are drawn flat like the navigator tab glyphs: they
@@ -690,4 +690,4 @@ ToolBarIconName(ToolBarIcon icon)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

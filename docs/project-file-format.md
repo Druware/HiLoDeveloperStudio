@@ -1,6 +1,6 @@
-# HaikuCode project file format, version 3
+# HiLo project file format, version 3
 
-A HaikuCode project is described by a single UTF-8 text file named `<Name>.hcproj` in the project directory. This document is the specification implemented by `ProjectFile` in `src/core/`. The reference example is `examples/HelloHaiku/HelloHaiku.hcproj`, which is also the parser test fixture and is still written as version 1 (see "Format versions"); a version 2 example is under "Example". Words in this document: MUST, MUST NOT and MAY have their usual normative meaning.
+A HiLo Developer Studio project is described by a single UTF-8 text file named `<Name>.hiloproj` in the project directory. Files named `<Name>.hcproj`, written by HaikuCode (HiLo's name up to and including 1.0.4 alpha), have the same format and are still read; see "Older project files". This document is the specification implemented by `ProjectFile` in `src/core/`. The reference example is `examples/HelloHaiku/HelloHaiku.hiloproj`, which is also the parser test fixture and is still written as version 1 (see "Format versions"); a version 2 example is under "Example". Words in this document: MUST, MUST NOT and MAY have their usual normative meaning.
 
 ## Lexical rules
 
@@ -46,7 +46,7 @@ Configurations MUST precede targets in the file (see per-configuration settings)
 | Key | Repeatable | Meaning |
 |---|---|---|
 | `type` | no | One of `application`, `command-line-tool`, `shared-library`, `static-library`, `unit-test` (see below) |
-| `signature` | no | Application MIME signature, e.g. `application/x-vnd.HaikuCode-HelloHaiku`. Meaningful for applications |
+| `signature` | no | Application MIME signature, e.g. `application/x-vnd.HiLo-HelloHaiku`. Meaningful for applications |
 | `jam-target` | no | Since version 3. The jam target that builds this target: Build runs `jam -q -j<N> <jam-target>` in the project directory instead of `make` on a generated Makefile (see below) |
 | `source` | yes | Source file path (`.c`, `.cpp`, ...) |
 | `header` | yes | Header file path |
@@ -101,12 +101,12 @@ Disambiguating `setting`: the first word after `setting` is treated as a configu
 | `debug-configuration` | no | 2 | The same for Debug |
 | `test-configuration` | no | 2 | The same for Product > Test, which builds every unit-test target in it when this is the active scheme |
 | `argument` | yes | 1 | One command-line argument for Run and Debug, in order. The value is one argument (inner spaces preserved; leading and trailing whitespace is lost, see limitations) |
-| `environment NAME=value` | yes | 2 | A variable set for Run and Debug on top of the environment HaikuCode itself has. `NAME` is made of ASCII letters, digits and `_` and does not start with a digit; the text before the first `=` is the name and the text after it the value, each trimmed of leading and trailing blanks. The value may be empty and may contain `=` and spaces. A later entry for the same name replaces an earlier one, and any inherited variable of that name |
+| `environment NAME=value` | yes | 2 | A variable set for Run and Debug on top of the environment the IDE itself has. `NAME` is made of ASCII letters, digits and `_` and does not start with a digit; the text before the first `=` is the name and the text after it the value, each trimmed of leading and trailing blanks. The value may be empty and may contain `=` and spaces. A later entry for the same name replaces an earlier one, and any inherited variable of that name |
 | `working-directory <path>` | no | 2 | The directory Run and Debug start in: relative to the project directory, unless it begins with `/`. Absent: the project directory |
 
 The non-repeatable keys follow the parser's usual rule: a second one replaces the first, so the last wins (the unknown-configuration check below uses the line of the one that won). A scheme names one target; the configurations name what that target is built with for each action, and Run and Debug share the arguments, the environment and the working directory. The configuration keys of version 2 are optional; the three that are empty mean the `configuration`, which the file still has to give.
 
-The environment is applied as in `NAME=value program` in a shell: the child process gets HaikuCode's own environment with the entries set in file order. `argument`, `environment` and `working-directory` do not affect Build, Clean and Test.
+The environment is applied as in `NAME=value program` in a shell: the child process gets the IDE's own environment with the entries set in file order. `argument`, `environment` and `working-directory` do not affect Build, Clean and Test.
 
 A target with no `scheme` block of its own is not a project without a scheme: the IDE lists a default scheme for it (the configuration `Debug` if the project declares one, else its first, and nothing else) and writes it into the file only when it is saved from the Scheme editor. The default schemes exist only in the IDE; a file never says "default". See "Default schemes".
 
@@ -122,7 +122,7 @@ Default schemes are a property of the IDE, not of the file (`AvailableSchemes` i
 | 2 | 2026-11-03 (the Scheme editor) | Inside `scheme`: `run-configuration`, `debug-configuration`, `test-configuration`, `environment` and `working-directory` |
 | 3 | 2026-11-05 (targets built by jam) | Inside `target`: `jam-target` |
 
-The parser reads versions 1, 2 and 3. The writer writes the lowest version that can represent the project (`RequiredFormatVersion` in `src/core/ProjectFile.h`): `format 3` when some target has a `jam-target`, else `format 2` when some scheme has a `run-configuration`, a `debug-configuration`, a `test-configuration`, an `environment` entry or a `working-directory`, else `format 1`. Version 3 is a version of its own, not an additive key, because a build that predates it would ignore `jam-target` as an unknown key, build the target with a generated Makefile, which fails for a kernel add-on, and drop the key on its next save. So a file written as version 2 whose last such scheme was edited or deleted is written back as `format 1`, and a `format 2` file that uses none of the keys is written as `format 1` at its next save. The parser sets the project's version to the one its content needs, whatever the file declares, so `Project::formatVersion` is never higher than needed. The reason is that a build that reads only version 1 (1.0.1 alpha refuses a `format` above 1, which its parser shows; this was not tried on Haiku) keeps opening every project that uses none of the new keys, including HaikuCode's own, and refuses a project that does use them instead of silently dropping the keys on its first save. A newer file than the parser knows, a `format 3`, is an error that names version 2 as the newest.
+The parser reads versions 1, 2 and 3. The writer writes the lowest version that can represent the project (`RequiredFormatVersion` in `src/core/ProjectFile.h`): `format 3` when some target has a `jam-target`, else `format 2` when some scheme has a `run-configuration`, a `debug-configuration`, a `test-configuration`, an `environment` entry or a `working-directory`, else `format 1`. Version 3 is a version of its own, not an additive key, because a build that predates it would ignore `jam-target` as an unknown key, build the target with a generated Makefile, which fails for a kernel add-on, and drop the key on its next save. So a file written as version 2 whose last such scheme was edited or deleted is written back as `format 1`, and a `format 2` file that uses none of the keys is written as `format 1` at its next save. The parser sets the project's version to the one its content needs, whatever the file declares, so `Project::formatVersion` is never higher than needed. The reason is that a build that reads only version 1 (1.0.1 alpha refuses a `format` above 1, which its parser shows; this was not tried on Haiku) keeps opening every project that uses none of the new keys, including the IDE's own, and refuses a project that does use them instead of silently dropping the keys on its first save. A newer file than the parser knows, a `format 3`, is an error that names version 2 as the newest.
 
 Both round-trip guarantees of "Canonical writer order" hold for version 2 (parse, write, parse gives an equal project; write, parse, write gives the same text), which `ProjectFileTest` checks with a canonical version 2 file, with a `format 2` declaration with none of the keys, and with the keys under a `format 1` declaration.
 
@@ -179,11 +179,21 @@ Notes:
 
 ## File type
 
-A project file has the MIME type `text/x-vnd.Druware-HaikuCode-project` (`kProjectFileMimeType` in `src/core/ProjectFile.h`), a text subtype so that text editors still offer to open it, and the extension `hcproj`. HaikuCode installs the type at launch, or completes what is missing of it: the descriptions "HaikuCode project" and "HaikuCode project file", the extension, the sniffer rule `0.50 ("# HaikuCode project file")` and HaikuCode as the preferred application. The sniffer rule is the header line that the writer emits as the first line of every file (`kProjectFileHeader`), at a priority above the 0.25 of Haiku's text sniffer, which would otherwise type the file text/plain before the extension is looked at; a hand-written file that does not start with that line is typed text/plain by Haiku's sniffer until HaikuCode opens it and sets the type. HaikuCode gives a project file it opens that type when the file has none, text/plain or application/octet-stream, and leaves any other type alone. The icon is supplied by HaikuCode (see "Project file type and icon" in `docs/architecture.md`). The type is not part of the file's text and does not change the format.
+A project file has the MIME type `text/x-vnd.Druware-HiLo-project` (`kProjectFileMimeType` in `src/core/ProjectFile.h`), a text subtype so that text editors still offer to open it, and the extension `hiloproj` (`kProjectFileExtension`); the older extension `hcproj` (`kLegacyProjectFileExtension`) belongs to the same type. HiLo installs the type at launch, or completes what is missing of it: the descriptions "HiLo project" and "HiLo project file", the extensions, the sniffer rule `0.50 ("# HiLo project file" | "# HaikuCode project file")` (`kProjectFileSnifferRule`) and HiLo as the preferred application. The sniffer rule matches the header line that the writer emits as the first line of every file (`kProjectFileHeader`) or the header of the older files (`kLegacyProjectFileHeader`), at a priority above the 0.25 of Haiku's text sniffer, which would otherwise type the file text/plain before the extension is looked at; a hand-written file that starts with neither line is typed text/plain by Haiku's sniffer until HiLo opens it and sets the type. HiLo gives a project file it opens that type when the file has none, text/plain or application/octet-stream, and leaves any other type alone. The icon is supplied by HiLo (see "Project file type and icon" in `docs/architecture.md`). The type is not part of the file's text and does not change the format.
+
+Up to and including 1.0.4 alpha the type was `text/x-vnd.Druware-HaikuCode-project`, with the extension `hcproj` and the sniffer rule `0.50 ("# HaikuCode project file")`. HiLo does not remove that type from the MIME database, and a file already typed with it keeps it; `docs/migrating-from-haikucode.md` says how to remove the old type and retype such files.
+
+## Older project files
+
+A `.hcproj` file is a project file of this format with the header line `# HaikuCode project file`. Nothing else differs: the header is a comment, so the parser reads either header (`kLegacyProjectFileHeader`), and every format version and key is the same.
+
+- Reading. `IsProjectFileName` accepts both extensions, so File > Open..., File > Open Recent, drag and drop, the command line and the Project navigator open a `.hcproj` like a `.hiloproj`.
+- Writing. The writer always emits the new header. A project read from `<Name>.hcproj` is saved to `<Name>.hiloproj` in the same directory (`ProjectFileSavePath`), and the IDE then works with that file; the `.hcproj` is never written or deleted. If `<Name>.hiloproj` exists already, the IDE asks before it replaces it (Cancel is the default and saves nothing).
+- A build from before the rename (1.0.4 alpha and earlier) decides by the `.hcproj` extension whether a file is a project, so it opens a `.hiloproj` as a text document in a tab, not as a project (from its code; not tried). Renaming a `.hiloproj` to `.hcproj` makes it readable there, since the header is a comment.
 
 ## Canonical writer order
 
-1. Comment header (`# HaikuCode project file`). It is also the pattern of the file type's sniffer rule (see "File type"), so the writer MUST keep it as the first line
+1. Comment header (`# HiLo project file`; files from before the rename have `# HaikuCode project file`, which the writer replaces). It is also a pattern of the file type's sniffer rule (see "File type"), so the writer MUST keep it as the first line
 2. `project`
 3. `format` (the lowest version that can represent the project, see "Format versions")
 4. configurations
@@ -196,10 +206,10 @@ Blocks are separated by one blank line. Within a scheme the writer emits `target
 
 ## Example
 
-This is the full `examples/HelloHaiku/HelloHaiku.hcproj`:
+This is the full `examples/HelloHaiku/HelloHaiku.hiloproj`:
 
 ```
-# HaikuCode project file
+# HiLo project file
 project HelloHaiku
 format 1
 
@@ -215,7 +225,7 @@ end
 
 target HelloHaiku
 	type application
-	signature application/x-vnd.HaikuCode-HelloHaiku
+	signature application/x-vnd.HiLo-HelloHaiku
 	source src/main.cpp
 	resource HelloHaiku.rdef
 	library be
@@ -240,7 +250,7 @@ For the Debug configuration the effective `CXXFLAGS` is `-Wall -Wextra`, `OPTIMI
 A version 2 file, the canonical fixture of `ProjectFileTest` (`kVersion2Text`): the scheme `App` builds Debug, runs Release, debugs Debug and tests Release, runs with two arguments and three variables (one empty, one whose value contains `=` and a space) in the directory `data/run` below the project directory, and the scheme `Tests` for the unit-test target uses an absolute working directory. It says `format 2` because `App` uses the new keys; without them the same file would be written with `format 1`.
 
 ```
-# HaikuCode project file
+# HiLo project file
 project P
 format 2
 

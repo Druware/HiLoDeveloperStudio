@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef INSPECTOR_VIEW_H
@@ -27,7 +27,7 @@ public:
 
 			void				SetFile(const entry_ref& ref);
 			void				SetProjectFile(
-									const HaikuCode::Project* project,
+									const HiLo::Project* project,
 									const char* relativePath);
 									// One check box per target under
 									// Target Membership; NULL removes them.

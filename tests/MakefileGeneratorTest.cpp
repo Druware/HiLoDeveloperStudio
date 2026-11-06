@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -21,8 +21,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static Project
@@ -31,7 +31,7 @@ LoadFixture()
 	Project project;
 	std::string error;
 	CPPUNIT_ASSERT(ProjectFile::Load(
-		SourcePath("examples/HelloHaiku/HelloHaiku.hcproj"), project, error));
+		SourcePath("examples/HelloHaiku/HelloHaiku.hiloproj"), project, error));
 	CPPUNIT_ASSERT_EQUAL(std::string(""), error);
 	return project;
 }

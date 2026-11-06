@@ -1,10 +1,10 @@
-# HaikuCode marketing and social copy
+# HiLo Developer Studio marketing and social copy
 
-Draft copy for introducing HaikuCode. Everything here is written to match the state documented in `README.md` (Status table), `docs/roadmap.md` and `docs/licensing.md` as of 2026-11-02: pre-alpha, version 0.1.0, built and verified on one Haiku R1/beta6 machine, private repository. Before posting anything, read the "Do not say" checklist at the end. Nothing here has been posted.
+Draft copy for introducing HiLo Developer Studio (HiLo for short; named HaikuCode up to and including 1.0.4 alpha). The name was changed after this copy was written; the product name below is updated, the rest still describes the state of 2026-11-02, and `docs/branding/README.md` has the brand voice, the taglines and the logo files to use with it. Everything here is written to match the state documented in `README.md` (Status table), `docs/roadmap.md` and `docs/licensing.md` as of 2026-11-02: pre-alpha, version 0.1.0, built and verified on one Haiku R1/beta6 machine, private repository. Before posting anything, read the "Do not say" checklist at the end. Nothing here has been posted.
 
 ## Tagline
 
-HaikuCode: an Xcode-style IDE for Haiku, built natively on the public Haiku API.
+HiLo Developer Studio: an Xcode-style IDE for Haiku, built natively on the public Haiku API.
 
 Alternatives:
 
@@ -14,16 +14,16 @@ Alternatives:
 
 ## 50-word description
 
-HaikuCode is a native IDE for Haiku OS, written in C++17 against the public Haiku API. It brings Xcode's one-window workflow to Haiku: navigator, editor tabs, inspector and debug area, with build, run, debug, find, git, unit tests and Markdown preview. Pre-alpha, version 0.1.0, verified on one Haiku machine.
+HiLo Developer Studio is a native IDE for Haiku OS, written in C++17 against the public Haiku API. It brings Xcode's one-window workflow to Haiku: navigator, editor tabs, inspector and debug area, with build, run, debug, find, git, unit tests and Markdown preview. Pre-alpha, version 0.1.0, verified on one Haiku machine.
 
 ## 150-word description
 
-HaikuCode is a native IDE for Haiku OS, written in C++17 against the public Haiku API. No Qt, no private headers. It follows the workflow of Apple's Xcode: one window with a navigator, an editor area with tabs, an inspector and a debug area, a toolbar of icon buttons, and a project model of targets, configurations and schemes. You can build, run and debug projects through generated Makefiles and gdb, set breakpoints and step, search and replace across a project, browse symbols, check git status and commit, and run CppUnit tests from a Tests navigator. Markdown files open beside a live preview. Under the window sits a portable core that is compiled and unit-tested on a Mac as well as on Haiku, 201 tests at the moment. HaikuCode is pre-alpha (version 0.1.0), built and verified on one Haiku R1/beta6 machine, and not available for download yet.
+HiLo Developer Studio is a native IDE for Haiku OS, written in C++17 against the public Haiku API. No Qt, no private headers. It follows the workflow of Apple's Xcode: one window with a navigator, an editor area with tabs, an inspector and a debug area, a toolbar of icon buttons, and a project model of targets, configurations and schemes. You can build, run and debug projects through generated Makefiles and gdb, set breakpoints and step, search and replace across a project, browse symbols, check git status and commit, and run CppUnit tests from a Tests navigator. Markdown files open beside a live preview. Under the window sits a portable core that is compiled and unit-tested on a Mac as well as on Haiku, 201 tests at the moment. HiLo is pre-alpha (version 0.1.0), built and verified on one Haiku R1/beta6 machine, and not available for download yet.
 
 ## Feature list
 
-- I wanted Xcode's single window on Haiku, so HaikuCode has one: a navigator with nine icon tabs (the ninth is Chat, a conversation with Claude about the open project), editor tabs with close boxes, an inspector and a debug area.
-- I build, run and stop projects from the toolbar. HaikuCode generates the Makefile, streams the output to a console, and sends compiler errors to an Issues navigator that opens the file at the line.
+- I wanted Xcode's single window on Haiku, so HiLo has one: a navigator with nine icon tabs (the ninth is Chat, a conversation with Claude about the open project), editor tabs with close boxes, an inspector and a debug area.
+- I build, run and stop projects from the toolbar. HiLo generates the Makefile, streams the output to a console, and sends compiler errors to an Issues navigator that opens the file at the line.
 - I debug through gdb with breakpoints in the gutter, an execution arrow, stack frames, a variables pane, and Continue, Pause and the three step buttons.
 - I can search and replace across the whole project from a Find navigator, and a Symbols navigator lists functions and classes (it uses ctags when installed, and a built-in outline otherwise).
 - I see git status and commit the files I choose from a Source Control navigator, without leaving the window.
@@ -35,13 +35,13 @@ HaikuCode is a native IDE for Haiku OS, written in C++17 against the public Haik
 
 ### 1. Haiku community forum (discuss.haiku-os.org, Show and tell)
 
-Suggested title: HaikuCode: an Xcode-style IDE for Haiku (pre-alpha, work in progress)
+Suggested title: HiLo Developer Studio: an Xcode-style IDE for Haiku (pre-alpha, work in progress)
 
 Length: 200 to 300 words. Tone: plain and candid, an author showing work, not selling. Attach the screenshots in the order given.
 
 Draft:
 
-> Hello everyone. I have been building an IDE for Haiku called HaikuCode, and I would like to show where it is. It is pre-alpha (version 0.1.0), and so far it has been built and verified on one machine running R1/beta6. It is not available for download yet, so this is a show and tell, not a release.
+> Hello everyone. I have been building an IDE for Haiku called HiLo Developer Studio, and I would like to show where it is. It is pre-alpha (version 0.1.0), and so far it has been built and verified on one machine running R1/beta6. It is not available for download yet, so this is a show and tell, not a release.
 >
 > The idea is to take the workflow of Xcode and give it a native Haiku home: one window with a navigator, editor tabs, an inspector and a debug area. It is C++17 against the public Haiku API only, with no Qt and no private headers. The logic that does not need the Haiku API (project files, build planning, the gdb parser, search, git status, test output) lives in a portable core with 201 unit tests that also run on a Mac.
 >
@@ -53,7 +53,7 @@ Draft:
 >
 > `project-find.png`: project-wide find in the navigator, 5 matches in 2 files, with Markdown files open beside their previews.
 >
-> `symbols-navigator.png`: the Symbols navigator, 2044 symbols for HaikuCode's own source tree.
+> `symbols-navigator.png`: the Symbols navigator, 2044 symbols for HiLo's own source tree.
 >
 > `markdown-preview.png`: a Markdown file with the editor on the left and the live preview on the right.
 >
@@ -67,27 +67,27 @@ Length: under 500 characters. Tone: short and friendly. Attach `main-window.png`
 
 Draft:
 
-> I am building HaikuCode, a native IDE for Haiku OS in C++17 on the public Haiku API (no Qt). It takes Xcode's one-window workflow: navigator, editor tabs, debug area, Makefile builds, gdb debugging, project find, git, CppUnit tests and a live Markdown preview. Pre-alpha, built on one Haiku R1/beta6 machine, not available to download yet. Screenshots attached. #HaikuOS #IDE
+> I am building HiLo Developer Studio, a native IDE for Haiku OS in C++17 on the public Haiku API (no Qt). It takes Xcode's one-window workflow: navigator, editor tabs, debug area, Makefile builds, gdb debugging, project find, git, CppUnit tests and a live Markdown preview. Pre-alpha, built on one Haiku R1/beta6 machine, not available to download yet. Screenshots attached. #HaikuOS #IDE
 
 ### 3. X and LinkedIn
 
 X: under 280 characters. Tone: one clear sentence and a hook. Attach `main-window.png`.
 
-> HaikuCode: a native, Xcode-style IDE for Haiku OS, in C++17 on the public Haiku API. Build, run, debug, find, git, unit tests and Markdown preview in one window. Pre-alpha, built on one Haiku R1/beta6 machine. #HaikuOS #IDE
+> HiLo Developer Studio: a native, Xcode-style IDE for Haiku OS, in C++17 on the public Haiku API. Build, run, debug, find, git, unit tests and Markdown preview in one window. Pre-alpha, built on one Haiku R1/beta6 machine. #HaikuOS #IDE
 
 LinkedIn: about 60 words. Tone: professional, a little reflective. Attach `main-window.png` and `tests-navigator.png`.
 
-> I have been building HaikuCode, a native IDE for Haiku OS that brings Xcode's workflow to a platform with a small tooling ecosystem. It is C++17 against the public Haiku API, with a portable core that is unit-tested on a Mac and on Haiku. It is pre-alpha (version 0.1.0) and has run on one Haiku machine so far. Feedback welcome.
+> I have been building HiLo Developer Studio, a native IDE for Haiku OS that brings Xcode's workflow to a platform with a small tooling ecosystem. It is C++17 against the public Haiku API, with a portable core that is unit-tested on a Mac and on Haiku. It is pre-alpha (version 0.1.0) and has run on one Haiku machine so far. Feedback welcome.
 
 ## About the author
 
-HaikuCode is written by Druware (Dru Satori), who builds native software for Haiku. The aim is to bring the Xcode workflow to Haiku: one window, navigators that follow Xcode's order and shortcuts, and a toolbar of icon buttons. The code is split so that everything that does not need the Haiku API lives in a portable core with its own unit tests, and the application layer on top uses only the public Haiku API. The same author's Markedly Markdown editor supplies the Markdown preview.
+HiLo Developer Studio is written by Druware (Dru Satori), who builds native software for Haiku. The aim is to bring the Xcode workflow to Haiku: one window, navigators that follow Xcode's order and shortcuts, and a toolbar of icon buttons. The code is split so that everything that does not need the Haiku API lives in a portable core with its own unit tests, and the application layer on top uses only the public Haiku API. The same author's Markedly Markdown editor supplies the Markdown preview.
 
 ## FAQ
 
-**Is it available?** Not yet. HaikuCode is pre-alpha (version 0.1.0). The repository is private for now, and there is no download and no release date.
+**Is it available?** Not yet. HiLo is pre-alpha (version 0.1.0). The repository is private for now, and there is no download and no release date.
 
-**What is the licence?** The binaries are under a commercial licence for now (decided 2026-11-03), and its terms are not written yet, so they go only to people with access to the private repository. HaikuCode's own sources are MIT, chosen provisionally, and the vendored Markedly code used for the Markdown preview is MIT or commercial (GPLv3 or commercial until 2026-11-03); the binaries include it under the commercial option. `docs/licensing.md` has the details.
+**What is the licence?** The binaries are under a commercial licence for now (decided 2026-11-03), and its terms are not written yet, so they go only to people with access to the private repository. HiLo's own sources are MIT, chosen provisionally, and the vendored Markedly code used for the Markdown preview is MIT or commercial (GPLv3 or commercial until 2026-11-03); the binaries include it under the commercial option. `docs/licensing.md` has the details.
 
 **Which Haiku does it run on?** It has been built and verified on Haiku R1/beta6 (hrev60299), 64-bit, with gcc 13.3. That is one machine; nothing else has been tried.
 
@@ -95,20 +95,20 @@ HaikuCode is written by Druware (Dru Satori), who builds native software for Hai
 
 **Can I contribute?** Not yet. A public repository is planned, and this FAQ will change when it exists.
 
-**Does it replace Genio?** No. Genio is the existing Haiku IDE, and HaikuCode is a different take: an Xcode-style window and workflow with a portable, unit-tested core. They solve similar problems differently.
+**Does it replace Genio?** No. Genio is the existing Haiku IDE, and HiLo is a different take: an Xcode-style window and workflow with a portable, unit-tested core. They solve similar problems differently.
 
 ## Screenshots
 
-All six are cropped from full-screen captures of the HaikuCode window on the Haiku test machine, and live in `docs/screenshots/`.
+All six are cropped from full-screen captures of the IDE's window on the Haiku test machine, and live in `docs/screenshots/`. They were taken before the rename, so window titles, the scheme pop-up and project names in them read "HaikuCode"; retake them before they go with copy that says HiLo.
 
 | File | Caption | Suggested alt text |
 |---|---|---|
-| `main-window.png` | The HaikuCode main window: navigator, editor tab, debug area. | HaikuCode on Haiku OS showing a project tree with Tracker file icons on the left, a C++ source file in the editor, and the debug area with a console below. |
-| `tests-navigator.png` | The Tests navigator after a run, with one failing test and the failing assertion open in the editor. | HaikuCode's Tests navigator listing a suite with one failed test (red) and one passed test (green), and the failing CppUnit assertion highlighted in the editor. |
-| `project-find.png` | Project-wide find: 5 matches in 2 files, with Markdown files open beside live previews. | HaikuCode's Find navigator listing five matches for a search term in two Markdown files, with the selected match highlighted in the editor next to a rendered preview. |
-| `symbols-navigator.png` | The Symbols navigator with 2044 symbols, during a build. | HaikuCode's Symbols navigator listing functions with their class scopes, a filter field above, and a C++ header open in the editor while a build runs. |
-| `markdown-preview.png` | Markdown editing with the editor on the left and a live preview on the right. | HaikuCode with a Markdown file open: the colour-highlighted source on the left and the rendered headings, lists, table and quote on the right. |
-| `debugger-paused.png` | A paused debug session: stack frames in the navigator and the debug icon buttons. | HaikuCode paused under the debugger, with a list of stack frames on the left and a row of icon buttons for Continue, Pause and the step commands above the console. |
+| `main-window.png` | The HiLo main window: navigator, editor tab, debug area. | HiLo on Haiku OS showing a project tree with Tracker file icons on the left, a C++ source file in the editor, and the debug area with a console below. |
+| `tests-navigator.png` | The Tests navigator after a run, with one failing test and the failing assertion open in the editor. | HiLo's Tests navigator listing a suite with one failed test (red) and one passed test (green), and the failing CppUnit assertion highlighted in the editor. |
+| `project-find.png` | Project-wide find: 5 matches in 2 files, with Markdown files open beside live previews. | HiLo's Find navigator listing five matches for a search term in two Markdown files, with the selected match highlighted in the editor next to a rendered preview. |
+| `symbols-navigator.png` | The Symbols navigator with 2044 symbols, during a build. | HiLo's Symbols navigator listing functions with their class scopes, a filter field above, and a C++ header open in the editor while a build runs. |
+| `markdown-preview.png` | Markdown editing with the editor on the left and a live preview on the right. | HiLo with a Markdown file open: the colour-highlighted source on the left and the rendered headings, lists, table and quote on the right. |
+| `debugger-paused.png` | A paused debug session: stack frames in the navigator and the debug icon buttons. | HiLo paused under the debugger, with a list of stack frames on the left and a row of icon buttons for Continue, Pause and the step commands above the console. |
 
 Notes on these images: `main-window.png` shows a "Debug" tooltip over the navigator tabs, and `debugger-paused.png` shows the small window of the program being debugged overlapping the title tab. The roadmap text visible in the preview of `project-find.png` quotes older test counts; do not use that image to support the 201 figure.
 
@@ -123,6 +123,6 @@ Check every post against this list before it goes out.
 - [ ] Do not claim a public repository exists. The repository at https://github.com/Druware/HaikuCode is private; a public one is only planned.
 - [ ] Do not claim features the docs mark as unverified or missing: no code folding, no completion, no expandable variables, no watchpoints, no regular-expression find, no git diff, pull or push, no scroll sync in Markdown, no loading of images in the preview, no packaging or localisation yet.
 - [ ] Do not claim that tooltips, the keyboard shortcuts, or real mouse clicks on the toolbar buttons and tab close boxes were verified. The Status table lists them as not verified.
-- [ ] Do not say HaikuCode replaces, beats or supersedes Genio or Paladin, and do not comment on their current status.
+- [ ] Do not say HiLo replaces, beats or supersedes Genio or Paladin, and do not comment on their current status.
 - [ ] Do not say "Xcode for Haiku" as if it were affiliated with or endorsed by Apple. Say "Xcode-style" or "modeled on Xcode's workflow".
 - [ ] Do not say the debugger is Haiku's own Debugger: the backend is gdb from HaikuPorts.

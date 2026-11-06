@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -151,10 +151,10 @@ InputKeyFilter(BMessage* message, BHandler** target, BMessageFilter*)
 
 // An icon button of the row, disabled until the window enables it.
 static BButton*
-DebugButton(const char* name, HaikuCode::ToolBarIcon icon, const char* label,
+DebugButton(const char* name, HiLo::ToolBarIcon icon, const char* label,
 	uint32 what, float height)
 {
-	BButton* button = NewIconButton(name, HaikuCode::ToolBarIconData(icon),
+	BButton* button = NewIconButton(name, HiLo::ToolBarIconData(icon),
 		label, what, height);
 	if (button != NULL)
 		button->SetEnabled(false);
@@ -447,21 +447,21 @@ DebugAreaView::DebugAreaView()
 	// The row is a tool bar of icon buttons as tall as the main one's.
 	const float height = IconButtonHeight();
 	fContinueButton = DebugButton("continue",
-		HaikuCode::ToolBarIcon::Continue, B_TRANSLATE("Continue"),
+		HiLo::ToolBarIcon::Continue, B_TRANSLATE("Continue"),
 		kMsgDebugContinue, height);
-	fPauseButton = DebugButton("pause", HaikuCode::ToolBarIcon::Pause,
+	fPauseButton = DebugButton("pause", HiLo::ToolBarIcon::Pause,
 		B_TRANSLATE("Pause"), kMsgDebugPause, height);
 	fStepOverButton = DebugButton("stepOver",
-		HaikuCode::ToolBarIcon::StepOver, B_TRANSLATE("Step Over"),
+		HiLo::ToolBarIcon::StepOver, B_TRANSLATE("Step Over"),
 		kMsgDebugStepOver, height);
 	fStepIntoButton = DebugButton("stepInto",
-		HaikuCode::ToolBarIcon::StepInto, B_TRANSLATE("Step Into"),
+		HiLo::ToolBarIcon::StepInto, B_TRANSLATE("Step Into"),
 		kMsgDebugStepInto, height);
-	fStepOutButton = DebugButton("stepOut", HaikuCode::ToolBarIcon::StepOut,
+	fStepOutButton = DebugButton("stepOut", HiLo::ToolBarIcon::StepOut,
 		B_TRANSLATE("Step Out"), kMsgDebugStepOut, height);
 
 	fClearButton = NewIconButton("clearConsole",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Clear),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Clear),
 		B_TRANSLATE_COMMENT("Clear", "Debug area button: clear the console"),
 		kMsgClearConsole, height);
 
@@ -545,7 +545,7 @@ DebugAreaView::DebugAreaView()
 
 	fTerminal = new (std::nothrow) TerminalPane();
 	fRestartButton = NewIconButton("restartTerminal",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Restart),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Restart),
 		B_TRANSLATE_COMMENT("Restart", "Terminal tab button: end the shell "
 			"and start a new one in the project directory"),
 		kMsgTerminalRestart, height);
@@ -631,7 +631,7 @@ DebugAreaView::ConsoleText() const
 
 
 void
-DebugAreaView::SetVariables(const std::vector<HaikuCode::Variable>& variables)
+DebugAreaView::SetVariables(const std::vector<HiLo::Variable>& variables)
 {
 	BScrollBar* scrollBar = fVariablesView->ScrollBar(B_VERTICAL);
 	const float scroll = scrollBar != NULL ? scrollBar->Value() : 0;
@@ -643,7 +643,7 @@ DebugAreaView::SetVariables(const std::vector<HaikuCode::Variable>& variables)
 
 	ClearVariables();
 	VariableItem* select = NULL;
-	for (const HaikuCode::Variable& variable : variables) {
+	for (const HiLo::Variable& variable : variables) {
 		BString label;
 		label << variable.name.c_str() << " = " << variable.value.c_str();
 		if (!variable.type.empty())

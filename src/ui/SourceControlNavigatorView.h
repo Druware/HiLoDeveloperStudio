@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SOURCE_CONTROL_NAVIGATOR_VIEW_H
@@ -40,7 +40,7 @@ public:
 	virtual	void				AttachedToWindow();
 	virtual	void				MessageReceived(BMessage* message);
 
-			void				SetProject(const HaikuCode::Project& project);
+			void				SetProject(const HiLo::Project& project);
 									// Remembers the directory and
 									// refreshes.
 			void				Clear();
@@ -70,18 +70,18 @@ private:
 			void				_CommitStepFinished(Step step,
 									int32 exitCode);
 			void				_StartAction(const std::vector<
-									HaikuCode::Command>& commands);
+									HiLo::Command>& commands);
 			void				_ActionStepFinished(int32 exitCode);
 			void				_StageSelected();
 			void				_IgnoreSelected();
 			void				_AskDeleteSelected();
 			void				_DeleteFiles(BMessage* message);
-			std::vector<HaikuCode::ChangedFile> _SelectedFiles() const;
+			std::vector<HiLo::ChangedFile> _SelectedFiles() const;
 			void				_SequenceEnded();
 			void				_ShowState(const char* label);
 									// Empties the list.
 			void				_ShowStatus(
-									const HaikuCode::RepositoryStatus&
+									const HiLo::RepositoryStatus&
 										status);
 			void				_RemoveItems();
 			void				_OpenItems(const std::vector<int32>& indexes,
@@ -108,7 +108,7 @@ private:
 			std::vector<std::string> fAddPaths;
 			std::vector<std::string> fCommitPaths;
 			std::string			fCommitMessage;
-			std::vector<HaikuCode::Command> fActionCommands;
+			std::vector<HiLo::Command> fActionCommands;
 				// The commands of the running action still to run, the
 				// running one first.
 			Step				fStep;

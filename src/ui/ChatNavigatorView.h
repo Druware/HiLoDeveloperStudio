@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_NAVIGATOR_VIEW_H
@@ -55,10 +55,10 @@ public:
 									// also be absolute, which the navigator
 									// passes only after its read check
 									// (CheckReadPath).
-	virtual	std::vector<HaikuCode::SearchMatch> SearchProject(
+	virtual	std::vector<HiLo::SearchMatch> SearchProject(
 									const std::string& query,
 									bool matchCase) = 0;
-	virtual	std::vector<HaikuCode::Diagnostic> BuildIssues() = 0;
+	virtual	std::vector<HiLo::Diagnostic> BuildIssues() = 0;
 	virtual	BString				ConsoleText() = 0;
 	virtual	bool				StartChatBuild(const std::string& action,
 									std::string& error) = 0;
@@ -75,7 +75,7 @@ public:
 									// Stops the build or tests the chat
 									// started (as Product > Stop).
 	virtual	bool				ApplyChange(
-									const HaikuCode::ChangeProposal&
+									const HiLo::ChangeProposal&
 										proposal,
 									std::string& error) = 0;
 	virtual	bool				ChatApiKey(const std::string& endpointId,
@@ -91,11 +91,11 @@ public:
 									// of a configured endpoint, or empty
 									// for the Anthropic API.
 	virtual	bool				FindChatEndpoint(const std::string& id,
-									HaikuCode::ChatEndpoint& endpoint) = 0;
+									HiLo::ChatEndpoint& endpoint) = 0;
 									// false when no endpoint has the id
 									// (any longer).
-	virtual	HaikuCode::ChatMode	ChatMode() = 0;
-	virtual	void				SetChatMode(HaikuCode::ChatMode mode) = 0;
+	virtual	HiLo::ChatMode		ChatMode() = 0;
+	virtual	void				SetChatMode(HiLo::ChatMode mode) = 0;
 									// The mode the navigator starts in, and
 									// the one the user picked, to be kept
 									// in the settings.
@@ -138,7 +138,7 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 			void				SetHost(ChatHost* host);
-			void				SetProject(const HaikuCode::Project& project);
+			void				SetProject(const HiLo::Project& project);
 									// Starts the conversation's system
 									// prompt, tools and model for the
 									// project. The same project directory
@@ -183,8 +183,8 @@ private:
 			void				_ResetConversation();
 			void				_ApplyEndpoint();
 			BString				_AssistantName() const;
-			HaikuCode::ChatReplyAssembler& _Assembler();
-			const HaikuCode::ChatReplyAssembler& _Assembler() const;
+			HiLo::ChatReplyAssembler& _Assembler();
+			const HiLo::ChatReplyAssembler& _Assembler() const;
 			void				_ResetAssemblers();
 			void				_Send();
 			void				_Stop();
@@ -199,24 +199,24 @@ private:
 			void				_RequestFinished(int32 exitCode);
 			void				_DrainEvents();
 			void				_RunPendingTools();
-			bool				_RunTool(const HaikuCode::ChatToolCall& call);
+			bool				_RunTool(const HiLo::ChatToolCall& call);
 			bool				_StartAction(
-									const HaikuCode::ChatToolCall& call);
+									const HiLo::ChatToolCall& call);
 			bool				_StartCommand(
-									const HaikuCode::ChatToolCall& call);
+									const HiLo::ChatToolCall& call);
 			void				_CommandOutput(const char* line);
 			void				_CommandFinished(int32 exitCode);
 			void				_StopCommand();
-			bool				_ReadFile(const HaikuCode::ChatToolCall& call);
+			bool				_ReadFile(const HiLo::ChatToolCall& call);
 			void				_ReadFileAt(
-									const HaikuCode::ChatToolCall& call,
+									const HiLo::ChatToolCall& call,
 									const std::string& physicalPath,
-									HaikuCode::ReadBasis basis);
+									HiLo::ReadBasis basis);
 			bool				_ProposeChange(
-									const HaikuCode::ChatToolCall& call,
+									const HiLo::ChatToolCall& call,
 									bool apply);
 			void				_ApplyChange(const std::string& id,
-									const HaikuCode::ChangeProposal&
+									const HiLo::ChangeProposal&
 										proposal,
 									bool automatic);
 			void				_Answer(const std::string& id,
@@ -227,8 +227,8 @@ private:
 			void				_Decide(bool apply);
 			void				_Approve(bool run);
 			void				_Permit(PermitChoice choice);
-			void				_SetMode(HaikuCode::ChatMode mode);
-			void				_MarkMode(HaikuCode::ChatMode mode);
+			void				_SetMode(HiLo::ChatMode mode);
+			void				_MarkMode(HiLo::ChatMode mode);
 			void				_ConfirmAuto(bool thenSend);
 			void				_AutoAnswered(bool useAuto, bool thenSend);
 			void				_StopPendingCalls();
@@ -237,14 +237,14 @@ private:
 			void				_EndTurn(const char* status);
 
 			void				_ShowProposal(const std::string& id,
-									const HaikuCode::ChangeProposal&
+									const HiLo::ChangeProposal&
 										proposal);
 			void				_HideProposal();
 			void				_ShowApproval(
-									const HaikuCode::ChatToolCall& call);
+									const HiLo::ChatToolCall& call);
 			void				_HideApproval();
 			void				_ShowPermission(
-									const HaikuCode::ChatToolCall& call,
+									const HiLo::ChatToolCall& call,
 									const std::string& physicalPath);
 			void				_HidePermission();
 			void				_FollowEndAfterLayout();
@@ -297,8 +297,8 @@ private:
 									// the end after the layout.
 
 			bool				fHasProject;
-			HaikuCode::Project	fProject;
-			HaikuCode::ChatSession fSession;
+			HiLo::Project		fProject;
+			HiLo::ChatSession fSession;
 			TurnState			fState;
 			bool				fStopRequested;
 									// Stop was pressed during this turn.
@@ -315,11 +315,11 @@ private:
 			bool				fRequestDeferred;
 									// A request waits for an earlier curl
 									// to end.
-			HaikuCode::ChatRequestFiles fRequestFiles;
+			HiLo::ChatRequestFiles fRequestFiles;
 									// Of the running curl.
-			HaikuCode::SseParser fParser;
-			HaikuCode::ChatStreamAssembler fAssembler;
-			HaikuCode::ChatCompletionsAssembler fCompletionsAssembler;
+			HiLo::SseParser fParser;
+			HiLo::ChatStreamAssembler fAssembler;
+			HiLo::ChatCompletionsAssembler fCompletionsAssembler;
 			bool				fCompletions;
 									// The running request speaks Chat
 									// Completions: fCompletionsAssembler
@@ -335,22 +335,22 @@ private:
 									// ("build" or "clean") or the tests
 									// ("tests").
 			std::string			fProposalCallId;
-			HaikuCode::ChangeProposal fProposal;
+			HiLo::ChangeProposal fProposal;
 			bool				fProposalShown;
-			HaikuCode::ChatToolCall fApprovalCall;
+			HiLo::ChatToolCall fApprovalCall;
 									// The build or test run that waits in
 									// the approval panel; its id is empty
 									// when none does.
 			bool				fApprovalShown;
-			HaikuCode::ChatMode	fMode;
-			HaikuCode::ChatToolCall fPermissionCall;
+			HiLo::ChatMode		fMode;
+			HiLo::ChatToolCall fPermissionCall;
 			std::string			fPermissionPath;
 									// The read_file call that waits in the
 									// permission panel, and the physical
 									// path it would read; the id is empty
 									// when none does.
 			bool				fPermissionShown;
-			HaikuCode::ChatReadGrants fReadGrants;
+			HiLo::ChatReadGrants fReadGrants;
 									// The files outside the project the
 									// user allowed for this conversation;
 									// never stored.

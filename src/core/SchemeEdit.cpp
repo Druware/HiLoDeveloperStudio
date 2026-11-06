@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -11,7 +11,7 @@
 #include "ProjectFile.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The blanks the project file trims from values.
@@ -384,4 +384,4 @@ EnvironmentToText(const std::vector<EnvironmentVariable>& environment)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

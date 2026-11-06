@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef JSON_OUTLINE_H
@@ -13,7 +13,7 @@
 #include "Json.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // One row of the structured preview of a JSON document: a value of the
@@ -64,7 +64,7 @@ struct JsonOutlineRow {
 std::vector<JsonOutlineRow> JsonOutlineRows(const JsonValue& root);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // JSON_OUTLINE_H

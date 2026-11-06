@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_FIXTURES_H
@@ -21,20 +21,20 @@
 // tests, and the Chat Completions streams there (openai-*.sse).
 
 
-namespace HaikuCodeTest {
+namespace HiLoTest {
 
 
 // The events of the fixture tests/fixtures/chat/<name>, fed line by line
 // through an SseParser, as the transport feeds curl's output. The fixture
 // must exist and hold nothing but events.
-inline std::vector<HaikuCode::SseEvent>
+inline std::vector<HiLo::SseEvent>
 ChatFixtureEvents(const std::string& name)
 {
 	std::string text = ReadTextFile(SourcePath("tests/fixtures/chat/"
 		+ name));
 	CPPUNIT_ASSERT_MESSAGE(name + " is missing or empty", !text.empty());
 
-	HaikuCode::SseParser parser;
+	HiLo::SseParser parser;
 	size_t start = 0;
 	while (start < text.size()) {
 		size_t end = text.find('\n', start);
@@ -47,8 +47,8 @@ ChatFixtureEvents(const std::string& name)
 	CPPUNIT_ASSERT_MESSAGE(name + " has stray lines",
 		parser.StrayLines().empty());
 
-	std::vector<HaikuCode::SseEvent> events;
-	HaikuCode::SseEvent event;
+	std::vector<HiLo::SseEvent> events;
+	HiLo::SseEvent event;
 	while (parser.NextEvent(event))
 		events.push_back(event);
 	return events;
@@ -57,11 +57,11 @@ ChatFixtureEvents(const std::string& name)
 
 // The message assembled from every event of the fixture, which must not
 // fail.
-inline HaikuCode::ChatMessage
+inline HiLo::ChatMessage
 ChatFixtureMessage(const std::string& name)
 {
-	HaikuCode::ChatStreamAssembler assembler;
-	for (const HaikuCode::SseEvent& event : ChatFixtureEvents(name))
+	HiLo::ChatStreamAssembler assembler;
+	for (const HiLo::SseEvent& event : ChatFixtureEvents(name))
 		assembler.HandleEvent(event);
 	CPPUNIT_ASSERT_EQUAL_MESSAGE(name, std::string(), assembler.Error());
 	CPPUNIT_ASSERT_MESSAGE(name, assembler.IsComplete());
@@ -70,11 +70,11 @@ ChatFixtureMessage(const std::string& name)
 
 
 // The same for a Chat Completions fixture.
-inline HaikuCode::ChatMessage
+inline HiLo::ChatMessage
 ChatCompletionsFixtureMessage(const std::string& name)
 {
-	HaikuCode::ChatCompletionsAssembler assembler;
-	for (const HaikuCode::SseEvent& event : ChatFixtureEvents(name))
+	HiLo::ChatCompletionsAssembler assembler;
+	for (const HiLo::SseEvent& event : ChatFixtureEvents(name))
 		assembler.HandleEvent(event);
 	CPPUNIT_ASSERT_EQUAL_MESSAGE(name, std::string(), assembler.Error());
 	CPPUNIT_ASSERT_MESSAGE(name, assembler.IsComplete());
@@ -82,7 +82,7 @@ ChatCompletionsFixtureMessage(const std::string& name)
 }
 
 
-} // namespace HaikuCodeTest
+} // namespace HiLoTest
 
 
 #endif // CHAT_FIXTURES_H

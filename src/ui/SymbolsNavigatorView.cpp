@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -100,7 +100,7 @@ static const rgb_color kOtherColor = { 140, 140, 140, 255 };
 // scope is a method. A scope without a symbol of its own gets a neutral
 // dot, as it may be a class or a namespace.
 static KindBadge
-BadgeFor(const HaikuCode::SymbolNode& node)
+BadgeFor(const HiLo::SymbolNode& node)
 {
 	if (!node.hasSymbol)
 		return { "\xE2\x80\xA2", kOtherColor };
@@ -244,7 +244,7 @@ SymbolItem::Update(BView* owner, const BFont* font)
 // "Name — kind", the kind names being ctags' own; a scope without a
 // symbol, or a symbol without a kind, shows its name alone.
 static BString
-SymbolLabel(const HaikuCode::SymbolNode& node)
+SymbolLabel(const HiLo::SymbolNode& node)
 {
 	if (!node.hasSymbol || node.symbol.kind.empty())
 		return BString(node.name.c_str());
@@ -381,7 +381,7 @@ SymbolsNavigatorView::MessageReceived(BMessage* message)
 
 
 void
-SymbolsNavigatorView::SetProject(const HaikuCode::Project& project)
+SymbolsNavigatorView::SetProject(const HiLo::Project& project)
 {
 	// The output of a scan still running is for the old file list.
 	fGeneration++;
@@ -399,7 +399,7 @@ SymbolsNavigatorView::SetProject(const HaikuCode::Project& project)
 
 	fHasProject = true;
 	fDirectory = project.directory;
-	fFiles = HaikuCode::SymbolSourceFiles(HaikuCode::AllFiles(project));
+	fFiles = HiLo::SymbolSourceFiles(HiLo::AllFiles(project));
 	_StartScan();
 }
 
@@ -449,14 +449,14 @@ SymbolsNavigatorView::_StartScan()
 	fRunGeneration = fGeneration;
 
 	if (fFiles.empty()) {
-		_ShowSymbols(std::vector<HaikuCode::IndexedSymbol>(), NULL);
+		_ShowSymbols(std::vector<HiLo::IndexedSymbol>(), NULL);
 		return;
 	}
 
 	std::string error;
 	status_t status = B_NO_MEMORY;
 	if (fRunner != NULL) {
-		status = fRunner->Start(HaikuCode::CtagsCommand(fDirectory, fFiles),
+		status = fRunner->Start(HiLo::CtagsCommand(fDirectory, fFiles),
 			kMsgCtagsFinished, error, false, kMsgCtagsOutput);
 	}
 	if (status != B_OK) {
@@ -465,7 +465,7 @@ SymbolsNavigatorView::_StartScan()
 		BString line(B_TRANSLATE("Could not run ctags: %error%"));
 		line.ReplaceFirst("%error%", error.c_str());
 		_Log(line.String());
-		_ShowSymbols(HaikuCode::ScanFilesForSymbols(fDirectory, fFiles),
+		_ShowSymbols(HiLo::ScanFilesForSymbols(fDirectory, fFiles),
 			B_TRANSLATE("ctags failed; built-in outline"));
 		return;
 	}
@@ -483,7 +483,7 @@ SymbolsNavigatorView::_ScanFinished(int32 exitCode)
 	// Clear() and SetProject() since the start make this output stale.
 	if (fHasProject && fRunGeneration == fGeneration) {
 		if (exitCode == 0) {
-			_ShowSymbols(HaikuCode::ParseCtagsOutput(fOutput), NULL);
+			_ShowSymbols(HiLo::ParseCtagsOutput(fOutput), NULL);
 		} else if (exitCode == kExitNotExecutable) {
 			if (!fMissingCtagsLogged) {
 				fMissingCtagsLogged = true;
@@ -491,7 +491,7 @@ SymbolsNavigatorView::_ScanFinished(int32 exitCode)
 					"\"pkgman install ctags\" for a complete Symbols "
 					"navigator."));
 			}
-			_ShowSymbols(HaikuCode::ScanFilesForSymbols(fDirectory, fFiles),
+			_ShowSymbols(HiLo::ScanFilesForSymbols(fDirectory, fFiles),
 				B_TRANSLATE("ctags is not installed; built-in outline"));
 		} else {
 			BString code;
@@ -500,7 +500,7 @@ SymbolsNavigatorView::_ScanFinished(int32 exitCode)
 				"the Symbols navigator shows the built-in outline."));
 			line.ReplaceFirst("%code%", code);
 			_Log(line.String());
-			_ShowSymbols(HaikuCode::ScanFilesForSymbols(fDirectory, fFiles),
+			_ShowSymbols(HiLo::ScanFilesForSymbols(fDirectory, fFiles),
 				B_TRANSLATE("ctags failed; built-in outline"));
 		}
 	}
@@ -515,9 +515,9 @@ SymbolsNavigatorView::_ScanFinished(int32 exitCode)
 
 void
 SymbolsNavigatorView::_ShowSymbols(
-	std::vector<HaikuCode::IndexedSymbol> symbols, const char* note)
+	std::vector<HiLo::IndexedSymbol> symbols, const char* note)
 {
-	HaikuCode::SortSymbols(symbols);
+	HiLo::SortSymbols(symbols);
 	fSymbols = std::move(symbols);
 	fNote = note != NULL ? note : "";
 	_ApplyFilter();
@@ -535,11 +535,11 @@ SymbolsNavigatorView::_ApplyFilter()
 
 	const std::string filter = fFilterControl->Text();
 	const bool filtered = !filter.empty();
-	const std::vector<HaikuCode::IndexedSymbol> shown
-		= HaikuCode::FilterSymbols(fSymbols, filter);
+	const std::vector<HiLo::IndexedSymbol> shown
+		= HiLo::FilterSymbols(fSymbols, filter);
 	fShownCount = shown.size();
 
-	_AddNodes(HaikuCode::BuildSymbolOutline(shown), NULL, "", filtered);
+	_AddNodes(HiLo::BuildSymbolOutline(shown), NULL, "", filtered);
 	fListFiltered = filtered;
 
 	_UpdateStatus();
@@ -551,11 +551,11 @@ SymbolsNavigatorView::_ApplyFilter()
 // last to first, each followed by its own children.
 void
 SymbolsNavigatorView::_AddNodes(
-	const std::vector<HaikuCode::SymbolNode>& nodes, BListItem* parent,
+	const std::vector<HiLo::SymbolNode>& nodes, BListItem* parent,
 	const std::string& parentKey, bool filtered)
 {
 	for (size_t i = 0; i < nodes.size(); i++) {
-		const HaikuCode::SymbolNode& node
+		const HiLo::SymbolNode& node
 			= nodes[parent == NULL ? i : nodes.size() - 1 - i];
 		const std::string key = parentKey.empty()
 			? node.name : parentKey + "\n" + node.name;

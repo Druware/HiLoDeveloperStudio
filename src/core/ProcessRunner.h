@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PROCESS_RUNNER_H
@@ -15,7 +15,7 @@
 #include "BuildPlanner.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Runs one child process with stdout and stderr merged into a single pipe.
@@ -80,7 +80,7 @@ private:
 };
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // PROCESS_RUNNER_H

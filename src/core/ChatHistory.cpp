@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -16,7 +16,7 @@
 #include <sys/stat.h>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static const char* const kPrefix = "chat-";
@@ -159,4 +159,4 @@ NewConversationPath(const std::string& directory, int64_t now)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

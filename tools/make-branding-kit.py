@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright 2026, HaikuCode contributors.
+# Copyright 2026, HiLo Developer Studio contributors.
 # All rights reserved. Distributed under the terms of the MIT License.
 #
 # Writes the HiLo branding kit to docs/branding/assets:
@@ -8,8 +8,8 @@
 #	tools/make-branding-kit.py
 #
 # Run it from the repository root, after "make -f Makefile.host icon". It
-# copies the application icon (resources/HaikuCode.svg, the 64 pixel
-# variant, and build/host/HaikuCode.hvif) to hilo-icon.svg and
+# copies the application icon (resources/HiLo.svg, the 64 pixel
+# variant, and build/host/HiLo.hvif) to hilo-icon.svg and
 # hilo-icon.hvif, writes hilo-icon-large.svg (the 256 pixel variant, with
 # the backdrop disc) and hilo-icon-<size>.png for 16, 32, 64, 128 and 256
 # pixels, each rendered from build/host/make-icon's SVG at that size's
@@ -254,8 +254,8 @@ def render_png(svg_path, png_path, size):
 
 
 def icons():
-	shutil.copyfile('resources/HaikuCode.svg', OUT + '/hilo-icon.svg')
-	shutil.copyfile('build/host/HaikuCode.hvif', OUT + '/hilo-icon.hvif')
+	shutil.copyfile('resources/HiLo.svg', OUT + '/hilo-icon.svg')
+	shutil.copyfile('build/host/HiLo.hvif', OUT + '/hilo-icon.hvif')
 	large = subprocess.run([MAKE_ICON, 'svg', '4.0'], check=True,
 		capture_output=True, text=True).stdout
 	write('hilo-icon-large.svg', large)
@@ -271,8 +271,8 @@ def icons():
 
 
 def main():
-	for path in (MAKE_ICON, 'build/host/HaikuCode.hvif',
-			'resources/HaikuCode.svg'):
+	for path in (MAKE_ICON, 'build/host/HiLo.hvif',
+			'resources/HiLo.svg'):
 		if not os.path.exists(path):
 			sys.exit('make-branding-kit: %s is missing; run it from the '
 				'repository root after "make -f Makefile.host icon"' % path)

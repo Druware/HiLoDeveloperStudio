@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -57,7 +57,7 @@ ModelItem(const char* label, const char* id, const char* endpoint)
 
 ChatSettingsWindow::ChatSettingsWindow(BMessenger mainWindow, BRect mainFrame,
 	const char* model, const char* endpointId,
-	const std::vector<HaikuCode::ChatEndpoint>& endpoints,
+	const std::vector<HiLo::ChatEndpoint>& endpoints,
 	ApiKeySource source, bool environmentKey)
 	:
 	BWindow(BRect(200, 200, 600, 360), B_TRANSLATE("Chat Settings"),
@@ -260,7 +260,7 @@ ChatSettingsWindow::_BuildModelMenu()
 
 	// The product names and model ids are not translated.
 	BMenuItem* markedItem = NULL;
-	for (const HaikuCode::ChatModelInfo& info : HaikuCode::ChatModels()) {
+	for (const HiLo::ChatModelInfo& info : HiLo::ChatModels()) {
 		BMenuItem* item = ModelItem(info.label, info.id, "");
 		if (item == NULL)
 			continue;
@@ -276,7 +276,7 @@ ChatSettingsWindow::_BuildModelMenu()
 			fModelMenu->AddItem(markedItem);
 	}
 
-	for (const HaikuCode::ChatEndpoint& endpoint : fEndpoints) {
+	for (const HiLo::ChatEndpoint& endpoint : fEndpoints) {
 		if (!endpoint.models.empty())
 			fModelMenu->AddItem(new (std::nothrow) BSeparatorItem());
 		for (const std::string& model : endpoint.models) {
@@ -294,7 +294,7 @@ ChatSettingsWindow::_BuildModelMenu()
 
 	if (markedItem == NULL) {
 		fEndpointId.clear();
-		fModel = HaikuCode::kDefaultChatModel;
+		fModel = HiLo::kDefaultChatModel;
 		markedItem = fModelMenu->ItemAt(0);
 	}
 	if (markedItem != NULL)
@@ -308,7 +308,7 @@ ChatSettingsWindow::_UpdateEndpointList()
 	const int32 selection = fEndpointList->CurrentSelection();
 	while (BListItem* item = fEndpointList->RemoveItem((int32)0))
 		delete item;
-	for (const HaikuCode::ChatEndpoint& endpoint : fEndpoints) {
+	for (const HiLo::ChatEndpoint& endpoint : fEndpoints) {
 		BString label(endpoint.name.c_str());
 		label << " \xE2\x80\x94 " << endpoint.baseUrl.c_str();
 		fEndpointList->AddItem(new (std::nothrow) BStringItem(
@@ -347,7 +347,7 @@ ChatSettingsWindow::_EditEndpoint(int32 index)
 	const bool isNew = index < 0;
 	if (!isNew && index >= (int32)fEndpoints.size())
 		return;
-	HaikuCode::ChatEndpoint endpoint;
+	HiLo::ChatEndpoint endpoint;
 	BString pendingKey;
 	if (!isNew) {
 		endpoint = fEndpoints[index];
@@ -371,14 +371,14 @@ ChatSettingsWindow::_EditEndpoint(int32 index)
 void
 ChatSettingsWindow::_EndpointEdited(BMessage* message)
 {
-	std::vector<HaikuCode::ChatEndpoint> read;
+	std::vector<HiLo::ChatEndpoint> read;
 	std::string error;
-	if (!HaikuCode::ChatEndpointsFromJson(message->GetString("endpoint", ""),
+	if (!HiLo::ChatEndpointsFromJson(message->GetString("endpoint", ""),
 			read, error) || read.size() != 1) {
 		return;
 	}
 
-	HaikuCode::ChatEndpoint endpoint = read[0];
+	HiLo::ChatEndpoint endpoint = read[0];
 	const std::string original = message->GetString("original", "");
 	int32 index = -1;
 	for (size_t i = 0; i < fEndpoints.size() && !original.empty(); i++) {
@@ -389,13 +389,13 @@ ChatSettingsWindow::_EndpointEdited(BMessage* message)
 		endpoint.id = original;
 		fEndpoints[index] = endpoint;
 	} else {
-		endpoint.id = HaikuCode::NewChatEndpointId(endpoint.name, fEndpoints);
+		endpoint.id = HiLo::NewChatEndpointId(endpoint.name, fEndpoints);
 		fEndpoints.push_back(endpoint);
 		index = (int32)fEndpoints.size() - 1;
 	}
 
 	const char* key;
-	if (endpoint.auth == HaikuCode::ChatEndpointAuth::None)
+	if (endpoint.auth == HiLo::ChatEndpointAuth::None)
 		fEndpointKeys.erase(endpoint.id);
 	else if (message->FindString("key", &key) == B_OK && key[0] != '\0')
 		fEndpointKeys[endpoint.id] = key;
@@ -439,9 +439,9 @@ ChatSettingsWindow::_SendSettings()
 	settings.AddString("model", fModel.c_str());
 	settings.AddString("endpoint", fEndpointId.c_str());
 	settings.AddString("endpoints",
-		HaikuCode::ChatEndpointsToJson(fEndpoints).c_str());
+		HiLo::ChatEndpointsToJson(fEndpoints).c_str());
 	for (const auto& entry : fEndpointKeys) {
-		if (HaikuCode::FindChatEndpoint(fEndpoints, entry.first) == NULL)
+		if (HiLo::FindChatEndpoint(fEndpoints, entry.first) == NULL)
 			continue;
 		settings.AddString("endpoint_key_id", entry.first.c_str());
 		settings.AddString("endpoint_key", entry.second.String());

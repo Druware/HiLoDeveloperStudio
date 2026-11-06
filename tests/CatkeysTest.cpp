@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -25,7 +25,7 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCodeTest;
+using namespace HiLoTest;
 
 
 // A catalog key as the locale kit stores it: the original and the comment
@@ -856,9 +856,9 @@ CatkeysTest::TestScansSystemName()
 {
 	const KeyLocations keys = ScanSnippet(
 		"#define B_TRANSLATION_CONTEXT \"MainWindow\"\n"
-		"SetTitle(B_TRANSLATE_SYSTEM_NAME(\"HaikuCode\"));\n");
+		"SetTitle(B_TRANSLATE_SYSTEM_NAME(\"HiLo\"));\n");
 	CPPUNIT_ASSERT_EQUAL((size_t)1, keys.size());
-	CPPUNIT_ASSERT(keys.count(Key("HaikuCode", "System name")) == 1);
+	CPPUNIT_ASSERT(keys.count(Key("HiLo", "System name")) == 1);
 }
 
 
@@ -1009,10 +1009,10 @@ CatkeysTest::TestEnglishMatchesSources()
 		}
 	}
 	if (english.version != "1" || english.language != "English"
-		|| english.signature != "x-vnd.Druware-HaikuCode") {
+		|| english.signature != "x-vnd.Druware-HiLo") {
 		errors.push_back(std::string(kEnglishCatalog)
 			+ ":1: not a version 1 English catalog of "
-				"x-vnd.Druware-HaikuCode");
+				"x-vnd.Druware-HiLo");
 	}
 	if (english.fingerprint != std::to_string(Fingerprint(english.keys))) {
 		errors.push_back(std::string(kEnglishCatalog) + ":1: fingerprint "

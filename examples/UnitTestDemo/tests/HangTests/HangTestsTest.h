@@ -1,6 +1,6 @@
 /*
  * HangTests
- * Created by HaikuCode.
+ * Created by HiLo Developer Studio.
  */
 #ifndef HANGTESTS_TEST_H
 #define HANGTESTS_TEST_H

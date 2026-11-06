@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -17,7 +17,7 @@
 #include "BreakpointTable.h"
 
 
-using namespace HaikuCode;
+using namespace HiLo;
 
 
 typedef std::set<int32_t> Lines;
@@ -25,16 +25,16 @@ typedef std::set<int32_t> Lines;
 
 // The layout that showed the bug: an example project inside the directory
 // of another project, both with a main.cpp.
-static const char* const kRoot = "/boot/home/Sources/repos/HaikuCode";
-static const char* const kHaikuCodeProject
-	= "/boot/home/Sources/repos/HaikuCode/HaikuCode.hcproj";
+static const char* const kRoot = "/boot/home/Sources/repos/HiLo";
+static const char* const kHiLoProject
+	= "/boot/home/Sources/repos/HiLo/HiLo.hiloproj";
 static const char* const kHelloProject
-	= "/boot/home/Sources/repos/HaikuCode/examples/HelloHaiku/"
-		"HelloHaiku.hcproj";
+	= "/boot/home/Sources/repos/HiLo/examples/HelloHaiku/"
+		"HelloHaiku.hiloproj";
 static const char* const kAppMain
-	= "/boot/home/Sources/repos/HaikuCode/src/app/main.cpp";
+	= "/boot/home/Sources/repos/HiLo/src/app/main.cpp";
 static const char* const kHelloMain
-	= "/boot/home/Sources/repos/HaikuCode/examples/HelloHaiku/main.cpp";
+	= "/boot/home/Sources/repos/HiLo/examples/HelloHaiku/main.cpp";
 
 
 // One "project|path:line" line per breakpoint, so that a failure shows the
@@ -74,7 +74,7 @@ void
 BreakpointTableTest::TestToggle()
 {
 	BreakpointTable table;
-	table.SetProject(kHaikuCodeProject);
+	table.SetProject(kHiLoProject);
 	CPPUNIT_ASSERT(table.Toggle(kAppMain, 31));
 	CPPUNIT_ASSERT(table.Toggle(kAppMain, 8));
 	CPPUNIT_ASSERT(Lines({ 8, 31 }) == table.LinesFor(kAppMain));
@@ -94,7 +94,7 @@ void
 BreakpointTableTest::TestKeyedByProject()
 {
 	BreakpointTable table;
-	table.SetProject(kHaikuCodeProject);
+	table.SetProject(kHiLoProject);
 	table.Set(kAppMain, 31);
 	table.Set(kHelloMain, 2);
 
@@ -107,14 +107,14 @@ BreakpointTableTest::TestKeyedByProject()
 	CPPUNIT_ASSERT_EQUAL(std::string(kHelloProject) + "|" + kHelloMain
 		+ ":23\n", Describe(table.All()));
 
-	table.SetProject(kHaikuCodeProject);
+	table.SetProject(kHiLoProject);
 	CPPUNIT_ASSERT(Lines({ 2 }) == table.LinesFor(kHelloMain));
 	// Sorted by path, then line.
 	table.Set(kAppMain, 4);
 	CPPUNIT_ASSERT_EQUAL(
-		std::string(kHaikuCodeProject) + "|" + kHelloMain + ":2\n"
-			+ kHaikuCodeProject + "|" + kAppMain + ":4\n"
-			+ kHaikuCodeProject + "|" + kAppMain + ":31\n",
+		std::string(kHiLoProject) + "|" + kHelloMain + ":2\n"
+			+ kHiLoProject + "|" + kAppMain + ":4\n"
+			+ kHiLoProject + "|" + kAppMain + ":31\n",
 		Describe(table.All()));
 }
 
@@ -130,7 +130,7 @@ BreakpointTableTest::TestNoProject()
 	CPPUNIT_ASSERT_EQUAL("|" + std::string(kAppMain) + ":5\n",
 		Describe(table.All()));
 
-	table.SetProject(kHaikuCodeProject);
+	table.SetProject(kHiLoProject);
 	CPPUNIT_ASSERT(table.LinesFor(kAppMain).empty());
 	table.Set(kAppMain, 6);
 
@@ -160,7 +160,7 @@ BreakpointTableTest::TestSetLinesAndRemove()
 	CPPUNIT_ASSERT_EQUAL(std::string(), Describe(table.Stored()));
 
 	// Empty lines for a project that has none change nothing.
-	table.SetProject(kHaikuCodeProject);
+	table.SetProject(kHiLoProject);
 	table.SetLines(kAppMain, Lines());
 	CPPUNIT_ASSERT_EQUAL(std::string(), Describe(table.Stored()));
 }
@@ -170,14 +170,14 @@ void
 BreakpointTableTest::TestClearOnlyOpenProject()
 {
 	BreakpointTable table;
-	table.SetProject(kHaikuCodeProject);
+	table.SetProject(kHiLoProject);
 	table.Set(kAppMain, 31);
 	table.SetProject(kHelloProject);
 	table.Set(kHelloMain, 23);
 
 	table.Clear();
 	CPPUNIT_ASSERT_EQUAL(std::string(), Describe(table.All()));
-	CPPUNIT_ASSERT_EQUAL(std::string(kHaikuCodeProject) + "|" + kAppMain
+	CPPUNIT_ASSERT_EQUAL(std::string(kHiLoProject) + "|" + kAppMain
 		+ ":31\n", Describe(table.Stored()));
 }
 
@@ -189,16 +189,16 @@ BreakpointTableTest::TestAddAndStored()
 	BreakpointTable table;
 	table.SetProject(kHelloProject);
 	table.Add(Breakpoint(kHelloProject, kHelloMain, 23));
-	table.Add(Breakpoint(kHaikuCodeProject, kAppMain, 31));
+	table.Add(Breakpoint(kHiLoProject, kAppMain, 31));
 	table.Add(Breakpoint("", kAppMain, 12));
-	table.Add(Breakpoint(kHaikuCodeProject, kAppMain, 0));
-	table.Add(Breakpoint(kHaikuCodeProject, kAppMain, -3));
+	table.Add(Breakpoint(kHiLoProject, kAppMain, 0));
+	table.Add(Breakpoint(kHiLoProject, kAppMain, -3));
 
 	CPPUNIT_ASSERT(Lines({ 23 }) == table.LinesFor(kHelloMain));
 	CPPUNIT_ASSERT(table.LinesFor(kAppMain).empty());
 	CPPUNIT_ASSERT_EQUAL(
 		"|" + std::string(kAppMain) + ":12\n"
-			+ kHaikuCodeProject + "|" + kAppMain + ":31\n"
+			+ kHiLoProject + "|" + kAppMain + ":31\n"
 			+ kHelloProject + "|" + kHelloMain + ":23\n",
 		Describe(table.Stored()));
 }
@@ -214,7 +214,7 @@ BreakpointTableTest::TestDisplayPathInside()
 		BreakpointDisplayPath(kHelloMain, kRoot));
 	CPPUNIT_ASSERT_EQUAL(std::string("main.cpp"),
 		BreakpointDisplayPath(kHelloMain,
-			"/boot/home/Sources/repos/HaikuCode/examples/HelloHaiku"));
+			"/boot/home/Sources/repos/HiLo/examples/HelloHaiku"));
 }
 
 
@@ -224,9 +224,9 @@ BreakpointTableTest::TestDisplayPathOutside()
 	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/Desktop/App.cpp"),
 		BreakpointDisplayPath("/boot/home/Desktop/App.cpp", kRoot));
 	// Only a whole directory name counts as inside.
-	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/Sources/repos/HaikuCode2/"
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/Sources/repos/HiLo2/"
 			"App.cpp"),
-		BreakpointDisplayPath("/boot/home/Sources/repos/HaikuCode2/App.cpp",
+		BreakpointDisplayPath("/boot/home/Sources/repos/HiLo2/App.cpp",
 			kRoot));
 	// The directory itself is no file inside it.
 	CPPUNIT_ASSERT_EQUAL(std::string(kRoot) + "/",

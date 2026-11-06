@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef HELP_PATHS_H
@@ -10,13 +10,13 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
-// The places where Help > HaikuCode Help looks for the user guide, in the
+// The places where Help > HiLo Help looks for the user guide, in the
 // order they are tried:
-//	<systemDocumentationDirectory>/packages/haikucode/user-guide.md
-//	<userNonPackagedDocumentationDirectory>/haikucode/user-guide.md
+//	<systemDocumentationDirectory>/packages/hilo/user-guide.md
+//	<userNonPackagedDocumentationDirectory>/hilo/user-guide.md
 //	<executableDirectory>/../docs/user-guide.md (a source checkout, whose
 //		binary is in objects.<arch>-<compiler>-<mode>/)
 //	<executableDirectory>/docs/user-guide.md
@@ -28,7 +28,7 @@ std::vector<std::string> HelpSearchPaths(
 	const std::string& executableDirectory);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // HELP_PATHS_H

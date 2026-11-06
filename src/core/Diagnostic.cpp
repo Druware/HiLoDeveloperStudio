@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -11,7 +11,7 @@
 #include <cstring>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 struct SeverityMarker {
@@ -278,4 +278,4 @@ DiagnosticParser::ParseLine(const std::string& line, Diagnostic& out) const
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

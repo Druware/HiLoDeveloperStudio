@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef TESTS_NAVIGATOR_VIEW_H
@@ -43,7 +43,7 @@ public:
 	virtual	void				AttachedToWindow();
 	virtual	void				MessageReceived(BMessage* message);
 
-			void				SetProject(const HaikuCode::Project& project);
+			void				SetProject(const HiLo::Project& project);
 									// Remembers the directory and the
 									// unit-test targets, and discovers the
 									// tests of those whose product exists
@@ -88,7 +88,7 @@ private:
 				ListState		state = kNotBuilt;
 				std::vector<std::string> tests;
 					// Full names, in the runner's order.
-				std::map<std::string, HaikuCode::TestOutcome> outcomes;
+				std::map<std::string, HiLo::TestOutcome> outcomes;
 					// The latest outcome of each test that has one.
 			};
 
@@ -110,19 +110,19 @@ private:
 			void				_EndRun(int32 exitCode, bool ran);
 			void				_PostFinished(const char* target,
 									int32 exitCode,
-									const HaikuCode::TestSummary* summary);
+									const HiLo::TestSummary* summary);
 
 			void				_ApplyOutcome(TargetTests& target,
-									const HaikuCode::TestOutcome& outcome);
+									const HiLo::TestOutcome& outcome);
 			void				_RebuildTree();
 			void				_AddTargetItems(const TargetTests& target);
 			void				_AddTestItems(const TargetTests& target,
 									const TestNode& node,
 									TestListItem* parent, uint32 level);
 			void				_SetFailureItems(TestListItem* item,
-									const HaikuCode::TestOutcome& outcome);
+									const HiLo::TestOutcome& outcome);
 			void				_UpdateAncestors(TestListItem* item);
-			HaikuCode::TestStatus _ChildrenStatus(TestListItem* item);
+			HiLo::TestStatus _ChildrenStatus(TestListItem* item);
 			void				_UpdateAggregates(TestListItem* item);
 			void				_EmptyList();
 			std::string			_FailurePath(const std::string& file) const;
@@ -167,8 +167,8 @@ private:
 			std::string			fRunTarget;
 			std::string			fRunName;
 			int32				fRunCount;
-			HaikuCode::TestOutputParser fParser;
-			std::vector<std::pair<HaikuCode::TestStatus, size_t> >
+			HiLo::TestOutputParser fParser;
+			std::vector<std::pair<HiLo::TestStatus, size_t> >
 								fSeen;
 				// Per parser outcome, its status and failure count as last
 				// applied, to find what a line changed.

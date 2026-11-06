@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -41,11 +41,11 @@ enum {
 };
 
 // In list order.
-static const HaikuCode::TemplateKind kTemplateKinds[] = {
-	HaikuCode::TemplateKind::Application,
-	HaikuCode::TemplateKind::CommandLineTool,
-	HaikuCode::TemplateKind::SharedLibrary,
-	HaikuCode::TemplateKind::StaticLibrary
+static const HiLo::TemplateKind kTemplateKinds[] = {
+	HiLo::TemplateKind::Application,
+	HiLo::TemplateKind::CommandLineTool,
+	HiLo::TemplateKind::SharedLibrary,
+	HiLo::TemplateKind::StaticLibrary
 };
 
 static const int32 kTemplateCount
@@ -54,19 +54,19 @@ static const int32 kTemplateCount
 
 // The template's name in the user's language.
 static const char*
-TemplateLabel(HaikuCode::TemplateKind kind)
+TemplateLabel(HiLo::TemplateKind kind)
 {
 	switch (kind) {
-		case HaikuCode::TemplateKind::Application:
+		case HiLo::TemplateKind::Application:
 			return B_TRANSLATE("Haiku Application");
-		case HaikuCode::TemplateKind::CommandLineTool:
+		case HiLo::TemplateKind::CommandLineTool:
 			return B_TRANSLATE("Command-Line Tool");
-		case HaikuCode::TemplateKind::SharedLibrary:
+		case HiLo::TemplateKind::SharedLibrary:
 			return B_TRANSLATE("Shared Library");
-		case HaikuCode::TemplateKind::StaticLibrary:
+		case HiLo::TemplateKind::StaticLibrary:
 			return B_TRANSLATE("Static Library");
 	}
-	return HaikuCode::TemplateKindName(kind);
+	return HiLo::TemplateKindName(kind);
 }
 
 
@@ -252,18 +252,18 @@ NewProjectWindow::_Create()
 	if (selection < 0 || selection >= kTemplateCount)
 		return;
 
-	const HaikuCode::TemplateKind kind = kTemplateKinds[selection];
-	HaikuCode::TemplateOptions options;
+	const HiLo::TemplateKind kind = kTemplateKinds[selection];
+	HiLo::TemplateOptions options;
 	options.name = fNameControl->Text();
 	options.directory = fLocationControl->Text();
-	if (kind == HaikuCode::TemplateKind::Application)
+	if (kind == HiLo::TemplateKind::Application)
 		options.signature = fSignatureControl->Text();
 
 	std::string projectFilePath;
 	std::string error;
 	entry_ref ref;
 	status_t status = B_OK;
-	if (!HaikuCode::CreateProjectFromTemplate(kind, options, projectFilePath,
+	if (!HiLo::CreateProjectFromTemplate(kind, options, projectFilePath,
 			error)) {
 		status = B_ERROR;
 	} else {

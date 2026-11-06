@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -24,6 +24,7 @@
 
 #include "FileIcons.h"
 #include "Messages.h"
+#include "ProjectFile.h"
 #include "ProjectItem.h"
 
 
@@ -232,7 +233,7 @@ ProjectNavigatorView::Clear()
 
 
 void
-ProjectNavigatorView::SetProject(const HaikuCode::Project& project)
+ProjectNavigatorView::SetProject(const HiLo::Project& project)
 {
 	// A rebuilt tree of the same project shows the groups as they were.
 	std::vector<std::vector<std::string>> collapsedGroups;
@@ -246,9 +247,12 @@ ProjectNavigatorView::SetProject(const HaikuCode::Project& project)
 	ProjectItem* root = new (std::nothrow) ProjectItem(project.name.c_str(),
 		"", true, rootPath);
 	if (root != NULL) {
-		// The project file's icon, as Tracker shows it.
-		const std::string projectFile = fDirectory + "/" + project.name
-			+ ".hcproj";
+		// The project file's icon, as Tracker shows it, of the .hiloproj or
+		// else of the .hcproj that HaikuCode wrote.
+		const std::string base = fDirectory + "/" + project.name + ".";
+		std::string projectFile = base + HiLo::kProjectFileExtension;
+		if (!BEntry(projectFile.c_str()).Exists())
+			projectFile = base + HiLo::kLegacyProjectFileExtension;
 		root->SetIcon(BEntry(projectFile.c_str()).Exists()
 			? FileIcons::ForPath(projectFile.c_str()) : FileIcons::Folder());
 	}
@@ -356,13 +360,13 @@ ProjectNavigatorView::ToggleExpanded(ProjectItem* item)
 
 
 void
-ProjectNavigatorView::_AddGroup(const HaikuCode::Group& group,
+ProjectNavigatorView::_AddGroup(const HiLo::Group& group,
 	const std::vector<std::string>& path, ProjectItem* parent)
 {
 	// AddUnder() inserts right after the superitem, before its other
 	// children, so the subgroups and then the files are added last to first.
 	for (size_t i = group.groups.size(); i > 0; i--) {
-		const HaikuCode::Group& child = group.groups[i - 1];
+		const HiLo::Group& child = group.groups[i - 1];
 		std::vector<std::string> childPath = path;
 		childPath.push_back(child.name);
 		ProjectItem* item = new (std::nothrow) ProjectItem(child.name.c_str(),

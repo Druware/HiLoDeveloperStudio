@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PREVIEW_SYNC_H
@@ -11,7 +11,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // A heading found in both texts: its line in the editor (0-based) and the
@@ -46,7 +46,7 @@ std::vector<PreviewAnchor> FindPreviewAnchors(
 				const std::string& previewText);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // PREVIEW_SYNC_H

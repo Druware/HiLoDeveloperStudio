@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef MESSAGES_H
@@ -166,7 +166,7 @@ enum {
 	kMsgChatSettingsChanged		= 'chSC',
 		// string "model" and string "endpoint" (its endpoint's id, empty
 		// for the Anthropic API), string "endpoints" (the configured
-		// endpoints as JSON, HaikuCode::ChatEndpointsToJson()), optional
+		// endpoints as JSON, HiLo::ChatEndpointsToJson()), optional
 		// string "key" (an Anthropic API key for the key store), and
 		// repeated strings "endpoint_key_id" and "endpoint_key" (the key
 		// of an endpoint for the key store)

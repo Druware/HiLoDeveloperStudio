@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef DEBUG_NAVIGATOR_VIEW_H
@@ -25,13 +25,13 @@ public:
 	virtual	void				AttachedToWindow();
 
 			void				SetFrames(const std::vector<
-									HaikuCode::StackFrame>& frames);
+									HiLo::StackFrame>& frames);
 			void				Clear();
-			const HaikuCode::StackFrame* FrameAt(int32 index) const;
+			const HiLo::StackFrame* FrameAt(int32 index) const;
 
 private:
 			BListView*			fListView;
-			std::vector<HaikuCode::StackFrame> fFrames;
+			std::vector<HiLo::StackFrame> fFrames;
 };
 
 

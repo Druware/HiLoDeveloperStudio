@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -298,11 +298,11 @@ FindNavigatorView::MessageReceived(BMessage* message)
 
 
 void
-FindNavigatorView::SetProject(const HaikuCode::Project& project)
+FindNavigatorView::SetProject(const HiLo::Project& project)
 {
 	fHasProject = true;
 	fDirectory = project.directory;
-	fFiles = HaikuCode::AllFiles(project);
+	fFiles = HiLo::AllFiles(project);
 
 	fFindControl->SetEnabled(true);
 	fReplaceControl->SetEnabled(true);
@@ -371,14 +371,14 @@ FindNavigatorView::Search()
 	const bool matchCase = fMatchCaseBox->Value() == B_CONTROL_ON;
 	const bool regex = fRegexBox->Value() == B_CONTROL_ON;
 	std::string error;
-	if (regex && !HaikuCode::IsValidRegex(query, error)) {
+	if (regex && !HiLo::IsValidRegex(query, error)) {
 		BString status(B_TRANSLATE("Invalid regular expression: %error%"));
 		status.ReplaceFirst("%error%", error.c_str());
 		_SetStatus(status.String());
 		return;
 	}
-	const std::vector<HaikuCode::SearchMatch> matches
-		= HaikuCode::SearchFiles(fDirectory, fFiles, query, matchCase,
+	const std::vector<HiLo::SearchMatch> matches
+		= HiLo::SearchFiles(fDirectory, fFiles, query, matchCase,
 			fTextProvider, regex);
 
 	fResultQuery = query;
@@ -409,7 +409,7 @@ FindNavigatorView::Search()
 		// AddUnder() inserts right after the superitem, before its other
 		// children, so the matches are added last to first.
 		for (size_t i = end; i > first && fileItem != NULL; i--) {
-			const HaikuCode::SearchMatch& match = matches[i - 1];
+			const HiLo::SearchMatch& match = matches[i - 1];
 			BString line;
 			line << match.line;
 			BString label(B_TRANSLATE("%line%: %text%"));

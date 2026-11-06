@@ -1,11 +1,11 @@
-# Copyright 2026, HaikuCode contributors.
+# Copyright 2026, HiLo Developer Studio contributors.
 # All rights reserved. Distributed under the terms of the MIT License.
 #
 # Host-side helper (GNU make; macOS, Linux or Haiku).
 #
 #	make -f Makefile.host test
 #		Builds and runs the portable core unit tests (make -C tests check),
-#		CppUnit test cases run by the runner HaikuCode generates for
+#		CppUnit test cases run by the runner HiLo generates for
 #		unit-test targets, which prints one "<Suite>/<Test>: OK|FAILED|ERROR"
 #		line per test and a "Ran <N> tests, ..." summary. Needs cppunit
 #		(Homebrew's on macOS; see tests/Makefile).
@@ -22,17 +22,17 @@
 #
 #	make -f Makefile.host icon
 #		Builds tools/make-icon.cpp into build/host/make-icon and writes
-#		HaikuCode's vector icon as an rdef block to
-#		build/host/HaikuCode-icon.rdef (also printed), to be pasted into
-#		resources/HaikuCode.rdef, as raw HVIF to build/host/HaikuCode.hvif
-#		and as the publishable SVG resources/HaikuCode.svg (checked in;
+#		HiLo's vector icon as an rdef block to
+#		build/host/HiLo-icon.rdef (also printed), to be pasted into
+#		resources/HiLo.rdef, as raw HVIF to build/host/HiLo.hvif
+#		and as the publishable SVG resources/HiLo.svg (checked in;
 #		the core tests check that both resources match the icon). Writes
 #		the project file icon the same way: the rdef block (the "BEOS:"
 #		resource named after the project file type) to
-#		build/host/HaikuCode-project-icon.rdef (also printed), to be
-#		pasted into resources/HaikuCode.rdef, the raw HVIF to
-#		build/host/HaikuCodeProject.hvif and an SVG preview per render
-#		scale to build/host/HaikuCodeProject-<size>.svg (16, 32, 64 and
+#		build/host/HiLo-project-icon.rdef (also printed), to be
+#		pasted into resources/HiLo.rdef, the raw HVIF to
+#		build/host/HiLoProject.hvif and an SVG preview per render
+#		scale to build/host/HiLoProject-<size>.svg (16, 32, 64 and
 #		256 pixels). Also writes the navigator tab icons as previews to
 #		build/host/navigator-<name>.svg and the tool bar button icons to
 #		build/host/toolbar-<name>.svg.
@@ -46,7 +46,7 @@
 #   directories, so the host C and C++ standard headers always win and only
 #   Haiku-specific headers fall through to the Haiku tree. Like the
 #   installed headers on Haiku, they are treated as system headers, so
-#   warnings are reported for HaikuCode's own code only.
+#   warnings are reported for HiLo's own code only.
 # - No architecture or platform defines are needed: config/HaikuConfig.h
 #   detects __aarch64__/__arm64__ (and __x86_64__) natively, and the public
 #   kit headers do not test __HAIKU__.
@@ -100,12 +100,12 @@ SYNTAX_SOURCES := $(sort $(wildcard src/app/*.cpp src/ui/*.cpp \
 	third_party/markedly/haiku/src/*.cpp))
 
 ICON_TOOL := build/host/make-icon
-ICON_RDEF := build/host/HaikuCode-icon.rdef
-ICON_HVIF := build/host/HaikuCode.hvif
-ICON_SVG := resources/HaikuCode.svg
-PROJECT_ICON_RDEF := build/host/HaikuCode-project-icon.rdef
-PROJECT_ICON_HVIF := build/host/HaikuCodeProject.hvif
-ICON_SOURCES := tools/make-icon.cpp src/core/HaikuCodeIcon.cpp \
+ICON_RDEF := build/host/HiLo-icon.rdef
+ICON_HVIF := build/host/HiLo.hvif
+ICON_SVG := resources/HiLo.svg
+PROJECT_ICON_RDEF := build/host/HiLo-project-icon.rdef
+PROJECT_ICON_HVIF := build/host/HiLoProject.hvif
+ICON_SOURCES := tools/make-icon.cpp src/core/HiLoIcon.cpp \
 	src/core/HvifSvg.cpp src/core/HvifWriter.cpp \
 	src/core/NavigatorIcons.cpp src/core/ToolBarIcons.cpp
 NAVIGATOR_ICONS := project source-control symbols find issues tests \
@@ -161,10 +161,10 @@ icon:
 	$(ICON_TOOL) svg > $(ICON_SVG)
 	$(ICON_TOOL) project > $(PROJECT_ICON_RDEF)
 	$(ICON_TOOL) project hvif > $(PROJECT_ICON_HVIF)
-	$(ICON_TOOL) project svg 0.25 > build/host/HaikuCodeProject-16.svg
-	$(ICON_TOOL) project svg 0.5 > build/host/HaikuCodeProject-32.svg
-	$(ICON_TOOL) project svg 1.0 > build/host/HaikuCodeProject-64.svg
-	$(ICON_TOOL) project svg 4.0 > build/host/HaikuCodeProject-256.svg
+	$(ICON_TOOL) project svg 0.25 > build/host/HiLoProject-16.svg
+	$(ICON_TOOL) project svg 0.5 > build/host/HiLoProject-32.svg
+	$(ICON_TOOL) project svg 1.0 > build/host/HiLoProject-64.svg
+	$(ICON_TOOL) project svg 4.0 > build/host/HiLoProject-256.svg
 	for name in $(NAVIGATOR_ICONS); do \
 		$(ICON_TOOL) navigator $$name svg 1.0 \
 			> build/host/navigator-$$name.svg || exit 1; \
