@@ -117,12 +117,18 @@ public:
 			void				SetLocals(const std::vector<Variable>& locals,
 									VarRequests& requests);
 
+			// gdb made the object of root id (VarRequests::create); a row
+			// expanded before in this frame asks for its members again.
+			// An object for a local that is gone is to be deleted.
 			void				RootCreated(int32_t id,
 									const VarObject& object,
 									VarRequests& requests);
 			// The local stays a row with its simple value, not expandable.
 			void				RootFailed(int32_t id);
 
+			// The members gdb listed for parent (VarRequests::list), in
+			// place of any before; access groups and rows expanded before
+			// ask for their own members.
 			void				SetChildren(const std::string& parent,
 									const std::vector<VarObject>& children,
 									VarRequests& requests);
@@ -133,6 +139,9 @@ public:
 			void				SetExpanded(const std::string& object,
 									bool expanded, VarRequests& requests);
 
+			// The reply of -var-update: new values, types and member
+			// counts; a local's object that went out of scope is made
+			// again.
 			void				ApplyChanges(
 									const std::vector<VarChange>& changes,
 									VarRequests& requests);
@@ -141,6 +150,8 @@ public:
 			std::vector<std::string> RootObjects() const;
 			bool				IsEmpty() const;
 
+			// The rows of the Variables pane in display order: each local
+			// followed by its expanded members, without access groups.
 			std::vector<Variable> Rows() const;
 
 private:

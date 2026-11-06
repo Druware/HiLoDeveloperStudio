@@ -39,6 +39,11 @@ public:
 			bool				Start(const Command& command,
 									std::string& error,
 									bool openStdin = false);
+			// Calls onLine for each line of output, without its '\n' (the
+			// last one also when it has none), until the child exits.
+			// \return The exit code, 128 plus the signal number when a
+			// signal ended the child, or -1 when nothing was started or
+			// the status could not be read.
 			int					Wait(const std::function<void(
 									const std::string& line)>& onLine);
 
@@ -65,9 +70,13 @@ public:
 			// never raises SIGPIPE). Wait() closes stdin when the child
 			// exits.
 			bool				WriteLine(const std::string& line);
+			// Closes the child's stdin, so that it reads end of file.
 			void				CloseStdin();
 
+			// From a successful Start() until Wait() returns.
 			bool				IsRunning() const;
+			// The child's process ID, which also names its process group;
+			// -1 or 0 while none runs.
 			pid_t				Pid() const;
 
 private:

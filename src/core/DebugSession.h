@@ -172,21 +172,47 @@ public:
 	static	Command				LaunchCommand(const std::string& gdbPath,
 									const Command& program);
 	static	std::vector<std::string> SetupCommands();
+									// Sent once after launch: MI
+									// asynchronous mode and confirmation
+									// off.
 	static	std::string			BreakInsertCommand(const std::string& file,
 									int32_t line);
+									// -break-insert at the 1-based line
+									// of file, quoted as MI needs it.
 	static	std::string			BreakDeleteCommand(int32_t number);
+									// -break-delete of gdb's breakpoint
+									// number (Breakpoint::number).
 	static	const char*			RunCommand();
+									// -exec-run: starts the program.
 	static	const char*			ContinueCommand();
+									// -exec-continue.
 	static	const char*			StepOverCommand();
+									// -exec-next.
 	static	const char*			StepIntoCommand();
+									// -exec-step.
 	static	const char*			StepOutCommand();
+									// -exec-finish.
 	static	const char*			InterruptCommand();
+									// -exec-interrupt, which does not work
+									// with MI asynchronous mode off; send
+									// SIGINT instead.
 	static	const char*			FramesCommand();
+									// -stack-list-frames; reported as
+									// Frames.
 	static	const char*			VariablesCommand();
+									// The selected frame's locals; reported
+									// as Variables once their variable
+									// objects are made.
 	static	std::string			SelectFrameCommand(int32_t level);
+									// -stack-select-frame; call
+									// SelectFrame() with the same level.
 	static	const char*			ThreadsCommand();
+									// -thread-info; reported as Threads.
 	static	std::string			SelectThreadCommand(const std::string& id);
+									// -thread-select of DebugThread::id;
+									// reported as ThreadSelected.
 	static	const char*			ExitCommand();
+									// -gdb-exit: ends gdb and the program.
 
 			// The register names while they are not known yet, then the
 			// values of the selected frame's registers in hexadecimal.
@@ -196,6 +222,8 @@ public:
 			std::string			ReadMemoryCommand(const std::string& expression,
 									int32_t count);
 
+			// Parses one line of gdb's output and returns what it changed;
+			// Command events among them are to be sent to gdb.
 			std::vector<DebugEvent> HandleLine(const std::string& line);
 
 			// The user expanded or collapsed the row of that variable

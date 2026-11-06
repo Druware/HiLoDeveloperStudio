@@ -45,8 +45,15 @@ public:
 									// the default 12 point font.
 
 	static	const BBitmap*		ForPath(const char* absolutePath);
+									// The icon of the file's MIME type, or
+									// of the type the registrar guesses
+									// when it has none; Folder() for a
+									// directory, GenericFile() for a
+									// missing file or a type without one.
 	static	const BBitmap*		Folder();
+									// Tracker's folder icon.
 	static	const BBitmap*		GenericFile();
+									// The icon of a file of unknown type.
 };
 
 

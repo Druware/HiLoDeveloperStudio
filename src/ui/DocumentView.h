@@ -54,6 +54,11 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 			status_t			OpenFile(const entry_ref& ref);
+									// Loads the file, unmodified, without
+									// undo history, its language by its
+									// extension, and compares it with
+									// HEAD again; B_FILE_TOO_LARGE from
+									// 2 GB on.
 			status_t			Save();
 									// Asks first when the file changed on
 									// disk since it was loaded or saved;
@@ -81,7 +86,10 @@ public:
 			void				SetAnnotations(const std::vector<
 									SourceTextView::Annotation>&
 										annotations);
+									// The issues shown in the text; a JSON
+									// document adds its parse error.
 			void				ClearAnnotations();
+									// All but a JSON parse error.
 			void				SetBreakpointLines(
 									const std::set<int32>& lines);
 			void				SetExecutionLine(int32 line);
@@ -113,7 +121,11 @@ public:
 									// The text, unsaved edits included,
 									// differs from HEAD.
 			bool				IsShowingChanges() const;
+									// The Changes view is shown instead of
+									// the editor.
 			void				SetChangesVisible(bool visible);
+									// The editor keeps its selection and
+									// scroll position meanwhile.
 
 			void				TextChanged();
 			void				CaretMoved();

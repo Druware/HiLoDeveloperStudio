@@ -54,6 +54,9 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 			void				SetFile(const entry_ref& ref);
+									// The File tab shows the file's name,
+									// path and type; the History tab, when
+									// it is selected, reloads.
 			void				SetProjectFile(
 									const HiLo::Project* project,
 									const char* relativePath);
@@ -63,6 +66,7 @@ public:
 									// The File and History tabs'.
 
 			bool				IsQuickReferenceShown() const;
+									// Its tab is selected.
 			void				SetQuickReference(
 									const HiLo::SymbolReference& reference,
 									const std::vector<HiLo::IndexedSymbol>&

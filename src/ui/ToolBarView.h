@@ -19,11 +19,14 @@ class BPopUpMenu;
 class BStringView;
 
 
+// The window's tool bar: Build, Run, Stop and Debug, the scheme pop-up,
+// the activity status and the pane toggles.
 class ToolBarView : public BGroupView {
 public:
 								ToolBarView();
 
 			void				SetActivity(const char* text);
+									// The status text, such as "Ready".
 			void				SetSchemes(
 									const std::vector<std::string>& names);
 									// The pop-up of SchemeMenu.h; an empty
@@ -33,12 +36,15 @@ public:
 									// Marks the scheme and shows its name;
 									// an empty name shows "No Scheme".
 			const char*			SchemeName() const;
+									// The active scheme's, or "No Scheme".
 			void				SetPanesVisible(bool navigator,
 									bool debugArea, bool inspector);
 									// Shows the pane toggles pressed for
 									// the visible panes, without invoking
 									// them.
 			void				SetStopEnabled(bool enabled);
+									// While an action or a debug session
+									// runs.
 
 private:
 			BPopUpMenu*			fSchemeMenu;

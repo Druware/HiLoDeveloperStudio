@@ -23,7 +23,11 @@ enum class TargetType {
 };
 
 
+// The name the project file uses for the type: "application",
+// "command-line-tool", "shared-library", "static-library" or
+// "unit-test".
 const char*		TargetTypeName(TargetType type);
+// The type of such a name; false, and type unchanged, for any other.
 bool			TargetTypeFromName(const std::string& name, TargetType& type);
 // Whether the product of a target of that type is a program that Run and
 // Debug can start: false for the libraries.
@@ -56,7 +60,13 @@ struct Target {
 	// and Test are not available for such a target.
 	std::string		jamTarget;
 
+	// The file the build makes: "lib<name>.so" or "lib<name>.a" for a
+	// library, else the name.
 	std::string		ProductName() const;
+	// The configuration's settings, overlaid by the target's and then by
+	// the target's for that configuration. CFLAGS, CXXFLAGS, LDFLAGS,
+	// DEFINES and LIBPATHS are joined with a space; any other setting is
+	// replaced.
 	Settings		EffectiveSettings(
 						const Configuration& configuration) const;
 };
@@ -132,6 +142,7 @@ struct Project {
 	std::vector<Scheme> schemes;
 	Group			rootGroup;
 
+	// The target, configuration or scheme of that name, or nullptr.
 	const Target*	FindTarget(const std::string& targetName) const;
 	const Configuration* FindConfiguration(
 						const std::string& configurationName) const;

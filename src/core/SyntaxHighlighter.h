@@ -26,6 +26,9 @@ enum class SourceLanguage {
 };
 
 
+// The language of a file by its extension: .c C; .cpp, .cc, .cxx, .h,
+// .hpp and .hh C++; .rdef Rdef; .md and .markdown Markdown and .json
+// JSON, in any letter case; None for anything else.
 SourceLanguage	SourceLanguageForPath(const std::string& path);
 
 
@@ -84,15 +87,29 @@ public:
 									SourceLanguage language
 										= SourceLanguage::None);
 
+			// Forgets the line states; call Highlight() next.
 			void				SetLanguage(SourceLanguage language);
 			SourceLanguage		Language() const;
 
+			// The tokens of the whole text, in order; remembers the state
+			// at the end of each line for Update().
 			std::vector<Token>	Highlight(const std::string& text);
+			// Rescans after an edit, from the edit's first line until a
+			// line after the edit ends in the state it had before; the
+			// whole text when Highlight() has not run yet.
+			// \param text The whole text after the edit.
+			// \param firstLine The 0-based line where the edit starts.
+			// \param lineDelta The lines the edit added, negative for
+			// lines it removed.
+			// \param outOffset The byte offset of the rescanned range.
+			// \param outLength Its length in bytes.
+			// \return The tokens of that range, which replace the old ones.
 			std::vector<Token>	Update(const std::string& text,
 									int32_t firstLine, int32_t lineDelta,
 									int32_t& outOffset,
 									int32_t& outLength);
 
+			// The lines of the text last scanned.
 			int32_t				LineCount() const;
 
 private:

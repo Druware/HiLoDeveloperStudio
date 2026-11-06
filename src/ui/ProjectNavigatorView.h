@@ -30,10 +30,13 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 			void				Clear();
+									// Removes every item, for no project.
 			void				SetProject(const HiLo::Project& project);
 									// Keeps the collapsed groups when the
 									// project directory stays the same.
 			std::vector<std::vector<std::string>> CollapsedGroups() const;
+									// The paths of the groups shown
+									// collapsed, for the settings.
 			void				SetCollapsedGroups(
 									const std::vector<std::vector<std::string>>&
 										groups);
@@ -44,13 +47,17 @@ public:
 									// Index into the visible items, as in
 									// the invocation message.
 			ProjectItem*		SelectedItem() const;
+									// NULL when nothing is selected.
 			std::vector<std::string> SelectedGroupPath() const;
 									// The selected group, the group of the
 									// selected file, or the root.
 			void				SelectFile(const char* relativePath);
 			void				SelectGroup(
 									const std::vector<std::string>& path);
+									// Both select the item and scroll to
+									// it, when it is shown.
 			void				ToggleExpanded(ProjectItem* item);
+									// Of a group item.
 
 private:
 			void				_AddGroup(const HiLo::Group& group,

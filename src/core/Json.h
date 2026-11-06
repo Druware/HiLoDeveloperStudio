@@ -36,13 +36,20 @@ public:
 	};
 
 								JsonValue();
+									// A null value.
 
 	static	JsonValue			Bool(bool value);
+									// A boolean.
 	static	JsonValue			Number(double value);
+									// A number, without a spelling.
 	static	JsonValue			String(const std::string& value);
+									// A string of UTF-8 text.
 	static	JsonValue			Array();
+									// An empty array; see Append().
 	static	JsonValue			Object();
+									// An empty object; see Set().
 
+			// The type of the value; the Is...() checks below test for one.
 			Type				ValueType() const;
 			bool				IsNull() const;
 			bool				IsBool() const;

@@ -35,6 +35,8 @@ struct SourceBreakpoint {
 class BreakpointTable {
 public:
 			void				SetProject(const std::string& projectFile);
+									// The project file now open, "" for
+									// none.
 			const std::string&	Project() const;
 
 			bool				Toggle(const std::string& path, int32_t line);
@@ -44,10 +46,15 @@ public:
 			void				Remove(const std::string& path, int32_t line);
 			void				SetLines(const std::string& path,
 									const std::set<int32_t>& lines);
+									// Replaces the file's lines; an empty
+									// set removes them all.
 			std::set<int32_t>	LinesFor(const std::string& path) const;
+									// The file's lines; empty for none.
 			std::vector<SourceBreakpoint> All() const;
 									// Sorted by path, then line.
 			void				Clear();
+									// Removes the open project's
+									// breakpoints; the others' stay.
 
 			void				Add(const SourceBreakpoint& breakpoint);
 									// To the breakpoint's own project; a

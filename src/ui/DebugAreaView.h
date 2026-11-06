@@ -49,8 +49,12 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 			void				AppendLine(const char* line);
+									// To the Console, with a newline, and
+									// scrolls to the end.
 			void				Clear();
+									// Empties the Console.
 			BString				ConsoleText() const;
+									// The Console's whole text.
 
 			// Fills the pane with the rows, keeping the scroll position and
 			// the selected row.
@@ -60,17 +64,25 @@ public:
 			void				SetThreads(
 									const std::vector<HiLo::DebugThread>&
 										threads);
+									// Replaces the list and selects the
+									// current thread.
 			const HiLo::DebugThread* ThreadAt(int32 index) const;
+									// The thread of a Threads row, or NULL.
 			void				SetRegisters(
 									const std::vector<HiLo::Register>&
 										registers);
+									// Replaces the list, keeping its
+									// scroll position.
 			void				SetMemory(const HiLo::MemoryBlock& memory);
+									// Shows the block as a hex dump, or
+									// gdb's error.
 			void				SetPaused(bool paused);
 									// Read is enabled only while paused;
 									// otherwise the Memory tab says so.
 			void				ClearThreadsAndRegisters();
 									// And the memory; the address stays.
 			BString				MemoryExpression() const;
+									// The address field's text, trimmed.
 			void				SetDebugControlsEnabled(bool stopped,
 									bool running);
 									// Continue and the steps while

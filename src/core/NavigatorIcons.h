@@ -54,7 +54,9 @@ enum class InspectorIcon {
 static const int kInspectorIconCount = 3;
 
 
+// The icon as an HvifIcon description, for previews and tests.
 HvifIcon		InspectorIconShapes(InspectorIcon icon);
+// The icon encoded as HVIF; empty when it cannot be encoded.
 std::vector<uint8_t> InspectorIconData(InspectorIcon icon);
 // "file", "history" or "quick-reference".
 const char*		InspectorIconName(InspectorIcon icon);

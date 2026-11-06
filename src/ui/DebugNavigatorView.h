@@ -26,8 +26,10 @@ public:
 
 			void				SetFrames(const std::vector<
 									HiLo::StackFrame>& frames);
+									// Replaces the list, innermost first.
 			void				Clear();
 			const HiLo::StackFrame* FrameAt(int32 index) const;
+									// The frame of a row, or NULL.
 
 private:
 			BListView*			fListView;

@@ -79,13 +79,25 @@ public:
 	// when it has any other type, such as one the user chose.
 	static	bool		ShouldSetType(const std::string& currentType);
 
+	// Reads the text of a project file (see docs/project-file-format.md);
+	// the directory is left as it was. False with the line and the reason
+	// in error, for instance for a format newer than kNewestFormatVersion.
+	// \param warnings When not nullptr, gets a line for each unknown key,
+	// which is skipped.
 	static	bool		Parse(const std::string& text, Project& project,
 							std::string& error,
 							std::vector<std::string>* warnings = nullptr);
+	// The text of the project's file, starting with kProjectFileHeader
+	// and written in RequiredFormatVersion().
 	static	std::string	Serialize(const Project& project);
 
+	// Reads and parses the file at path; the project's directory becomes
+	// the file's, with symbolic links resolved. False with the reason,
+	// project unchanged.
 	static	bool		Load(const std::string& path, Project& project,
 							std::string& error);
+	// Writes Serialize() to path through "<path>.tmp", renamed over it,
+	// so that a failure leaves the old file. False with the reason.
 	static	bool		Save(const Project& project,
 							const std::string& path, std::string& error);
 };

@@ -38,7 +38,13 @@ public:
 			void				Unlock();
 
 			status_t			Load();
+									// Reads the settings file; on an error
+									// the settings keep their defaults.
+									// Unknown chat endpoints and modes
+									// fall back to the defaults.
 			status_t			Save() const;
+									// Writes all of the settings, creating
+									// the settings directory if needed.
 
 			BRect				WindowFrame() const;
 			void				SetWindowFrame(BRect frame);
@@ -70,8 +76,11 @@ public:
 									// first.
 			BString				LastScheme() const;
 			void				SetLastScheme(const char* name);
+									// The scheme last made active.
 			BMessage			Breakpoints() const;
 			void				SetBreakpoints(const BMessage& breakpoints);
+									// As BreakpointStore::Save() writes
+									// them.
 			std::vector<std::vector<std::string>> CollapsedGroups(
 									const char* projectFile) const;
 			void				SetCollapsedGroups(const char* projectFile,
@@ -107,6 +116,8 @@ public:
 									// asking; Allow unless set.
 
 	static	BRect				DefaultWindowFrame();
+									// The frame of a window without saved
+									// settings.
 	static	status_t			Directory(BPath& path, const char* subdirectory,
 									bool create);
 									// B_USER_SETTINGS_DIRECTORY/HiLo, or

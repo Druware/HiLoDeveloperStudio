@@ -45,6 +45,8 @@ public:
 	virtual	void				ScrollTo(BPoint where);
 
 			void				SetGutter(GutterView* gutter);
+									// Redrawn when the lines, annotations
+									// or markers change; not owned.
 			void				SetDocument(DocumentView* document);
 									// Told about edits, caret moves and
 									// vertical scrolling.
@@ -70,17 +72,23 @@ public:
 
 			bool				IsModified() const;
 			void				SetModified(bool modified);
+									// false after a load or a save.
 
 			void				SetLanguage(
 									HiLo::SourceLanguage language);
+									// None makes the text plain, without
+									// styles.
 			void				LoadText(const char* text, int32 length);
 									// Replaces the text and highlights it
 									// once.
 			void				HighlightAll();
+									// Rescans the whole text.
 
 			void				SetAnnotations(
 									const std::vector<Annotation>&
 										annotations);
+									// Replaces them, sorted by line; they
+									// follow edits.
 			void				ClearAnnotations();
 			const Annotation*	AnnotationAt(int32 line) const;
 									// The first one on that line, or NULL.
@@ -93,6 +101,8 @@ public:
 			void				SetExecutionLine(int32 line);
 									// 1-based; 0 for none.
 			int32				ExecutionLine() const;
+									// Where the debugger stopped; 0 for
+									// none.
 			void				SetLineChanges(
 									const std::vector<
 										HiLo::LineChange>& changes);
@@ -101,6 +111,7 @@ public:
 									// change bars; they follow edits like
 									// breakpoints do.
 			DocumentView*		Document() const;
+									// As SetDocument() set it, or NULL.
 
 			bool				Find(const char* needle, bool forward,
 									bool matchCase, bool wrap,

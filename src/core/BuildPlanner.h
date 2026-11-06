@@ -51,6 +51,7 @@ public:
 	static	std::string	ProductPath(const Project& project,
 							const Target& target,
 							const Configuration& configuration);
+								// The product in the build directory.
 			// The scheme's working directory as an absolute path: the
 			// project directory when it is empty, else the directory
 			// itself when it begins with '/', else relative to the project
@@ -58,6 +59,9 @@ public:
 	static	std::string	WorkingDirectory(const Project& project,
 							const Scheme& scheme);
 
+			// Checks that the scheme's target and configuration exist and
+			// the target can be built, and writes its Makefile to the build
+			// directory when it changed. False with the reason in error.
 			bool		Prepare(const Project& project,
 							const Scheme& scheme, SchemeAction action,
 							std::string& error,

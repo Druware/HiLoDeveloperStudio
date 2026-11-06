@@ -13,6 +13,7 @@ class BListView;
 class IssueItem;
 
 
+// The Issues navigator: the errors, warnings and notes of the last build.
 class IssuesNavigatorView : public BGroupView {
 public:
 								IssuesNavigatorView();
@@ -20,9 +21,11 @@ public:
 	virtual	void				AttachedToWindow();
 
 			void				Clear();
+									// Removes and deletes every issue.
 			status_t			AddIssue(IssueItem* item);
 									// Takes ownership of the item.
 			IssueItem*			IssueAt(int32 index) const;
+									// NULL for an index out of range.
 			int32				CountIssues() const;
 
 private:

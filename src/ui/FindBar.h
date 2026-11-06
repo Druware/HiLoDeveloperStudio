@@ -23,8 +23,12 @@ public:
 
 			const char*			Text() const;
 			void				SetText(const char* text);
+									// The text to find.
 			bool				MatchCase() const;
+									// The Match Case box is checked.
 			void				SetStatus(const char* status);
+									// The text beside the field, such as
+									// "2 of 5" or "Not found".
 			void				FocusField();
 									// Focuses the field and selects its
 									// text.

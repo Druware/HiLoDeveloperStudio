@@ -35,12 +35,18 @@ enum {
 };
 
 
+// The navigator pane: a row of icon tabs over the navigators, one shown
+// at a time. A click on a tab posts kMsgShowNavigator with int32 "index"
+// to the window.
 class NavigatorView : public BGroupView {
 public:
 								NavigatorView();
 
 			void				ShowNavigator(int32 index);
+									// One of the k...Navigator constants;
+									// the window is not told.
 			int32				VisibleNavigator() const;
+									// The index of the navigator shown.
 
 			ProjectNavigatorView* ProjectNavigator() const;
 			SourceControlNavigatorView* SourceControlNavigator() const;

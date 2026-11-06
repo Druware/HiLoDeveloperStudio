@@ -66,10 +66,15 @@ bool			IsPathWithin(const std::string& path,
 class ChatReadGrants {
 public:
 			void				Grant(const std::string& physicalPath);
+									// Allows the file for the rest of the
+									// conversation.
 			bool				Covers(const std::string& physicalPath) const;
 									// Exact match only.
 			void				Clear();
+									// Drops every grant, as for a new
+									// conversation.
 			size_t				Count() const;
+									// The number of files allowed.
 
 private:
 			std::set<std::string> fPaths;

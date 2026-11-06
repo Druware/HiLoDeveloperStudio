@@ -45,6 +45,7 @@ public:
 			void				CloseDocument(DocumentView* document);
 									// Closes without saving.
 			bool				AnyModified() const;
+									// A document has unsaved changes.
 			void				SelectAdjacentDocument(int32 direction);
 									// +1 is the next tab, -1 the previous
 									// one; wraps around.
@@ -52,6 +53,8 @@ public:
 									// As a click on the tab does; false
 									// when there is no such tab.
 			void				UpdateTabLabels();
+									// Each document tab shows its file's
+									// name, after a bullet when modified.
 			void				SetMarkdownPaneLayout(MarkdownLayout layout);
 									// The layout of the Markdown documents
 									// opened from now on.
@@ -63,14 +66,20 @@ public:
 									const char* label);
 									// Adds the tab if needed and selects it.
 			ProjectEditorView*	ProjectEditor() const;
+									// NULL while it has no tab.
 			bool				IsProjectEditorSelected() const;
 			void				CloseProjectEditor();
+									// Removes its tab, which deletes it.
 			bool				HasTabs() const;
+									// A document or the project editor is
+									// open.
 
 			const char*			CurrentPath() const;
 									// Of the current document; NULL when
 									// none is open.
 			void				GoToLine(int32 line);
+									// In the current document; see
+									// DocumentView::GoToLine().
 			void				SelectRange(int32 line, int32 column,
 									int32 length);
 									// In the current document; see
@@ -85,6 +94,7 @@ public:
 									// document, when it is not empty and
 									// has no newline.
 			void				ClearAnnotations();
+									// Of every document.
 
 			void				ShowFindBar(const char* initialText);
 									// NULL uses the editor selection. The
@@ -92,10 +102,19 @@ public:
 									// of a document with a preview in
 									// Preview Only.
 			void				HideFindBar();
+									// And gives the focus back to the
+									// editor.
 			void				FindNext();
 			void				FindPrevious();
+									// Both select the next match in the
+									// current document, wrapping around,
+									// and show "n of m" in the find bar.
 			void				FindTextChanged();
+									// Searches again from the selection's
+									// start, as the user types.
 			void				UseSelectionForFind();
+									// The selection becomes the find text
+									// when it is a single line.
 
 private:
 			int32				_IndexOf(const char* path) const;

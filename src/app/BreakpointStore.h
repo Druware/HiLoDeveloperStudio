@@ -37,12 +37,20 @@ public:
 			void				Remove(const char* path, int32 line);
 			void				SetLines(const char* path,
 									const std::set<int32>& lines);
+									// Replaces the file's lines; an empty
+									// set removes them all.
 			std::set<int32>		LinesFor(const char* path) const;
+									// The file's lines; empty for none.
 			std::vector<Breakpoint> All() const;
 									// Sorted by path, then line.
 			void				Clear();
+									// Removes the selected project's
+									// breakpoints; the others' stay.
 
 			status_t			Load(const BMessage& archive);
+									// Replaces every project's breakpoints
+									// by the archive's, in Save()'s format;
+									// the selected project stays.
 			status_t			Save(BMessage& archive) const;
 									// Repeated "project" and "path" strings
 									// and "line" int32s, one triple per

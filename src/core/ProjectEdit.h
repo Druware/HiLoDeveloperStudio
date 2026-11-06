@@ -28,6 +28,8 @@ enum class FileRole {
 };
 
 
+// The role of a file by its extension: .c, .cpp, .cc and .cxx Source;
+// .h, .hpp and .hh Header; .rdef Resource; anything else Other.
 FileRole		FileRoleForPath(const std::string& relativePath);
 
 // Whether a project file of the MIME type opens in the editor: text types,
@@ -56,6 +58,9 @@ bool			AddFile(Project& project, const std::string& relativePath,
 bool			RemoveFile(Project& project,
 					const std::string& relativePath);
 
+// Adds an empty group called name at the end of the parent group. Fails
+// for an empty name, an unknown parent and a name the parent already
+// has.
 bool			AddGroup(Project& project,
 					const std::vector<std::string>& parentGroupPath,
 					const std::string& name, std::string& error);
@@ -71,6 +76,8 @@ bool			SetTargetMembership(Project& project,
 					const std::string& targetName, bool member,
 					std::string& error);
 
+// The names of the targets that list the file as a source, header or
+// resource, in target order.
 std::vector<std::string> TargetsContaining(const Project& project,
 					const std::string& relativePath);
 

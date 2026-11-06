@@ -99,6 +99,8 @@ public:
 	virtual	const std::string&	Error() const;
 	virtual	const ChatMessage&	Message() const;
 
+			// The "model" the last chunk that had one named; empty when
+			// none did.
 			const std::string&	Model() const;
 			// prompt_tokens, completion_tokens and
 			// prompt_tokens_details.cached_tokens, as far as the server

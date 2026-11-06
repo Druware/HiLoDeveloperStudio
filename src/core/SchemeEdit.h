@@ -84,6 +84,7 @@ bool			RemoveScheme(Project& project, const std::string& name,
 // The editor's text fields. Arguments: one per line, each trimmed, blank
 // lines skipped.
 std::vector<std::string> ArgumentsFromText(const std::string& text);
+// The arguments one per line, without a trailing line end.
 std::string		ArgumentsToText(const std::vector<std::string>& arguments);
 
 // Environment: one NAME=value per line, read as the project file reads an
@@ -92,6 +93,7 @@ std::string		ArgumentsToText(const std::vector<std::string>& arguments);
 bool			EnvironmentFromText(const std::string& text,
 					std::vector<EnvironmentVariable>& environment,
 					std::string& error);
+// The variables as NAME=value, one per line, without a trailing line end.
 std::string		EnvironmentToText(
 					const std::vector<EnvironmentVariable>& environment);
 

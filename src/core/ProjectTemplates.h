@@ -22,6 +22,8 @@ enum class TemplateKind {
 };
 
 
+// The name the New Project window shows: "Haiku Application",
+// "Command-Line Tool", "Shared Library" or "Static Library".
 const char*		TemplateKindName(TemplateKind kind);
 
 

@@ -58,8 +58,15 @@ public:
 	virtual	std::vector<HiLo::SearchMatch> SearchProject(
 									const std::string& query,
 									bool matchCase) = 0;
+									// The project's files, open tabs with
+									// their unsaved text; none without a
+									// project.
 	virtual	std::vector<HiLo::Diagnostic> BuildIssues() = 0;
+									// The Issues navigator's, with
+									// project-relative paths where they
+									// are inside the project.
 	virtual	BString				ConsoleText() = 0;
+									// The Console's whole text.
 	virtual	bool				StartChatBuild(const std::string& action,
 									std::string& error) = 0;
 									// "build" or "clean"; false with the
@@ -78,6 +85,10 @@ public:
 									const HiLo::ChangeProposal&
 										proposal,
 									std::string& error) = 0;
+									// Writes proposal.newText to the file,
+									// reopening its tab when it is open;
+									// false with the reason, for instance
+									// for a read-only tab.
 	virtual	bool				ChatApiKey(const std::string& endpointId,
 									BString& key, BString& source) = 0;
 									// The key of the endpoint, or of the
@@ -86,6 +97,7 @@ public:
 									// names where it came from, for the
 									// log.
 	virtual	BString				ChatModel() = 0;
+									// The model id of new conversations.
 	virtual	std::string			ChatEndpointId() = 0;
 									// The endpoint of ChatModel(): the id
 									// of a configured endpoint, or empty
@@ -102,6 +114,7 @@ public:
 	virtual	BString				ChatRequestDirectory() = 0;
 									// Where the private request files go.
 	virtual	void				Log(const char* line) = 0;
+									// Adds a line to the Console.
 };
 
 
@@ -138,6 +151,8 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 			void				SetHost(ChatHost* host);
+									// Takes the mode from the host, which
+									// the view does not own.
 			void				SetProject(const HiLo::Project& project);
 									// Starts the conversation's system
 									// prompt, tools and model for the
@@ -149,6 +164,7 @@ public:
 									// clears the conversation, the
 									// proposal and the transcript.
 			void				FocusInput();
+									// Makes the message field the focus.
 			void				BuildFinished(bool stopped, int32 exitCode,
 									int32 errors, int32 warnings);
 			void				TestsFinished(bool stopped, int32 exitCode,

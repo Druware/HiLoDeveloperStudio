@@ -88,6 +88,7 @@ public:
 			const std::vector<TestOutcome>& Outcomes() const;
 			const TestSummary&	Summary() const;
 
+			// Forgets the outcomes and the summary, for a new run.
 			void				Reset();
 
 			// Marks the given names as Running before output arrives,

@@ -35,17 +35,29 @@ public:
 									// environment; None leaves key empty.
 	static	status_t			Store(const char* key);
 									// Replaces the stored key.
+									// \return B_BAD_VALUE for an empty key,
+									// else the key store's status.
 	static	status_t			Remove();
+									// The stored key, HaikuCode's too.
+									// \return B_OK when either was removed.
 	static	bool				HasStoredKey();
+									// The key store holds the key, under
+									// HiLo's or HaikuCode's identifiers.
 	static	bool				HasEnvironmentKey();
+									// ANTHROPIC_API_KEY is set and not
+									// empty.
 
 	static	ApiKeySource		LoadEndpointKey(const char* id,
 									const char* variable, BString& key);
 									// variable may be empty for none.
 	static	status_t			StoreEndpointKey(const char* id,
 									const char* key);
+									// Replaces the stored key of endpoint
+									// id, as Store() does.
 	static	status_t			RemoveEndpointKey(const char* id);
+									// As Remove(), for endpoint id.
 	static	bool				HasStoredEndpointKey(const char* id);
+									// As HasStoredKey(), for endpoint id.
 	static	bool				HasEnvironmentVariable(const char* variable);
 									// It is set and not empty.
 };

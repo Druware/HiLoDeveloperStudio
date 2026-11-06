@@ -30,6 +30,17 @@ public:
 									uint32 finishedWhat, std::string& error,
 									bool openStdin = false,
 									uint32 outputWhat = kMsgBuildOutput);
+									// Starts the command and the thread
+									// that reads its output.
+									// \param finishedWhat The what of the
+									// message sent when it exits.
+									// \param error Why it failed.
+									// \param openStdin Opens a pipe to its
+									// stdin for WriteLine().
+									// \param outputWhat The what of the
+									// message sent for each output line.
+									// \return B_BUSY while a process
+									// runs, B_ERROR when it cannot start.
 			bool				WriteLine(const char* line);
 									// To the process's stdin, if Start()
 									// opened it.
@@ -42,6 +53,8 @@ public:
 			void				InterruptChild(pid_t pid);
 									// SIGINT to one pid only.
 			bool				IsRunning() const;
+									// From Start() until the process has
+									// exited and its output is read.
 
 private:
 								BuildRunner(const BuildRunner&);

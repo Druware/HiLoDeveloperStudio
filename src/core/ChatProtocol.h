@@ -218,6 +218,8 @@ public:
 			// The stop_details object of message_delta (only a refusal
 			// has one), else null.
 			const JsonValue&	StopDetails() const;
+			// The model and the message id of message_start; empty before
+			// it.
 			const std::string&	Model() const;
 			const std::string&	MessageId() const;
 			// From message_start, updated by the counts message_delta
