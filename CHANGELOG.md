@@ -2,9 +2,9 @@
 
 All notable changes to HiLo Developer Studio (short HiLo; named HaikuCode up to and including 1.0.4-alpha) are listed here, newest first. The dated sections below are the record of their releases and keep the names of that time. Version numbers follow the `VERSION` file at the repository root (`MAJOR.MIDDLE.MINOR[-VARIETY[.INTERNAL]]`, see `docs/releasing.md`); `tools/bump-version` starts a new section.
 
-## Unreleased
+## 1.0.5-alpha - 2026-11-05
 
-The work of 2026-11-05 after the 1.0.4-alpha release, in a chat session inside the IDE (then still named HaikuCode) on a Haiku machine: its own Debug build finished with 0 errors and 0 warnings and its `CoreTests` target passed 514 of 514 (1 new test case, `ProjectEditTest/OpensInEditor`). None of the changes below was tried by hand in the running IDE. The rename to HiLo Developer Studio (under Changed) came after that session and is not covered by those numbers.
+The work of 2026-11-05 after the 1.0.4-alpha release, in a chat session inside the IDE (then still named HaikuCode) on a Haiku machine: its own Debug build finished with 0 errors and 0 warnings and its `CoreTests` target passed 514 of 514 (1 new test case, `ProjectEditTest/OpensInEditor`). None of the changes below was tried by hand in the running IDE. The rename to HiLo Developer Studio (under Changed) came after that session and is not covered by those numbers. Before the release, on a Haiku machine (2026-11-05, about 21:30 EST), the renamed tree with the version moved to 1.0.5-alpha built with `make -j4` and `make test` passed 555 of 555. Not run for this release: `make -f Makefile.host test` and `syntax-check` on the Mac, and a hand test of the IDE.
 
 ### Added
 
