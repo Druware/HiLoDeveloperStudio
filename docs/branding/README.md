@@ -259,6 +259,7 @@ Primary lines from the board:
 | Tagline (script) | Ideas to Applications. |
 | Sign-off (script) | Same spirit. A brighter tomorrow. |
 | Name gloss | HiLo Developer Studio. From high level to low level. |
+| Product-page headline (marketing) | Native development. From High level to Low. (use exactly as written; the lead line of the druware.com product page, not a script tagline and not for small lockups) |
 
 Writing bank, in the candid tone of `docs/marketing.md`. Check each against the "Do not say" list before use, and keep the status sentence accurate for the current release.
 
