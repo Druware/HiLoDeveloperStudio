@@ -21,6 +21,8 @@ public:
 			void				TestMakefileWarnings();
 			void				TestMakefileSiblingLibrary();
 			void				TestMakefileFunctions();
+			void				TestMakefileShellFind();
+			void				TestMakefileWithoutSrcs();
 			void				TestHaikuCodeMakefile();
 			void				TestJamfileNetworkStatus();
 			void				TestJamfileTelnet();
@@ -33,6 +35,7 @@ public:
 			void				TestJamfileNetworkPreferences();
 			void				TestJamfileSubInclude();
 			void				TestJamfileSubIncludeLimits();
+			void				TestJamfileKernelAddon();
 			void				TestRoundTrip();
 			void				TestImportBuildFile();
 

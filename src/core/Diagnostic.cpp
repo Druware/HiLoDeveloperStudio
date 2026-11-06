@@ -33,6 +33,8 @@ static const char* kCannotFind = "cannot find ";
 
 static const char* kMakeMarker = ": *** ";
 
+static const char* kJamUnknownTarget = "don't know how to make ";
+
 // What make prints after "*** " to follow up on an error that was reported
 // before it: a failed recipe ("[Makefile:12: all] Error 1"), and the lines
 // that -j and an interrupted or failed target add.
@@ -244,6 +246,25 @@ ParseMakeLine(const std::string& line, Diagnostic& out)
 }
 
 
+// jam's error for a target that no Jamfile it read defines, such as one
+// in a directory that no SubInclude reaches: "don't know how to make
+// mediatekwifi", at the start of the line.
+static bool
+ParseJamLine(const std::string& line, Diagnostic& out)
+{
+	if (line.compare(0, strlen(kJamUnknownTarget), kJamUnknownTarget) != 0
+		|| line.size() == strlen(kJamUnknownTarget))
+		return false;
+
+	out.file.clear();
+	out.line = 0;
+	out.column = 0;
+	out.severity = Severity::Error;
+	out.message = line;
+	return true;
+}
+
+
 bool
 DiagnosticParser::ParseLine(const std::string& line, Diagnostic& out) const
 {
@@ -252,7 +273,8 @@ DiagnosticParser::ParseLine(const std::string& line, Diagnostic& out) const
 		text.pop_back();
 
 	return ParseCompilerLine(text, out) || ParseLinkerLine(text, out)
-		|| ParseLinkerCannotFindLine(text, out) || ParseMakeLine(text, out);
+		|| ParseLinkerCannotFindLine(text, out) || ParseMakeLine(text, out)
+		|| ParseJamLine(text, out);
 }
 
 

@@ -242,7 +242,8 @@ operator==(const Target& a, const Target& b)
 		&& a.headers == b.headers && a.resources == b.resources
 		&& a.libraries == b.libraries && a.includePaths == b.includePaths
 		&& a.settings == b.settings
-		&& a.configurationSettings == b.configurationSettings;
+		&& a.configurationSettings == b.configurationSettings
+		&& a.jamTarget == b.jamTarget;
 }
 
 

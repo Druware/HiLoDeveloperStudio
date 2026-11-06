@@ -95,10 +95,20 @@ WriteFile(const std::string& path, const std::string& text,
 }
 
 
+static std::string
+JobsArgument()
+{
+	long processors = sysconf(_SC_NPROCESSORS_ONLN);
+	return "-j" + std::to_string(processors < 1 ? 1 : processors);
+}
+
+
 std::string
 BuildPlanner::BuildDirectory(const Project& project, const Target& target,
 	const Configuration& configuration)
 {
+	if (!target.jamTarget.empty())
+		return project.directory;
 	return BuildDirectoryFor(project, target.name, configuration.name);
 }
 
@@ -126,7 +136,7 @@ BuildPlanner::WorkingDirectory(const Project& project, const Scheme& scheme)
 
 bool
 BuildPlanner::Prepare(const Project& project, const Scheme& scheme,
-	SchemeAction action, std::string& error) const
+	SchemeAction action, std::string& error, BuildAction buildAction) const
 {
 	if (project.directory.empty()) {
 		error = "the project has not been saved yet";
@@ -148,6 +158,20 @@ BuildPlanner::Prepare(const Project& project, const Scheme& scheme,
 			+ "' references unknown configuration '" + configurationName
 			+ "'";
 		return false;
+	}
+
+	if (!target->jamTarget.empty()) {
+		if (buildAction == BuildAction::Clean) {
+			error = "target '" + target->name + "' is built by jam, which "
+				"cannot clean a single target; jam rebuilds what has changed";
+			return false;
+		}
+		if (action != SchemeAction::Build) {
+			error = "target '" + target->name + "' is built by jam; Run, "
+				"Debug and Test are not available for it, only Build";
+			return false;
+		}
+		return true;
 	}
 
 	std::string validationError;
@@ -176,12 +200,19 @@ BuildPlanner::MakeCommand(const Project& project, const Scheme& scheme,
 	SchemeAction action, BuildAction buildAction) const
 {
 	Command command;
+	const Target* target = project.FindTarget(scheme.targetName);
+	if (target != nullptr && !target->jamTarget.empty()) {
+		// Prepare() refuses to clean it.
+		command.workingDirectory = project.directory;
+		command.arguments = { "jam", "-q", JobsArgument(),
+			target->jamTarget };
+		return command;
+	}
+
 	command.workingDirectory = BuildDirectoryFor(project, scheme.targetName,
 		scheme.ConfigurationName(action));
-	long processors = sysconf(_SC_NPROCESSORS_ONLN);
-	command.arguments = { "make",
-		"-j" + std::to_string(processors < 1 ? 1 : processors), "-f",
-		"Makefile", buildAction == BuildAction::Build ? "all" : "clean" };
+	command.arguments = { "make", JobsArgument(), "-f", "Makefile",
+		buildAction == BuildAction::Build ? "all" : "clean" };
 	return command;
 }
 

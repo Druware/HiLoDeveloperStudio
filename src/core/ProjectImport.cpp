@@ -24,6 +24,10 @@ static const int kMaxExpansionDepth = 32;
 // reaches itself again through a symbolic link under a new path would
 // otherwise recurse until the stack overflows.
 static const int kMaxIncludeDepth = 32;
+// How deep $(shell find ...) descends and how many entries it visits
+// before it gives up, against loops of links and a find of a whole disk.
+static const int kMaxFindDepth = 32;
+static const size_t kMaxFindEntries = 20000;
 static const size_t kMaxQuotedLength = 60;
 static const char* kCxxLibraryNote = "HaikuCode links C++ targets with g++, "
 	"which adds the C++ standard library";
@@ -50,6 +54,8 @@ struct ImportedTarget {
 	std::vector<std::string> libraries;
 	std::vector<ImportItem> includePaths;
 	Settings		settings;
+	// The jam target that builds it, for a target only jam can build.
+	std::string		jamTarget;
 };
 
 
@@ -335,6 +341,7 @@ BuildProject(const std::vector<ImportedTarget>& imported,
 		target.signature = source.signature;
 		target.libraries = source.libraries;
 		target.settings = source.settings;
+		target.jamTarget = source.jamTarget;
 
 		std::vector<std::string> sources;
 		for (const ImportItem& item : source.sources) {
@@ -354,8 +361,11 @@ BuildProject(const std::vector<ImportedTarget>& imported,
 			}
 
 			target.sources.push_back(path);
+			// Jam names objects after their directory; only the generated
+			// Makefile puts them all in one.
 			std::string validationError;
-			if (!MakefileGenerator::Validate(target, validationError)) {
+			if (target.jamTarget.empty()
+				&& !MakefileGenerator::Validate(target, validationError)) {
 				target.sources.pop_back();
 				AddFileWarning(warnings, item.file, item.line, Quoted(item.text)
 					+ " was dropped: " + validationError);
@@ -422,7 +432,8 @@ BuildProject(const std::vector<ImportedTarget>& imported,
 		return false;
 	}
 	for (const Target& target : result.targets) {
-		if (!MakefileGenerator::Validate(target, error))
+		if (target.jamTarget.empty()
+			&& !MakefileGenerator::Validate(target, error))
 			return false;
 	}
 
@@ -736,6 +747,145 @@ GlobMatches(const std::string& pattern, size_t p, const std::string& name,
 }
 
 
+// Splits a shell command into the words of its pipeline's commands, with
+// quotes and backslashes removed. False for anything else that the shell
+// would treat specially outside quotes (; & < > ` $ ( ) { } * ? [ ~ #),
+// $ and ` inside double quotes, and an unclosed quote.
+static bool
+SplitShellCommand(const std::string& command,
+	std::vector<std::vector<std::string>>& segments)
+{
+	static const std::string kSpecial = ";&<>`$(){}*?[~#";
+	segments.assign(1, std::vector<std::string>());
+	std::string word;
+	bool inWord = false;
+	for (size_t i = 0; i < command.size(); i++) {
+		char c = command[i];
+		if (c == '\'') {
+			size_t close = command.find('\'', i + 1);
+			if (close == std::string::npos)
+				return false;
+			word += command.substr(i + 1, close - i - 1);
+			inWord = true;
+			i = close;
+		} else if (c == '"') {
+			size_t j = i + 1;
+			for (; j < command.size() && command[j] != '"'; j++) {
+				if (command[j] == '$' || command[j] == '`')
+					return false;
+				if (command[j] == '\\' && j + 1 < command.size()
+					&& std::string("\"\\").find(command[j + 1])
+						!= std::string::npos)
+					j++;
+				word += command[j];
+			}
+			if (j >= command.size())
+				return false;
+			inWord = true;
+			i = j;
+		} else if (c == '\\') {
+			if (i + 1 >= command.size())
+				return false;
+			word += command[++i];
+			inWord = true;
+		} else if (c == ' ' || c == '\t' || c == '\n' || c == '|') {
+			if (inWord)
+				segments.back().push_back(word);
+			word.clear();
+			inWord = false;
+			if (c == '|')
+				segments.push_back(std::vector<std::string>());
+		} else if (kSpecial.find(c) != std::string::npos)
+			return false;
+		else {
+			word += c;
+			inWord = true;
+		}
+	}
+	if (inWord)
+		segments.back().push_back(word);
+	return true;
+}
+
+
+// A test of a find command: "-name" with a pattern or "-type" with "f".
+struct FindTest {
+	std::string		primary;
+	std::string		argument;
+};
+
+// Tests that all have to hold.
+typedef std::vector<FindTest> FindAlternative;
+
+
+// Reads the words of a find command: its start points ("." when there are
+// none), then -name and -type f tests joined by nothing, -a or -and (and)
+// and by -o or -or (or, which binds less tightly), and -print at the end of
+// an expression without -o. False for any other primary, option or
+// operator, such as -maxdepth, -path, ! or parentheses.
+static bool
+ParseFind(const std::vector<std::string>& words,
+	std::vector<std::string>& paths,
+	std::vector<FindAlternative>& alternatives)
+{
+	paths.clear();
+	size_t i = 1;
+	for (; i < words.size() && !StartsWith(words[i], "-")
+			&& words[i] != "!" && words[i] != "("; i++)
+		paths.push_back(words[i]);
+	if (paths.empty())
+		paths.push_back(".");
+
+	alternatives.assign(1, FindAlternative());
+	bool printed = false;
+	for (; i < words.size(); i++) {
+		const std::string& word = words[i];
+		if (printed)
+			return false;
+		if (word == "-o" || word == "-or" || word == "-a"
+			|| word == "-and") {
+			if (alternatives.back().empty())
+				return false;
+			if (word == "-o" || word == "-or")
+				alternatives.push_back(FindAlternative());
+		} else if (word == "-print") {
+			if (alternatives.size() > 1)
+				return false;
+			printed = true;
+		} else if ((word == "-name" || word == "-type")
+			&& i + 1 < words.size()) {
+			const std::string& argument = words[++i];
+			if (word == "-type" && argument != "f")
+				return false;
+			alternatives.back().push_back({ word, argument });
+		} else
+			return false;
+	}
+	return alternatives.size() == 1 || !alternatives.back().empty();
+}
+
+
+// Whether an entry named name passes the tests of one of the alternatives;
+// find's -name matches a leading dot like any other character.
+static bool
+FindMatches(const std::vector<FindAlternative>& alternatives,
+	const std::string& name, bool isDirectory)
+{
+	for (const FindAlternative& alternative : alternatives) {
+		bool matches = true;
+		for (const FindTest& test : alternative) {
+			if (test.primary == "-type")
+				matches = matches && !isDirectory;
+			else
+				matches = matches && GlobMatches(test.argument, 0, name, 0);
+		}
+		if (matches)
+			return true;
+	}
+	return false;
+}
+
+
 class MakefileReader {
 public:
 								MakefileReader(
@@ -745,8 +895,14 @@ public:
 			void				Read(const std::string& text);
 
 			int					Line(const std::string& name) const;
+			bool				Defined(const std::string& name) const;
 			// The expanded value, trimmed; empty when undefined.
 			std::string			Value(const std::string& name);
+			// Whether the Makefile includes the makefile-engine.
+			bool				IncludesEngine() const
+									{ return fIncludesEngine; }
+			std::string			SourceListVariable(
+									std::vector<std::string>& others);
 
 private:
 			void				ReadLine(const MakeLine& line);
@@ -771,6 +927,14 @@ private:
 			std::vector<std::string> Wildcard(
 									const std::vector<std::string>& patterns,
 									int line);
+			bool				Find(const std::string& command, int line,
+									std::string& result);
+			bool				FindBelow(const std::string& directory,
+									std::vector<std::string> names,
+									const std::vector<FindAlternative>&
+										alternatives,
+									int depth, size_t& visited,
+									std::vector<std::string>& matches);
 			std::string			ExpandVariable(const std::string& name,
 									int line, int depth);
 			void				Warn(int line, const std::string& message);
@@ -779,6 +943,8 @@ private:
 			ImportListDirectory	fListDirectory;
 			std::map<std::string, MakeVariable> fVariables;
 			bool				fTooDeep;
+			bool				fQuiet;
+			bool				fIncludesEngine;
 			int					fConditionalDepth;
 			int					fConditionalLine;
 			std::string			fConditionalText;
@@ -796,6 +962,8 @@ MakefileReader::MakefileReader(std::vector<std::string>& warnings,
 	fWarnings(warnings),
 	fListDirectory(listDirectory),
 	fTooDeep(false),
+	fQuiet(false),
+	fIncludesEngine(false),
 	fConditionalDepth(0),
 	fConditionalLine(0),
 	fInDefine(false),
@@ -830,6 +998,13 @@ MakefileReader::Line(const std::string& name) const
 }
 
 
+bool
+MakefileReader::Defined(const std::string& name) const
+{
+	return fVariables.find(name) != fVariables.end();
+}
+
+
 std::string
 MakefileReader::Value(const std::string& name)
 {
@@ -840,6 +1015,49 @@ MakefileReader::Value(const std::string& name)
 	if (found->second.simple)
 		return Trim(found->second.value);
 	return Trim(ExpandValue(found->second.value, found->second.line));
+}
+
+
+// For a Makefile that does not set SRCS: the variable whose name contains
+// SRC or SOURCE, in any case, and whose value is the longest list of C and
+// C++ sources with nothing else in it; the first in name order of equally
+// long ones. Empty when there is none. others gets the names of the other
+// such variables, sorted. Their expansion is not warned about here.
+std::string
+MakefileReader::SourceListVariable(std::vector<std::string>& others)
+{
+	others.clear();
+	std::string best;
+	size_t bestCount = 0;
+	fQuiet = true;
+	for (const auto& entry : fVariables) {
+		const std::string& name = entry.first;
+		std::string upper = name;
+		for (char& c : upper)
+			c = toupper((unsigned char)c);
+		if (upper.find("SRC") == std::string::npos
+			&& upper.find("SOURCE") == std::string::npos)
+			continue;
+
+		std::vector<std::string> words = SplitWords(Value(name));
+		bool sources = !words.empty();
+		for (const std::string& word : words) {
+			sources = sources
+				&& FileRoleForPath(NormalizePath(word)) == FileRole::Source;
+		}
+		if (!sources)
+			continue;
+		if (words.size() > bestCount) {
+			if (!best.empty())
+				others.push_back(best);
+			best = name;
+			bestCount = words.size();
+		} else
+			others.push_back(name);
+	}
+	fQuiet = false;
+	std::sort(others.begin(), others.end());
+	return best;
 }
 
 
@@ -900,7 +1118,9 @@ MakefileReader::ReadLine(const MakeLine& line)
 	}
 	if (word == "include" || word == "-include" || word == "sinclude") {
 		// The makefile-engine, which every such Makefile includes last.
-		if (rest.find("makefile-engine") == std::string::npos) {
+		if (rest.find("makefile-engine") != std::string::npos)
+			fIncludesEngine = true;
+		else {
 			Warn(line.line, Quoted(text) + " is not followed; only the "
 				"variables of this file are imported");
 		}
@@ -1110,12 +1330,19 @@ MakefileReader::ExpandReference(const std::string& reference, int line,
 }
 
 
-// Evaluates wildcard (only with a directory-listing callback), filter,
-// filter-out, strip, addprefix and addsuffix.
+// Evaluates wildcard and shell with a find command (both only with a
+// directory-listing callback), filter, filter-out, strip, addprefix and
+// addsuffix.
 bool
 MakefileReader::ExpandFunction(const std::string& function,
 	const std::string& arguments, int line, int depth, std::string& result)
 {
+	if (function == "shell") {
+		std::string rest;
+		if (!fListDirectory || FirstWord(Trim(arguments), rest) != "find")
+			return false;
+		return Find(Trim(Expand(arguments, line, depth + 1)), line, result);
+	}
 	if (function == "wildcard" && !fListDirectory)
 		return false;
 	bool single = function == "wildcard" || function == "strip";
@@ -1198,6 +1425,90 @@ MakefileReader::Wildcard(const std::vector<std::string>& patterns, int line)
 }
 
 
+// Evaluates $(shell <command>) for a find command that ParseFind()
+// understands, piped to sort or not ("LC_ALL=C" or "LC_COLLATE=C" may come
+// before sort); false for any other command. Without sort the paths come
+// depth-first with the entries of each directory in byte order, where find
+// would take the file system's order. The start points themselves are not
+// tested, and an empty directory counts as a file, because the directory
+// listing does not tell them apart.
+bool
+MakefileReader::Find(const std::string& command, int line,
+	std::string& result)
+{
+	std::vector<std::vector<std::string>> segments;
+	if (!SplitShellCommand(command, segments) || segments[0].empty()
+		|| segments[0][0] != "find")
+		return false;
+
+	bool sorted = false;
+	for (size_t i = 1; i < segments.size(); i++) {
+		std::vector<std::string> words = segments[i];
+		if (!words.empty()
+			&& (words[0] == "LC_ALL=C" || words[0] == "LC_COLLATE=C"))
+			words.erase(words.begin());
+		if (words.size() != 1 || words[0] != "sort")
+			return false;
+		sorted = true;
+	}
+
+	std::vector<std::string> paths;
+	std::vector<FindAlternative> alternatives;
+	if (!ParseFind(segments[0], paths, alternatives))
+		return false;
+
+	std::vector<std::string> matches;
+	size_t visited = 0;
+	for (std::string path : paths) {
+		while (path.size() > 1 && path.back() == '/')
+			path.pop_back();
+		if (!FindBelow(path, fListDirectory(path), alternatives, 1, visited,
+				matches)) {
+			Warn(line, "$(shell " + command + ") visits more than "
+				+ std::to_string(kMaxFindEntries) + " entries and is not "
+				"evaluated; it expands to nothing");
+			result.clear();
+			return true;
+		}
+	}
+	if (matches.empty())
+		Warn(line, "$(shell " + command + ") matched no file");
+	if (sorted)
+		std::sort(matches.begin(), matches.end());
+	result = Join(matches, " ");
+	return true;
+}
+
+
+// Adds the paths below directory, whose entries are names, that pass the
+// tests; false when more than kMaxFindEntries entries were visited. Below
+// kMaxFindDepth levels, entries are not descended into.
+bool
+MakefileReader::FindBelow(const std::string& directory,
+	std::vector<std::string> names,
+	const std::vector<FindAlternative>& alternatives, int depth,
+	size_t& visited, std::vector<std::string>& matches)
+{
+	std::sort(names.begin(), names.end());
+	for (const std::string& name : names) {
+		if (++visited > kMaxFindEntries)
+			return false;
+		std::string path = directory == "/"
+			? "/" + name : directory + "/" + name;
+		std::vector<std::string> children;
+		if (depth < kMaxFindDepth)
+			children = fListDirectory(path);
+		bool isDirectory = !children.empty();
+		if (FindMatches(alternatives, name, isDirectory))
+			matches.push_back(path);
+		if (isDirectory && !FindBelow(path, children, alternatives,
+				depth + 1, visited, matches))
+			return false;
+	}
+	return true;
+}
+
+
 std::string
 MakefileReader::ExpandVariable(const std::string& name, int line, int depth)
 {
@@ -1230,7 +1541,8 @@ MakefileReader::ExpandVariable(const std::string& name, int line, int depth)
 void
 MakefileReader::Warn(int line, const std::string& message)
 {
-	AddWarning(fWarnings, line, message);
+	if (!fQuiet)
+		AddWarning(fWarnings, line, message);
 }
 
 
@@ -1315,8 +1627,31 @@ ImportMakefile(const std::string& text, const std::string& projectName,
 			+ Quoted(type) + "; imported as an application");
 	}
 
+	// A Makefile that is not written for the makefile-engine lists its
+	// sources in a variable of its own, if in any variable.
+	std::string sourceVariable = "SRCS";
+	if (!reader.Defined("SRCS")) {
+		std::vector<std::string> others;
+		sourceVariable = reader.SourceListVariable(others);
+		if (sourceVariable.empty()) {
+			error = reader.IncludesEngine()
+				? "the Makefile does not set SRCS, and no other variable in "
+					"it lists C or C++ sources"
+				: "this is not a makefile-engine Makefile: it neither "
+					"includes the makefile-engine nor sets SRCS, and no "
+					"variable in it lists C or C++ sources";
+			return false;
+		}
+		std::string message = "the Makefile does not set SRCS; the "
+			"sources of " + sourceVariable + ", the longest list of C and "
+			"C++ sources in it, were imported";
+		if (!others.empty())
+			message += " (not " + Join(others, ", ") + ")";
+		AddWarning(warnings, reader.Line(sourceVariable), message);
+	}
+
 	target.signature = ApplicationSignature(reader.Value("APP_MIME_SIG"));
-	target.sources = MakeItems(reader, "SRCS");
+	target.sources = MakeItems(reader, sourceVariable);
 	target.resources = MakeItems(reader, "RDEFS");
 	for (const ImportItem& item : MakeItems(reader, "RSRCS"))
 		target.resources.push_back(item);
@@ -1344,8 +1679,28 @@ ImportMakefile(const std::string& text, const std::string& projectName,
 	for (const ImportItem& item : MakeItems(reader, "SYSTEM_INCLUDE_PATHS"))
 		target.includePaths.push_back(item);
 
-	std::string defines = Join(SplitWords(reader.Value("DEFINES")), " ");
-	std::string compilerFlags = reader.Value("COMPILER_FLAGS");
+	// CPPFLAGS, the preprocessor flags of GNU make's built-in rules: -I
+	// adds an include directory, -D a define, and any other flag goes to
+	// CFLAGS and CXXFLAGS.
+	std::vector<std::string> defineList = SplitWords(reader.Value("DEFINES"));
+	std::string preprocessorFlags;
+	std::vector<std::string> cppFlags = SplitWords(reader.Value("CPPFLAGS"));
+	for (size_t i = 0; i < cppFlags.size(); i++) {
+		std::string flag = cppFlags[i];
+		if ((flag == "-I" || flag == "-D") && i + 1 < cppFlags.size())
+			flag += cppFlags[++i];
+		if (StartsWith(flag, "-I") && flag.size() > 2) {
+			target.includePaths.push_back(
+				{ flag.substr(2), reader.Line("CPPFLAGS"), std::string() });
+		} else if (StartsWith(flag, "-D") && flag.size() > 2)
+			defineList.push_back(flag.substr(2));
+		else
+			preprocessorFlags = JoinFlags(preprocessorFlags, flag);
+	}
+
+	std::string defines = Join(defineList, " ");
+	std::string compilerFlags = JoinFlags(reader.Value("COMPILER_FLAGS"),
+		preprocessorFlags);
 	const std::pair<const char*, std::string> settings[] = {
 		{ "DEFINES", defines },
 		{ "CFLAGS", JoinFlags(compilerFlags, reader.Value("CFLAGS")) },
@@ -1906,7 +2261,8 @@ JamfileReader::Invoke(const JamToken& rule, const JamArguments& arguments)
 		// Which platforms the directory builds for, always Haiku here.
 	} else if (name == "Application")
 		AddTarget(rule, arguments, TargetType::Application);
-	else if (name == "Addon" || name == "SharedLibrary")
+	else if (name == "Addon" || name == "SharedLibrary"
+		|| name == "KernelAddon")
 		AddTarget(rule, arguments, TargetType::SharedLibrary);
 	else if (name == "StaticLibrary")
 		AddTarget(rule, arguments, TargetType::StaticLibrary);
@@ -2006,6 +2362,21 @@ JamfileReader::AddTarget(const JamToken& rule, const JamArguments& arguments,
 		= fVariables.find("DEFINES");
 	if (defines != fVariables.end() && !defines->second.empty())
 		target.settings["DEFINES"] = Join(defines->second, " ");
+
+	// A kernel add-on needs the kernel's flags, Haiku's private headers and
+	// libraries that jam builds in the tree, so jam builds it.
+	if (ruleName == "KernelAddon") {
+		target.jamTarget = jamName;
+		Warn(rule.line, "the kernel add-on " + Quoted(jamName) + " is "
+			"imported as a shared library that jam builds: Build runs "
+			"'jam -q " + jamName + "' in the project directory, which has to "
+			"be in a configured Haiku tree and reached from its top Jamfile "
+			"through SubInclude; jam links its libraries, and Clean, Run and "
+			"Debug are not available");
+		fTargets.push_back(target);
+		fJamNames.push_back(jamName);
+		return;
+	}
 
 	bool unitTestLibrary = ruleName == "UnitTestLib";
 	if (ruleName != "StaticLibrary")

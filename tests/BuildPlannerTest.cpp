@@ -332,6 +332,53 @@ BuildPlannerTest::TestActionCommands()
 }
 
 
+// A target with a jamTarget is built by jam in the project directory,
+// without a Makefile, and only built.
+void
+BuildPlannerTest::TestJamTarget()
+{
+	std::string directory = FreshDirectory("BuildPlannerJam");
+	CPPUNIT_ASSERT(!directory.empty());
+	Project project = FixtureIn(directory);
+	Target& target = project.targets.at(0);
+	target.type = TargetType::SharedLibrary;
+	target.jamTarget = "mediatekwifi";
+	// The generated Makefile would refuse these; jam does not care.
+	target.sources = { "glue.c", "dev/pci/glue.c" };
+	const Scheme& scheme = project.schemes.at(0);
+	const Configuration& debug = *project.FindConfiguration("Debug");
+	CPPUNIT_ASSERT_EQUAL(directory,
+		BuildPlanner::BuildDirectory(project, target, debug));
+
+	BuildPlanner planner;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, planner.Prepare(project, scheme,
+		SchemeAction::Build, error));
+	CPPUNIT_ASSERT(!IsDirectory(directory + "/build"));
+
+	Command build = planner.MakeCommand(project, scheme, SchemeAction::Build,
+		BuildAction::Build);
+	CPPUNIT_ASSERT_EQUAL(directory, build.workingDirectory);
+	CPPUNIT_ASSERT_EQUAL(size_t(4), build.arguments.size());
+	CPPUNIT_ASSERT(IsJobsArgument(build.arguments[2]));
+	build.arguments.erase(build.arguments.begin() + 2);
+	CPPUNIT_ASSERT(build.arguments == (std::vector<std::string>{ "jam", "-q",
+		"mediatekwifi" }));
+
+	CPPUNIT_ASSERT(!planner.Prepare(project, scheme, SchemeAction::Build,
+		error, BuildAction::Clean));
+	CPPUNIT_ASSERT(Contains(error, "cannot clean"));
+	const SchemeAction others[] = { SchemeAction::Run, SchemeAction::Debug,
+		SchemeAction::Test };
+	for (SchemeAction action : others) {
+		error.clear();
+		CPPUNIT_ASSERT(!planner.Prepare(project, scheme, action, error));
+		CPPUNIT_ASSERT(Contains(error, "only Build"));
+	}
+	CPPUNIT_ASSERT(!IsDirectory(directory + "/build"));
+}
+
+
 CppUnit::Test*
 BuildPlannerTest::suite()
 {
@@ -350,5 +397,7 @@ BuildPlannerTest::suite()
 		&BuildPlannerTest::TestCommands));
 	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("ActionCommands",
 		&BuildPlannerTest::TestActionCommands));
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("JamTarget",
+		&BuildPlannerTest::TestJamTarget));
 	return suite;
 }

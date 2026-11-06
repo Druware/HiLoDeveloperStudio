@@ -40,7 +40,10 @@ namespace HaikuCode {
 //
 // An importer returns false and sets error only when no target with at
 // least one C or C++ source was found; warnings are replaced either way.
-// Each target of the result passes MakefileGenerator::Validate.
+// Each target of the result passes MakefileGenerator::Validate, except one
+// built by jam: a Jamfile's KernelAddon becomes a shared-library target
+// with Target::jamTarget set, because only jam has the kernel's flags,
+// Haiku's private headers and the libraries it builds in the tree.
 
 
 enum class ImportKind {
@@ -65,7 +68,8 @@ typedef std::function<bool(const std::string& relativePath)>
 // read. relativeDirectory is relative to the build file's directory ("."
 // for that directory itself) unless it begins with '/', as in an absolute
 // $(wildcard ...) pattern. The Makefile importer evaluates $(wildcard ...)
-// with it.
+// and $(shell find ...) (start points, -name, -type f, -a, -o and -print,
+// optionally piped to sort) with it.
 typedef std::function<std::vector<std::string>(
 	const std::string& relativeDirectory)> ImportListDirectory;
 
@@ -83,6 +87,11 @@ ImportKind		ImportKindForFileName(const std::string& fileName);
 
 // projectName is used as the project and target name when the Makefile does
 // not set NAME; the caller passes the name of the build file's directory.
+// A Makefile that does not set SRCS, such as one not written for the
+// makefile-engine, gets the sources of the variable whose name contains SRC
+// or SOURCE and whose value is the longest list of C and C++ sources only,
+// with a warning that names it; without such a variable the import fails
+// with an error that says so.
 bool			ImportMakefile(const std::string& text,
 					const std::string& projectName, Project& project,
 					std::vector<std::string>& warnings, std::string& error,

@@ -35,8 +35,16 @@ struct Command {
 // SchemeAction (Scheme::ConfigurationName()): Run, Debug and Test build
 // their own configuration before they start the product, and Clean cleans
 // Build's.
+//
+// A target with a jamTarget is built by jam instead: Build runs
+// "jam -q -j<N> <jamTarget>" in the project directory, which is then also
+// its build directory (the directory the compiler's relative paths are
+// relative to), and no Makefile is written. Jam cannot clean one target and
+// its product is somewhere in the Haiku tree's generated directory, so
+// Prepare() refuses Clean, Run, Debug and Test for it.
 class BuildPlanner {
 public:
+			// The directory the build runs in.
 	static	std::string	BuildDirectory(const Project& project,
 							const Target& target,
 							const Configuration& configuration);
@@ -52,10 +60,13 @@ public:
 
 			bool		Prepare(const Project& project,
 							const Scheme& scheme, SchemeAction action,
-							std::string& error) const;
+							std::string& error,
+							BuildAction buildAction
+								= BuildAction::Build) const;
 			// {buildDirectory, {"make", "-j<N>", "-f", "Makefile",
 			// "all" | "clean"}} with N the number of online processors
-			// (at least 1).
+			// (at least 1); {projectDirectory, {"jam", "-q", "-j<N>",
+			// jamTarget}} for a target built by jam.
 			Command		MakeCommand(const Project& project,
 							const Scheme& scheme, SchemeAction action,
 							BuildAction buildAction) const;

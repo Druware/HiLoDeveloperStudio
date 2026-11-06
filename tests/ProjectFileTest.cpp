@@ -323,8 +323,9 @@ ProjectFileTest::TestErrorsReportLineNumbers()
 	ExpectParseError("project P\nend\n", "line 2");
 	ExpectParseError("project P\n\nwidget W\nend\n", "line 3");
 	ExpectParseError("target T\n\ttype gadget\nend\n", "line 2");
-	ExpectParseError("# header\nformat 3\n", "line 2");
-	ExpectParseError("format 3\n", "newest supported is 2");
+	ExpectParseError("# header\nformat 4\n", "line 2");
+	ExpectParseError("format 4\n", "newest supported is 3");
+	ExpectParseError("target T\n\tjam-target\nend\n", "line 2");
 	ExpectParseError("format 0\n", "line 1");
 	ExpectParseError("format one\n", "line 1");
 	ExpectParseError("configuration A\nend\nconfiguration A\nend\n",
@@ -661,6 +662,36 @@ ProjectFileTest::TestWritesLowestFormatVersion()
 	project.schemes = { scheme };
 	project.formatVersion = 2;
 	CPPUNIT_ASSERT(Contains(ProjectFile::Serialize(project), "\nformat 1\n"));
+
+	// A target built by jam needs version 3, whatever the schemes need.
+	Target target;
+	target.name = "T";
+	target.type = TargetType::SharedLibrary;
+	target.jamTarget = "mediatekwifi";
+	target.sources = { "glue.c" };
+	Configuration debug;
+	debug.name = "Debug";
+	project.configurations = { debug };
+	project.targets = { target };
+	project.schemes = { versionTwo[0] };
+	CPPUNIT_ASSERT_EQUAL(3, RequiredFormatVersion(project));
+	const std::string text = ProjectFile::Serialize(project);
+	CPPUNIT_ASSERT(Contains(text, "\nformat 3\n"));
+	CPPUNIT_ASSERT(Contains(text, "\ttype shared-library\n"
+		"\tjam-target mediatekwifi\n"
+		"\tsource glue.c\n"));
+
+	Project parsed;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, ProjectFile::Parse(text, parsed, error));
+	CPPUNIT_ASSERT_EQUAL(3, parsed.formatVersion);
+	CPPUNIT_ASSERT_EQUAL(std::string("mediatekwifi"),
+		parsed.targets.at(0).jamTarget);
+	CPPUNIT_ASSERT_EQUAL(text, ProjectFile::Serialize(parsed));
+
+	parsed.targets.at(0).jamTarget.clear();
+	CPPUNIT_ASSERT(!(parsed == project));
+	CPPUNIT_ASSERT_EQUAL(2, RequiredFormatVersion(parsed));
 }
 
 

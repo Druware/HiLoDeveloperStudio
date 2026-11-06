@@ -340,6 +340,7 @@
       "assignees" : [
 
       ],
+      "closedAt" : "2026-11-05T17:44:07Z",
       "comments" : [
 
       ],
@@ -349,7 +350,7 @@
       "labels" : [
 
       ],
-      "notes" : "",
+      "notes" : "Completed with a generic OpenAI pathway.",
       "number" : 10,
       "priority" : "medium",
       "relations" : [
@@ -361,13 +362,14 @@
       "reported" : "2026-11-05T00:00:00Z",
       "reportedBy" : "",
       "resolution" : "",
-      "status" : "open",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
       "stepsToReproduce" : [
 
       ],
       "title" : "Need to alter the Chat system to be able to choose and configure other providers",
       "type" : "task",
-      "updatedAt" : "2026-11-05T14:12:17Z",
+      "updatedAt" : "2026-11-05T17:44:07Z",
       "uuid" : "30FAD81D-2043-42C1-AD11-333D06613044"
     },
     {
@@ -404,6 +406,41 @@
       "type" : "task",
       "updatedAt" : "2026-11-05T17:26:54Z",
       "uuid" : "C682983C-4A14-445E-AEB8-48493A53F6D5"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-05T18:16:37Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 12,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-05T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Move Markedly out of the main code and into an 'addon' that works the same, but it loads dynamically, and can be swapped out with a different handler for a markdown file (use the same model for additional currently unsupported file types )",
+      "type" : "task",
+      "updatedAt" : "2026-11-05T18:17:52Z",
+      "uuid" : "1C350DD5-0087-4803-9884-E48A69362BBB"
     }
   ],
   "labels" : [

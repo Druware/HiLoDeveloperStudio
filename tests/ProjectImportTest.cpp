@@ -58,10 +58,13 @@ Fixture(const std::string& name)
 }
 
 
+// Jam builds the targets that name a jam target, not the generated Makefile.
 static void
 CheckValidates(const Project& project)
 {
 	for (const Target& target : project.targets) {
+		if (!target.jamTarget.empty())
+			continue;
 		std::string error;
 		bool valid = MakefileGenerator::Validate(target, error);
 		CPPUNIT_ASSERT_MESSAGE(target.name + ": " + error, valid);
@@ -556,6 +559,237 @@ ProjectImportTest::TestMakefileFunctions()
 			ImportListDirectory()));
 	CPPUNIT_ASSERT_EQUAL(Describe({
 		"line 2: $(wildcard ...) is not evaluated; it expands to nothing"
+	}), Describe(warnings));
+}
+
+
+// A directory tree for $(shell find ...); an empty listing is a file.
+static Strings
+FindTree(const std::string& directory)
+{
+	static const std::map<std::string, Strings> kTree = {
+		{ ".", { "Makefile", "src", "tests" } },
+		{ "src", { "notes.txt", "main.cpp", "haiku", "core" } },
+		{ "src/core", { "a.h", "B.cpp", "A.cpp" } },
+		{ "src/haiku", { "haiku.mk", "App.cpp", ".hidden.cpp" } },
+		{ "tests", { "x_test.cpp" } }
+	};
+	// find names the entries below "." "./src" and so on.
+	std::map<std::string, Strings>::const_iterator found = kTree.find(
+		directory.compare(0, 2, "./") == 0 ? directory.substr(2) : directory);
+	return found == kTree.end() ? Strings() : found->second;
+}
+
+
+// $(shell ...) is evaluated for find commands only, through the directory
+// listing.
+void
+ProjectImportTest::TestMakefileShellFind()
+{
+	const char* notEvaluated
+		= "$(shell ...) is not evaluated; it expands to nothing";
+	const struct {
+		const char*	value;
+		const char*	expansion;
+		const char*	warning;
+	} cases[] = {
+		// Depth-first, the entries of each directory in byte order; -name
+		// matches a leading dot.
+		{ "$(shell find src -name '*.cpp')", "src/core/A.cpp "
+			"src/core/B.cpp src/haiku/.hidden.cpp src/haiku/App.cpp "
+			"src/main.cpp", "" },
+		{ "$(shell find tests src/core -name \"*.cpp\")",
+			"tests/x_test.cpp src/core/A.cpp src/core/B.cpp", "" },
+		{ "$(shell find tests src/core -name '*.cpp' | LC_ALL=C sort)",
+			"src/core/A.cpp src/core/B.cpp tests/x_test.cpp", "" },
+		{ "$(shell find src/core/ -name '*.h' -o -name 'A*' | sort)",
+			"src/core/A.cpp src/core/a.h", "" },
+		{ "$(shell find src -type f -name '*.mk' -print)",
+			"src/haiku/haiku.mk", "" },
+		{ "$(shell find -name x\\* -a -type f)", "./tests/x_test.cpp", "" },
+		{ "$(shell find src -name 'c*')", "src/core", "" },
+		{ "$(shell find tests -name '*.c')", "",
+			"$(shell find tests -name '*.c') matched no file" },
+
+		// Anything else is not evaluated.
+		{ "$(shell find src -name *.cpp)", "", notEvaluated },
+		{ "$(shell find src -name '*.cpp' | grep -v test)", "",
+			notEvaluated },
+		{ "$(shell find src -maxdepth 1 -name '*.cpp')", "", notEvaluated },
+		{ "$(shell find src \\( -name a -o -name b \\))", "",
+			notEvaluated },
+		{ "$(shell find src -name a -o -name b -print)", "", notEvaluated },
+		{ "$(shell find src -type d)", "", notEvaluated },
+		{ "$(shell find src -name '*.cpp'; rm -rf src)", "", notEvaluated },
+		{ "$(shell ls src)", "", notEvaluated }
+	};
+	for (const auto& testCase : cases) {
+		Strings warnings;
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(std::string(testCase.value),
+			std::string(testCase.expansion),
+			ImportedFlags(testCase.value, warnings, FindTree));
+
+		Strings expected;
+		if (testCase.warning[0] != '\0')
+			expected.push_back(std::string("line 2: ") + testCase.warning);
+		CPPUNIT_ASSERT_EQUAL_MESSAGE(std::string(testCase.value),
+			Describe(expected), Describe(warnings));
+	}
+
+	// Without a directory listing, nothing is run.
+	Strings warnings;
+	CPPUNIT_ASSERT_EQUAL(std::string(""),
+		ImportedFlags("$(shell find src -name '*.cpp')", warnings,
+			ImportListDirectory()));
+	CPPUNIT_ASSERT_EQUAL(Describe({ std::string("line 2: ") + notEvaluated }),
+		Describe(warnings));
+}
+
+
+// A Makefile that is not written for the makefile-engine, modeled on a real
+// one: the longest list of sources is imported, and without one the error
+// says what is missing.
+void
+ProjectImportTest::TestMakefileWithoutSrcs()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Makefile,
+		"CXXFLAGS := -std=c++20 -O2\n"
+		"CPPFLAGS := -Isrc -I /opt/include -D FOO=1 -DBAR -include x.h\n"
+		"ALL_SOURCES := $(shell find src -name '*.cpp' | LC_ALL=C sort)\n"
+		"PORTABLE_SOURCES := $(filter-out src/haiku/%,$(ALL_SOURCES))\n"
+		"TEST_SOURCES := $(wildcard tests/*_test.cpp)\n"
+		"HEADER_SOURCES := src/core/a.h\n"
+		"OBJS := $(ALL_SOURCES:%.cpp=build/%.o)\n"
+		"\n"
+		"app: $(OBJS)\n"
+		"\t$(CXX) $^ -o $@\n", warnings, ImportFileExists(), FindTree);
+	const Target& target = OnlyTarget(project);
+	CPPUNIT_ASSERT_EQUAL(std::string("Fallback"), target.name);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/core/A.cpp", "src/core/B.cpp",
+		"src/haiku/.hidden.cpp", "src/haiku/App.cpp", "src/main.cpp" }),
+		Describe(target.sources));
+	CPPUNIT_ASSERT_EQUAL(std::string("-include x.h -std=c++20 -O2"),
+		target.settings.at("CXXFLAGS"));
+	CPPUNIT_ASSERT_EQUAL(std::string("-include x.h"),
+		target.settings.at("CFLAGS"));
+	CPPUNIT_ASSERT_EQUAL(std::string("FOO=1 BAR"),
+		target.settings.at("DEFINES"));
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src", "/opt/include" }),
+		Describe(target.includePaths));
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 7: the substitution reference $(ALL_SOURCES:%.cpp=build/%.o) "
+			"is not evaluated; it expands to nothing",
+		"line 9: the rule for 'app' has a recipe, which is not imported",
+		"line 3: the Makefile does not set SRCS; the sources of "
+			"ALL_SOURCES, the longest list of C and C++ sources in it, were "
+			"imported (not PORTABLE_SOURCES, TEST_SOURCES)"
+	}), Describe(warnings));
+
+	const struct {
+		const char*	text;
+		const char*	error;
+	} failures[] = {
+		{ "CXXFLAGS = -O2\nMY_SRCS = a.cpp b.h\nall:\n\techo hi\n",
+			"this is not a makefile-engine Makefile: it neither includes the "
+			"makefile-engine nor sets SRCS, and no variable in it lists C or "
+			"C++ sources" },
+		{ "NAME = X\nFILES = a.cpp\n"
+			"include $(DEVEL_DIRECTORY)/etc/makefile-engine\n",
+			"the Makefile does not set SRCS, and no other variable in it "
+			"lists C or C++ sources" },
+		// SRCS is set, if to nothing: the engine template's case.
+		{ "NAME = X\nSRCS =\nALL_SRCS = a.cpp\n",
+			"no target with C or C++ sources was found in the Makefile" }
+	};
+	for (const auto& failure : failures) {
+		Project failed;
+		std::string error;
+		CPPUNIT_ASSERT(!ImportMakefile(failure.text, "Fallback", failed,
+			warnings, error, ImportFileExists(), FindTree));
+		CPPUNIT_ASSERT_EQUAL(std::string(failure.error), error);
+	}
+}
+
+
+// A kernel add-on, as in a Wi-Fi driver's Jamfile in the Haiku tree: a
+// shared-library target that jam builds, without its libraries and with
+// sources whose object names would clash in a generated Makefile.
+void
+ProjectImportTest::TestJamfileKernelAddon()
+{
+	Strings warnings;
+	Project project = Import(ImportKind::Jamfile,
+		"SubDir HAIKU_TOP src add-ons kernel drivers network wlan "
+			"mediatekwifi ;\n"
+		"\n"
+		"UseHeaders [ FDirName $(HAIKU_TOP) src libs compat openbsd_network "
+			"compat ] : true ;\n"
+		"UseHeaders [ FDirName $(HAIKU_TOP) src libs compat openbsd_wlan ] "
+			": true ;\n"
+		"UseHeaders [ FDirName $(HAIKU_TOP) src libs compat freebsd_network "
+			"compat ] : true ;\n"
+		"UsePrivateHeaders net system ;\n"
+		"UsePrivateKernelHeaders ;\n"
+		"\n"
+		"SubDirCcFlags [ FDefines _KERNEL=1 _XOPEN_SOURCE ]\n"
+		"\t-Wno-unused -Wno-sign-compare ;\n"
+		"\n"
+		"UseHeaders [ FDirName $(SUBDIR) ] : true ;\n"
+		"\n"
+		"SEARCH_SOURCE += [ FDirName $(SUBDIR) dev pci ] ;\n"
+		"\n"
+		"KernelAddon mediatekwifi :\n"
+		"\tif_mwx.c\n"
+		"\tglue.c\n"
+		"\tdev/pci/glue.c\n"
+		"\t:\n"
+		"\topenbsd_wlan.a\n"
+		"\tlibfreebsd_network.a\n"
+		"\t;\n", warnings,
+		FilesExist({ "glue.c", "dev/pci/if_mwx.c", "dev/pci/glue.c" }));
+
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"target mediatekwifi\n"
+		"\ttype shared-library\n"
+		"\tjam-target mediatekwifi\n"
+		"\tsource dev/pci/if_mwx.c\n"
+		"\tsource glue.c\n"
+		"\tsource dev/pci/glue.c\n"
+		"\tinclude .\n"
+		"\tinclude dev/pci\n"
+		"\tinclude ../../../../../../libs/compat/openbsd_network/compat\n"
+		"\tinclude ../../../../../../libs/compat/openbsd_wlan\n"
+		"\tinclude ../../../../../../libs/compat/freebsd_network/compat\n"
+		"end\n"
+		"\n"
+		"scheme mediatekwifi\n"
+		"\ttarget mediatekwifi\n"
+		"\tconfiguration Debug\n"
+		"end\n"
+		"\n"
+		"file glue.c\n"
+		"\n"
+		"group dev\n"
+		"\tgroup pci\n"
+		"\t\tfile dev/pci/if_mwx.c\n"
+		"\t\tfile dev/pci/glue.c\n"
+		"\tend\n"
+		"end\n"), FromFirstTarget(project));
+	CPPUNIT_ASSERT(ProjectFile::Serialize(project).find("\nformat 3\n")
+		!= std::string::npos);
+
+	CPPUNIT_ASSERT_EQUAL(Describe({
+		"line 6: UsePrivateHeaders net system: Haiku's private headers are "
+			"not available to a makefile build; not imported",
+		"line 7: UsePrivateKernelHeaders : Haiku's private headers are not "
+			"available to a makefile build; not imported",
+		"line 9: the rule 'SubDirCcFlags' is not imported",
+		"line 16: the kernel add-on 'mediatekwifi' is imported as a shared "
+			"library that jam builds: Build runs 'jam -q mediatekwifi' in the "
+			"project directory, which has to be in a configured Haiku tree and "
+			"reached from its top Jamfile through SubInclude; jam links its "
+			"libraries, and Clean, Run and Debug are not available"
 	}), Describe(warnings));
 }
 
@@ -1457,6 +1691,10 @@ ProjectImportTest::suite()
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"MakefileFunctions", &ProjectImportTest::TestMakefileFunctions));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"MakefileShellFind", &ProjectImportTest::TestMakefileShellFind));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"MakefileWithoutSrcs", &ProjectImportTest::TestMakefileWithoutSrcs));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"HaikuCodeMakefile", &ProjectImportTest::TestHaikuCodeMakefile));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"JamfileNetworkStatus",
@@ -1485,6 +1723,8 @@ ProjectImportTest::suite()
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"JamfileSubIncludeLimits",
 		&ProjectImportTest::TestJamfileSubIncludeLimits));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"JamfileKernelAddon", &ProjectImportTest::TestJamfileKernelAddon));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"RoundTrip", &ProjectImportTest::TestRoundTrip));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(

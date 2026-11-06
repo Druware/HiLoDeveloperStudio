@@ -50,6 +50,11 @@ struct Target {
 	std::vector<std::string> includePaths;
 	Settings		settings;
 	std::map<std::string, Settings> configurationSettings;
+	// When set, Build runs "jam -q <jamTarget>" in the project directory
+	// instead of make on a generated Makefile (BuildPlanner), as for code in
+	// a Haiku source tree, whose build only jam knows. Clean, Run, Debug
+	// and Test are not available for such a target.
+	std::string		jamTarget;
 
 	std::string		ProductName() const;
 	Settings		EffectiveSettings(

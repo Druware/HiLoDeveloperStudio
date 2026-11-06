@@ -21,6 +21,7 @@ public:
 			void				TestPrepareBuildsActionConfiguration();
 			void				TestCommands();
 			void				TestActionCommands();
+			void				TestJamTarget();
 
 	static	CppUnit::Test*		suite();
 };

@@ -307,6 +307,13 @@ ProjectParser::ParseTargetKey(const std::string& key,
 		return true;
 	}
 
+	if (key == "jam-target") {
+		if (!RequireValue(key, value))
+			return false;
+		target.jamTarget = value;
+		return true;
+	}
+
 	if (key == "setting")
 		return ParseTargetSetting(target, value);
 
@@ -659,6 +666,10 @@ ReadFile(const std::string& path, std::string& text, std::string& error)
 int
 RequiredFormatVersion(const Project& project)
 {
+	for (const Target& target : project.targets) {
+		if (!target.jamTarget.empty())
+			return 3;
+	}
 	for (const Scheme& scheme : project.schemes) {
 		if (!scheme.runConfigurationName.empty()
 			|| !scheme.debugConfigurationName.empty()
@@ -708,6 +719,8 @@ ProjectFile::Serialize(const Project& project)
 		out += std::string("\ttype ") + TargetTypeName(target.type) + "\n";
 		if (!target.signature.empty())
 			out += "\tsignature " + target.signature + "\n";
+		if (!target.jamTarget.empty())
+			out += "\tjam-target " + target.jamTarget + "\n";
 		for (const TargetList& entry : kTargetLists) {
 			for (const std::string& item : target.*entry.list)
 				out += std::string("\t") + entry.key + " " + item + "\n";

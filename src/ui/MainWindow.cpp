@@ -3512,7 +3512,8 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 	status_t status = B_NO_MEMORY;
 	if (fBuildRunner == NULL)
 		error = strerror(status);
-	else if (planner.Prepare(fProject, scheme, schemeAction, error))
+	else if (planner.Prepare(fProject, scheme, schemeAction, error,
+			buildAction))
 		status = B_OK;
 	else
 		status = B_ERROR;

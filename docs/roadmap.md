@@ -245,6 +245,17 @@ Work after 1.0.3 alpha, done in a chat session inside HaikuCode on a Haiku machi
 - [ ] Look at Show in Tracker, the navigator borders and the Restart icon on screen, and try the Terminal's failure message, a project switch with the tab showing and the German labels
 - [ ] Switch to the Debug tab when a build or a run starts while the Terminal tab is showing (not done: output can go unseen)
 
+## Importing hand-written Makefiles and Haiku's own Jamfiles
+
+Work of 2026-11-05 after two imports failed with "no target with C or C++ sources": a hand-written GNU make file (MusicBingoPlayer.Haiku) and a Wi-Fi driver's Jamfile in the Haiku tree (`src/add-ons/kernel/drivers/network/wlan/mediatekwifi`). Of the tree's 1343 Jamfiles, 272 use `KernelAddon`, the third most used target rule after `SimpleTest` (352) and `Application` (256). See `CHANGELOG.md`, the `ProjectImport` and `BuildPlanner` rows of `docs/architecture.md` and "Targets built by jam" in `docs/project-file-format.md`.
+
+- [x] Makefiles without `SRCS`: `$(shell find ...)` evaluated through the directory listing, the longest list of sources imported with a warning, `CPPFLAGS` mapped, and an error that says what is missing. On the real Makefile: 69 sources and `include src`; the generated build compiled everything but four calls in that project's own code
+- [x] Targets built by jam (format 3, `jam-target`): Build runs `jam -q -j<N> <target>` in the project directory; Clean, Run, Debug and Test are refused; jam's "don't know how to make" is an error. A Jamfile's `KernelAddon` imports as such a target. Unit tests only (541 of 541 on Haiku), plus the importer and the jam command on the real tree outside the IDE: mediatekwifi and iaxwifi200 import; a dry run of iaxwifi200's command resolved the target; mediatekwifi's failed with "don't know how to make mediatekwifi", because the wlan Jamfile no longer `SubInclude`s its directory
+- [ ] Try in the IDE: File > Import of a driver's Jamfile, Build through jam with a compile error opening the right file from the Issues navigator, and the Clean and Run refusals
+- [ ] Map the remaining user-space Jamfile rules: `Translator` and `ScreenSaver` (both `Addon`), `Server` (an application) and `StdBinCommands` (one command-line tool per source)
+- [ ] Read `HAIKU_LIBS`-style library lists of hand-written Makefiles, and `LDLIBS`
+- [ ] **Long-term goal: kernel add-ons without jam.** A target type for kernel add-ons (a new format version) that the Makefile generator builds itself: the kernel's compile flags for each architecture (on x86_64 `-D_KERNEL_MODE -fno-pic -mcmodel=kernel -mno-red-zone -fno-omit-frame-pointer`, and for C++ no exceptions or RTTI; see `build/jam/ArchitectureRules`) and its link (`-shared -nostdlib` against `_KERNEL_` and `haiku_version_glue.o`, `-Bsymbolic-functions -z max-page-size=0x1000`, as the makefile-engine's `TYPE = DRIVER` partly does); an in-tree mode that resolves `HAIKU_TOP`, so that `UsePrivateHeaders` and `UsePrivateKernelHeaders` become real include directories and a library such as `openbsd_wlan.a` links the one jam built under `generated/objects/haiku/<arch>/release/`; and `SubDirCcFlags` with `FDefines`. Until then, jam builds them (the item above), which keeps every flag and library exactly as the tree's own build has them
+
 ## Open decisions
 
 | Decision | Current choice | Status |

@@ -1,4 +1,4 @@
-# HaikuCode project file format, version 2
+# HaikuCode project file format, version 3
 
 A HaikuCode project is described by a single UTF-8 text file named `<Name>.hcproj` in the project directory. This document is the specification implemented by `ProjectFile` in `src/core/`. The reference example is `examples/HelloHaiku/HelloHaiku.hcproj`, which is also the parser test fixture and is still written as version 1 (see "Format versions"); a version 2 example is under "Example". Words in this document: MUST, MUST NOT and MAY have their usual normative meaning.
 
@@ -24,7 +24,7 @@ Blocks open with `configuration <name>`, `target <name>`, `scheme <name>` or `gr
 | Key | Value | Notes |
 |---|---|---|
 | `project <name>` | Project name | Required, once |
-| `format <n>` | Positive integer | The parser reads `format 1` and `format 2`. A non-numeric value, zero, or a value greater than 2 is an error (the message names 2 as the newest supported version). If absent, version 1 is assumed. The writer emits the lowest version that can represent the project, not the number that was read (see "Format versions") |
+| `format <n>` | Positive integer | The parser reads `format 1`, `format 2` and `format 3`. A non-numeric value, zero, or a value greater than 3 is an error (the message names 3 as the newest supported version). If absent, version 1 is assumed. The writer emits the lowest version that can represent the project, not the number that was read (see "Format versions") |
 | `configuration <name>` | Opens a block | Repeatable, names unique |
 | `target <name>` | Opens a block | Repeatable, names unique |
 | `scheme <name>` | Opens a block | Repeatable, names unique |
@@ -47,6 +47,7 @@ Configurations MUST precede targets in the file (see per-configuration settings)
 |---|---|---|
 | `type` | no | One of `application`, `command-line-tool`, `shared-library`, `static-library`, `unit-test` (see below) |
 | `signature` | no | Application MIME signature, e.g. `application/x-vnd.HaikuCode-HelloHaiku`. Meaningful for applications |
+| `jam-target` | no | Since version 3. The jam target that builds this target: Build runs `jam -q -j<N> <jam-target>` in the project directory instead of `make` on a generated Makefile (see below) |
 | `source` | yes | Source file path (`.c`, `.cpp`, ...) |
 | `header` | yes | Header file path |
 | `resource` | yes | Resource file path, normally a `.rdef` |
@@ -72,6 +73,19 @@ group Tests
 	file tests/KitTests/KitTestsTest.h
 	file tests/KitTests/KitTestsTest.cpp
 	file tests/KitTests/TestRunner.cpp
+end
+```
+
+Targets built by jam (version 3). Code in a Haiku source tree is built by Haiku's jam, which alone has the tree's compiler flags, private headers and in-tree libraries; a kernel add-on, for one, cannot be built by a generated Makefile. A target with `jam-target` is therefore built by running `jam -q -j<N> <jam-target>` in the project directory, which is expected to hold the Jamfile (File > Import writes the project there) and to be reached from the tree's top Jamfile through `SubInclude`, as jam reads the whole tree from the top; jam's "don't know how to make <target>" means it is not. The project directory is also the directory the compiler's relative paths are resolved against, so the Issues navigator opens the right files. No Makefile is written, the generator's checks of the sources (extensions, clashing object names) do not apply, and `library`, `include`, `setting` and the configurations do not affect the build, which jam's own configuration decides; the files and groups still serve the navigators. Clean is refused (jam cannot clean one target, and rebuilds what has changed), and so are Run, Debug and Test, because the product is somewhere in the tree's `generated` directory. Example, as File > Import writes it for a Wi-Fi driver's Jamfile:
+
+```
+target mediatekwifi
+	type shared-library
+	jam-target mediatekwifi
+	source dev/pci/if_mwx.c
+	source glue.c
+	include .
+	include dev/pci
 end
 ```
 
@@ -106,8 +120,9 @@ Default schemes are a property of the IDE, not of the file (`AvailableSchemes` i
 |---|---|---|
 | 1 | first release (1.0.1 alpha, 2026-11-02) | The format of this document without the five scheme keys of version 2 |
 | 2 | 2026-11-03 (the Scheme editor) | Inside `scheme`: `run-configuration`, `debug-configuration`, `test-configuration`, `environment` and `working-directory` |
+| 3 | 2026-11-05 (targets built by jam) | Inside `target`: `jam-target` |
 
-The parser reads versions 1 and 2. The writer writes the lowest version that can represent the project (`RequiredFormatVersion` in `src/core/ProjectFile.h`): `format 2` only when some scheme has a `run-configuration`, a `debug-configuration`, a `test-configuration`, an `environment` entry or a `working-directory`, else `format 1`. So a file written as version 2 whose last such scheme was edited or deleted is written back as `format 1`, and a `format 2` file that uses none of the keys is written as `format 1` at its next save. The parser sets the project's version to the one its content needs, whatever the file declares, so `Project::formatVersion` is never higher than needed. The reason is that a build that reads only version 1 (1.0.1 alpha refuses a `format` above 1, which its parser shows; this was not tried on Haiku) keeps opening every project that uses none of the new keys, including HaikuCode's own, and refuses a project that does use them instead of silently dropping the keys on its first save. A newer file than the parser knows, a `format 3`, is an error that names version 2 as the newest.
+The parser reads versions 1, 2 and 3. The writer writes the lowest version that can represent the project (`RequiredFormatVersion` in `src/core/ProjectFile.h`): `format 3` when some target has a `jam-target`, else `format 2` when some scheme has a `run-configuration`, a `debug-configuration`, a `test-configuration`, an `environment` entry or a `working-directory`, else `format 1`. Version 3 is a version of its own, not an additive key, because a build that predates it would ignore `jam-target` as an unknown key, build the target with a generated Makefile, which fails for a kernel add-on, and drop the key on its next save. So a file written as version 2 whose last such scheme was edited or deleted is written back as `format 1`, and a `format 2` file that uses none of the keys is written as `format 1` at its next save. The parser sets the project's version to the one its content needs, whatever the file declares, so `Project::formatVersion` is never higher than needed. The reason is that a build that reads only version 1 (1.0.1 alpha refuses a `format` above 1, which its parser shows; this was not tried on Haiku) keeps opening every project that uses none of the new keys, including HaikuCode's own, and refuses a project that does use them instead of silently dropping the keys on its first save. A newer file than the parser knows, a `format 3`, is an error that names version 2 as the newest.
 
 Both round-trip guarantees of "Canonical writer order" hold for version 2 (parse, write, parse gives an equal project; write, parse, write gives the same text), which `ProjectFileTest` checks with a canonical version 2 file, with a `format 2` declaration with none of the keys, and with the keys under a `format 1` declaration.
 
@@ -146,9 +161,9 @@ Every diagnostic carries a line number.
 | Missing `end` at end of file | error (line of the unclosed block) |
 | Stray `end` | error |
 | Unknown target type (anything but the five types above) | error |
-| `format` not a positive integer, or greater than 2 | error |
+| `format` not a positive integer, or greater than 3 | error |
 | Duplicate configuration, target or scheme name | error |
-| Empty value for `project`, `signature`, `source`, `header`, `resource`, `library`, `include`, `file`, `argument`, `run-configuration`, `debug-configuration`, `test-configuration`, `environment`, `working-directory` or any block name | error |
+| Empty value for `project`, `signature`, `jam-target`, `source`, `header`, `resource`, `library`, `include`, `file`, `argument`, `run-configuration`, `debug-configuration`, `test-configuration`, `environment`, `working-directory` or any block name | error |
 | Scheme referencing an unknown target or configuration | error, checked when the scheme's `end` is reached; the line is that of the scheme's `target` or `configuration` statement |
 | Scheme with an unknown `run-configuration`, `debug-configuration` or `test-configuration` (version 2) | error, checked when the scheme's `end` is reached; the line is that of that statement, and the message reads "scheme 'S' references unknown configuration 'X'" |
 | `environment` that is not `NAME=value` with a portable name (no `=`, an empty name, a name with a character other than a letter, a digit or `_`, or one that starts with a digit) | error, at the statement, "invalid environment variable '...'" |
@@ -177,7 +192,7 @@ A project file has the MIME type `text/x-vnd.Druware-HaikuCode-project` (`kProje
 7. root-level `file` lines
 8. root groups
 
-Blocks are separated by one blank line. Within a scheme the writer emits `target`, `configuration`, `run-configuration`, `debug-configuration`, `test-configuration`, the `argument` lines, the `environment` lines in order and `working-directory`, leaving out what is empty. Within a target the writer emits `type`, `signature`, `source`, `header`, `resource`, `library`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `LIBPATHS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved. The IDE rewrites the file in this canonical form after every edit it makes (New Project, New Group, New File, Add/Remove file, target membership, Build Settings changes and the Scheme editor's OK and Delete Scheme), so hand-written comments and any non-canonical ordering are lost the first time the IDE saves a project.
+Blocks are separated by one blank line. Within a scheme the writer emits `target`, `configuration`, `run-configuration`, `debug-configuration`, `test-configuration`, the `argument` lines, the `environment` lines in order and `working-directory`, leaving out what is empty. Within a target the writer emits `type`, `signature`, `jam-target`, `source`, `header`, `resource`, `library`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `LIBPATHS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved. The IDE rewrites the file in this canonical form after every edit it makes (New Project, New Group, New File, Add/Remove file, target membership, Build Settings changes and the Scheme editor's OK and Delete Scheme), so hand-written comments and any non-canonical ordering are lost the first time the IDE saves a project.
 
 ## Example
 

@@ -244,6 +244,18 @@ DiagnosticParserTest::TestParsesMakeErrors()
 		diagnostic));
 	CPPUNIT_ASSERT_EQUAL(std::string("No targets.  Stop."),
 		diagnostic.message);
+
+	// jam, for a target that no Jamfile it read defines.
+	CPPUNIT_ASSERT(parser.ParseLine("don't know how to make mediatekwifi",
+		diagnostic));
+	CPPUNIT_ASSERT_EQUAL(std::string(""), diagnostic.file);
+	CPPUNIT_ASSERT_EQUAL(0, diagnostic.line);
+	CPPUNIT_ASSERT_EQUAL(Severity::Error, diagnostic.severity);
+	CPPUNIT_ASSERT_EQUAL(std::string("don't know how to make mediatekwifi"),
+		diagnostic.message);
+	CPPUNIT_ASSERT(!parser.ParseLine("don't know how to make ", diagnostic));
+	CPPUNIT_ASSERT(!parser.ParseLine("...can't find 1 target(s)...",
+		diagnostic));
 }
 
 
