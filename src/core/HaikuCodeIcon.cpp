@@ -24,6 +24,10 @@ static const uint8_t kLodSplit = 21;
 // scale: byte 42 (scale 0.659, from about 42 pixels up).
 static const uint8_t kHalfSizeLodSplit = 2 * kLodSplit;
 
+// The backdrop disc behind the application icon's H only appears in the
+// largest renderings: byte 96 (scale 1.506, from about 96 pixels up).
+static const uint8_t kBackdropLod = 96;
+
 static const int kOutlineWidth = 4;
 static const int kSmallOutlineWidth = 6;
 
@@ -35,21 +39,24 @@ struct CurvePoint {
 };
 
 
-// Where the toolbox motif is drawn: the point (x, y) of the application
-// icon lands on (x * scale + left, y * scale + top). Shapes that only the
-// larger renderings show start at detailLod. When accessoryLod is not 0,
-// the window and the wrench start there too, leaving the tray alone in the
-// renderings below it.
+// Where the H motif is drawn: the point (x, y) of the application icon
+// lands on (x * scale + left, y * scale + top). Shapes that only the larger
+// renderings show start at detailLod. When accessoryLod is not 0, the
+// crossbar starts there too, leaving the two pillars alone in the
+// renderings below it. When backdropLod is not 0, the backdrop disc is
+// drawn from there up; otherwise it is left out.
 struct MotifPlacement {
 	float			scale;
 	float			left;
 	float			top;
 	uint8_t			detailLod;
 	uint8_t			accessoryLod;
+	uint8_t			backdropLod;
 };
 
 
-static const MotifPlacement kFullSize = { 1.0f, 0.0f, 0.0f, kLodSplit, 0 };
+static const MotifPlacement kFullSize
+	= { 1.0f, 0.0f, 0.0f, kLodSplit, 0, kBackdropLod };
 
 
 static HvifGradientStop
@@ -234,134 +241,183 @@ AddAccessoryOutline(HvifIcon& icon, uint8_t style, uint8_t path,
 }
 
 
-// The scene, in the Haiku perspective (left-front edges fall 1 per 2 to the
-// right, right-side edges rise 1 per 1, verticals stay vertical): an open red
-// toolbox tray whose near bottom corner is (36, 58), a code editor window
-// standing in it and rising above the rim, and an open-end wrench leaning
-// out of the tray toward the upper right. The coordinates are those of the
-// application icon; the placement moves and scales them. Outlines keep
-// their width at every scale.
+// One square pillar of the H: its silhouette, then its left-front, right
+// and top faces, then (in the larger renderings) its inner edges in a dark
+// shade of its colour. The points are the left-bottom, near-bottom and
+// right-bottom floor corners, the matching top corners and the back corner
+// of the top face, in the application icon's coordinates.
+struct Pillar {
+	HvifPoint		leftBottom;
+	HvifPoint		nearBottom;
+	HvifPoint		rightBottom;
+	HvifPoint		leftTop;
+	HvifPoint		nearTop;
+	HvifPoint		rightTop;
+	HvifPoint		backTop;
+	uint32_t		frontLight;
+	uint32_t		frontDark;
+	uint32_t		sideDark;
+	uint32_t		sideLight;
+	uint32_t		topLight;
+	uint32_t		topDark;
+	uint32_t		edge;
+};
+
+
 static void
-AddToolboxMotif(HvifIcon& icon, uint8_t black,
-	const MotifPlacement& placement)
+AddPillar(HvifIcon& icon, uint8_t black, const MotifPlacement& placement,
+	const Pillar& pillar)
+{
+	const MotifPlacement& p = placement;
+	const Pillar& q = pillar;
+
+	uint8_t silhouettePath = AddPath(icon, Place(p,
+		{ q.leftTop, q.leftBottom, q.nearBottom, q.rightBottom, q.rightTop,
+			q.backTop }), true);
+	AddOutline(icon, black, silhouettePath);
+
+	// Lighter at the top left, darker toward the near bottom corner.
+	uint8_t frontStyle = AddPlacedGradient(icon, p, q.leftTop.first,
+		q.leftTop.second, q.frontLight, q.nearBottom.first,
+		q.nearBottom.second, q.frontDark);
+	uint8_t frontPath = AddPath(icon, Place(p,
+		{ q.leftTop, q.leftBottom, q.nearBottom, q.nearTop }), true);
+	AddFill(icon, frontStyle, frontPath);
+
+	// The darkest face, darkest where it meets the lit faces.
+	uint8_t sideStyle = AddPlacedGradient(icon, p, q.nearTop.first,
+		q.nearTop.second, q.sideDark, q.rightBottom.first,
+		q.rightBottom.second, q.sideLight);
+	uint8_t sidePath = AddPath(icon, Place(p,
+		{ q.nearTop, q.nearBottom, q.rightBottom, q.rightTop }), true);
+	AddFill(icon, sideStyle, sidePath);
+
+	// Lighter on the left.
+	uint8_t topStyle = AddPlacedGradient(icon, p, q.leftTop.first,
+		q.leftTop.second, q.topLight, q.rightTop.first, q.rightTop.second,
+		q.topDark);
+	uint8_t topPath = AddPath(icon, Place(p,
+		{ q.leftTop, q.nearTop, q.rightTop, q.backTop }), true);
+	AddFill(icon, topStyle, topPath);
+
+	uint8_t edgeStyle = AddSolid(icon, q.edge);
+	uint8_t rimPath = AddPath(icon, Place(p,
+		{ q.leftTop, q.nearTop, q.rightTop }), false);
+	uint8_t cornerPath = AddPath(icon, Place(p,
+		{ q.nearTop, q.nearBottom }), false);
+	HvifShape edges(edgeStyle, { rimPath, cornerPath });
+	edges.hasStroke = true;
+	edges.stroke = HvifStroke{ PlacedWidth(p, 2), kHvifLineJoinMiter,
+		kHvifLineCapButt, 4 };
+	DetailOnly(edges, p);
+	icon.shapes.push_back(edges);
+}
+
+
+// The HiLo "H": two square pillars of the same size, the BeOS yellow one
+// at the left and further back, the BeOS blue one at the right and nearer,
+// joined at mid height by a green glass crossbar that runs from the yellow
+// pillar's right side into the blue pillar's front. As the author asked,
+// this departs from Haiku's floor perspective (left-front edges falling 1
+// per 2): the front faces are wide and nearly face the viewer, the yellow
+// one level with the horizon and the blue one falling 3 per 14, so that
+// each pillar opens well past a square corner; the narrow right sides
+// recede up and to the right, rising 5 per 6. Only the yellow front opens:
+// the back edge of its top falls 3 per 13, square to the blue pillar's
+// (3 per 14), so its top face is not a parallelogram. That back edge would
+// leave the canvas at the blue pillar's height, so both pillars are 42
+// units tall at the front. The left edge of the yellow top rises 8 per 10,
+// parallel to the blue top's (5 per 6), so the yellow front is 17 wide.
+// The yellow pillar's inner foot (19, 53) and the blue pillar's inner foot
+// (38, 57) lie on one floor line, which the blue pillar's front foot
+// continues to its near corner (52, 60) and along which the crossbar runs.
+// Verticals stay vertical.
+// Where the bar passes in front of the yellow side its faces are mixed
+// with the yellow, which reads as glass while every body shape stays
+// opaque. In the largest renderings a pale blue disc stands behind the
+// whole H. The coordinates are those of the application icon; the
+// placement moves and scales them. Outlines keep their width at every
+// scale.
+static void
+AddHiLoMotif(HvifIcon& icon, uint8_t black, const MotifPlacement& placement)
 {
 	const MotifPlacement& p = placement;
 
-	// Shadow, falling to the right along the right floor edge.
-	uint8_t shadowStyle = AddSolid(icon, 0x000000, 120);
-	uint8_t shadowPath = AddPath(icon, Place(p,
-		{ { 36, 58 }, { 40, 58 }, { 60, 38 }, { 56, 38 } }), true);
-	AddFill(icon, shadowStyle, shadowPath);
-
-	// The tray: silhouette outline, then the dark opening.
-	uint8_t trayPath = AddPath(icon, Place(p,
-		{ { 4, 28 }, { 4, 42 }, { 36, 58 }, { 56, 38 }, { 56, 24 },
-			{ 26, 12 } }), true);
-	AddOutline(icon, black, trayPath);
-
-	uint8_t openingStyle = AddPlacedGradient(icon, p, 14, 18, 0x5a1010, 44,
-		36, 0x3a0808);
-	uint8_t openingPath = AddPath(icon, Place(p,
-		{ { 4, 28 }, { 36, 42 }, { 56, 24 }, { 26, 12 } }), true);
-	AddFill(icon, openingStyle, openingPath);
-
-	// The window, parallel to the tray's front face; its lower part is
-	// hidden by the tray front drawn later.
-	uint8_t windowOutlinePath = AddPath(icon, Place(p,
-		{ { 10, 4 }, { 22, 10 }, { 22, 14 }, { 40, 23 }, { 43, 20 },
-			{ 43, 48 }, { 40, 51 }, { 10, 36 } }), true);
-	AddAccessoryOutline(icon, black, windowOutlinePath, p);
-
-	uint8_t windowStyle = AddPlacedGradient(icon, p, 12, 10, 0xffffff, 38,
-		40, 0xe4e4e4);
-	uint8_t windowPath = AddPath(icon, Place(p,
-		{ { 10, 8 }, { 40, 23 }, { 40, 51 }, { 10, 36 } }), true);
-	AddAccessoryFill(icon, windowStyle, windowPath, p);
-
-	uint8_t flankStyle = AddSolid(icon, 0x8a8a8a);
-	uint8_t flankPath = AddPath(icon, Place(p,
-		{ { 40, 23 }, { 43, 20 }, { 43, 48 }, { 40, 51 } }), true);
-	AddAccessoryFill(icon, flankStyle, flankPath, p);
-
-	uint8_t tabStyle = AddPlacedGradient(icon, p, 10, 4, 0xffcb00, 22, 14,
-		0xe0a800);
-	uint8_t tabPath = AddPath(icon, Place(p,
-		{ { 10, 4 }, { 22, 10 }, { 22, 14 }, { 10, 8 } }), true);
-	AddAccessoryFill(icon, tabStyle, tabPath, p);
-
-	// Code lines, indented like code, only where they can be seen.
-	struct CodeLine {
-		HvifPoint	start;
-		HvifPoint	end;
-		uint32_t	rgb;
-	};
-	const CodeLine kCodeLines[] = {
-		{ { 14, 13 }, { 32, 22 }, 0x336698 },
-		{ { 18, 19 }, { 30, 25 }, 0x43ae39 },
-		{ { 18, 23 }, { 38, 33 }, 0xff7600 },
-		{ { 14, 25 }, { 24, 30 }, 0x505050 }
-	};
-	for (const CodeLine& line : kCodeLines) {
-		uint8_t style = AddSolid(icon, line.rgb);
-		uint8_t path = AddPath(icon, Place(p, { line.start, line.end }),
-			false);
-		DetailOnly(AddStroke(icon, style, path, PlacedWidth(p, 2)), p);
+	// The backdrop disc, a circle of radius 28 around (32, 31), the middle
+	// of the H.
+	if (p.backdropLod != 0) {
+		uint8_t discStyle = AddStyle(icon, HvifCircularGradient(
+			27 * p.scale + p.left, 24 * p.scale + p.top, 40 * p.scale,
+			{ Stop(0, 0xe4f2fa), Stop(255, 0x9fcde8) }));
+		uint8_t discPath = AddCurvedPath(icon, Place(p, {
+			{ { 32, 3 }, { 17, 3 }, { 47, 3 } },
+			{ { 60, 31 }, { 60, 16 }, { 60, 46 } },
+			{ { 32, 59 }, { 47, 59 }, { 17, 59 } },
+			{ { 4, 31 }, { 4, 46 }, { 4, 16 } }
+		}));
+		SetLod(AddFill(icon, discStyle, discPath), p.backdropLod, 255);
 	}
 
-	// The tray front and right faces, over the window's lower part.
-	uint8_t frontStyle = AddPlacedGradient(icon, p, 6, 30, 0xf26a52, 34, 56,
-		0xb8301e);
-	uint8_t frontPath = AddPath(icon, Place(p,
-		{ { 4, 42 }, { 36, 58 }, { 36, 42 }, { 4, 28 } }), true);
-	AddFill(icon, frontStyle, frontPath);
+	// Shadows, falling to the right along the right sides' floor edges.
+	uint8_t shadowStyle = AddSolid(icon, 0x000000, 120);
+	uint8_t nearShadowPath = AddPath(icon, Place(p,
+		{ { 52, 60 }, { 56, 60 }, { 62, 55 }, { 58, 55 } }), true);
+	uint8_t farShadowPath = AddPath(icon, Place(p,
+		{ { 19, 53 }, { 24, 53 }, { 30, 48 }, { 25, 48 } }), true);
+	icon.shapes.push_back(HvifShape(shadowStyle,
+		{ nearShadowPath, farShadowPath }));
 
-	uint8_t sideStyle = AddPlacedGradient(icon, p, 40, 38, 0x7a1414, 54, 46,
-		0x9c2424);
-	uint8_t sidePath = AddPath(icon, Place(p,
-		{ { 36, 58 }, { 56, 38 }, { 56, 24 }, { 36, 42 } }), true);
-	AddFill(icon, sideStyle, sidePath);
+	AddPillar(icon, black, p, Pillar{
+		{ 2, 53 }, { 19, 53 }, { 25, 48 },
+		{ 2, 11 }, { 19, 11 }, { 25, 6 }, { 12, 3 },
+		0xf9dc72, 0xe0a82a, 0xa67812, 0xc8961e, 0xfcefb8, 0xf2d26a,
+		0x7a5608 });
 
-	uint8_t lipStyle = AddSolid(icon, 0xf89480);
-	uint8_t lipPath = AddPath(icon, Place(p,
-		{ { 4, 28 }, { 36, 42 }, { 36, 45 }, { 4, 31 } }), true);
-	DetailOnly(AddFill(icon, lipStyle, lipPath), p);
+	// The crossbar, 12 units tall: its left end lies against the yellow
+	// pillar's right side, 1 unit behind its front, it is 5 units deep,
+	// its long edges fall 1 per 5 along the floor line between the feet,
+	// and its right end is hidden in the blue pillar.
+	uint8_t barPath = AddPath(icon, Place(p,
+		{ { 20, 26 }, { 25, 22 }, { 45, 26 }, { 45, 38 }, { 40, 42 },
+			{ 20, 38 } }), true);
+	AddAccessoryOutline(icon, black, barPath, p);
 
-	uint8_t sideLipStyle = AddSolid(icon, 0xa82c2c);
-	uint8_t sideLipPath = AddPath(icon, Place(p,
-		{ { 36, 42 }, { 56, 24 }, { 56, 27 }, { 36, 45 } }), true);
-	DetailOnly(AddFill(icon, sideLipStyle, sideLipPath), p);
+	uint8_t barFrontStyle = AddPlacedGradient(icon, p, 20, 26, 0x74cc74, 40,
+		42, 0x48a448);
+	uint8_t barFrontPath = AddPath(icon, Place(p,
+		{ { 20, 26 }, { 20, 38 }, { 40, 42 }, { 40, 30 } }), true);
+	AddAccessoryFill(icon, barFrontStyle, barFrontPath, p);
 
-	uint8_t rimStyle = AddSolid(icon, 0x6a0e0e);
-	uint8_t rimPath = AddPath(icon, Place(p,
-		{ { 4, 28 }, { 36, 42 }, { 56, 24 } }), false);
-	DetailOnly(AddStroke(icon, rimStyle, rimPath, PlacedWidth(p, 2)), p);
+	uint8_t barTopStyle = AddPlacedGradient(icon, p, 25, 22, 0xc4edbc, 45,
+		26, 0x94d68c);
+	uint8_t barTopPath = AddPath(icon, Place(p,
+		{ { 20, 26 }, { 25, 22 }, { 45, 26 }, { 40, 30 } }), true);
+	AddAccessoryFill(icon, barTopStyle, barTopPath, p);
 
-	uint8_t latchStyle = AddSolid(icon, 0x4a0a0a);
-	uint8_t latchPath = AddPath(icon, Place(p,
-		{ { 17, 40 }, { 23, 43 }, { 23, 47 }, { 17, 44 } }), true);
-	DetailOnly(AddFill(icon, latchStyle, latchPath), p);
+	// The yellow side seen through the glass, up to the pillar's far edge.
+	uint8_t glassFrontStyle = AddPlacedGradient(icon, p, 20, 26, 0x98bc46,
+		25, 39, 0x7a9a30);
+	uint8_t glassFrontPath = AddPath(icon, Place(p,
+		{ { 20, 26 }, { 20, 38 }, { 25, 39 }, { 25, 27 } }), true);
+	AddAccessoryFill(icon, glassFrontStyle, glassFrontPath, p);
 
-	// The wrench: a handle along the 1:1 axis and a round head of radius 7
-	// around (52, 15) whose jaw opens along the axis; the outline is
-	// symmetric about the axis.
-	uint8_t wrenchPath = AddCurvedPath(icon, Place(p, {
-		{ { 37, 26 }, { 37, 26 }, { 35, 28 } },
-		{ { 41, 30 }, { 39, 32 }, { 41, 30 } },
-		{ { 48, 23 }, { 48, 23 }, { 49, 22 } },
-		{ { 52, 22 }, { 50, 22 }, { 56, 22 } },
-		{ { 59, 14 }, { 59, 18 }, { 59, 14 } },
-		{ { 55, 18 }, { 55, 18 }, { 53, 20 } },
-		{ { 49, 18 }, { 51, 20 }, { 47, 16 } },
-		{ { 49, 12 }, { 47, 14 }, { 49, 12 } },
-		{ { 53, 8 }, { 53, 8 }, { 49, 8 } },
-		{ { 45, 15 }, { 45, 11 }, { 45, 17 } },
-		{ { 44, 19 }, { 45, 18 }, { 44, 19 } }
-	}));
-	AddAccessoryOutline(icon, black, wrenchPath, p);
+	uint8_t glassTopStyle = AddSolid(icon, 0xc8d888);
+	uint8_t glassTopPath = AddPath(icon, Place(p,
+		{ { 20, 26 }, { 25, 22 }, { 25, 27 } }), true);
+	AddAccessoryFill(icon, glassTopStyle, glassTopPath, p);
 
-	uint8_t steelStyle = AddPlacedGradient(icon, p, 46, 12, 0xececec, 58, 24,
-		0x8a8a8a);
-	AddAccessoryFill(icon, steelStyle, wrenchPath, p);
+	uint8_t glassEdgeStyle = AddSolid(icon, 0x4e7a26);
+	uint8_t glassEdgePath = AddPath(icon, Place(p,
+		{ { 25, 22 }, { 25, 39 } }), false);
+	HvifShape& glassEdge = AddStroke(icon, glassEdgeStyle, glassEdgePath,
+		PlacedWidth(p, 2));
+	DetailOnly(glassEdge, p);
+
+	AddPillar(icon, black, p, Pillar{
+		{ 38, 57 }, { 52, 60 }, { 58, 55 },
+		{ 38, 15 }, { 52, 18 }, { 58, 13 }, { 44, 10 },
+		0x5a8ce4, 0x2756b4, 0x163878, 0x2a4e9c, 0xb0ccf5, 0x7ea4ea,
+		0x10285c });
 }
 
 
@@ -370,7 +426,7 @@ HaikuCodeIcon()
 {
 	HvifIcon icon;
 	uint8_t black = AddSolid(icon, 0x000000);
-	AddToolboxMotif(icon, black, kFullSize);
+	AddHiLoMotif(icon, black, kFullSize);
 	return icon;
 }
 
@@ -382,7 +438,7 @@ HaikuCodeProjectIcon()
 	// near-left edge falls toward the near corner and whose near-right edge
 	// rises toward the right corner, with a second sheet peeking out below
 	// it (the shape of Haiku's own text, source code and Makefile icons).
-	// This sheet has its far corner folded over, and the toolbox motif
+	// This sheet has its far corner folded over, and the H motif
 	// stands at its lower left, where Haiku puts the emblem of a document
 	// type, at half size.
 	HvifIcon icon;
@@ -457,9 +513,9 @@ HaikuCodeProjectIcon()
 	icon.shapes.push_back(small);
 
 	// The motif, its near bottom corner on the sheet's near-left edge; at
-	// 16 pixels the tray alone.
-	AddToolboxMotif(icon, black,
-		MotifPlacement{ 0.5f, 2.0f, 30.0f, kHalfSizeLodSplit, kLodSplit });
+	// 16 pixels the two pillars alone, and never the backdrop disc.
+	AddHiLoMotif(icon, black,
+		MotifPlacement{ 0.5f, 2.0f, 30.0f, kHalfSizeLodSplit, kLodSplit, 0 });
 
 	return icon;
 }

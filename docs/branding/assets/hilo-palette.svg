@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="864" height="720" viewBox="0 0 864 720">
+<title>HiLo colour palette</title>
+<rect width="100%" height="100%" fill="#F8F6F0"/>
+<text x="32" y="48" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="24" font-weight="600" fill="#2B2B2B">HiLo colour palette</text>
+<rect x="32" y="72" width="120" height="80" rx="6" fill="#F0C541" stroke="#C8C4BA" stroke-width="1"/>
+<text x="32" y="176" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="15" font-weight="600" fill="#2B2B2B">#F0C541</text>
+<text x="32" y="196" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" fill="#2B2B2B">BeOS Yellow</text>
+<rect x="168" y="72" width="120" height="80" rx="6" fill="#3366CC" stroke="#C8C4BA" stroke-width="1"/>
+<text x="168" y="176" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="15" font-weight="600" fill="#2B2B2B">#3366CC</text>
+<text x="168" y="196" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" fill="#2B2B2B">BeOS Blue</text>
+<rect x="304" y="72" width="120" height="80" rx="6" fill="#5CB85C" stroke="#C8C4BA" stroke-width="1"/>
+<text x="304" y="176" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="15" font-weight="600" fill="#2B2B2B">#5CB85C</text>
+<text x="304" y="196" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" fill="#2B2B2B">Tracker Green</text>
+<rect x="440" y="72" width="120" height="80" rx="6" fill="#E67E22" stroke="#C8C4BA" stroke-width="1"/>
+<text x="440" y="176" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="15" font-weight="600" fill="#2B2B2B">#E67E22</text>
+<text x="440" y="196" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" fill="#2B2B2B">Accent Orange</text>
+<rect x="576" y="72" width="120" height="80" rx="6" fill="#F8F6F0" stroke="#C8C4BA" stroke-width="1"/>
+<text x="576" y="176" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="15" font-weight="600" fill="#2B2B2B">#F8F6F0</text>
+<text x="576" y="196" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" fill="#2B2B2B">Panel BG</text>
+<rect x="712" y="72" width="120" height="80" rx="6" fill="#8A8A8A" stroke="#C8C4BA" stroke-width="1"/>
+<text x="712" y="176" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="15" font-weight="600" fill="#2B2B2B">#8A8A8A</text>
+<text x="712" y="196" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" fill="#2B2B2B">Text</text>
+<text x="32" y="230" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="18" font-weight="600" fill="#2B2B2B">Icon shades (gradient end points in the vector icon)</text>
+<text x="32" y="258" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" font-weight="600" fill="#2B2B2B">Yellow pillar</text>
+<rect x="32" y="268" width="88" height="40" rx="4" fill="#F9DC72" stroke="#C8C4BA" stroke-width="1"/>
+<text x="32" y="324" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#F9DC72</text>
+<text x="32" y="340" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">front light</text>
+<rect x="132" y="268" width="88" height="40" rx="4" fill="#E0A82A" stroke="#C8C4BA" stroke-width="1"/>
+<text x="132" y="324" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#E0A82A</text>
+<text x="132" y="340" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">front dark</text>
+<rect x="232" y="268" width="88" height="40" rx="4" fill="#FCEFB8" stroke="#C8C4BA" stroke-width="1"/>
+<text x="232" y="324" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#FCEFB8</text>
+<text x="232" y="340" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">top light</text>
+<rect x="332" y="268" width="88" height="40" rx="4" fill="#F2D26A" stroke="#C8C4BA" stroke-width="1"/>
+<text x="332" y="324" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#F2D26A</text>
+<text x="332" y="340" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">top dark</text>
+<rect x="432" y="268" width="88" height="40" rx="4" fill="#A67812" stroke="#C8C4BA" stroke-width="1"/>
+<text x="432" y="324" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#A67812</text>
+<text x="432" y="340" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">side dark</text>
+<rect x="532" y="268" width="88" height="40" rx="4" fill="#C8961E" stroke="#C8C4BA" stroke-width="1"/>
+<text x="532" y="324" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#C8961E</text>
+<text x="532" y="340" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">side light</text>
+<rect x="632" y="268" width="88" height="40" rx="4" fill="#7A5608" stroke="#C8C4BA" stroke-width="1"/>
+<text x="632" y="324" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#7A5608</text>
+<text x="632" y="340" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">edge</text>
+<text x="32" y="374" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" font-weight="600" fill="#2B2B2B">Blue pillar</text>
+<rect x="32" y="384" width="88" height="40" rx="4" fill="#5A8CE4" stroke="#C8C4BA" stroke-width="1"/>
+<text x="32" y="440" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#5A8CE4</text>
+<text x="32" y="456" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">front light</text>
+<rect x="132" y="384" width="88" height="40" rx="4" fill="#2756B4" stroke="#C8C4BA" stroke-width="1"/>
+<text x="132" y="440" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#2756B4</text>
+<text x="132" y="456" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">front dark</text>
+<rect x="232" y="384" width="88" height="40" rx="4" fill="#B0CCF5" stroke="#C8C4BA" stroke-width="1"/>
+<text x="232" y="440" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#B0CCF5</text>
+<text x="232" y="456" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">top light</text>
+<rect x="332" y="384" width="88" height="40" rx="4" fill="#7EA4EA" stroke="#C8C4BA" stroke-width="1"/>
+<text x="332" y="440" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#7EA4EA</text>
+<text x="332" y="456" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">top dark</text>
+<rect x="432" y="384" width="88" height="40" rx="4" fill="#163878" stroke="#C8C4BA" stroke-width="1"/>
+<text x="432" y="440" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#163878</text>
+<text x="432" y="456" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">side dark</text>
+<rect x="532" y="384" width="88" height="40" rx="4" fill="#2A4E9C" stroke="#C8C4BA" stroke-width="1"/>
+<text x="532" y="440" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#2A4E9C</text>
+<text x="532" y="456" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">side light</text>
+<rect x="632" y="384" width="88" height="40" rx="4" fill="#10285C" stroke="#C8C4BA" stroke-width="1"/>
+<text x="632" y="440" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#10285C</text>
+<text x="632" y="456" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">edge</text>
+<text x="32" y="490" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" font-weight="600" fill="#2B2B2B">Green crossbar</text>
+<rect x="32" y="500" width="88" height="40" rx="4" fill="#74CC74" stroke="#C8C4BA" stroke-width="1"/>
+<text x="32" y="556" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#74CC74</text>
+<text x="32" y="572" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">front light</text>
+<rect x="132" y="500" width="88" height="40" rx="4" fill="#48A448" stroke="#C8C4BA" stroke-width="1"/>
+<text x="132" y="556" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#48A448</text>
+<text x="132" y="572" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">front dark</text>
+<rect x="232" y="500" width="88" height="40" rx="4" fill="#C4EDBC" stroke="#C8C4BA" stroke-width="1"/>
+<text x="232" y="556" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#C4EDBC</text>
+<text x="232" y="572" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">top light</text>
+<rect x="332" y="500" width="88" height="40" rx="4" fill="#94D68C" stroke="#C8C4BA" stroke-width="1"/>
+<text x="332" y="556" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#94D68C</text>
+<text x="332" y="572" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">top dark</text>
+<rect x="432" y="500" width="88" height="40" rx="4" fill="#98BC46" stroke="#C8C4BA" stroke-width="1"/>
+<text x="432" y="556" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#98BC46</text>
+<text x="432" y="572" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">glass front light</text>
+<rect x="532" y="500" width="88" height="40" rx="4" fill="#7A9A30" stroke="#C8C4BA" stroke-width="1"/>
+<text x="532" y="556" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#7A9A30</text>
+<text x="532" y="572" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">glass front dark</text>
+<rect x="632" y="500" width="88" height="40" rx="4" fill="#C8D888" stroke="#C8C4BA" stroke-width="1"/>
+<text x="632" y="556" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#C8D888</text>
+<text x="632" y="572" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">glass top</text>
+<rect x="732" y="500" width="88" height="40" rx="4" fill="#4E7A26" stroke="#C8C4BA" stroke-width="1"/>
+<text x="732" y="556" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#4E7A26</text>
+<text x="732" y="572" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">glass edge</text>
+<text x="32" y="606" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="14" font-weight="600" fill="#2B2B2B">Backdrop and outline</text>
+<rect x="32" y="616" width="88" height="40" rx="4" fill="#E4F2FA" stroke="#C8C4BA" stroke-width="1"/>
+<text x="32" y="672" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#E4F2FA</text>
+<text x="32" y="688" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">disc centre</text>
+<rect x="132" y="616" width="88" height="40" rx="4" fill="#9FCDE8" stroke="#C8C4BA" stroke-width="1"/>
+<text x="132" y="672" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#9FCDE8</text>
+<text x="132" y="688" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">disc rim</text>
+<rect x="232" y="616" width="88" height="40" rx="4" fill="#000000" stroke="#C8C4BA" stroke-width="1"/>
+<text x="232" y="672" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#000000</text>
+<text x="232" y="688" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">outline</text>
+<rect x="332" y="616" width="88" height="40" rx="4" fill="#000000" fill-opacity="0.47" stroke="#C8C4BA" stroke-width="1"/>
+<text x="332" y="672" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="12" font-weight="600" fill="#2B2B2B">#000000</text>
+<text x="332" y="688" font-family="Montserrat, 'Noto Sans', sans-serif" font-size="11" fill="#2B2B2B">shadow, 47% alpha</text>
+</svg>
