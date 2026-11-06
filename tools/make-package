@@ -1,8 +1,8 @@
 #!/bin/sh
-# Copyright 2026, HaikuCode contributors.
+# Copyright 2026, HiLo Developer Studio contributors.
 # All rights reserved. Distributed under the terms of the MIT License.
 #
-# Builds a HaikuCode package on Haiku without haikuporter:
+# Builds a HiLo package on Haiku without haikuporter:
 #
 #	tools/make-package [--no-build] [<repository root>]
 #	tools/make-package --print-version [<repository root>]
@@ -11,18 +11,18 @@
 # package version is PackageVersion() of the VERSION file (1.0.1-alpha gives
 # 1.0.1~alpha, 1.0.2-beta.3 gives 1.0.2~beta3), computed with the grammar of
 # tools/bump-version; the revision is the REVISION of
-# packaging/haikucode-<package version>.recipe.
+# packaging/hilo-<package version>.recipe.
 #
 # The script runs the release build (make DEBUGGER= OPTIMIZE=FULL
 # OBJ_DIR=objects, then make bindcatalogs) unless --no-build is given,
-# assembles build/package/ from scratch (apps/HaikuCode, its Deskbar menu
+# assembles build/package/ from scratch (apps/HiLo, its Deskbar menu
 # link, the user guide, its figures, CHANGELOG.md and the licence files under
-# documentation/packages/haikucode, the statement
+# documentation/packages/hilo, the statement
 # packaging/Markedly-Commercial-Licence.txt as
 # data/licenses/Markedly Commercial Licence (package create accepts only
 # licence names of the system or of a file there), and .PackageInfo from
 # packaging/PackageInfo.in), and creates
-# build/haikucode-<version>-<revision>-x86_64.hpkg with package create.
+# build/hilo-<version>-<revision>-x86_64.hpkg with package create.
 # --print-version prints the package version and exits; it is the only part
 # that runs on another system. The script never runs git.
 
@@ -165,7 +165,7 @@ if [ $printVersion = yes ]; then
 	exit 0
 fi
 
-recipe=$root/packaging/haikucode-$packageVersion.recipe
+recipe=$root/packaging/hilo-$packageVersion.recipe
 template=$root/packaging/PackageInfo.in
 [ -f "$recipe" ] || fail "no such file: $recipe (VERSION says $version)"
 [ -f "$template" ] || fail "no such file: $template"
@@ -182,7 +182,7 @@ for tool in package mimeset; do
 	command -v $tool > /dev/null 2>&1 || fail "no $tool command"
 done
 
-product=$root/objects/HaikuCode
+product=$root/objects/HiLo
 if [ $build = yes ]; then
 	command -v make > /dev/null 2>&1 || fail "no make command"
 	echo "make-package: release build in $root/objects"
@@ -194,17 +194,18 @@ fi
 [ -f "$product" ] || fail "no such file: $product (run without --no-build)"
 
 packageDir=$root/build/package
-docDir=$packageDir/documentation/packages/haikucode
+docDir=$packageDir/documentation/packages/hilo
 menuDir=$packageDir/data/deskbar/menu/Applications
-hpkg=$root/build/haikucode-$packageVersion-$revision-x86_64.hpkg
+hpkg=$root/build/hilo-$packageVersion-$revision-x86_64.hpkg
 
 rm -rf "$packageDir"
 mkdir -p "$packageDir/apps" "$menuDir" "$docDir/screenshots"
 
-cp "$product" "$packageDir/apps/HaikuCode"
-mimeset -f "$packageDir/apps/HaikuCode"
-# The layout of Haiku's own Deskbar links (build/jam/packages/Haiku).
-ln -s ../../../../apps/HaikuCode "$menuDir/HaikuCode"
+cp "$product" "$packageDir/apps/HiLo"
+mimeset -f "$packageDir/apps/HiLo"
+# The layout of Haiku's own Deskbar links (build/jam/packages/Haiku); the
+# link's name is the Deskbar entry.
+ln -s ../../../../apps/HiLo "$menuDir/HiLo Developer Studio"
 
 cp "$root/docs/user-guide.md" "$root/CHANGELOG.md" "$root/LICENSE" "$docDir/"
 cp "$root"/docs/screenshots/*.png "$docDir/screenshots/"

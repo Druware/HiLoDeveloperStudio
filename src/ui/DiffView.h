@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef DIFF_VIEW_H
@@ -31,7 +31,7 @@ public:
 	virtual	BSize				MaxSize();
 	virtual	BSize				PreferredSize();
 
-			void				SetDiff(const HaikuCode::LineDiff& diff);
+			void				SetDiff(const HiLo::LineDiff& diff);
 			void				Clear();
 									// Shows "No changes".
 

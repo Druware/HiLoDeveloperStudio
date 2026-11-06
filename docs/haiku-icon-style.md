@@ -1,6 +1,6 @@
 # Haiku icon style, rdef embedding, and an HVIF test recipe
 
-*Written 2026-11-02 for HaikuCode's icon work. This document paraphrases the Haiku icon guidelines page on haiku-os.org and measurements of shipping icons. The code of record for HaikuCode is `src/core/HvifWriter.cpp` and `src/core/HaikuCodeIcon.cpp`; the Python in `hvif-format.md`'s appendix was run once to check the examples but is not maintained.*
+*Written 2026-11-02 for the icon work of HaikuCode, as HiLo Developer Studio was then named. This document paraphrases the Haiku icon guidelines page on haiku-os.org and measurements of shipping icons. The code of record for HiLo is `src/core/HvifWriter.cpp` and `src/core/HiLoIcon.cpp`; the Python in `hvif-format.md`'s appendix was run once to check the examples but is not maintained.*
 
 Researched 2026-11-02. Purpose: let someone draw a new application icon that looks native next to Haiku's own icons, embed it in an `.rdef`, and test it on the Haiku box over SSH. Nothing here was run on a Haiku machine; every claim carries a provenance tag.
 
@@ -11,7 +11,7 @@ Researched 2026-11-02. Purpose: let someone draw a new application icon that loo
 - `[S]` verified in Haiku source. Local trees: a sparse Haiku master checkout (Feb 2026), a Haiku master checkout that has `src/libs/icon`, and a sparse R1/beta6 checkout (network sources only). `src/bin/rc`, `src/bin/addattr`, `src/apps/icon-o-matic` and `src/kits/tracker` are NOT in any local tree, so those were read from GitHub master (and, where noted, the `r1beta5`/`r1beta6` branches): https://github.com/haiku/haiku.
 - `[I]` inferred or recalled, not verified on a device. Treat as a hypothesis to confirm with a screenshot.
 
-Context for the reader: HaikuCode's current icon (`resources/HaikuCode.rdef`, 83 bytes, decoded by me) is a flat dark-blue square (path 4..60) with a lighter inner square (7..57) and two white chevrons; no perspective, no black outline, no shadow, no gradient. It is the opposite of the Haiku look described below.
+Context for the reader: the application's icon on the day this was written (then in `resources/HaikuCode.rdef`, now `resources/HiLo.rdef`; 83 bytes, decoded by me) is a flat dark-blue square (path 4..60) with a lighter inner square (7..57) and two white chevrons; no perspective, no black outline, no shadow, no gradient. It is the opposite of the Haiku look described below.
 
 ---
 
@@ -193,7 +193,7 @@ resource vector_icon {
 };
 ```
 
-This is the form Haiku itself uses, for example `src/apps/networkstatus/NetworkStatus.rdef` in the local tree (`resource vector_icon {` followed by several `$"..."` lines of 64 hex digits and `};`) and the HaikuCode rdef. `[S]`
+This is the form Haiku itself uses, for example `src/apps/networkstatus/NetworkStatus.rdef` in the local tree (`resource vector_icon {` followed by several `$"..."` lines of 64 hex digits and `};`) and `resources/HiLo.rdef`. `[S]`
 
 - `vector_icon` is an `rc` built-in type with one raw field. Compiled it produces a resource of type `'VICN'` (`B_VECTOR_ICON_TYPE`, 0x5649434E), default id 101, default name `"BEOS:ICON"`. `[S]` `src/bin/rc/parser.y`, function `add_vector_icon()`: `type.code = 'VICN'; type.name = "vector_icon"; type.def_id = 101; type.def_name = "BEOS:ICON";` and `add_resource()` substitutes `def_id` and `def_name` when the statement gives none. rc docs: "vector_icon | HVIF vector icon (type VICN) | array of bytes" in `docs/develop/build/rc/rc.rst` (local tree). The siblings: `large_icon` is `'ICON'` id 101 name `"BEOS:L:STD_ICON"` (exactly 1024 bytes); `mini_icon` is `'MICN'` id 101 name `"BEOS:M:STD_ICON"` (256 bytes); `png_icon` is `'PNG '` id 101 name `"BEOS:ICON"`. `[S]`
 - The hex string may be split over any number of `$"..."` literals, one literal per line at most (a single `$"..."` token may not span lines, but consecutive tokens are concatenated automatically, `docs/develop/build/rc/grammar.rst`); each literal must have an even number of hex digits, digits are case-insensitive, there is no length limit. Write them without commas, as Haiku's own rdefs do. `[S]`
@@ -203,11 +203,11 @@ This is the form Haiku itself uses, for example `src/apps/networkstatus/NetworkS
 
 ## 2.2 How the build turns it into an icon `[S]`
 
-`data/develop/makefile-engine` (local tree, lines 246-250 and 315-318) does, for every file in `RDEFS`: `cat X.rdef | $(CC) -E $(INCLUDES) $(CFLAGS) - | grep -av '^#' | rc -I dir -o objects.../X.rsrc -`, then `xres -o TARGET objects.../X.rsrc`, then `mimeset -f TARGET`. So the rdef is run through the C preprocessor first (which is why HaikuCode's Makefile must keep `-std=c++17` out of `CFLAGS`). HaikuCode already uses `RDEFS = resources/HaikuCode.rdef` and a generated `resource vector_icon` block (`make -f Makefile.host icon`, `tools/make-icon.cpp`), so only the hex bytes need replacing.
+`data/develop/makefile-engine` (local tree, lines 246-250 and 315-318) does, for every file in `RDEFS`: `cat X.rdef | $(CC) -E $(INCLUDES) $(CFLAGS) - | grep -av '^#' | rc -I dir -o objects.../X.rsrc -`, then `xres -o TARGET objects.../X.rsrc`, then `mimeset -f TARGET`. So the rdef is run through the C preprocessor first (which is why HiLo's Makefile must keep `-std=c++17` out of `CFLAGS`). HiLo already uses `RDEFS = resources/HiLo.rdef` and a generated `resource vector_icon` block (`make -f Makefile.host icon`, `tools/make-icon.cpp`), so only the hex bytes need replacing.
 
 ## 2.3 Smoke test of the hex before building `[I]`
 
-On the Mac: `grep -o '\$"[0-9A-Fa-f]*"' resources/HaikuCode.rdef | tr -d '$"\n' | xxd -r -p > /tmp/x.hvif` (I ran this pipeline against the current rdef: it produces an 83 byte file starting `ncif`). The magic `ncif` and a successful decode are the cheap local checks.
+On the Mac: `grep -o '\$"[0-9A-Fa-f]*"' resources/HiLo.rdef | tr -d '$"\n' | xxd -r -p > /tmp/x.hvif` (I ran this pipeline against the current rdef: it produces an 83 byte file starting `ncif`). The magic `ncif` and a successful decode are the cheap local checks.
 
 ---
 
@@ -269,7 +269,7 @@ Haiku ships an HVIF translator (`src/add-ons/translators/hvif/HVIFTranslator.cpp
 
 ## 3.7 Putting the icon on the app instead of a plain file
 
-Replace the hex in `resources/HaikuCode.rdef` (`resource vector_icon {...}`), rebuild with `make -j4` (the makefile-engine runs rc, xres and `mimeset -f` for you), and look at `~/Sources/HaikuCode/objects.x86_64-cc13-debug/HaikuCode` in Tracker. If the icon looks stale, check with `listattr` whether the binary carries an old `BEOS:ICON` attribute (attribute beats resource) and `rmattr BEOS:ICON` on it, then `mimeset -f HaikuCode`. `[I]` for the stale-attribute scenario, the precedence itself is `[S]`.
+Replace the hex in `resources/HiLo.rdef` (`resource vector_icon {...}`), rebuild with `make -j4` (the makefile-engine runs rc, xres and `mimeset -f` for you), and look at `~/Sources/HaikuCode/objects.x86_64-cc13-debug/HiLo` in Tracker (the checkout directory keeps the repository's name). If the icon looks stale, check with `listattr` whether the binary carries an old `BEOS:ICON` attribute (attribute beats resource) and `rmattr BEOS:ICON` on it, then `mimeset -f HiLo`. `[I]` for the stale-attribute scenario, the precedence itself is `[S]`.
 
 ---
 

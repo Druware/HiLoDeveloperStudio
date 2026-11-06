@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -34,8 +34,8 @@
 #define B_TRANSLATION_CONTEXT "SourceControlNavigatorView"
 
 
-using HaikuCode::ChangeKind;
-using HaikuCode::ChangedFile;
+using HiLo::ChangeKind;
+using HiLo::ChangedFile;
 
 
 enum {
@@ -122,7 +122,7 @@ static BString
 ChangeLabel(const ChangedFile& file)
 {
 	BString label;
-	label << HaikuCode::ChangeBadge(file.kind) << "  " << file.path.c_str();
+	label << HiLo::ChangeBadge(file.kind) << "  " << file.path.c_str();
 	if (!file.originalPath.empty())
 		label << " \xE2\x86\x90 " << file.originalPath.c_str();
 	return label;
@@ -422,19 +422,19 @@ SourceControlNavigatorView::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgGitPull:
-			_StartAction({ HaikuCode::GitPullCommand(fRoot) });
+			_StartAction({ HiLo::GitPullCommand(fRoot) });
 			break;
 
 		case kMsgGitPush:
-			_StartAction({ HaikuCode::GitPushCommand(fRoot) });
+			_StartAction({ HiLo::GitPushCommand(fRoot) });
 			break;
 
 		case kMsgGitStash:
-			_StartAction({ HaikuCode::GitStashCommand(fRoot) });
+			_StartAction({ HiLo::GitStashCommand(fRoot) });
 			break;
 
 		case kMsgGitStashPop:
-			_StartAction({ HaikuCode::GitStashPopCommand(fRoot) });
+			_StartAction({ HiLo::GitStashPopCommand(fRoot) });
 			break;
 
 		default:
@@ -445,7 +445,7 @@ SourceControlNavigatorView::MessageReceived(BMessage* message)
 
 
 void
-SourceControlNavigatorView::SetProject(const HaikuCode::Project& project)
+SourceControlNavigatorView::SetProject(const HiLo::Project& project)
 {
 	fGeneration++;
 	fDirectory = project.directory;
@@ -531,21 +531,21 @@ SourceControlNavigatorView::_StartCommit()
 void
 SourceControlNavigatorView::_StartStep(Step step)
 {
-	HaikuCode::Command command;
+	HiLo::Command command;
 	switch (step) {
 		case kStepRoot:
-			command = HaikuCode::GitRootCommand(fDirectory);
+			command = HiLo::GitRootCommand(fDirectory);
 			break;
 		case kStepStatus:
 			// At the root, so that the paths are relative to it even when
 			// the project lives in a subdirectory of the repository.
-			command = HaikuCode::GitStatusCommand(fRoot);
+			command = HiLo::GitStatusCommand(fRoot);
 			break;
 		case kStepAdd:
-			command = HaikuCode::GitAddCommand(fRoot, fAddPaths);
+			command = HiLo::GitAddCommand(fRoot, fAddPaths);
 			break;
 		case kStepCommit:
-			command = HaikuCode::GitCommitCommand(fRoot, fCommitMessage,
+			command = HiLo::GitCommitCommand(fRoot, fCommitMessage,
 				fCommitPaths);
 			break;
 		case kStepAction:
@@ -650,7 +650,7 @@ SourceControlNavigatorView::_RootFinished(int32 exitCode)
 void
 SourceControlNavigatorView::_StatusFinished(int32 exitCode)
 {
-	HaikuCode::RepositoryStatus status;
+	HiLo::RepositoryStatus status;
 	if (exitCode != 0) {
 		_ShowState(B_TRANSLATE("git failed"));
 		_LogOutput();
@@ -659,7 +659,7 @@ SourceControlNavigatorView::_StatusFinished(int32 exitCode)
 		std::string output;
 		for (const std::string& line : fOutput)
 			output += line + "\n";
-		if (HaikuCode::ParseGitStatus(output, status))
+		if (HiLo::ParseGitStatus(output, status))
 			_ShowStatus(status);
 		else {
 			_ShowState(B_TRANSLATE("git failed"));
@@ -698,7 +698,7 @@ SourceControlNavigatorView::_CommitStepFinished(Step step, int32 exitCode)
 // while git runs.
 void
 SourceControlNavigatorView::_StartAction(
-	const std::vector<HaikuCode::Command>& commands)
+	const std::vector<HiLo::Command>& commands)
 {
 	if (fStep != kStepNone || fRoot.empty() || commands.empty())
 		return;
@@ -751,7 +751,7 @@ SourceControlNavigatorView::_StageSelected()
 			paths.push_back(file.path);
 	}
 	if (!paths.empty())
-		_StartAction({ HaikuCode::GitAddCommand(fRoot, paths) });
+		_StartAction({ HiLo::GitAddCommand(fRoot, paths) });
 }
 
 
@@ -766,7 +766,7 @@ SourceControlNavigatorView::_IgnoreSelected()
 	std::vector<std::string> patterns;
 	for (const ChangedFile& file : _SelectedFiles()) {
 		if (CanIgnore(file))
-			patterns.push_back(HaikuCode::GitIgnorePattern(file.path));
+			patterns.push_back(HiLo::GitIgnorePattern(file.path));
 	}
 	if (patterns.empty())
 		return;
@@ -782,7 +782,7 @@ SourceControlNavigatorView::_IgnoreSelected()
 		}
 	}
 	for (const std::string& pattern : patterns)
-		text = HaikuCode::AddGitIgnorePattern(text, pattern);
+		text = HiLo::AddGitIgnorePattern(text, pattern);
 
 	std::ofstream output(path, std::ios::binary | std::ios::trunc);
 	output << text;
@@ -853,11 +853,11 @@ SourceControlNavigatorView::_DeleteFiles(BMessage* message)
 		untracked.push_back(path);
 	}
 
-	std::vector<HaikuCode::Command> commands;
+	std::vector<HiLo::Command> commands;
 	if (!tracked.empty())
-		commands.push_back(HaikuCode::GitRemoveCommand(fRoot, tracked));
+		commands.push_back(HiLo::GitRemoveCommand(fRoot, tracked));
 	if (!untracked.empty())
-		commands.push_back(HaikuCode::GitCleanCommand(fRoot, untracked));
+		commands.push_back(HiLo::GitCleanCommand(fRoot, untracked));
 	_StartAction(commands);
 }
 
@@ -884,7 +884,7 @@ SourceControlNavigatorView::_ShowState(const char* label)
 // Rebuilds the list, keeping the selection of paths that are still listed.
 void
 SourceControlNavigatorView::_ShowStatus(
-	const HaikuCode::RepositoryStatus& status)
+	const HiLo::RepositoryStatus& status)
 {
 	if (status.branch == "(detached)")
 		fBranchView->SetText(B_TRANSLATE("Detached HEAD"));

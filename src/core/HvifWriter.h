@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef HVIF_WRITER_H
@@ -12,7 +12,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // A writer for the subset of the Haiku Vector Icon Format (HVIF, "flat
@@ -173,7 +173,7 @@ std::string		HvifToRdefResource(const std::vector<uint8_t>& bytes,
 					int32_t id, const std::string& name);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // HVIF_WRITER_H

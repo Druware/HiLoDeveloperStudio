@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -147,7 +147,7 @@ InspectorView::SetFile(const entry_ref& ref)
 
 
 void
-InspectorView::SetProjectFile(const HaikuCode::Project* project,
+InspectorView::SetProjectFile(const HiLo::Project* project,
 	const char* relativePath)
 {
 	for (BCheckBox* box : fMembershipBoxes) {
@@ -160,8 +160,8 @@ InspectorView::SetProjectFile(const HaikuCode::Project* project,
 		return;
 
 	const std::vector<std::string> members
-		= HaikuCode::TargetsContaining(*project, relativePath);
-	for (const HaikuCode::Target& target : project->targets) {
+		= HiLo::TargetsContaining(*project, relativePath);
+	for (const HiLo::Target& target : project->targets) {
 		BMessage* message
 			= new (std::nothrow) BMessage(kMsgMembershipBoxToggled);
 		if (message != NULL)

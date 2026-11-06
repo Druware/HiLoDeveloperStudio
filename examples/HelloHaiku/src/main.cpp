@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -10,7 +10,7 @@
 #include <Window.h>
 
 
-static const char* kSignature = "application/x-vnd.HaikuCode-HelloHaiku";
+static const char* kSignature = "application/x-vnd.HiLo-HelloHaiku";
 
 
 int

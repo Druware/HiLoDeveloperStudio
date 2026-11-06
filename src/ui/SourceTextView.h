@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SOURCE_TEXT_VIEW_H
@@ -30,7 +30,7 @@ public:
 	struct Annotation {
 		int32				line;
 								// 0-based, like LineAt().
-		HaikuCode::Severity	severity;
+		HiLo::Severity		severity;
 		BString				message;
 	};
 
@@ -72,7 +72,7 @@ public:
 			void				SetModified(bool modified);
 
 			void				SetLanguage(
-									HaikuCode::SourceLanguage language);
+									HiLo::SourceLanguage language);
 			void				LoadText(const char* text, int32 length);
 									// Replaces the text and highlights it
 									// once.
@@ -95,8 +95,8 @@ public:
 			int32				ExecutionLine() const;
 			void				SetLineChanges(
 									const std::vector<
-										HaikuCode::LineChange>& changes);
-			const std::vector<HaikuCode::LineChange>& LineChanges() const;
+										HiLo::LineChange>& changes);
+			const std::vector<HiLo::LineChange>& LineChanges() const;
 									// 1-based and sorted, for the gutter's
 									// change bars; they follow edits like
 									// breakpoints do.
@@ -138,20 +138,20 @@ private:
 			void				_DrawAnnotation(const Annotation& annotation,
 									BRect updateRect);
 			void				_ApplyTokens(
-									const std::vector<HaikuCode::Token>&
+									const std::vector<HiLo::Token>&
 										tokens,
 									int32 startOffset, int32 endOffset);
 
 			GutterView*			fGutter;
 			DocumentView*		fDocument;
 			bool				fModified;
-			HaikuCode::SyntaxHighlighter fHighlighter;
+			HiLo::SyntaxHighlighter fHighlighter;
 			bool				fLoading;
 			bool				fInInputMethodEvent;
 			bool				fHighlightPending;
 			std::vector<Annotation> fAnnotations;
 			std::set<int32>		fBreakpointLines;
-			std::vector<HaikuCode::LineChange> fLineChanges;
+			std::vector<HiLo::LineChange> fLineChanges;
 			int32				fExecutionLine;
 };
 

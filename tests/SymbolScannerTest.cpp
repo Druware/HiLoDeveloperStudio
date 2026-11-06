@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -19,8 +19,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static const char*
@@ -218,7 +218,7 @@ SymbolScannerTest::TestTypes()
 		"enum class Baz {\n"
 		"\tkOne\n"
 		"};\n"
-		"namespace HaikuCode {\n"
+		"namespace HiLo {\n"
 		"}\n"
 		"union Value {\n"
 		"};\n"
@@ -239,7 +239,7 @@ SymbolScannerTest::TestTypes()
 		"{\n"
 		"}\n";
 	CPPUNIT_ASSERT_EQUAL(Describe(ScanSymbols(text, SourceLanguage::CPlusPlus)),
-		"Foo:0:Class Bar:2:Struct Baz:5:Enum HaikuCode:8:Namespace "
+		"Foo:0:Class Bar:2:Struct Baz:5:Enum HiLo:8:Namespace "
 		"Value:10:Struct Derived:12:Class Small:14:Enum "
 		+ Expect(text, "MakeFoo", "MakeFoo(int", "Function"));
 }

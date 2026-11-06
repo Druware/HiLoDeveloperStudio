@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_MODE_H
@@ -11,7 +11,7 @@
 #include "ChatTools.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // How much the chat lets Claude do without asking, in rising autonomy:
@@ -100,7 +100,7 @@ std::string		ChatDeniedResult(ChatTool tool, const std::string& action);
 std::string		ChatReadDeniedResult(const std::string& path);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // CHAT_MODE_H

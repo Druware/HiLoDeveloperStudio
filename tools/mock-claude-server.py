@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# Copyright 2026, HaikuCode contributors.
+# Copyright 2026, HiLo Developer Studio contributors.
 # All rights reserved. Distributed under the terms of the MIT License.
 #
 # A mock of the Anthropic Messages endpoint and of an OpenAI-compatible
 # Chat Completions endpoint, for the core tests and for trying the chat in
-# HaikuCode without an API key:
+# HiLo without an API key:
 #
 #	tools/mock-claude-server.py --fixture FILE [--fixture FILE...]
 #		[--port N] [--record DIR] [--status CODE] [--delay SECONDS]

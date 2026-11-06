@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -7,7 +7,7 @@
 #include "BreakpointTable.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 typedef std::map<std::string, std::set<int32_t> > LineMap;
@@ -161,4 +161,4 @@ BreakpointDisplayPath(const std::string& path,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

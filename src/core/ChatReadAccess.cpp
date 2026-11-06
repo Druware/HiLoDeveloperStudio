@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -16,7 +16,7 @@
 #include "ProjectEdit.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The components of an absolute path without the empty and "." ones; ".."
@@ -262,4 +262,4 @@ CheckReadPath(const Project& project, ChatMode mode,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

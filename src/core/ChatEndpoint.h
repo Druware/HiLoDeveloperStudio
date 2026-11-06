@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_ENDPOINT_H
@@ -11,7 +11,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // How a request to an endpoint carries its key.
@@ -127,7 +127,7 @@ bool			ParseChatModelList(const std::string& text,
 					std::vector<std::string>& models, std::string& error);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // CHAT_ENDPOINT_H

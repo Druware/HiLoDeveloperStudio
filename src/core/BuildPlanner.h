@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef BUILD_PLANNER_H
@@ -12,7 +12,7 @@
 #include "Project.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 enum class BuildAction {
@@ -79,7 +79,7 @@ public:
 };
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // BUILD_PLANNER_H

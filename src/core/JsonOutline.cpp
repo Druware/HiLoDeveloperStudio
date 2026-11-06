@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -7,7 +7,7 @@
 #include "JsonOutline.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Appends the row of value and then the rows of its children to rows.
@@ -85,4 +85,4 @@ JsonOutlineRows(const JsonValue& root)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

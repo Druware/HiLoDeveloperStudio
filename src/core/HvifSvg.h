@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef HVIF_SVG_H
@@ -11,11 +11,11 @@
 #include "HvifWriter.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
-// Returns HaikuCode's icon document for the icon as a standalone SVG file
-// (XML declaration, MIT licence comment, title "HaikuCode", a 64x64
+// Returns HiLo's icon document for the icon as a standalone SVG file
+// (XML declaration, MIT licence comment, title "HiLo", a 64x64
 // viewBox shown at 512x512) holding the shapes that Haiku draws at the
 // given render scale: the bitmap width divided by 64, so 1.0 is the full
 // detail variant and 0.25 the 16 pixel one.
@@ -32,7 +32,7 @@ namespace HaikuCode {
 std::string		HvifIconToSvg(const HvifIcon& icon, float scale);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // HVIF_SVG_H

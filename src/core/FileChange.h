@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef FILE_CHANGE_H
@@ -9,11 +9,11 @@
 #include <cstdint>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // What the editor records of a file on disk when it loads or saves it, and
-// reads again to notice changes made outside HaikuCode. A change of either
+// reads again to notice changes made outside HiLo. A change of either
 // the modification time or the size counts as a change.
 struct FileStamp {
 	bool			exists = false;
@@ -45,7 +45,7 @@ DiskChange ClassifyDiskChange(const FileStamp& recorded,
 	const FileStamp& current, bool documentModified);
 
 
-}	// namespace HaikuCode
+}	// namespace HiLo
 
 
 #endif	// FILE_CHANGE_H

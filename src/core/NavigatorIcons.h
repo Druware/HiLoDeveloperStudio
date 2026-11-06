@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef NAVIGATOR_ICONS_H
@@ -12,7 +12,7 @@
 #include "HvifWriter.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The glyphs of the navigator pane's tabs, in the order of the navigators.
@@ -43,7 +43,7 @@ std::vector<uint8_t> NavigatorIconData(NavigatorIcon icon);
 const char*		NavigatorIconName(NavigatorIcon icon);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // NAVIGATOR_ICONS_H

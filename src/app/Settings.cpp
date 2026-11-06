@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -11,12 +11,13 @@
 #include <FindDirectory.h>
 #include <Message.h>
 #include <Path.h>
+#include <stdio.h>
 
 #include "ChatProtocol.h"
 #include "RecentPaths.h"
+#include "SettingsDirectory.h"
 
 
-static const char* const kSettingsDirectory = "HaikuCode";
 static const char* const kSettingsFile = "settings";
 
 static const char* const kFieldWindowFrame = "window_frame";
@@ -42,7 +43,7 @@ static const char* const kFieldName = "name";
 static const char* const kFieldChatModel = "chat_model";
 static const char* const kFieldChatEndpoint = "chat_endpoint";
 static const char* const kFieldChatEndpoints = "chat_endpoints";
-	// A JSON array (HaikuCode::ChatEndpointsToJson()).
+	// A JSON array (HiLo::ChatEndpointsToJson()).
 static const char* const kFieldChatMode = "chat_mode";
 
 
@@ -70,8 +71,8 @@ Settings::Settings()
 	fDebugAreaVisible(true),
 	fMarkdownPaneLayout(kEditorAndPreview),
 	fJsonPaneLayout(kEditorAndPreview),
-	fChatModel(HaikuCode::kDefaultChatModel),
-	fChatMode(HaikuCode::kDefaultChatMode)
+	fChatModel(HiLo::kDefaultChatModel),
+	fChatMode(HiLo::kDefaultChatMode)
 {
 }
 
@@ -79,6 +80,20 @@ Settings::Settings()
 status_t
 Settings::Load()
 {
+	BPath root;
+	if (find_directory(B_USER_SETTINGS_DIRECTORY, &root) == B_OK) {
+		bool migrated = false;
+		std::string error;
+		if (!HiLo::MigrateSettingsDirectory(root.Path(), migrated, error)) {
+			fprintf(stderr, "HiLo: could not copy the settings of %s: %s\n",
+				HiLo::kLegacySettingsDirectoryName, error.c_str());
+		} else if (migrated) {
+			fprintf(stderr, "HiLo: copied the settings of %s to %s/%s\n",
+				HiLo::kLegacySettingsDirectoryName, root.Path(),
+				HiLo::kSettingsDirectoryName);
+		}
+	}
+
 	BPath path;
 	status_t status = _SettingsPath(path, false);
 	if (status != B_OK)
@@ -111,7 +126,7 @@ Settings::Load()
 			== B_OK; i++) {
 		recentPaths.push_back(recentPath);
 	}
-	fRecentPaths = HaikuCode::TidyRecentPaths(recentPaths);
+	fRecentPaths = HiLo::TidyRecentPaths(recentPaths);
 	fLastScheme = archive.GetString(kFieldLastScheme, fLastScheme.String());
 	BMessage breakpoints;
 	if (archive.FindMessage(kFieldBreakpoints, &breakpoints) == B_OK)
@@ -142,17 +157,17 @@ Settings::Load()
 	if (chatModel[0] != '\0')
 		fChatModel = chatModel;
 	std::string endpointsError;
-	HaikuCode::ChatEndpointsFromJson(
+	HiLo::ChatEndpointsFromJson(
 		archive.GetString(kFieldChatEndpoints, ""), fChatEndpoints,
 		endpointsError);
 	fChatEndpointId = archive.GetString(kFieldChatEndpoint, "");
-	if (!fChatEndpointId.IsEmpty() && HaikuCode::FindChatEndpoint(
+	if (!fChatEndpointId.IsEmpty() && HiLo::FindChatEndpoint(
 			fChatEndpoints, fChatEndpointId.String()) == NULL) {
 		fChatEndpointId = "";
-		fChatModel = HaikuCode::kDefaultChatModel;
+		fChatModel = HiLo::kDefaultChatModel;
 	}
 	// An unknown name leaves the default.
-	HaikuCode::ChatModeForName(archive.GetString(kFieldChatMode, ""),
+	HiLo::ChatModeForName(archive.GetString(kFieldChatMode, ""),
 		fChatMode);
 	return B_OK;
 }
@@ -211,11 +226,11 @@ Settings::Save() const
 		status = archive.AddString(kFieldChatEndpoint, fChatEndpointId);
 	if (status == B_OK) {
 		status = archive.AddString(kFieldChatEndpoints,
-			HaikuCode::ChatEndpointsToJson(fChatEndpoints).c_str());
+			HiLo::ChatEndpointsToJson(fChatEndpoints).c_str());
 	}
 	if (status == B_OK) {
 		status = archive.AddString(kFieldChatMode,
-			HaikuCode::ChatModeName(fChatMode));
+			HiLo::ChatModeName(fChatMode));
 	}
 	if (status != B_OK)
 		return status;
@@ -423,7 +438,7 @@ Settings::SetChatEndpointId(const char* id)
 }
 
 
-const std::vector<HaikuCode::ChatEndpoint>&
+const std::vector<HiLo::ChatEndpoint>&
 Settings::ChatEndpoints() const
 {
 	return fChatEndpoints;
@@ -432,13 +447,13 @@ Settings::ChatEndpoints() const
 
 void
 Settings::SetChatEndpoints(
-	const std::vector<HaikuCode::ChatEndpoint>& endpoints)
+	const std::vector<HiLo::ChatEndpoint>& endpoints)
 {
 	fChatEndpoints = endpoints;
 }
 
 
-HaikuCode::ChatMode
+HiLo::ChatMode
 Settings::ChatMode() const
 {
 	return fChatMode;
@@ -446,7 +461,7 @@ Settings::ChatMode() const
 
 
 void
-Settings::SetChatMode(HaikuCode::ChatMode mode)
+Settings::SetChatMode(HiLo::ChatMode mode)
 {
 	fChatMode = mode;
 }
@@ -479,14 +494,24 @@ Settings::_MarkdownLayoutFrom(const BMessage& archive,
 
 
 /*static*/ status_t
-Settings::_SettingsPath(BPath& path, bool createParent)
+Settings::Directory(BPath& path, const char* subdirectory, bool create)
 {
 	status_t status = find_directory(B_USER_SETTINGS_DIRECTORY, &path,
-		createParent);
+		create);
 	if (status == B_OK)
-		status = path.Append(kSettingsDirectory);
-	if (status == B_OK && createParent)
+		status = path.Append(HiLo::kSettingsDirectoryName);
+	if (status == B_OK && subdirectory != NULL)
+		status = path.Append(subdirectory);
+	if (status == B_OK && create)
 		status = create_directory(path.Path(), 0755);
+	return status;
+}
+
+
+/*static*/ status_t
+Settings::_SettingsPath(BPath& path, bool createParent)
+{
+	status_t status = Directory(path, NULL, createParent);
 	if (status == B_OK)
 		status = path.Append(kSettingsFile);
 	return status;

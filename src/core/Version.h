@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef VERSION_H
@@ -9,10 +9,10 @@
 #include <string>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
-// HaikuCode's version number. The single source of truth is the file
+// HiLo's version number. The single source of truth is the file
 // VERSION at the repository root, one line in the form
 //
 //	MAJOR.MIDDLE.MINOR[-VARIETY[.INTERNAL]]
@@ -21,7 +21,7 @@ namespace HaikuCode {
 // leading zeros (at most 9 digits), VARIETY is one of "development",
 // "alpha", "beta", "gamma" and "golden-master", no suffix means a final
 // release and an absent INTERNAL is 0: "1.0.1-alpha", "1.0.1-beta.2",
-// "1.0.1". The app_version resource of resources/HaikuCode.rdef, the
+// "1.0.1". The app_version resource of resources/HiLo.rdef, the
 // CHANGELOG.md sections and the HaikuPorts recipe name follow it;
 // tools/bump-version rewrites them and the core tests check that they
 // agree.
@@ -81,7 +81,7 @@ const char* RdefVarietyName(VersionVariety variety);
 bool ParseRdefVersion(const std::string& rdefText, Version& version,
 	std::string& error);
 
-// The app_version block in the layout of resources/HaikuCode.rdef, from
+// The app_version block in the layout of resources/HiLo.rdef, from
 // "resource app_version {" up to and including the closing "};" (without
 // a newline after it). The info strings are written with '"' and '\'
 // escaped.
@@ -99,7 +99,7 @@ Version VersionFromParts(int major, int middle, int minor, int varietyIndex,
 	int internal);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // VERSION_H

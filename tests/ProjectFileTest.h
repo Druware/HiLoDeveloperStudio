@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PROJECT_FILE_TEST_H
@@ -34,6 +34,8 @@ public:
 			void				TestLoadAndSaveReportErrors();
 			void				TestTargetProductNamesAndEffectiveSettings();
 			void				TestFileType();
+			void				TestProjectFileNames();
+			void				TestLegacyProjectFile();
 
 	static	CppUnit::Test*		suite();
 };

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef TEXT_DIFF_H
@@ -12,7 +12,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // A change of a text by replacement: oldText, which must occur once in the
@@ -64,7 +64,7 @@ void			ChangedRegion(const std::string& oldText,
 					size_t& suffix);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // TEXT_DIFF_H

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PROJECT_IMPORT_H
@@ -13,7 +13,7 @@
 #include "Project.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Builds a Project from a Haiku makefile-engine Makefile or a Haiku Jamfile,
@@ -119,7 +119,7 @@ bool			ImportBuildFile(ImportKind kind, const std::string& text,
 					const ImportReadFile& readFile = ImportReadFile());
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // PROJECT_IMPORT_H

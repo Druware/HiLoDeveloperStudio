@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -89,11 +89,11 @@ GutterView::Draw(BRect updateRect)
 
 	const std::set<int32>& breakpoints = fTextView->BreakpointLines();
 	const int32 executionLine = fTextView->ExecutionLine();
-	const std::vector<HaikuCode::LineChange>& changes
+	const std::vector<HiLo::LineChange>& changes
 		= fTextView->LineChanges();
-	std::vector<HaikuCode::LineChange>::const_iterator change
+	std::vector<HiLo::LineChange>::const_iterator change
 		= std::lower_bound(changes.begin(), changes.end(), firstLine + 1,
-			[](const HaikuCode::LineChange& item, int32 value) {
+			[](const HiLo::LineChange& item, int32 value) {
 				return item.line < value;
 			});
 

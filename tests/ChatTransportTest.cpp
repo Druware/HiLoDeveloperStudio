@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -30,8 +30,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static const char* kRequestBody =
@@ -53,7 +53,7 @@ static const char* kTrailingLines =
 	"show-error\n"
 	"no-buffer\n"
 	"connect-timeout = 30\n"
-	"write-out = \"\\nx-haikucode-http-status: %{http_code}\\n\"\n";
+	"write-out = \"\\nx-hilo-http-status: %{http_code}\\n\"\n";
 
 
 // The permission bits of path, or -1 when it does not exist.
@@ -649,7 +649,7 @@ ChatTransportTest::TestCompletionsWithCurl()
 		error));
 	ChatEndpoint endpoint = MockEndpoint(server.BaseUrl() + "/v1");
 	endpoint.auth = ChatEndpointAuth::Bearer;
-	endpoint.headers = { "X-Title: HaikuCode" };
+	endpoint.headers = { "X-Title: HiLo" };
 
 	// A stream.
 	ChatRequestFiles files;
@@ -667,7 +667,7 @@ ChatTransportTest::TestCompletionsWithCurl()
 	std::string headers = Lowercase(ReadTextFile(record + "/headers-1.txt"));
 	CPPUNIT_ASSERT_MESSAGE(headers,
 		Contains(headers, "authorization: bearer test-key\n"));
-	CPPUNIT_ASSERT_MESSAGE(headers, Contains(headers, "x-title: haikucode\n"));
+	CPPUNIT_ASSERT_MESSAGE(headers, Contains(headers, "x-title: hilo\n"));
 	CPPUNIT_ASSERT_MESSAGE(headers, !Contains(headers, "anthropic"));
 
 	// The model list.
@@ -704,10 +704,10 @@ void
 ChatTransportTest::TestStatusLine()
 {
 	int32_t status = -7;
-	CPPUNIT_ASSERT(ParseChatStatusLine("x-haikucode-http-status: 200",
+	CPPUNIT_ASSERT(ParseChatStatusLine("x-hilo-http-status: 200",
 		status));
 	CPPUNIT_ASSERT_EQUAL((int32_t)200, status);
-	CPPUNIT_ASSERT(ParseChatStatusLine("x-haikucode-http-status: 401\r",
+	CPPUNIT_ASSERT(ParseChatStatusLine("x-hilo-http-status: 401\r",
 		status));
 	CPPUNIT_ASSERT_EQUAL((int32_t)401, status);
 	CPPUNIT_ASSERT(ParseChatStatusLine(std::string(kChatStatusMarker)
@@ -716,13 +716,13 @@ ChatTransportTest::TestStatusLine()
 
 	status = -7;
 	const char* others[] = {
-		"x-haikucode-http-status: ",
-		"x-haikucode-http-status: 20",
-		"x-haikucode-http-status: 2000",
-		"x-haikucode-http-status: 20x",
-		"x-haikucode-http-status:200",
-		" x-haikucode-http-status: 200",
-		"data: x-haikucode-http-status: 200",
+		"x-hilo-http-status: ",
+		"x-hilo-http-status: 20",
+		"x-hilo-http-status: 2000",
+		"x-hilo-http-status: 20x",
+		"x-hilo-http-status:200",
+		" x-hilo-http-status: 200",
+		"data: x-hilo-http-status: 200",
 		"",
 		"event: message_stop"
 	};

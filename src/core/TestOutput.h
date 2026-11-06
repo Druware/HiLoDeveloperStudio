@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef TEST_OUTPUT_H
@@ -13,7 +13,7 @@
 #include "BuildPlanner.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Parsing and commands for the generated CppUnit test runner of a
@@ -124,7 +124,7 @@ Command			TestRunCommand(const std::string& projectDirectory,
 					const std::vector<std::string>& names);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // TEST_OUTPUT_H

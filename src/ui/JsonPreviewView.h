@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef JSON_PREVIEW_VIEW_H
@@ -34,7 +34,7 @@ public:
 									// with a looper.
 
 			void				SetRows(const std::vector<
-									HaikuCode::JsonOutlineRow>& rows);
+									HiLo::JsonOutlineRow>& rows);
 									// Replaces the tree. A container keeps
 									// its expanded state by its path; a
 									// path not seen before is expanded at

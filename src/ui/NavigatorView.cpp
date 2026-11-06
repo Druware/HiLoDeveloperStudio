@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -89,9 +89,9 @@ NavigatorIconSize()
 // Returns NULL when the icon cannot be rendered; the tab then shows its
 // label.
 static BBitmap*
-CreateNavigatorIcon(HaikuCode::NavigatorIcon icon)
+CreateNavigatorIcon(HiLo::NavigatorIcon icon)
 {
-	const std::vector<uint8_t> data = HaikuCode::NavigatorIconData(icon);
+	const std::vector<uint8_t> data = HiLo::NavigatorIconData(icon);
 	if (data.empty())
 		return NULL;
 
@@ -310,16 +310,16 @@ NavigatorView::NavigatorView()
 		B_TRANSLATE("Breakpoints"),
 		B_TRANSLATE_COMMENT("Chat", "Navigator tab tooltip")
 	};
-	const HaikuCode::NavigatorIcon icons[kNavigatorCount] = {
-		HaikuCode::NavigatorIcon::Project,
-		HaikuCode::NavigatorIcon::SourceControl,
-		HaikuCode::NavigatorIcon::Symbols,
-		HaikuCode::NavigatorIcon::Find,
-		HaikuCode::NavigatorIcon::Issues,
-		HaikuCode::NavigatorIcon::Tests,
-		HaikuCode::NavigatorIcon::Debug,
-		HaikuCode::NavigatorIcon::Breakpoints,
-		HaikuCode::NavigatorIcon::Chat
+	const HiLo::NavigatorIcon icons[kNavigatorCount] = {
+		HiLo::NavigatorIcon::Project,
+		HiLo::NavigatorIcon::SourceControl,
+		HiLo::NavigatorIcon::Symbols,
+		HiLo::NavigatorIcon::Find,
+		HiLo::NavigatorIcon::Issues,
+		HiLo::NavigatorIcon::Tests,
+		HiLo::NavigatorIcon::Debug,
+		HiLo::NavigatorIcon::Breakpoints,
+		HiLo::NavigatorIcon::Chat
 	};
 
 	fTabView = new (std::nothrow) NavigatorTabView();

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SYNTAX_HIGHLIGHTER_H
@@ -11,7 +11,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Rdef resource definitions are scanned with the C++ rules and an rdef
@@ -146,7 +146,7 @@ private:
 };
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // SYNTAX_HIGHLIGHTER_H

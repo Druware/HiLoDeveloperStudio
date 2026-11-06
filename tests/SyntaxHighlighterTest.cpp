@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -20,8 +20,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static const char*
@@ -567,7 +567,7 @@ SyntaxHighlighterTest::TestHelloHaikuSource()
 	CPPUNIT_ASSERT_EQUAL(std::string("Plain"),
 		KindOf(tokens, text, "kSignature"));
 	CPPUNIT_ASSERT_EQUAL(std::string("String"), KindOf(tokens, text,
-		"\"application/x-vnd.HaikuCode-HelloHaiku\""));
+		"\"application/x-vnd.HiLo-HelloHaiku\""));
 	CPPUNIT_ASSERT_EQUAL(std::string("mixed"),
 		KindOf(tokens, text, "int\nmain"));
 	CPPUNIT_ASSERT_EQUAL(std::string("mixed"), KindOf(tokens, text, "int\n"));
@@ -1439,7 +1439,7 @@ SyntaxHighlighterTest::TestJsonTokenKinds()
 {
 	std::string text =
 		"{\n"
-		"\t\"name\": \"HaikuCode\",\n"
+		"\t\"name\": \"HiLo\",\n"
 		"\t\"version\": { \"major\": 1, \"scale\": -1.5e+3 },\n"
 		"\t\"tags\": [\"ide\", true, false, null],\n"
 		"\t\"other\" : word\n"
@@ -1451,7 +1451,7 @@ SyntaxHighlighterTest::TestJsonTokenKinds()
 	CPPUNIT_ASSERT_EQUAL(std::string("Key"), KindOf(tokens, text, "\"name\""));
 	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, ":"));
 	CPPUNIT_ASSERT_EQUAL(std::string("String"),
-		KindOf(tokens, text, "\"HaikuCode\""));
+		KindOf(tokens, text, "\"HiLo\""));
 	CPPUNIT_ASSERT_EQUAL(std::string("Marker"), KindOf(tokens, text, ","));
 	CPPUNIT_ASSERT_EQUAL(std::string("Key"),
 		KindOf(tokens, text, "\"version\""));
@@ -1579,7 +1579,7 @@ SyntaxHighlighterTest::TestJsonUpdateMatchesHighlight()
 {
 	const std::string document =
 		"{\n"
-		"\t\"name\": \"HaikuCode\",\n"
+		"\t\"name\": \"HiLo\",\n"
 		"\t\"list\": [1, -2.5e-3, true, false, null],\n"
 		"\t\"nested\": { \"escaped \\\" quote\": \"a\\\\b\" },\n"
 		"\t\"open\": \"unterminated\n"

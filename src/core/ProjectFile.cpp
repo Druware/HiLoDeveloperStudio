@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -13,7 +13,7 @@
 #include <unistd.h>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static const char* kWhitespace = " \t\r";
@@ -683,6 +683,35 @@ RequiredFormatVersion(const Project& project)
 }
 
 
+static bool
+HasExtension(const std::string& path, const char* extension)
+{
+	const std::string suffix = std::string(".") + extension;
+	return path.size() > suffix.size()
+		&& path.compare(path.size() - suffix.size(), suffix.size(), suffix)
+			== 0;
+}
+
+
+bool
+IsProjectFileName(const std::string& path)
+{
+	return HasExtension(path, kProjectFileExtension)
+		|| HasExtension(path, kLegacyProjectFileExtension);
+}
+
+
+std::string
+ProjectFileSavePath(const std::string& path)
+{
+	if (!HasExtension(path, kLegacyProjectFileExtension))
+		return path;
+	return path.substr(0, path.size()
+			- std::strlen(kLegacyProjectFileExtension))
+		+ kProjectFileExtension;
+}
+
+
 bool
 ProjectFile::Parse(const std::string& text, Project& project,
 	std::string& error, std::vector<std::string>* warnings)
@@ -696,7 +725,8 @@ bool
 ProjectFile::ShouldSetType(const std::string& currentType)
 {
 	return currentType.empty() || currentType == "text/plain"
-		|| currentType == "application/octet-stream";
+		|| currentType == "application/octet-stream"
+		|| currentType == kLegacyProjectFileMimeType;
 }
 
 
@@ -834,4 +864,4 @@ ProjectFile::Save(const Project& project, const std::string& path,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

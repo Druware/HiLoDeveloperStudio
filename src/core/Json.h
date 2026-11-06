@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef JSON_H
@@ -12,7 +12,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 struct JsonMember;
@@ -161,7 +161,7 @@ bool			ParseJson(const std::string& text, JsonValue& value,
 					std::string& error);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // JSON_H

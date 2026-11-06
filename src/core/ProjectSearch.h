@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PROJECT_SEARCH_H
@@ -12,7 +12,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // Project-wide search for plain text or, with regex, for an ECMAScript
@@ -77,7 +77,7 @@ std::vector<SearchMatch> SearchFiles(const std::string& directory,
 					const TextProvider& provider, bool regex = false);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // PROJECT_SEARCH_H

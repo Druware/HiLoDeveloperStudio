@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PROJECT_NAVIGATOR_VIEW_H
@@ -30,7 +30,7 @@ public:
 	virtual	void				MessageReceived(BMessage* message);
 
 			void				Clear();
-			void				SetProject(const HaikuCode::Project& project);
+			void				SetProject(const HiLo::Project& project);
 									// Keeps the collapsed groups when the
 									// project directory stays the same.
 			std::vector<std::vector<std::string>> CollapsedGroups() const;
@@ -53,7 +53,7 @@ public:
 			void				ToggleExpanded(ProjectItem* item);
 
 private:
-			void				_AddGroup(const HaikuCode::Group& group,
+			void				_AddGroup(const HiLo::Group& group,
 									const std::vector<std::string>& path,
 									ProjectItem* parent);
 			bool				_AddItem(ProjectItem* item,

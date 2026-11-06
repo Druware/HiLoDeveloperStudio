@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -13,7 +13,7 @@ static BString
 BreakpointLabel(const char* path, int32 line, const char* projectDirectory)
 {
 	BString label(
-		HaikuCode::BreakpointDisplayPath(path, projectDirectory).c_str());
+		HiLo::BreakpointDisplayPath(path, projectDirectory).c_str());
 	label << ":" << line;
 	return label;
 }

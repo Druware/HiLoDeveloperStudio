@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_SETTINGS_WINDOW_H
@@ -42,7 +42,7 @@ public:
 								ChatSettingsWindow(BMessenger mainWindow,
 									BRect mainFrame, const char* model,
 									const char* endpointId,
-									const std::vector<HaikuCode::ChatEndpoint>&
+									const std::vector<HiLo::ChatEndpoint>&
 										endpoints,
 									ApiKeySource source,
 									bool environmentKey);
@@ -79,7 +79,7 @@ private:
 			std::string			fModel;
 			std::string			fEndpointId;
 									// The model chosen and its endpoint.
-			std::vector<HaikuCode::ChatEndpoint> fEndpoints;
+			std::vector<HiLo::ChatEndpoint> fEndpoints;
 			std::map<std::string, BString> fEndpointKeys;
 									// The keys typed for endpoints, by id,
 									// stored with OK.

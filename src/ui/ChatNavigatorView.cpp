@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -11,8 +11,6 @@
 #include <Button.h>
 #include <Catalog.h>
 #include <DateTimeFormat.h>
-#include <Directory.h>
-#include <FindDirectory.h>
 #include <Font.h>
 #include <GraphicsDefs.h>
 #include <InterfaceDefs.h>
@@ -41,6 +39,8 @@
 #include "IconButtons.h"
 #include "MarkdownPreviewView.h"
 #include "PluralText.h"
+#include "Settings.h"
+#include "SettingsDirectory.h"
 #include "ToolBarIcons.h"
 
 
@@ -61,7 +61,7 @@ enum {
 	kMsgChatReject			= 'chRj',
 	kMsgChatInputChanged	= 'chIc',
 	kMsgChatMode			= 'chMd',
-		// int32 "mode", a HaikuCode::ChatMode
+		// int32 "mode", a HiLo::ChatMode
 	kMsgChatRunAction		= 'chRa',
 	kMsgChatDenyAction		= 'chDa',
 	kMsgChatAllowOnce		= 'chAo',
@@ -93,11 +93,11 @@ static const size_t kMaxListedConversations = 30;
 
 // The modes in the order of the Mode menu, which is the order of rising
 // autonomy.
-static const HaikuCode::ChatMode kModes[] = {
-	HaikuCode::ChatMode::Plan,
-	HaikuCode::ChatMode::Ask,
-	HaikuCode::ChatMode::Allow,
-	HaikuCode::ChatMode::Auto
+static const HiLo::ChatMode kModes[] = {
+	HiLo::ChatMode::Plan,
+	HiLo::ChatMode::Ask,
+	HiLo::ChatMode::Allow,
+	HiLo::ChatMode::Auto
 };
 
 
@@ -111,7 +111,7 @@ static const int32 kExitNotExecutable = 127;
 static const bigtime_t kCommandKillDelay = 3000000;
 // The most of a running command's output that is kept; the result holds
 // the last kMaxToolResultBytes of it.
-static const size_t kCommandOutputBytes = HaikuCode::kMaxToolResultBytes
+static const size_t kCommandOutputBytes = HiLo::kMaxToolResultBytes
 	+ 4096;
 
 // The tool results this view writes, which Claude reads; like those of the
@@ -306,19 +306,19 @@ ChatNoticeView::_ApplyColors()
 
 
 static const char*
-ModeLabel(HaikuCode::ChatMode mode)
+ModeLabel(HiLo::ChatMode mode)
 {
 	switch (mode) {
-		case HaikuCode::ChatMode::Plan:
+		case HiLo::ChatMode::Plan:
 			return B_TRANSLATE_COMMENT("Plan", "Chat mode: Claude only reads "
 				"and answers with a plan");
-		case HaikuCode::ChatMode::Ask:
+		case HiLo::ChatMode::Ask:
 			return B_TRANSLATE_COMMENT("Ask", "Chat mode: builds, test runs "
 				"and changes are approved first");
-		case HaikuCode::ChatMode::Allow:
+		case HiLo::ChatMode::Allow:
 			return B_TRANSLATE_COMMENT("Allow", "Chat mode: builds and tests "
 				"run, changes are reviewed");
-		case HaikuCode::ChatMode::Auto:
+		case HiLo::ChatMode::Auto:
 			return B_TRANSLATE_COMMENT("Auto", "Chat mode: nothing asks");
 	}
 	return "";
@@ -326,20 +326,20 @@ ModeLabel(HaikuCode::ChatMode mode)
 
 
 static const char*
-ModeToolTip(HaikuCode::ChatMode mode)
+ModeToolTip(HiLo::ChatMode mode)
 {
 	switch (mode) {
-		case HaikuCode::ChatMode::Plan:
+		case HiLo::ChatMode::Plan:
 			return B_TRANSLATE("Plan: Claude reads and searches the project "
 				"and answers with a plan; it cannot build, run the tests or "
 				"propose changes.");
-		case HaikuCode::ChatMode::Ask:
+		case HiLo::ChatMode::Ask:
 			return B_TRANSLATE("Ask: Claude asks before each build and test "
 				"run; you review each proposed change.");
-		case HaikuCode::ChatMode::Allow:
+		case HiLo::ChatMode::Allow:
 			return B_TRANSLATE("Allow: builds and test runs start without "
 				"asking; you review each proposed change.");
-		case HaikuCode::ChatMode::Auto:
+		case HiLo::ChatMode::Auto:
 			return B_TRANSLATE("Auto: nothing asks; files outside the project "
 				"are read freely, each proposed change is applied at once, and "
 				"Undo reverts it in an open tab.");
@@ -510,7 +510,7 @@ ChatNavigatorView::ChatNavigatorView()
 	fHttpStatus(0),
 	fProposalShown(false),
 	fApprovalShown(false),
-	fMode(HaikuCode::kDefaultChatMode),
+	fMode(HiLo::kDefaultChatMode),
 	fPermissionShown(false),
 	fAutoAlertOpen(false),
 	fAutoConfirmed(false),
@@ -686,7 +686,7 @@ ChatNavigatorView::ChatNavigatorView()
 	fPermissionPanel = permissionPanel;
 
 	BPopUpMenu* modeMenu = new (std::nothrow) BPopUpMenu("mode");
-	for (HaikuCode::ChatMode mode : kModes) {
+	for (HiLo::ChatMode mode : kModes) {
 		BMessage* message = new (std::nothrow) BMessage(kMsgChatMode);
 		if (message == NULL)
 			continue;
@@ -721,14 +721,14 @@ ChatNavigatorView::ChatNavigatorView()
 	fIconButtonHeight = IconButtonHeight();
 	fSendStopShowsStop = false;
 	fSendStopButton = NewIconButton("sendStop",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Send),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Send),
 		B_TRANSLATE_COMMENT("Send", "Button: send the message to Claude"),
 		kMsgChatSendStop, fIconButtonHeight);
 	fNewButton = NewIconButton("newConversation",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::NewConversation),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::NewConversation),
 		B_TRANSLATE("New Conversation"), kMsgChatNew, fIconButtonHeight);
 	fHistoryButton = NewIconButton("history",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::History),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::History),
 		B_TRANSLATE("Saved Conversations"), kMsgChatHistory,
 		fIconButtonHeight);
 
@@ -787,7 +787,7 @@ ChatNavigatorView::~ChatNavigatorView()
 	delete fCommandRunner;
 	// Waits for the runner thread; a curl still running is stopped.
 	delete fRunner;
-	HaikuCode::RemoveChatRequestFiles(fRequestFiles);
+	HiLo::RemoveChatRequestFiles(fRequestFiles);
 }
 
 
@@ -903,11 +903,11 @@ ChatNavigatorView::MessageReceived(BMessage* message)
 			if (message->FindInt32("mode", &mode) != B_OK)
 				break;
 			// Auto is confirmed first, every time it is chosen.
-			if ((HaikuCode::ChatMode)mode == HaikuCode::ChatMode::Auto
-				&& fMode != HaikuCode::ChatMode::Auto) {
+			if ((HiLo::ChatMode)mode == HiLo::ChatMode::Auto
+				&& fMode != HiLo::ChatMode::Auto) {
 				_ConfirmAuto(false);
 			} else
-				_SetMode((HaikuCode::ChatMode)mode);
+				_SetMode((HiLo::ChatMode)mode);
 			break;
 		}
 
@@ -987,7 +987,7 @@ ChatNavigatorView::SetHost(ChatHost* host)
 
 
 void
-ChatNavigatorView::SetProject(const HaikuCode::Project& project)
+ChatNavigatorView::SetProject(const HiLo::Project& project)
 {
 	if (fHasProject && project.directory == fProject.directory) {
 		// A save of the project: list_files sees its files now, and the
@@ -1000,7 +1000,7 @@ ChatNavigatorView::SetProject(const HaikuCode::Project& project)
 		_ResetConversation();
 	fHasProject = true;
 	fProject = project;
-	fSession.SetTools(HaikuCode::ChatToolDefinitions());
+	fSession.SetTools(HiLo::ChatToolDefinitions());
 	if (fHost != NULL) {
 		fSession.SetModel(fHost->ChatModel().String());
 		fSession.SetEndpoint(fHost->ChatEndpointId());
@@ -1016,7 +1016,7 @@ ChatNavigatorView::Clear()
 {
 	_ResetConversation();
 	fHasProject = false;
-	fProject = HaikuCode::Project();
+	fProject = HiLo::Project();
 	_SetStatus(B_TRANSLATE("No project"));
 	_UpdateControls();
 }
@@ -1046,7 +1046,7 @@ ChatNavigatorView::BuildFinished(bool stopped, int32 exitCode, int32 errors,
 		note = clean ? B_TRANSLATE("The clean was stopped")
 			: B_TRANSLATE("The build was stopped");
 	} else {
-		content = HaikuCode::BuildOutcomeText(fAction, exitCode, errors,
+		content = HiLo::BuildOutcomeText(fAction, exitCode, errors,
 			warnings);
 		if (clean && exitCode == 0)
 			note = B_TRANSLATE("Cleaned the project");
@@ -1084,13 +1084,13 @@ ChatNavigatorView::TestsFinished(bool stopped, int32 exitCode, int32 passed,
 		isError = true;
 		note = B_TRANSLATE("The test run was stopped");
 	} else if (passed < 0) {
-		content = HaikuCode::TestOutcomeText(exitCode, passed, failed,
+		content = HiLo::TestOutcomeText(exitCode, passed, failed,
 			errors) + "\n" + kNoSummaryHint;
 		note = B_TRANSLATE("The test run ended without a summary (exit code "
 			"%code%)");
 		note.ReplaceFirst("%code%", NumberText(exitCode).String());
 	} else {
-		content = HaikuCode::TestOutcomeText(exitCode, passed, failed,
+		content = HiLo::TestOutcomeText(exitCode, passed, failed,
 			errors);
 		note = B_TRANSLATE("Ran the tests: %passed% passed, %failed% failed, "
 			"%errors% errors");
@@ -1141,7 +1141,7 @@ ChatNavigatorView::_ResetConversation()
 	fSession.Clear();
 	// The next turn saves to a new file.
 	fConversationPath.clear();
-	fParser = HaikuCode::SseParser();
+	fParser = HiLo::SseParser();
 	_ResetAssemblers();
 	_Render();
 	_SetStatus(fHasProject ? ReadyText() : B_TRANSLATE("No project"));
@@ -1158,7 +1158,7 @@ ChatNavigatorView::_Send()
 	}
 	// An Auto mode the settings kept is confirmed before this window first
 	// sends in it; the text stays in the field until then.
-	if (fMode == HaikuCode::ChatMode::Auto && !fAutoConfirmed) {
+	if (fMode == HiLo::ChatMode::Auto && !fAutoConfirmed) {
 		_ConfirmAuto(true);
 		return;
 	}
@@ -1174,7 +1174,7 @@ ChatNavigatorView::_Send()
 	// The mode's note goes to Claude with the first text of a conversation
 	// and again after the mode changed.
 	fSession.AddUserMessage(ValidUtf8(std::string(fInputView->Text(),
-		fInputView->TextLength())), HaikuCode::ChatModeNote(fMode));
+		fInputView->TextLength())), HiLo::ChatModeNote(fMode));
 	fInputView->SetText("");
 	fStopRequested = false;
 	_Render();
@@ -1245,7 +1245,7 @@ ChatNavigatorView::_ApplyEndpoint()
 {
 	if (!fHasProject)
 		return;
-	fSession.SetSystemPrompt(HaikuCode::ChatSystemPrompt(fProject.name,
+	fSession.SetSystemPrompt(HiLo::ChatSystemPrompt(fProject.name,
 		fProject.directory, fSession.Endpoint().empty()
 			? "Claude" : "an AI assistant"));
 }
@@ -1264,7 +1264,7 @@ ChatNavigatorView::_AssistantName() const
 }
 
 
-HaikuCode::ChatReplyAssembler&
+HiLo::ChatReplyAssembler&
 ChatNavigatorView::_Assembler()
 {
 	if (fCompletions)
@@ -1273,7 +1273,7 @@ ChatNavigatorView::_Assembler()
 }
 
 
-const HaikuCode::ChatReplyAssembler&
+const HiLo::ChatReplyAssembler&
 ChatNavigatorView::_Assembler() const
 {
 	if (fCompletions)
@@ -1285,8 +1285,8 @@ ChatNavigatorView::_Assembler() const
 void
 ChatNavigatorView::_ResetAssemblers()
 {
-	fAssembler = HaikuCode::ChatStreamAssembler();
-	fCompletionsAssembler = HaikuCode::ChatCompletionsAssembler();
+	fAssembler = HiLo::ChatStreamAssembler();
+	fCompletionsAssembler = HiLo::ChatCompletionsAssembler();
 }
 
 
@@ -1309,7 +1309,7 @@ ChatNavigatorView::_StartRequest()
 	// without speaks the Messages API.
 	const std::string endpointId = fSession.Endpoint();
 	const bool completions = !endpointId.empty();
-	HaikuCode::ChatEndpoint endpoint;
+	HiLo::ChatEndpoint endpoint;
 	if (completions && (fHost == NULL
 			|| !fHost->FindChatEndpoint(endpointId, endpoint))) {
 		BString text(B_TRANSLATE("The endpoint \"%endpoint%\" of this "
@@ -1324,7 +1324,7 @@ ChatNavigatorView::_StartRequest()
 	BString key;
 	BString source;
 	const bool needsKey = !completions
-		|| endpoint.auth != HaikuCode::ChatEndpointAuth::None;
+		|| endpoint.auth != HiLo::ChatEndpointAuth::None;
 	if (needsKey && (fHost == NULL
 			|| !fHost->ChatApiKey(endpointId, key, source))) {
 		if (!completions) {
@@ -1364,7 +1364,7 @@ ChatNavigatorView::_StartRequest()
 
 	std::string url;
 	if (completions)
-		url = HaikuCode::ChatCompletionsUrl(endpoint);
+		url = HiLo::ChatCompletionsUrl(endpoint);
 	else {
 		const char* baseUrl = getenv("ANTHROPIC_BASE_URL");
 		url = baseUrl != NULL ? baseUrl : "";
@@ -1385,17 +1385,17 @@ ChatNavigatorView::_StartRequest()
 		}
 	}
 
-	HaikuCode::ChatRequestFiles files;
+	HiLo::ChatRequestFiles files;
 	std::string error;
 	const std::string directory = fHost->ChatRequestDirectory().String();
 	bool written;
 	if (completions) {
-		written = HaikuCode::WriteCompletionsRequestFiles(directory,
+		written = HiLo::WriteCompletionsRequestFiles(directory,
 			endpoint, key.String(), fSession.BuildCompletionsRequest(endpoint),
 			files, error);
 	} else {
-		written = HaikuCode::WriteChatRequestFiles(directory, key.String(),
-			url, HaikuCode::ChatModelSupportsFallbacks(fSession.Model()),
+		written = HiLo::WriteChatRequestFiles(directory, key.String(),
+			url, HiLo::ChatModelSupportsFallbacks(fSession.Model()),
 			fSession.BuildRequest(), files, error);
 	}
 	if (!written) {
@@ -1407,11 +1407,11 @@ ChatNavigatorView::_StartRequest()
 
 	status_t status = B_NO_MEMORY;
 	if (fRunner != NULL) {
-		status = fRunner->Start(HaikuCode::ChatCurlCommand(files),
+		status = fRunner->Start(HiLo::ChatCurlCommand(files),
 			kMsgChatFinished, error, false, kMsgChatOutput);
 	}
 	if (status != B_OK) {
-		HaikuCode::RemoveChatRequestFiles(files);
+		HiLo::RemoveChatRequestFiles(files);
 		if (error.empty())
 			error = strerror(status);
 		BString text(B_TRANSLATE("Could not run curl: %error%"));
@@ -1423,7 +1423,7 @@ ChatNavigatorView::_StartRequest()
 	fRequestFiles = files;
 	fRequestRunning = true;
 	fRequestGeneration = fGeneration;
-	fParser = HaikuCode::SseParser();
+	fParser = HiLo::SseParser();
 	fCompletions = completions;
 	_ResetAssemblers();
 	fHttpStatus = 0;
@@ -1438,7 +1438,7 @@ ChatNavigatorView::_RequestOutput(const char* line)
 		return;
 
 	int32_t status;
-	if (HaikuCode::ParseChatStatusLine(line, status)) {
+	if (HiLo::ParseChatStatusLine(line, status)) {
 		fHttpStatus = status;
 		return;
 	}
@@ -1452,8 +1452,8 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 {
 	const bool current = fRequestRunning
 		&& fRequestGeneration == fGeneration && fState == kRequesting;
-	HaikuCode::RemoveChatRequestFiles(fRequestFiles);
-	fRequestFiles = HaikuCode::ChatRequestFiles();
+	HiLo::RemoveChatRequestFiles(fRequestFiles);
+	fRequestFiles = HiLo::ChatRequestFiles();
 	fRequestRunning = false;
 	if (!current) {
 		if (fRequestDeferred) {
@@ -1496,7 +1496,7 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 		error = B_TRANSLATE("curl could not be run. Install it with "
 			"\"pkgman install curl\".");
 	} else {
-		error = HaikuCode::ChatErrorText(fHttpStatus, fParser.StrayLines());
+		error = HiLo::ChatErrorText(fHttpStatus, fParser.StrayLines());
 		// A stream that broke off after a good start.
 		if (fHttpStatus == 200 && error == "HTTP 200")
 			error = B_TRANSLATE("The reply ended before it was complete.");
@@ -1509,12 +1509,12 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 void
 ChatNavigatorView::_DrainEvents()
 {
-	HaikuCode::SseEvent event;
-	HaikuCode::ChatReplyAssembler& assembler = _Assembler();
+	HiLo::SseEvent event;
+	HiLo::ChatReplyAssembler& assembler = _Assembler();
 	while (fParser.NextEvent(event)) {
 		assembler.HandleEvent(event);
 		switch (assembler.LastChange()) {
-			case HaikuCode::ChatReplyAssembler::Change::Started:
+			case HiLo::ChatReplyAssembler::Change::Started:
 			{
 				BString status(B_TRANSLATE("%assistant% is replying"
 					B_UTF8_ELLIPSIS));
@@ -1523,13 +1523,13 @@ ChatNavigatorView::_DrainEvents()
 				break;
 			}
 
-			case HaikuCode::ChatReplyAssembler::Change::TextDelta:
+			case HiLo::ChatReplyAssembler::Change::TextDelta:
 				_ScheduleRender();
 				break;
 
-			case HaikuCode::ChatReplyAssembler::Change::BlockStarted:
+			case HiLo::ChatReplyAssembler::Change::BlockStarted:
 			{
-				const HaikuCode::ChatMessage& message = assembler.Message();
+				const HiLo::ChatMessage& message = assembler.Message();
 				const size_t index = assembler.LastBlockIndex();
 				if (index >= message.blocks.size()
 					|| message.blocks[index].type != "tool_use") {
@@ -1556,9 +1556,9 @@ ChatNavigatorView::_DrainEvents()
 void
 ChatNavigatorView::_RunPendingTools()
 {
-	const std::vector<HaikuCode::ChatToolCall> calls
+	const std::vector<HiLo::ChatToolCall> calls
 		= fSession.PendingToolCalls();
-	for (const HaikuCode::ChatToolCall& call : calls) {
+	for (const HiLo::ChatToolCall& call : calls) {
 		if (!_RunTool(call)) {
 			_Render();
 			_UpdateControls();
@@ -1577,16 +1577,16 @@ ChatNavigatorView::_RunPendingTools()
 // Answers the call at once and returns true, or starts what it waits for
 // and returns false.
 bool
-ChatNavigatorView::_RunTool(const HaikuCode::ChatToolCall& call)
+ChatNavigatorView::_RunTool(const HiLo::ChatToolCall& call)
 {
-	const HaikuCode::ChatTool tool = HaikuCode::ChatToolForName(call.name);
-	const HaikuCode::ChatCallAction action
-		= HaikuCode::ChatCallActionFor(fMode, tool);
-	if (action == HaikuCode::ChatCallAction::Refuse) {
+	const HiLo::ChatTool tool = HiLo::ChatToolForName(call.name);
+	const HiLo::ChatCallAction action
+		= HiLo::ChatCallActionFor(fMode, tool);
+	if (action == HiLo::ChatCallAction::Refuse) {
 		BString note(B_TRANSLATE("%tool% was refused: the chat is in Plan "
 			"mode"));
 		note.ReplaceFirst("%tool%", MarkdownEscaped(call.name).String());
-		_Answer(call.id, HaikuCode::ChatModeRefusal(tool), true, note);
+		_Answer(call.id, HiLo::ChatModeRefusal(tool), true, note);
 		return true;
 	}
 
@@ -1595,7 +1595,7 @@ ChatNavigatorView::_RunTool(const HaikuCode::ChatToolCall& call)
 	if (!valid)
 		error = kInvalidJsonResult;
 	else
-		valid = HaikuCode::ValidateToolInput(tool, call.input, error);
+		valid = HiLo::ValidateToolInput(tool, call.input, error);
 	if (valid && fHost == NULL) {
 		valid = false;
 		error = "The IDE cannot run tools now.";
@@ -1608,18 +1608,18 @@ ChatNavigatorView::_RunTool(const HaikuCode::ChatToolCall& call)
 	}
 
 	switch (tool) {
-		case HaikuCode::ChatTool::ListFiles:
-			_Answer(call.id, HaikuCode::ListFilesResult(fProject), false,
+		case HiLo::ChatTool::ListFiles:
+			_Answer(call.id, HiLo::ListFilesResult(fProject), false,
 				B_TRANSLATE("Listed the project's files"));
 			return true;
 
-		case HaikuCode::ChatTool::ReadFile:
+		case HiLo::ChatTool::ReadFile:
 			return _ReadFile(call);
 
-		case HaikuCode::ChatTool::SearchProject:
+		case HiLo::ChatTool::SearchProject:
 		{
 			const std::string query = call.input.StringAt("query");
-			const std::vector<HaikuCode::SearchMatch> matches
+			const std::vector<HiLo::SearchMatch> matches
 				= fHost->SearchProject(query,
 					call.input.BoolAt("match_case", false));
 			BString note(B_TRANSLATE("Searched for \xE2\x80\x9C%query%"
@@ -1628,39 +1628,39 @@ ChatNavigatorView::_RunTool(const HaikuCode::ChatToolCall& call)
 			note.ReplaceFirst("%matches%", PluralText(
 				B_TRANSLATE("{0, plural, one{# match} other{# matches}}"),
 				(int32)matches.size()).String());
-			_Answer(call.id, HaikuCode::SearchResultText(matches), false,
+			_Answer(call.id, HiLo::SearchResultText(matches), false,
 				note);
 			return true;
 		}
 
-		case HaikuCode::ChatTool::BuildIssues:
-			_Answer(call.id, HaikuCode::IssuesResultText(fHost->BuildIssues()),
+		case HiLo::ChatTool::BuildIssues:
+			_Answer(call.id, HiLo::IssuesResultText(fHost->BuildIssues()),
 				false, B_TRANSLATE("Read the build issues"));
 			return true;
 
-		case HaikuCode::ChatTool::BuildOutput:
+		case HiLo::ChatTool::BuildOutput:
 		{
 			const BString console = fHost->ConsoleText();
-			_Answer(call.id, HaikuCode::TailText(
+			_Answer(call.id, HiLo::TailText(
 				std::string(console.String(), console.Length()),
 				kConsoleToolBytes), false, B_TRANSLATE("Read the Console"));
 			return true;
 		}
 
-		case HaikuCode::ChatTool::Build:
-		case HaikuCode::ChatTool::RunTests:
-		case HaikuCode::ChatTool::RunCommand:
-			if (action == HaikuCode::ChatCallAction::AskFirst) {
+		case HiLo::ChatTool::Build:
+		case HiLo::ChatTool::RunTests:
+		case HiLo::ChatTool::RunCommand:
+			if (action == HiLo::ChatCallAction::AskFirst) {
 				_ShowApproval(call);
 				return false;
 			}
 			return _StartAction(call);
 
-		case HaikuCode::ChatTool::ProposeChange:
+		case HiLo::ChatTool::ProposeChange:
 			return _ProposeChange(call,
-				action == HaikuCode::ChatCallAction::Apply);
+				action == HiLo::ChatCallAction::Apply);
 
-		case HaikuCode::ChatTool::Unknown:
+		case HiLo::ChatTool::Unknown:
 			// ValidateToolInput() refuses an unknown tool.
 			break;
 	}
@@ -1671,15 +1671,15 @@ ChatNavigatorView::_RunTool(const HaikuCode::ChatToolCall& call)
 // Starts the build, clean or test run of a checked call and returns false;
 // answers it at once and returns true when it cannot start.
 bool
-ChatNavigatorView::_StartAction(const HaikuCode::ChatToolCall& call)
+ChatNavigatorView::_StartAction(const HiLo::ChatToolCall& call)
 {
-	if (HaikuCode::ChatToolForName(call.name)
-			== HaikuCode::ChatTool::RunCommand) {
+	if (HiLo::ChatToolForName(call.name)
+			== HiLo::ChatTool::RunCommand) {
 		return _StartCommand(call);
 	}
 
-	const bool tests = HaikuCode::ChatToolForName(call.name)
-		== HaikuCode::ChatTool::RunTests;
+	const bool tests = HiLo::ChatToolForName(call.name)
+		== HiLo::ChatTool::RunTests;
 	const std::string action = tests ? "tests" : call.input.StringAt("action");
 	std::string error;
 	const bool started = tests ? fHost->StartChatTests(error)
@@ -1713,12 +1713,12 @@ ChatNavigatorView::_StartAction(const HaikuCode::ChatToolCall& call)
 // returns true when it cannot start. Its output goes to the Console as it
 // comes; the time limit stops it.
 bool
-ChatNavigatorView::_StartCommand(const HaikuCode::ChatToolCall& call)
+ChatNavigatorView::_StartCommand(const HiLo::ChatToolCall& call)
 {
-	HaikuCode::Command command;
+	HiLo::Command command;
 	command.workingDirectory = fProject.directory;
-	command.arguments = HaikuCode::CommandArguments(call.input);
-	const std::string line = HaikuCode::CommandLineText(command.arguments);
+	command.arguments = HiLo::CommandArguments(call.input);
+	const std::string line = HiLo::CommandLineText(command.arguments);
 
 	std::string error;
 	if (fProject.directory.empty())
@@ -1743,7 +1743,7 @@ ChatNavigatorView::_StartCommand(const HaikuCode::ChatToolCall& call)
 	fCommandLine = line;
 	fCommandOutput.clear();
 	fCommandTimedOut = false;
-	fCommandTimeout = HaikuCode::CommandTimeout(call.input);
+	fCommandTimeout = HiLo::CommandTimeout(call.input);
 	delete fCommandTimer;
 	BMessage timeout(kMsgChatCommandTimeout);
 	fCommandTimer = new (std::nothrow) BMessageRunner(BMessenger(this),
@@ -1790,7 +1790,7 @@ ChatNavigatorView::_CommandFinished(int32 exitCode)
 	bool isError = false;
 	BString note;
 	if (fCommandTimedOut) {
-		content = HaikuCode::CommandOutcomeText(exitCode, true,
+		content = HiLo::CommandOutcomeText(exitCode, true,
 			fCommandTimeout, fCommandOutput);
 		isError = true;
 		note = B_TRANSLATE("%command% was stopped after %seconds% seconds, "
@@ -1801,7 +1801,7 @@ ChatNavigatorView::_CommandFinished(int32 exitCode)
 		isError = true;
 		note = B_TRANSLATE("%command% was stopped");
 	} else {
-		content = HaikuCode::CommandOutcomeText(exitCode, false,
+		content = HiLo::CommandOutcomeText(exitCode, false,
 			fCommandTimeout, fCommandOutput);
 		note = B_TRANSLATE("Ran %command% (exit code %code%)");
 		note.ReplaceFirst("%code%", NumberText(exitCode).String());
@@ -1834,13 +1834,13 @@ ChatNavigatorView::_StopCommand()
 // permission panel for a file outside the project and returns false
 // (CheckReadPath).
 bool
-ChatNavigatorView::_ReadFile(const HaikuCode::ChatToolCall& call)
+ChatNavigatorView::_ReadFile(const HiLo::ChatToolCall& call)
 {
 	const std::string path = call.input.StringAt("path");
-	const HaikuCode::ReadCheck check = HaikuCode::CheckReadPath(fProject,
+	const HiLo::ReadCheck check = HiLo::CheckReadPath(fProject,
 		fMode, fReadGrants, path);
 	switch (check.decision) {
-		case HaikuCode::ReadDecision::Refuse:
+		case HiLo::ReadDecision::Refuse:
 		{
 			BString note(B_TRANSLATE("Could not read %path%"));
 			note.ReplaceFirst("%path%", MarkdownEscaped(path).String());
@@ -1848,11 +1848,11 @@ ChatNavigatorView::_ReadFile(const HaikuCode::ChatToolCall& call)
 			return true;
 		}
 
-		case HaikuCode::ReadDecision::Ask:
+		case HiLo::ReadDecision::Ask:
 			_ShowPermission(call, check.path);
 			return false;
 
-		case HaikuCode::ReadDecision::Read:
+		case HiLo::ReadDecision::Read:
 			_ReadFileAt(call, check.path, check.basis);
 			return true;
 	}
@@ -1866,11 +1866,11 @@ ChatNavigatorView::_ReadFile(const HaikuCode::ChatToolCall& call)
 // file outside the project shows its physical path, and its read is
 // logged.
 void
-ChatNavigatorView::_ReadFileAt(const HaikuCode::ChatToolCall& call,
-	const std::string& physicalPath, HaikuCode::ReadBasis basis)
+ChatNavigatorView::_ReadFileAt(const HiLo::ChatToolCall& call,
+	const std::string& physicalPath, HiLo::ReadBasis basis)
 {
-	const bool outside = basis == HaikuCode::ReadBasis::Granted
-		|| basis == HaikuCode::ReadBasis::Auto;
+	const bool outside = basis == HiLo::ReadBasis::Granted
+		|| basis == HiLo::ReadBasis::Auto;
 	const std::string path = outside ? physicalPath
 		: call.input.StringAt("path");
 	BString note(B_TRANSLATE("Could not read %path%"));
@@ -1895,7 +1895,7 @@ ChatNavigatorView::_ReadFileAt(const HaikuCode::ChatToolCall& call,
 	}
 
 	std::string result;
-	if (!HaikuCode::ReadFileResult(text, call.input, result, error)) {
+	if (!HiLo::ReadFileResult(text, call.input, result, error)) {
 		_Answer(call.id, error, true, note);
 		return;
 	}
@@ -1922,7 +1922,7 @@ ChatNavigatorView::_ReadFileAt(const HaikuCode::ChatToolCall& call,
 // file shown, and the proposal is for its physical path; the review, or
 // Auto mode, decides on it as on any other change.
 bool
-ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call,
+ChatNavigatorView::_ProposeChange(const HiLo::ChatToolCall& call,
 	bool apply)
 {
 	const std::string path = call.input.StringAt("path");
@@ -1933,12 +1933,12 @@ ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call,
 	bool exists = false;
 	std::string error;
 	std::string outsidePath;
-	if (!HaikuCode::IsAllowedToolPath(fProject, path)) {
+	if (!HiLo::IsAllowedToolPath(fProject, path)) {
 		// Only the resolution is wanted: the change is asked about in the
 		// review, and Auto mode does not ask.
-		const HaikuCode::ReadCheck check = HaikuCode::CheckReadPath(
-			fProject, HaikuCode::ChatMode::Auto, fReadGrants, path);
-		if (check.decision == HaikuCode::ReadDecision::Refuse) {
+		const HiLo::ReadCheck check = HiLo::CheckReadPath(
+			fProject, HiLo::ChatMode::Auto, fReadGrants, path);
+		if (check.decision == HiLo::ReadDecision::Refuse) {
 			_Answer(call.id, check.error, true, note);
 			return true;
 		}
@@ -1955,8 +1955,8 @@ ChatNavigatorView::_ProposeChange(const HaikuCode::ChatToolCall& call,
 		return true;
 	}
 
-	HaikuCode::ChangeProposal proposal;
-	if (!HaikuCode::MakeChangeProposal(fProject, call.input, exists, text,
+	HiLo::ChangeProposal proposal;
+	if (!HiLo::MakeChangeProposal(fProject, call.input, exists, text,
 			proposal, error, outsidePath)) {
 		_Answer(call.id, error, true, note);
 		return true;
@@ -2010,7 +2010,7 @@ ChatNavigatorView::_Decide(bool apply)
 		return;
 
 	const std::string id = fProposalCallId;
-	const HaikuCode::ChangeProposal proposal = fProposal;
+	const HiLo::ChangeProposal proposal = fProposal;
 	_HideProposal();
 
 	if (!apply) {
@@ -2028,7 +2028,7 @@ ChatNavigatorView::_Decide(bool apply)
 // Console.
 void
 ChatNavigatorView::_ApplyChange(const std::string& id,
-	const HaikuCode::ChangeProposal& proposal, bool automatic)
+	const HiLo::ChangeProposal& proposal, bool automatic)
 {
 	const BString path = MarkdownEscaped(proposal.path);
 	BString note;
@@ -2074,7 +2074,7 @@ ChatNavigatorView::_Approve(bool run)
 	if (fState != kAwaitingApproval || fApprovalCall.id.empty())
 		return;
 
-	const HaikuCode::ChatToolCall call = fApprovalCall;
+	const HiLo::ChatToolCall call = fApprovalCall;
 	_HideApproval();
 
 	if (run) {
@@ -2084,21 +2084,21 @@ ChatNavigatorView::_Approve(bool run)
 			return;
 		}
 	} else {
-		const HaikuCode::ChatTool tool = HaikuCode::ChatToolForName(call.name);
+		const HiLo::ChatTool tool = HiLo::ChatToolForName(call.name);
 		const std::string action = call.input.StringAt("action");
 		BString note;
-		if (tool == HaikuCode::ChatTool::RunCommand) {
+		if (tool == HiLo::ChatTool::RunCommand) {
 			note = B_TRANSLATE("You denied running %command%");
 			note.ReplaceFirst("%command%", MarkdownEscaped(
-				HaikuCode::CommandLineText(
-					HaikuCode::CommandArguments(call.input))).String());
-		} else if (tool == HaikuCode::ChatTool::RunTests)
+				HiLo::CommandLineText(
+					HiLo::CommandArguments(call.input))).String());
+		} else if (tool == HiLo::ChatTool::RunTests)
 			note = B_TRANSLATE("You denied the test run");
 		else if (action == "clean")
 			note = B_TRANSLATE("You denied the clean");
 		else
 			note = B_TRANSLATE("You denied the build");
-		_Answer(call.id, HaikuCode::ChatDeniedResult(tool, action), false,
+		_Answer(call.id, HiLo::ChatDeniedResult(tool, action), false,
 			note);
 	}
 	_RunPendingTools();
@@ -2113,18 +2113,18 @@ ChatNavigatorView::_Permit(PermitChoice choice)
 	if (fState != kAwaitingPermission || fPermissionCall.id.empty())
 		return;
 
-	const HaikuCode::ChatToolCall call = fPermissionCall;
+	const HiLo::ChatToolCall call = fPermissionCall;
 	const std::string path = fPermissionPath;
 	_HidePermission();
 
 	if (choice == kDenyRead) {
 		BString note(B_TRANSLATE("You denied reading %path%"));
 		note.ReplaceFirst("%path%", MarkdownEscaped(path).String());
-		_Answer(call.id, HaikuCode::ChatReadDeniedResult(path), false, note);
+		_Answer(call.id, HiLo::ChatReadDeniedResult(path), false, note);
 	} else {
 		if (choice == kAllowForChat)
 			fReadGrants.Grant(path);
-		_ReadFileAt(call, path, HaikuCode::ReadBasis::Granted);
+		_ReadFileAt(call, path, HiLo::ReadBasis::Granted);
 	}
 	_RunPendingTools();
 }
@@ -2139,34 +2139,34 @@ ChatNavigatorView::_Permit(PermitChoice choice)
 // is Auto, and goes on waiting in every other mode, as each asks. A build
 // or test run that already runs goes on.
 void
-ChatNavigatorView::_SetMode(HaikuCode::ChatMode mode)
+ChatNavigatorView::_SetMode(HiLo::ChatMode mode)
 {
 	if (mode == fMode)
 		return;
 
-	const HaikuCode::ChatMode previous = fMode;
+	const HiLo::ChatMode previous = fMode;
 	fMode = mode;
 	_MarkMode(fMode);
 	if (fHost != NULL)
 		fHost->SetChatMode(fMode);
 
 	if (fState == kAwaitingPermission) {
-		if (HaikuCode::ChatModeAsksToReadOutside(fMode))
+		if (HiLo::ChatModeAsksToReadOutside(fMode))
 			return;
 		_HidePermission();
 		_RunPendingTools();
 		return;
 	}
 
-	HaikuCode::ChatTool waiting = HaikuCode::ChatTool::Unknown;
+	HiLo::ChatTool waiting = HiLo::ChatTool::Unknown;
 	if (fState == kAwaitingApproval)
-		waiting = HaikuCode::ChatToolForName(fApprovalCall.name);
+		waiting = HiLo::ChatToolForName(fApprovalCall.name);
 	else if (fState == kAwaitingDecision)
-		waiting = HaikuCode::ChatTool::ProposeChange;
+		waiting = HiLo::ChatTool::ProposeChange;
 	else
 		return;
-	if (HaikuCode::ChatCallActionFor(previous, waiting)
-			== HaikuCode::ChatCallActionFor(fMode, waiting)) {
+	if (HiLo::ChatCallActionFor(previous, waiting)
+			== HiLo::ChatCallActionFor(fMode, waiting)) {
 		return;
 	}
 
@@ -2180,7 +2180,7 @@ ChatNavigatorView::_SetMode(HaikuCode::ChatMode mode)
 // Marks the mode's item of the Mode menu, which shows its label, and sets
 // the mode's tool tip.
 void
-ChatNavigatorView::_MarkMode(HaikuCode::ChatMode mode)
+ChatNavigatorView::_MarkMode(HiLo::ChatMode mode)
 {
 	for (int32 i = 0; i < fModeField->Menu()->CountItems(); i++) {
 		BMenuItem* item = fModeField->Menu()->ItemAt(i);
@@ -2242,13 +2242,13 @@ ChatNavigatorView::_AutoAnswered(bool useAuto, bool thenSend)
 	fAutoAlertOpen = false;
 	if (useAuto) {
 		fAutoConfirmed = true;
-		_SetMode(HaikuCode::ChatMode::Auto);
+		_SetMode(HiLo::ChatMode::Auto);
 		if (thenSend)
 			_Send();
 		return;
 	}
-	if (thenSend && fMode == HaikuCode::ChatMode::Auto)
-		_SetMode(HaikuCode::kDefaultChatMode);
+	if (thenSend && fMode == HiLo::ChatMode::Auto)
+		_SetMode(HiLo::kDefaultChatMode);
 }
 
 
@@ -2257,7 +2257,7 @@ ChatNavigatorView::_AutoAnswered(bool useAuto, bool thenSend)
 void
 ChatNavigatorView::_StopPendingCalls()
 {
-	for (const HaikuCode::ChatToolCall& call : fSession.PendingToolCalls()) {
+	for (const HiLo::ChatToolCall& call : fSession.PendingToolCalls()) {
 		if (call.id == fProposalCallId)
 			continue;
 		BString note(B_TRANSLATE("%tool% was not run: the turn was stopped"));
@@ -2317,15 +2317,14 @@ ChatNavigatorView::_EndTurn(const char* status)
 }
 
 
-// B_USER_SETTINGS_DIRECTORY/HaikuCode/Conversations, created when needed;
+// B_USER_SETTINGS_DIRECTORY/HiLo/Conversations, created when needed;
 // empty when there is none.
 std::string
 ChatNavigatorView::_HistoryDirectory() const
 {
 	BPath path;
-	if (find_directory(B_USER_SETTINGS_DIRECTORY, &path) != B_OK
-		|| path.Append("HaikuCode/Conversations") != B_OK
-		|| create_directory(path.Path(), 0755) != B_OK) {
+	if (Settings::Directory(path, HiLo::kConversationsDirectoryName, true)
+			!= B_OK) {
 		return std::string();
 	}
 	return path.Path();
@@ -2347,9 +2346,9 @@ ChatNavigatorView::_SaveConversation()
 
 	const int64_t now = (int64_t)time(NULL);
 	if (fConversationPath.empty())
-		fConversationPath = HaikuCode::NewConversationPath(directory, now);
+		fConversationPath = HiLo::NewConversationPath(directory, now);
 	std::string error;
-	if (!HaikuCode::SaveConversation(fConversationPath, fProject.directory,
+	if (!HiLo::SaveConversation(fConversationPath, fProject.directory,
 			fSession, now, error)) {
 		BString line(B_TRANSLATE("Chat: could not save the conversation: "
 			"%error%"));
@@ -2372,8 +2371,8 @@ ChatNavigatorView::_ShowHistoryMenu()
 	if (menu == NULL)
 		return;
 
-	const std::vector<HaikuCode::SavedConversation> saved
-		= HaikuCode::ListConversations(_HistoryDirectory(),
+	const std::vector<HiLo::SavedConversation> saved
+		= HiLo::ListConversations(_HistoryDirectory(),
 			fProject.directory);
 	if (saved.empty()) {
 		BMenuItem* none = new (std::nothrow) BMenuItem(
@@ -2387,7 +2386,7 @@ ChatNavigatorView::_ShowHistoryMenu()
 	BDateTimeFormat dateFormat;
 	const size_t count = std::min(saved.size(), kMaxListedConversations);
 	for (size_t i = 0; i < count; i++) {
-		const HaikuCode::SavedConversation& conversation = saved[i];
+		const HiLo::SavedConversation& conversation = saved[i];
 		BString date;
 		if (dateFormat.Format(date, (time_t)conversation.updated,
 				B_SHORT_DATE_FORMAT, B_SHORT_TIME_FORMAT) != B_OK) {
@@ -2442,7 +2441,7 @@ ChatNavigatorView::_OpenConversation(const char* path)
 
 	_ResetConversation();
 	std::string error;
-	if (!HaikuCode::LoadConversation(path, fSession, error)) {
+	if (!HiLo::LoadConversation(path, fSession, error)) {
 		BString line(B_TRANSLATE("Chat: could not open the conversation: "
 			"%error%"));
 		line.ReplaceFirst("%error%", error.c_str());
@@ -2505,7 +2504,7 @@ ChatNavigatorView::_DeleteConversation(const char* path)
 
 void
 ChatNavigatorView::_ShowProposal(const std::string& id,
-	const HaikuCode::ChangeProposal& proposal)
+	const HiLo::ChangeProposal& proposal)
 {
 	fState = kAwaitingDecision;
 	fProposalCallId = id;
@@ -2542,7 +2541,7 @@ ChatNavigatorView::_HideProposal()
 		fProposalShown = false;
 	}
 	fProposalCallId.clear();
-	fProposal = HaikuCode::ChangeProposal();
+	fProposal = HiLo::ChangeProposal();
 	fProposalDescriptionView->SetText("");
 	fDiffView->SetText("");
 }
@@ -2551,20 +2550,20 @@ ChatNavigatorView::_HideProposal()
 // The approval panel asks whether the build, clean or test run of call may
 // run.
 void
-ChatNavigatorView::_ShowApproval(const HaikuCode::ChatToolCall& call)
+ChatNavigatorView::_ShowApproval(const HiLo::ChatToolCall& call)
 {
 	fState = kAwaitingApproval;
 	fApprovalCall = call;
 
-	const HaikuCode::ChatTool tool = HaikuCode::ChatToolForName(call.name);
+	const HiLo::ChatTool tool = HiLo::ChatToolForName(call.name);
 	BString title;
 	std::string detail;
-	if (tool == HaikuCode::ChatTool::RunCommand) {
+	if (tool == HiLo::ChatTool::RunCommand) {
 		title = B_TRANSLATE("%assistant% wants to run a command in the "
 			"project directory");
-		detail = HaikuCode::CommandLineText(
-			HaikuCode::CommandArguments(call.input));
-	} else if (tool == HaikuCode::ChatTool::RunTests)
+		detail = HiLo::CommandLineText(
+			HiLo::CommandArguments(call.input));
+	} else if (tool == HiLo::ChatTool::RunTests)
 		title = B_TRANSLATE("%assistant% wants to run the tests");
 	else if (call.input.StringAt("action") == "clean")
 		title = B_TRANSLATE("%assistant% wants to clean the project");
@@ -2603,14 +2602,14 @@ ChatNavigatorView::_HideApproval()
 		fApprovalPanel->Hide();
 		fApprovalShown = false;
 	}
-	fApprovalCall = HaikuCode::ChatToolCall();
+	fApprovalCall = HiLo::ChatToolCall();
 }
 
 
 // The permission panel asks whether the read_file call may read the file
 // at physicalPath, outside the project.
 void
-ChatNavigatorView::_ShowPermission(const HaikuCode::ChatToolCall& call,
+ChatNavigatorView::_ShowPermission(const HiLo::ChatToolCall& call,
 	const std::string& physicalPath)
 {
 	fState = kAwaitingPermission;
@@ -2645,7 +2644,7 @@ ChatNavigatorView::_HidePermission()
 		fPermissionPanel->Hide();
 		fPermissionShown = false;
 	}
-	fPermissionCall = HaikuCode::ChatToolCall();
+	fPermissionCall = HiLo::ChatToolCall();
 	fPermissionPath.clear();
 	fPermissionPathView->SetText("");
 }
@@ -2683,7 +2682,7 @@ ChatNavigatorView::_StreamingText() const
 	}
 
 	std::string text;
-	for (const HaikuCode::ChatContentBlock& block
+	for (const HiLo::ChatContentBlock& block
 			: _Assembler().Message().blocks) {
 		std::string part;
 		if (block.type == "text")
@@ -2738,7 +2737,7 @@ ChatNavigatorView::_Render()
 		fRenderRunner = NULL;
 	}
 
-	HaikuCode::ChatTranscriptLabels labels;
+	HiLo::ChatTranscriptLabels labels;
 	labels.user = B_TRANSLATE_COMMENT("You",
 		"Chat transcript: heading of the user's messages");
 	// A model id may hold characters that Markdown reads.
@@ -2776,12 +2775,12 @@ ModelText(ChatHost* host, const std::string& model,
 	if (endpointId.empty()) {
 		// The product names are not translated.
 		provider = "Anthropic";
-		for (const HaikuCode::ChatModelInfo& info : HaikuCode::ChatModels()) {
+		for (const HiLo::ChatModelInfo& info : HiLo::ChatModels()) {
 			if (model == info.id)
 				modelName = info.label;
 		}
 	} else {
-		HaikuCode::ChatEndpoint endpoint;
+		HiLo::ChatEndpoint endpoint;
 		if (host != NULL && host->FindChatEndpoint(endpointId, endpoint))
 			provider = endpoint.name.c_str();
 		else {
@@ -2853,8 +2852,8 @@ ChatNavigatorView::_UpdateControls()
 	const bool idle = fState == kIdle;
 	if (fSendStopShowsStop == idle) {
 		fSendStopShowsStop = !idle;
-		SetButtonIcon(fSendStopButton, HaikuCode::ToolBarIconData(idle
-				? HaikuCode::ToolBarIcon::Send : HaikuCode::ToolBarIcon::Stop),
+		SetButtonIcon(fSendStopButton, HiLo::ToolBarIconData(idle
+				? HiLo::ToolBarIcon::Send : HiLo::ToolBarIcon::Stop),
 			idle ? B_TRANSLATE_COMMENT("Send",
 					"Button: send the message to Claude")
 				: B_TRANSLATE_COMMENT("Stop", "Button: stop Claude's turn"),

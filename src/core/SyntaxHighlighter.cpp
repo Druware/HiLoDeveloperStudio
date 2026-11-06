@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -10,7 +10,7 @@
 #include <set>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static const std::set<std::string>&
@@ -1173,4 +1173,4 @@ SyntaxHighlighter::IsKeyword(const std::string& word) const
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

@@ -1,6 +1,6 @@
 // Part of Markedly (Druware Software Designs), copied from libs/markedlykit
 // at commit 80fb040; see third_party/markedly/PROVENANCE.md for the licence.
-// Ported to HaikuCode's test harness from
+// Ported to HiLo's test harness from
 // libs/markedlykit/tests/CanonicalTextTests.cpp.
 /*
  * CanonicalTextTests.cpp -- §12 item 4: the serializer, independent of md4c.

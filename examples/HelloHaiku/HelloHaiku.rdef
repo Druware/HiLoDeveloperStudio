@@ -1,9 +1,9 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
-resource app_signature "application/x-vnd.HaikuCode-HelloHaiku";
+resource app_signature "application/x-vnd.HiLo-HelloHaiku";
 
 resource app_version {
 	major  = 0,
@@ -14,7 +14,7 @@ resource app_version {
 	internal = 0,
 
 	short_info = "HelloHaiku",
-	long_info = "HelloHaiku, an example project for HaikuCode."
+	long_info = "HelloHaiku, an example project for HiLo Developer Studio."
 };
 
 resource app_flags B_SINGLE_LAUNCH;

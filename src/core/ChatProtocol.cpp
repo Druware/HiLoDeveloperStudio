@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -9,7 +9,7 @@
 #include <cmath>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 const char* const kDefaultChatModel = "claude-opus-5-5";
@@ -547,4 +547,4 @@ ChatStreamAssembler::_FinishBlock(size_t position)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

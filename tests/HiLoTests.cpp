@@ -1,10 +1,10 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
 
-#include "HaikuCodeTests.h"
+#include "HiLoTests.h"
 
 #include <cppunit/TestSuite.h>
 
@@ -32,6 +32,7 @@
 #include "HvifWriterTest.h"
 #include "JsonOutlineTest.h"
 #include "JsonTest.h"
+#include "KeyStoreIdentifiersTest.h"
 #include "LineDiffTest.h"
 #include "MakefileGeneratorTest.h"
 #include "MarkedlyAdapterTest.h"
@@ -49,6 +50,7 @@
 #include "ProjectTemplatesTest.h"
 #include "RecentPathsTest.h"
 #include "SchemeEditTest.h"
+#include "SettingsDirectoryTest.h"
 #include "SseParserTest.h"
 #include "SymbolIndexTest.h"
 #include "SymbolScannerTest.h"
@@ -63,7 +65,7 @@
 CppUnit::Test*
 addonTestFunc()
 {
-	CppUnit::TestSuite* suite = new CppUnit::TestSuite("HaikuCodeTests");
+	CppUnit::TestSuite* suite = new CppUnit::TestSuite("HiLoTests");
 	suite->addTest(BreakpointTableTest::suite());
 	suite->addTest(BuildPlannerTest::suite());
 	suite->addTest(CatkeysTest::suite());
@@ -88,6 +90,7 @@ addonTestFunc()
 	suite->addTest(HvifWriterTest::suite());
 	suite->addTest(JsonOutlineTest::suite());
 	suite->addTest(JsonTest::suite());
+	suite->addTest(KeyStoreIdentifiersTest::suite());
 	suite->addTest(LineDiffTest::suite());
 	suite->addTest(MakefileGeneratorTest::suite());
 	suite->addTest(MarkedlyAdapterTest::suite());
@@ -105,6 +108,7 @@ addonTestFunc()
 	suite->addTest(ProjectTemplatesTest::suite());
 	suite->addTest(RecentPathsTest::suite());
 	suite->addTest(SchemeEditTest::suite());
+	suite->addTest(SettingsDirectoryTest::suite());
 	suite->addTest(SseParserTest::suite());
 	suite->addTest(SymbolIndexTest::suite());
 	suite->addTest(SymbolScannerTest::suite());

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef GDB_MI_H
@@ -10,7 +10,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // A parser for the output records of GDB's machine interface (GDB/MI).
@@ -79,7 +79,7 @@ struct MiRecord {
 bool			ParseMiLine(const std::string& line, MiRecord& out);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // GDB_MI_H

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -17,7 +17,7 @@
 #include "PreviewSync.h"
 
 
-using namespace HaikuCode;
+using namespace HiLo;
 
 
 // Two headings in a document of 40 lines and a preview of 500 bytes.

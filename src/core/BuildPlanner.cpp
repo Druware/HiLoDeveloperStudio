@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -15,7 +15,7 @@
 #include "MakefileGenerator.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static std::string
@@ -241,4 +241,4 @@ BuildPlanner::RunCommand(const Project& project, const Scheme& scheme,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

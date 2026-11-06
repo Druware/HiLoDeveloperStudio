@@ -3,25 +3,26 @@ Markedly Commercial Licence
 
 This package contains code from Markedly, a Markdown editor by Druware
 Software Designs (Copyright 2026 Druware Software Designs): the portable
-Markdown kit and the Haiku preview that HaikuCode's Markdown preview is
-built on. Markedly is offered under two licences, the MIT License or a
-commercial licence. The choice and what each option asks are described in
-COPYING-markedly, installed with this package's documentation under
-documentation/packages/haikucode, next to the MIT License text
+Markdown kit and the Haiku preview that HiLo Developer Studio's Markdown
+preview is built on. Markedly is offered under two licences, the MIT
+License or a commercial licence. The choice and what each option asks are
+described in COPYING-markedly, installed with this package's documentation
+under documentation/packages/hilo, next to the MIT License text
 (LICENSE-markedly).
 
-Druware Software Designs, which owns both HaikuCode and Markedly, includes
-that code in the HaikuCode binaries it distributes under the commercial
-licence, not under the MIT License. The permissions of the MIT License
-therefore do not come with this package for that code. The terms on which
-this package may be used and passed on are those Druware Software Designs
-states when it provides the package; while no such terms have been
-published, the package is provided only to people who have been given
-access to its private repository. Contact: dru@druware.com.
+Druware Software Designs, which owns both HiLo Developer Studio and
+Markedly, includes that code in the HiLo Developer Studio binaries it
+distributes under the commercial licence, not under the MIT License. The
+permissions of the MIT License therefore do not come with this package for
+that code. The terms on which this package may be used and passed on are
+those Druware Software Designs states when it provides the package; while
+no such terms have been published, the package is provided only to people
+who have been given access to its private repository. Contact:
+dru@druware.com.
 
-HaikuCode's own code is under the MIT License (LICENSE, in the same
-documentation directory), and md4c, the Markdown parser Markedly uses, is
-MIT as well (LICENSE-md4c.md there).
+HiLo Developer Studio's own code is under the MIT License (LICENSE, in the
+same documentation directory), and md4c, the Markdown parser Markedly
+uses, is MIT as well (LICENSE-md4c.md there).
 
 This file states which of Markedly's two options applies to this package.
 It is not the licence terms themselves, and it is not legal advice.

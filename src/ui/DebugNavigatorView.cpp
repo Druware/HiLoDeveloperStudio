@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -19,7 +19,7 @@
 
 // "level  function — file:line", with the file's leaf name.
 static BString
-FrameLabel(const HaikuCode::StackFrame& frame)
+FrameLabel(const HiLo::StackFrame& frame)
 {
 	BString label;
 	label << frame.level << "  "
@@ -67,11 +67,11 @@ DebugNavigatorView::AttachedToWindow()
 
 
 void
-DebugNavigatorView::SetFrames(const std::vector<HaikuCode::StackFrame>& frames)
+DebugNavigatorView::SetFrames(const std::vector<HiLo::StackFrame>& frames)
 {
 	Clear();
 	fFrames = frames;
-	for (const HaikuCode::StackFrame& frame : fFrames) {
+	for (const HiLo::StackFrame& frame : fFrames) {
 		BStringItem* item = new (std::nothrow) BStringItem(
 			FrameLabel(frame).String());
 		if (item != NULL && !fListView->AddItem(item))
@@ -89,7 +89,7 @@ DebugNavigatorView::Clear()
 }
 
 
-const HaikuCode::StackFrame*
+const HiLo::StackFrame*
 DebugNavigatorView::FrameAt(int32 index) const
 {
 	if (index < 0 || index >= (int32)fFrames.size())

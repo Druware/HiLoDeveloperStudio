@@ -1,8 +1,8 @@
 # UnitTestDemo
 
-A small HaikuCode project that exists to exercise the less common paths of the Tests navigator, again and again, on Haiku: a failing test, a crashing test (the ERROR path), a test that never finishes (for Stop) and two unit-test targets (for queued target runs). It has no application target and does nothing useful on its own.
+A small HiLo project that exists to exercise the less common paths of the Tests navigator, again and again, on Haiku: a failing test, a crashing test (the ERROR path), a test that never finishes (for Stop) and two unit-test targets (for queued target runs). It has no application target and does nothing useful on its own.
 
-The project was generated with the core's own `CreateUnitTestTarget` (the same code as File > New Unit Test Target...), so `UnitTestDemo.hcproj` is in the writer's canonical form and the two `TestRunner.cpp` files are exactly as generated. Only the `<Name>Test.h` and `<Name>Test.cpp` files were edited by hand.
+The project was generated with the core's own `CreateUnitTestTarget` (the same code as File > New Unit Test Target...), so `UnitTestDemo.hiloproj` is in the writer's canonical form and the two `TestRunner.cpp` files are exactly as generated. Only the `<Name>Test.h` and `<Name>Test.cpp` files were edited by hand.
 
 ## Requirements
 

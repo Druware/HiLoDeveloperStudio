@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef BREAKPOINT_STORE_H
@@ -19,7 +19,7 @@ class BMessage;
 
 
 // The breakpoints of all projects: absolute path to 1-based line numbers,
-// for each project file (see HaikuCode::BreakpointTable). Everything except
+// for each project file (see HiLo::BreakpointTable). Everything except
 // Load() and Save() works on the project that SetProject() selects.
 class BreakpointStore {
 public:
@@ -51,7 +51,7 @@ public:
 									// (1.0.1-alpha) loads with no project.
 
 private:
-			HaikuCode::BreakpointTable fTable;
+			HiLo::BreakpointTable fTable;
 };
 
 

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef DEBUG_AREA_VIEW_H
@@ -44,7 +44,7 @@ public:
 			// Fills the pane with the rows, keeping the scroll position and
 			// the selected row.
 			void				SetVariables(const std::vector<
-									HaikuCode::Variable>& variables);
+									HiLo::Variable>& variables);
 			void				ClearVariables();
 			void				SetDebugControlsEnabled(bool stopped,
 									bool running);

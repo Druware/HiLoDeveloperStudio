@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PROJECT_H
@@ -11,7 +11,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 enum class TargetType {
@@ -147,7 +147,7 @@ bool operator==(const Group& a, const Group& b);
 bool operator==(const Project& a, const Project& b);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // PROJECT_H

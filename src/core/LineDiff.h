@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef LINE_DIFF_H
@@ -10,7 +10,7 @@
 #include <vector>
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // A line diff for the editor's Changes view and its gutter marks: the
@@ -100,7 +100,7 @@ std::string		FormatUnifiedDiff(const LineDiff& diff);
 std::vector<LineChange> ChangedLines(const LineDiff& diff);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // LINE_DIFF_H

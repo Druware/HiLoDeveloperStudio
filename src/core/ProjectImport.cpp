@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -15,7 +15,7 @@
 #include "ProjectEdit.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static const char* kWhitespace = " \t\r\n";
@@ -29,7 +29,7 @@ static const int kMaxIncludeDepth = 32;
 static const int kMaxFindDepth = 32;
 static const size_t kMaxFindEntries = 20000;
 static const size_t kMaxQuotedLength = 60;
-static const char* kCxxLibraryNote = "HaikuCode links C++ targets with g++, "
+static const char* kCxxLibraryNote = "HiLo links C++ targets with g++, "
 	"which adds the C++ standard library";
 
 
@@ -391,7 +391,7 @@ BuildProject(const std::vector<ImportedTarget>& imported,
 			}
 			if (FileRoleForPath(path) != FileRole::Resource) {
 				AddFileWarning(warnings, item.file, item.line, Quoted(item.text)
-					+ " is not a resource definition (.rdef); HaikuCode "
+					+ " is not a resource definition (.rdef); HiLo "
 					"compiles resources with rc, which reads .rdef files");
 			}
 			resources.push_back(path);
@@ -2401,7 +2401,7 @@ JamfileReader::AddTarget(const JamToken& rule, const JamArguments& arguments,
 	if (type == TargetType::UnitTest) {
 		AddUnique(target.libraries, "cppunit");
 		Warn(rule.line, ruleName + " " + jamName + ": imported as a "
-			"unit-test target linked with cppunit; HaikuCode runs it with "
+			"unit-test target linked with cppunit; HiLo runs it with "
 			"its own runner, so its main() must speak the runner protocol "
 			"of the TestRunner.cpp that File > New Unit Test Target... "
 			"generates");
@@ -2917,4 +2917,4 @@ ImportBuildFile(ImportKind kind, const std::string& text,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

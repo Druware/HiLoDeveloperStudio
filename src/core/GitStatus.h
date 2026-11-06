@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef GIT_STATUS_H
@@ -12,7 +12,7 @@
 #include "BuildPlanner.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // git status parsing and commands. The status is read from
@@ -123,7 +123,7 @@ std::string		AddGitIgnorePattern(const std::string& text,
 					const std::string& pattern);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // GIT_STATUS_H

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -17,8 +17,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 // A valid endpoint to change one thing of.
@@ -93,10 +93,10 @@ ChatEndpointTest::TestValidate()
 	endpoint.keyVariable = "";
 	CPPUNIT_ASSERT_MESSAGE(error, ValidateChatEndpoint(endpoint, error));
 
-	// Headers of their own, but not the ones HaikuCode sets.
+	// Headers of their own, but not the ones HiLo sets.
 	endpoint = SampleEndpoint();
 	endpoint.headers = { "HTTP-Referer: https://haiku-os.org",
-		"X-Title:HaikuCode" };
+		"X-Title:HiLo" };
 	CPPUNIT_ASSERT_MESSAGE(error, ValidateChatEndpoint(endpoint, error));
 	endpoint.headers = { "no colon" };
 	CPPUNIT_ASSERT(Refused(endpoint, "Name: value"));
@@ -105,16 +105,16 @@ ChatEndpointTest::TestValidate()
 	endpoint.headers = { "X-Ok: a\r\nX-Injected: b" };
 	CPPUNIT_ASSERT(Refused(endpoint, "Name: value"));
 	endpoint.headers = { "content-type: text/plain" };
-	CPPUNIT_ASSERT(Refused(endpoint, "set by HaikuCode"));
+	CPPUNIT_ASSERT(Refused(endpoint, "set by HiLo"));
 	endpoint.headers = { "Authorization: Basic eA==" };
-	CPPUNIT_ASSERT(Refused(endpoint, "set by HaikuCode"));
+	CPPUNIT_ASSERT(Refused(endpoint, "set by HiLo"));
 	// Without a key of its own, an endpoint may send any authorization.
 	endpoint.auth = ChatEndpointAuth::None;
 	CPPUNIT_ASSERT_MESSAGE(error, ValidateChatEndpoint(endpoint, error));
 	endpoint.auth = ChatEndpointAuth::Header;
 	endpoint.authHeader = "api-key";
 	endpoint.headers = { "API-Key: other" };
-	CPPUNIT_ASSERT(Refused(endpoint, "set by HaikuCode"));
+	CPPUNIT_ASSERT(Refused(endpoint, "set by HiLo"));
 
 	// The query and the token limit.
 	endpoint = SampleEndpoint();

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -91,8 +91,6 @@ enum {
 	kDebugAreaPane
 };
 
-static const char* const kProjectExtension = ".hcproj";
-
 // The largest file the chat reads.
 static const off_t kMaxChatFileBytes = 16 * 1024 * 1024;
 
@@ -162,23 +160,13 @@ ReadFileText(const char* path, std::string& text)
 }
 
 
-static bool
-HasProjectExtension(const char* path)
-{
-	size_t length = strlen(path);
-	size_t extensionLength = strlen(kProjectExtension);
-	return length > extensionLength
-		&& strcmp(path + length - extensionLength, kProjectExtension) == 0;
-}
-
-
 // Gives an opened project file the project file type when it has no type or
 // the generic one that the registrar gave it before the type was installed,
 // so that Tracker shows its icon; any other type is left alone.
 static void
 SetProjectFileType(const char* path)
 {
-	if (!BMimeType(HaikuCode::kProjectFileMimeType).IsInstalled())
+	if (!BMimeType(HiLo::kProjectFileMimeType).IsInstalled())
 		return;
 
 	BNode node(path);
@@ -189,12 +177,12 @@ SetProjectFileType(const char* path)
 	char type[B_MIME_TYPE_LENGTH];
 	if (info.GetType(type) != B_OK)
 		type[0] = '\0';
-	if (!HaikuCode::ProjectFile::ShouldSetType(type))
+	if (!HiLo::ProjectFile::ShouldSetType(type))
 		return;
 
-	status_t status = info.SetType(HaikuCode::kProjectFileMimeType);
+	status_t status = info.SetType(HiLo::kProjectFileMimeType);
 	if (status != B_OK) {
-		fprintf(stderr, "HaikuCode: could not set the type of %s: %s\n",
+		fprintf(stderr, "HiLo: could not set the type of %s: %s\n",
 			path, strerror(status));
 	}
 }
@@ -239,8 +227,8 @@ BuildFileFilter::Filter(const entry_ref* ref, BNode* node,
 		return true;
 	if (node->IsSymLink() && BEntry(ref, true).IsDirectory())
 		return true;
-	return HaikuCode::ImportKindForFileName(ref->name)
-		!= HaikuCode::ImportKind::Unknown;
+	return HiLo::ImportKindForFileName(ref->name)
+		!= HiLo::ImportKind::Unknown;
 }
 
 
@@ -274,7 +262,7 @@ IsPaneVisible(BSplitView* splitView, int32 index)
 
 MainWindow::MainWindow(Settings* settings)
 	:
-	BWindow(_InitialFrame(settings), B_TRANSLATE_SYSTEM_NAME("HaikuCode"),
+	BWindow(_InitialFrame(settings), B_TRANSLATE_SYSTEM_NAME("HiLo"),
 		B_TITLED_WINDOW, B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS
 			| B_QUIT_ON_WINDOW_CLOSE),
 	fSettings(settings),
@@ -542,15 +530,15 @@ MainWindow::MessageReceived(BMessage* message)
 		}
 
 		case kMsgBuild:
-			_StartBuild(HaikuCode::BuildAction::Build, false);
+			_StartBuild(HiLo::BuildAction::Build, false);
 			break;
 
 		case kMsgRun:
-			_StartBuild(HaikuCode::BuildAction::Build, true);
+			_StartBuild(HiLo::BuildAction::Build, true);
 			break;
 
 		case kMsgClean:
-			_StartBuild(HaikuCode::BuildAction::Clean, false);
+			_StartBuild(HiLo::BuildAction::Clean, false);
 			break;
 
 		case kMsgStop:
@@ -561,7 +549,7 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgDebug:
-			_StartBuild(HaikuCode::BuildAction::Build, false, true);
+			_StartBuild(HiLo::BuildAction::Build, false, true);
 			break;
 
 		case kMsgTest:
@@ -589,8 +577,8 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgDebugContinue:
 			if (fDebugging
-				&& fDebugSession.State() == HaikuCode::DebugState::Stopped)
-				_SendDebugCommand(HaikuCode::DebugSession::ContinueCommand());
+				&& fDebugSession.State() == HiLo::DebugState::Stopped)
+				_SendDebugCommand(HiLo::DebugSession::ContinueCommand());
 			break;
 
 		case kMsgDebugPause:
@@ -598,7 +586,7 @@ MainWindow::MessageReceived(BMessage* message)
 			// gdb does not read commands while the target runs; SIGINT to
 			// the inferior alone (not gdb's group) stops it.
 			if (!fDebugging
-				|| fDebugSession.State() != HaikuCode::DebugState::Running)
+				|| fDebugSession.State() != HiLo::DebugState::Running)
 				break;
 			const pid_t inferior = fDebugSession.InferiorPid();
 			if (inferior == 0)
@@ -614,14 +602,14 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgDebugStepOut:
 		{
 			if (!fDebugging
-				|| fDebugSession.State() != HaikuCode::DebugState::Stopped)
+				|| fDebugSession.State() != HiLo::DebugState::Stopped)
 				break;
 			if (message->what == kMsgDebugStepOver)
-				_SendDebugCommand(HaikuCode::DebugSession::StepOverCommand());
+				_SendDebugCommand(HiLo::DebugSession::StepOverCommand());
 			else if (message->what == kMsgDebugStepInto)
-				_SendDebugCommand(HaikuCode::DebugSession::StepIntoCommand());
+				_SendDebugCommand(HiLo::DebugSession::StepIntoCommand());
 			else
-				_SendDebugCommand(HaikuCode::DebugSession::StepOutCommand());
+				_SendDebugCommand(HiLo::DebugSession::StepOutCommand());
 			break;
 		}
 
@@ -646,7 +634,7 @@ MainWindow::MessageReceived(BMessage* message)
 		{
 			const char* object;
 			if (!fDebugging
-				|| fDebugSession.State() != HaikuCode::DebugState::Stopped
+				|| fDebugSession.State() != HiLo::DebugState::Stopped
 				|| message->FindString("object", &object) != B_OK)
 				break;
 			for (const std::string& command : fDebugSession.ExpandVariable(
@@ -751,9 +739,9 @@ MainWindow::MessageReceived(BMessage* message)
 		case kMsgSelectScheme:
 		{
 			const char* name;
-			HaikuCode::Scheme scheme;
+			HiLo::Scheme scheme;
 			if (message->FindString("name", &name) == B_OK && fHasProject
-				&& HaikuCode::FindAvailableScheme(fProject, name, scheme)) {
+				&& HiLo::FindAvailableScheme(fProject, name, scheme)) {
 				_SelectScheme(name);
 			}
 			break;
@@ -995,9 +983,9 @@ MainWindow::MenusBeginning()
 	fRunItem->SetEnabled(fHasProject && idle);
 	fDebugItem->SetEnabled(fHasProject && idle);
 	bool hasUnitTestTarget = false;
-	for (const HaikuCode::Target& target : fProject.targets) {
+	for (const HiLo::Target& target : fProject.targets) {
 		hasUnitTestTarget = hasUnitTestTarget
-			|| target.type == HaikuCode::TargetType::UnitTest;
+			|| target.type == HiLo::TargetType::UnitTest;
 	}
 	fTestItem->SetEnabled(fHasProject && idle && hasUnitTestTarget);
 	fBuildItem->SetEnabled(fHasProject && idle);
@@ -1006,9 +994,9 @@ MainWindow::MenusBeginning()
 	fDeleteAllBreakpointsItem->SetEnabled(!fBreakpoints.All().empty());
 
 	const bool stopped = fDebugging
-		&& fDebugSession.State() == HaikuCode::DebugState::Stopped;
+		&& fDebugSession.State() == HiLo::DebugState::Stopped;
 	const bool running = fDebugging
-		&& fDebugSession.State() == HaikuCode::DebugState::Running;
+		&& fDebugSession.State() == HiLo::DebugState::Running;
 	fDebugContinueItem->SetEnabled(stopped);
 	fDebugPauseItem->SetEnabled(running);
 	fDebugStepOverItem->SetEnabled(stopped);
@@ -1064,7 +1052,7 @@ MainWindow::QuitRequested()
 	if (fAction != kNoAction)
 		_Stop();
 	if (fDebugging)
-		_SendDebugCommand(HaikuCode::DebugSession::ExitCommand());
+		_SendDebugCommand(HiLo::DebugSession::ExitCommand());
 
 	// The application saves the settings once all windows have quit.
 	fSettings->SetWindowFrame(Frame());
@@ -1281,8 +1269,8 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Help"));
-	AddMenuItem(menu, B_TRANSLATE("HaikuCode Help"), kMsgShowHelp);
-	AddMenuItem(menu, B_TRANSLATE("About HaikuCode"), B_ABOUT_REQUESTED)
+	AddMenuItem(menu, B_TRANSLATE("HiLo Help"), kMsgShowHelp);
+	AddMenuItem(menu, B_TRANSLATE("About HiLo"), B_ABOUT_REQUESTED)
 		->SetTarget(be_app);
 	menuBar->AddItem(menu);
 
@@ -1305,7 +1293,7 @@ void
 MainWindow::_HandleRef(const entry_ref& ref)
 {
 	BPath path(&ref);
-	if (path.InitCheck() == B_OK && HasProjectExtension(path.Path()))
+	if (path.InitCheck() == B_OK && HiLo::IsProjectFileName(path.Path()))
 		_OpenProject(path.Path());
 	else if (_OpenRef(ref) == B_OK && path.InitCheck() == B_OK)
 		_AddRecentPath(path.Path());
@@ -1353,7 +1341,7 @@ MainWindow::_SaveDocument(DocumentView* document)
 	if (status == B_OK) {
 		fNavigator->SymbolsNavigator()->Refresh();
 		fNavigator->SourceControlNavigator()->Refresh();
-		// Picks up a runner built outside HaikuCode.
+		// Picks up a runner built outside HiLo.
 		_SetTestsProject();
 		// The document may be the project file itself.
 		_CheckProjectFile();
@@ -1479,7 +1467,7 @@ MainWindow::_ShowImportPanel()
 }
 
 
-// Writes <directory>/<project name>.hcproj next to the build file, unless
+// Writes <directory>/<project name>.hiloproj next to the build file, unless
 // that exists, and opens it as File > Open does. The importer's warnings go
 // to the console.
 void
@@ -1510,19 +1498,19 @@ MainWindow::_ImportBuildFile(const entry_ref& ref)
 
 	std::string error;
 	std::vector<std::string> warnings;
-	HaikuCode::Project project;
+	HiLo::Project project;
 	bool imported = false;
 	if (status != B_OK)
 		error = strerror(status);
 	else {
 		const std::string directoryPath = directory.Path();
-		HaikuCode::ImportFileExists fileExists
+		HiLo::ImportFileExists fileExists
 			= [&directoryPath](const std::string& relativePath) {
 				const std::string candidate = relativePath[0] == '/'
 					? relativePath : directoryPath + "/" + relativePath;
 				return BEntry(candidate.c_str()).Exists();
 			};
-		HaikuCode::ImportReadFile readFile
+		HiLo::ImportReadFile readFile
 			= [&directoryPath](const std::string& relativePath,
 				std::string& fileText) {
 				const std::string path = directoryPath + "/" + relativePath;
@@ -1533,7 +1521,7 @@ MainWindow::_ImportBuildFile(const entry_ref& ref)
 				fileText.assign(size, '\0');
 				return size == 0 || file.Read(&fileText[0], size) == size;
 			};
-		HaikuCode::ImportListDirectory listDirectory
+		HiLo::ImportListDirectory listDirectory
 			= [&directoryPath](const std::string& relativeDirectory) {
 				const std::string path = relativeDirectory[0] == '/'
 					? relativeDirectory
@@ -1550,15 +1538,16 @@ MainWindow::_ImportBuildFile(const entry_ref& ref)
 				}
 				return names;
 			};
-		imported = HaikuCode::ImportBuildFile(
-			HaikuCode::ImportKindForFileName(ref.name), text,
+		imported = HiLo::ImportBuildFile(
+			HiLo::ImportKindForFileName(ref.name), text,
 			directory.Leaf(), project, warnings, error, fileExists,
 			listDirectory, readFile);
 	}
 
 	std::string projectPath;
 	if (imported) {
-		const std::string projectFileName = project.name + kProjectExtension;
+		const std::string projectFileName = project.name + "."
+			+ HiLo::kProjectFileExtension;
 		projectPath = std::string(directory.Path()) + "/" + projectFileName;
 		if (BEntry(projectPath.c_str()).Exists()) {
 			BString alert(B_TRANSLATE("%file% already exists in %directory%. "
@@ -1568,7 +1557,7 @@ MainWindow::_ImportBuildFile(const entry_ref& ref)
 			_ShowAlert(alert.String());
 			return;
 		}
-		if (HaikuCode::ProjectFile::Save(project, projectPath, error)) {
+		if (HiLo::ProjectFile::Save(project, projectPath, error)) {
 			BString line(B_TRANSLATE("Imported %name% as %project%"));
 			line.ReplaceFirst("%name%", ref.name);
 			line.ReplaceFirst("%project%", projectFileName.c_str());
@@ -1650,7 +1639,7 @@ MainWindow::_SetPaneLayout(MarkdownLayout layout)
 		return;
 
 	document->SetPaneLayout(layout);
-	if (document->Language() == HaikuCode::SourceLanguage::Json) {
+	if (document->Language() == HiLo::SourceLanguage::Json) {
 		fSettings->SetJsonPaneLayout(layout);
 		fEditor->SetJsonPaneLayout(layout);
 	} else {
@@ -1682,7 +1671,7 @@ MainWindow::_ShowHelp()
 		executableDirectory = parent.Path();
 	}
 
-	const std::vector<std::string> paths = HaikuCode::HelpSearchPaths(
+	const std::vector<std::string> paths = HiLo::HelpSearchPaths(
 		systemDocumentation, userDocumentation, executableDirectory);
 	for (const std::string& candidate : paths) {
 		BEntry entry(candidate.c_str(), true);
@@ -1693,7 +1682,7 @@ MainWindow::_ShowHelp()
 		}
 	}
 
-	_Log(B_TRANSLATE("Could not find the HaikuCode user guide. Tried:"));
+	_Log(B_TRANSLATE("Could not find the HiLo user guide. Tried:"));
 	for (const std::string& candidate : paths)
 		_Log(candidate.c_str());
 }
@@ -1702,9 +1691,9 @@ MainWindow::_ShowHelp()
 void
 MainWindow::_OpenProject(const char* path)
 {
-	HaikuCode::Project project;
+	HiLo::Project project;
 	std::string error;
-	if (!HaikuCode::ProjectFile::Load(path, project, error)) {
+	if (!HiLo::ProjectFile::Load(path, project, error)) {
 		BString line(B_TRANSLATE("Could not open project \"%path%\": "
 			"%error%"));
 		line.ReplaceFirst("%path%", path);
@@ -1725,7 +1714,7 @@ MainWindow::_OpenProject(const char* path)
 	fBreakpoints.SetProject(path);
 	_ShowBreakpoints();
 
-	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HaikuCode"));
+	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HiLo"));
 	title.ReplaceFirst("%name%", fProject.name.c_str());
 	SetTitle(title.String());
 
@@ -1750,7 +1739,7 @@ void
 MainWindow::_AddRecentPath(const char* path)
 {
 	fSettings->SetRecentPaths(
-		HaikuCode::AddRecentPath(fSettings->RecentPaths(), path));
+		HiLo::AddRecentPath(fSettings->RecentPaths(), path));
 	_UpdateRecentMenu();
 }
 
@@ -1760,14 +1749,14 @@ MainWindow::_AddRecentPath(const char* path)
 void
 MainWindow::_UpdateRecentMenu()
 {
-	const std::vector<std::string> paths = HaikuCode::ExistingRecentPaths(
+	const std::vector<std::string> paths = HiLo::ExistingRecentPaths(
 		fSettings->RecentPaths(), [](const std::string& path) {
 			return BEntry(path.c_str()).Exists();
 		});
 	fSettings->SetRecentPaths(paths);
 
 	const std::vector<std::string> labels
-		= HaikuCode::RecentPathLabels(paths);
+		= HiLo::RecentPathLabels(paths);
 	for (int32 i = fRecentMenu->CountItems() - 1; i >= 0; i--)
 		delete fRecentMenu->RemoveItem(i);
 	for (size_t i = 0; i < paths.size(); i++) {
@@ -1803,10 +1792,10 @@ MainWindow::_CloseProject()
 	fSettings->SetCollapsedGroups(fProjectFilePath.String(),
 		fNavigator->ProjectNavigator()->CollapsedGroups());
 
-	fProject = HaikuCode::Project();
+	fProject = HiLo::Project();
 	fHasProject = false;
 	fProjectFilePath = "";
-	fProjectStamp = HaikuCode::FileStamp();
+	fProjectStamp = HiLo::FileStamp();
 	fActiveScheme = "";
 	fBreakpoints.SetProject("");
 
@@ -1832,7 +1821,7 @@ MainWindow::_CloseProject()
 	fErrorCount = 0;
 	fWarningCount = 0;
 	_SetSchemes();
-	SetTitle(B_TRANSLATE_SYSTEM_NAME("HaikuCode"));
+	SetTitle(B_TRANSLATE_SYSTEM_NAME("HiLo"));
 }
 
 
@@ -1861,15 +1850,24 @@ MainWindow::_ShowNewProjectWindow()
 }
 
 
+// A project read from a .hcproj is saved as the .hiloproj next to it, which
+// is its file from then on; the .hcproj stays as it was.
 bool
 MainWindow::_SaveProject()
 {
 	if (!_ConfirmProjectOverwrite())
 		return false;
 
+	const std::string savePath
+		= HiLo::ProjectFileSavePath(fProjectFilePath.String());
+	const bool newFile = savePath != fProjectFilePath.String();
+	if (newFile && !_ConfirmProjectFileReplace(savePath.c_str()))
+		return false;
+
 	std::string error;
-	if (HaikuCode::ProjectFile::Save(fProject, fProjectFilePath.String(),
-			error)) {
+	if (HiLo::ProjectFile::Save(fProject, savePath, error)) {
+		if (newFile)
+			_UseProjectFile(savePath.c_str());
 		_ReadProjectStamp(fProjectStamp);
 		// The file list or the working tree changed.
 		fNavigator->FindNavigator()->SetProject(fProject);
@@ -1889,12 +1887,67 @@ MainWindow::_SaveProject()
 }
 
 
+// Before a project read from a .hcproj is first saved as the .hiloproj at
+// path: when that exists already, the user chooses whether it is replaced.
+// Cancel is the default and the escape button. True when the save may go
+// on.
+bool
+MainWindow::_ConfirmProjectFileReplace(const char* path)
+{
+	if (!BEntry(path).Exists())
+		return true;
+
+	BString text(B_TRANSLATE("HiLo saves %old% as %new% from now on, and "
+		"%new% exists already. Replace it? %old% stays as it is."));
+	text.ReplaceAll("%old%", BPath(fProjectFilePath.String()).Leaf());
+	text.ReplaceAll("%new%", BPath(path).Leaf());
+	BAlert* alert = new (std::nothrow) BAlert(
+		B_TRANSLATE("Project File Exists"), text.String(),
+		B_TRANSLATE("Replace"), B_TRANSLATE("Cancel"), NULL,
+		B_WIDTH_AS_USUAL, B_WARNING_ALERT);
+	if (alert != NULL) {
+		alert->SetShortcut(1, B_ESCAPE);
+		if (alert->Go() == 0)
+			return true;
+	}
+
+	_Log(B_TRANSLATE("The project was not saved."));
+	return false;
+}
+
+
+// Makes path, where the project was just saved in place of its .hcproj, the
+// project's file: its breakpoints, the last project and the recent projects
+// follow it.
+void
+MainWindow::_UseProjectFile(const char* path)
+{
+	BString line(B_TRANSLATE("Saved the project as %new%; %old% was left as "
+		"it was."));
+	line.ReplaceFirst("%new%", path);
+	line.ReplaceFirst("%old%", fProjectFilePath.String());
+
+	const std::vector<BreakpointStore::Breakpoint> breakpoints
+		= fBreakpoints.All();
+	fProjectFilePath = path;
+	fBreakpoints.SetProject(path);
+	for (const BreakpointStore::Breakpoint& breakpoint : breakpoints)
+		fBreakpoints.Set(breakpoint.path.String(), breakpoint.line);
+	_RefreshBreakpoints();
+
+	SetProjectFileType(path);
+	fSettings->SetLastProject(path);
+	_AddRecentPath(path);
+	_Log(line.String());
+}
+
+
 // Whole seconds and the size, as the editor stamps its documents; a missing
 // file gives a stamp that does not exist.
 status_t
-MainWindow::_ReadProjectStamp(HaikuCode::FileStamp& stamp) const
+MainWindow::_ReadProjectStamp(HiLo::FileStamp& stamp) const
 {
-	stamp = HaikuCode::FileStamp();
+	stamp = HiLo::FileStamp();
 	BNode node(fProjectFilePath.String());
 	status_t status = node.InitCheck();
 	if (status == B_ENTRY_NOT_FOUND)
@@ -1923,7 +1976,7 @@ MainWindow::_CheckProjectFile()
 	if (!fHasProject)
 		return;
 
-	HaikuCode::FileStamp current;
+	HiLo::FileStamp current;
 	if (_ReadProjectStamp(current) != B_OK || current == fProjectStamp)
 		return;
 	if (!current.exists) {
@@ -1938,23 +1991,23 @@ MainWindow::_CheckProjectFile()
 }
 
 
-// Before a save: when the file changed on disk since HaikuCode read or
+// Before a save: when the file changed on disk since HiLo read or
 // wrote it, the user chooses between the file, which drops the change just
-// made in HaikuCode, and HaikuCode's version, which drops the other one.
+// made in HiLo, and HiLo's version, which drops the other one.
 // Reload is the default and the escape button. True when the save may go
 // on.
 bool
 MainWindow::_ConfirmProjectOverwrite()
 {
-	HaikuCode::FileStamp current;
+	HiLo::FileStamp current;
 	if (_ReadProjectStamp(current) != B_OK || !current.exists
 		|| !fProjectStamp.exists || current == fProjectStamp) {
 		return true;
 	}
 
-	BString text(B_TRANSLATE("%name% was changed on disk since HaikuCode "
+	BString text(B_TRANSLATE("%name% was changed on disk since HiLo "
 		"read it. Reload it and drop the change you just made, or overwrite "
-		"it with HaikuCode's version?"));
+		"it with HiLo's version?"));
 	text.ReplaceFirst("%name%", BPath(fProjectFilePath.String()).Leaf());
 	BAlert* alert = new (std::nothrow) BAlert(
 		B_TRANSLATE("Project Changed on Disk"), text.String(),
@@ -1980,11 +2033,11 @@ MainWindow::_ConfirmProjectOverwrite()
 void
 MainWindow::_ReloadProject()
 {
-	HaikuCode::FileStamp stamp;
+	HiLo::FileStamp stamp;
 	_ReadProjectStamp(stamp);
-	HaikuCode::Project project;
+	HiLo::Project project;
 	std::string error;
-	const bool loaded = HaikuCode::ProjectFile::Load(
+	const bool loaded = HiLo::ProjectFile::Load(
 		fProjectFilePath.String(), project, error);
 	fProjectStamp = stamp;
 	if (!loaded) {
@@ -1999,7 +2052,7 @@ MainWindow::_ReloadProject()
 	const std::vector<std::vector<std::string>> collapsed
 		= fNavigator->ProjectNavigator()->CollapsedGroups();
 	fProject = project;
-	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HaikuCode"));
+	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HiLo"));
 	title.ReplaceFirst("%name%", fProject.name.c_str());
 	SetTitle(title.String());
 
@@ -2032,13 +2085,13 @@ MainWindow::_RefreshProjectTree()
 }
 
 
-const HaikuCode::Group*
+const HiLo::Group*
 MainWindow::_FindGroup(const std::vector<std::string>& path) const
 {
-	const HaikuCode::Group* group = &fProject.rootGroup;
+	const HiLo::Group* group = &fProject.rootGroup;
 	for (const std::string& name : path) {
-		const HaikuCode::Group* child = NULL;
-		for (const HaikuCode::Group& candidate : group->groups) {
+		const HiLo::Group* child = NULL;
+		for (const HiLo::Group& candidate : group->groups) {
 			if (candidate.name == name) {
 				child = &candidate;
 				break;
@@ -2056,7 +2109,7 @@ MainWindow::_FindGroup(const std::vector<std::string>& path) const
 std::string
 MainWindow::_DefaultTargetName() const
 {
-	HaikuCode::Scheme scheme;
+	HiLo::Scheme scheme;
 	if (_ActiveScheme(scheme))
 		return scheme.targetName;
 	if (!fProject.targets.empty())
@@ -2134,7 +2187,7 @@ MainWindow::_CreateFile(const char* name,
 	}
 
 	std::string error;
-	if (!HaikuCode::AddFile(fProject, relativePath.String(),
+	if (!HiLo::AddFile(fProject, relativePath.String(),
 			_DefaultTargetName(), group, error)) {
 		BString line(B_TRANSLATE("Could not add \"%path%\" to the project: "
 			"%error%"));
@@ -2163,7 +2216,7 @@ MainWindow::_CreateGroup(const char* name,
 		return;
 
 	std::string error;
-	if (!HaikuCode::AddGroup(fProject, parent, name, error)) {
+	if (!HiLo::AddGroup(fProject, parent, name, error)) {
 		BString line(B_TRANSLATE("Could not add group \"%name%\": %error%"));
 		line.ReplaceFirst("%name%", name);
 		line.ReplaceFirst("%error%", error.c_str());
@@ -2189,7 +2242,7 @@ MainWindow::_CreateUnitTestTarget(const char* name)
 		return;
 
 	std::string error;
-	if (!HaikuCode::CreateUnitTestTarget(fProject, name, error)) {
+	if (!HiLo::CreateUnitTestTarget(fProject, name, error)) {
 		BString line(B_TRANSLATE("Could not add unit-test target "
 			"\"%name%\": %error%"));
 		line.ReplaceFirst("%name%", name);
@@ -2265,7 +2318,7 @@ MainWindow::_AddFiles(BMessage* message)
 		BPath path(&ref);
 		std::string relativePath;
 		if (path.InitCheck() != B_OK
-			|| !HaikuCode::RelativeProjectPath(fProject, path.Path(),
+			|| !HiLo::RelativeProjectPath(fProject, path.Path(),
 				relativePath)) {
 			BString line(B_TRANSLATE("\"%path%\" is outside the project "
 				"directory."));
@@ -2276,7 +2329,7 @@ MainWindow::_AddFiles(BMessage* message)
 		}
 
 		std::string error;
-		if (!HaikuCode::AddFile(fProject, relativePath,
+		if (!HiLo::AddFile(fProject, relativePath,
 				_DefaultTargetName(), group, error)) {
 			BString line(B_TRANSLATE("Could not add \"%path%\" to the "
 				"project: %error%"));
@@ -2306,7 +2359,7 @@ MainWindow::_RemoveSelectedFile()
 
 	const std::string relativePath = item->RelativePath();
 	const std::vector<std::string> group = item->GroupPath();
-	if (!HaikuCode::RemoveFile(fProject, relativePath)) {
+	if (!HiLo::RemoveFile(fProject, relativePath)) {
 		BString line(B_TRANSLATE("\"%path%\" is not in the project."));
 		line.ReplaceFirst("%path%", relativePath.c_str());
 		_Log(line.String());
@@ -2328,14 +2381,14 @@ MainWindow::_DeleteSelectedGroup()
 		return;
 
 	const std::vector<std::string> path = item->GroupPath();
-	const HaikuCode::Group* group = _FindGroup(path);
+	const HiLo::Group* group = _FindGroup(path);
 	if (group != NULL && (!group->files.empty() || !group->groups.empty())) {
 		_Log(B_TRANSLATE("Group is not empty."));
 		return;
 	}
 
 	std::string error;
-	if (!HaikuCode::RemoveGroup(fProject, path, error)) {
+	if (!HiLo::RemoveGroup(fProject, path, error)) {
 		BString line(B_TRANSLATE("Could not delete the group: %error%"));
 		line.ReplaceFirst("%error%", error.c_str());
 		_Log(line.String());
@@ -2364,7 +2417,7 @@ MainWindow::_ToggleTargetMembership(BMessage* message)
 	}
 
 	std::string error;
-	if (!HaikuCode::SetTargetMembership(fProject, path, target, member,
+	if (!HiLo::SetTargetMembership(fProject, path, target, member,
 			error)) {
 		BString line(B_TRANSLATE("Could not change the membership of "
 			"\"%path%\": %error%"));
@@ -2412,7 +2465,7 @@ MainWindow::_ShowInspectorFile(const char* path)
 
 	std::string relativePath;
 	if (fHasProject
-		&& HaikuCode::RelativeProjectPath(fProject, path, relativePath))
+		&& HiLo::RelativeProjectPath(fProject, path, relativePath))
 		fInspector->SetProjectFile(&fProject, relativePath.c_str());
 	else
 		fInspector->SetProjectFile(NULL, NULL);
@@ -2459,7 +2512,7 @@ SplitWords(const char* text)
 
 // An empty value unsets a build setting.
 static void
-StoreSetting(HaikuCode::Settings& settings, const char* name,
+StoreSetting(HiLo::Settings& settings, const char* name,
 	const char* value)
 {
 	if (value[0] == '\0')
@@ -2485,8 +2538,8 @@ MainWindow::_ApplyBuildSetting(BMessage* message)
 		return;
 	}
 
-	HaikuCode::Target* target = NULL;
-	for (HaikuCode::Target& candidate : fProject.targets) {
+	HiLo::Target* target = NULL;
+	for (HiLo::Target& candidate : fProject.targets) {
 		if (candidate.name == targetName)
 			target = &candidate;
 	}
@@ -2494,8 +2547,8 @@ MainWindow::_ApplyBuildSetting(BMessage* message)
 	BString error;
 	const BString scopeText(scope);
 	if (scopeText.StartsWith("base:")) {
-		HaikuCode::Configuration* configuration = NULL;
-		for (HaikuCode::Configuration& candidate : fProject.configurations) {
+		HiLo::Configuration* configuration = NULL;
+		for (HiLo::Configuration& candidate : fProject.configurations) {
 			if (candidate.name == scope + strlen("base:"))
 				configuration = &candidate;
 		}
@@ -2507,7 +2560,7 @@ MainWindow::_ApplyBuildSetting(BMessage* message)
 		error = B_TRANSLATE("unknown target");
 	} else if (scopeText.StartsWith("configuration:")) {
 		const std::string configuration = scope + strlen("configuration:");
-		HaikuCode::Settings& settings
+		HiLo::Settings& settings
 			= target->configurationSettings[configuration];
 		StoreSetting(settings, setting, value);
 		// No empty selector blocks in the project file.
@@ -2515,7 +2568,7 @@ MainWindow::_ApplyBuildSetting(BMessage* message)
 			target->configurationSettings.erase(configuration);
 	} else if (scopeText == "target") {
 		if (strcmp(setting, "type") == 0) {
-			if (!HaikuCode::TargetTypeFromName(value, target->type))
+			if (!HiLo::TargetTypeFromName(value, target->type))
 				error = B_TRANSLATE("unknown target type");
 		} else if (strcmp(setting, "signature") == 0)
 			target->signature = value;
@@ -2556,7 +2609,7 @@ MainWindow::_ToggleBreakpoint(const char* path, int32 line)
 
 	if (on) {
 		_SendDebugCommand(
-			HaikuCode::DebugSession::BreakInsertCommand(path, line));
+			HiLo::DebugSession::BreakInsertCommand(path, line));
 		return;
 	}
 	_DeleteBreakpoint(path, line);
@@ -2582,10 +2635,10 @@ MainWindow::_DeleteBreakpoint(const char* path, int32 line)
 	if (!fDebugging)
 		return;
 
-	for (const HaikuCode::Breakpoint& breakpoint
+	for (const HiLo::Breakpoint& breakpoint
 			: fDebugSession.Breakpoints()) {
 		if (breakpoint.line == line && SameFile(breakpoint.file, path)) {
-			_SendDebugCommand(HaikuCode::DebugSession::BreakDeleteCommand(
+			_SendDebugCommand(HiLo::DebugSession::BreakDeleteCommand(
 				breakpoint.number));
 		}
 	}
@@ -2596,9 +2649,9 @@ void
 MainWindow::_DeleteAllBreakpoints()
 {
 	if (fDebugging) {
-		for (const HaikuCode::Breakpoint& breakpoint
+		for (const HiLo::Breakpoint& breakpoint
 				: fDebugSession.Breakpoints()) {
-			_SendDebugCommand(HaikuCode::DebugSession::BreakDeleteCommand(
+			_SendDebugCommand(HiLo::DebugSession::BreakDeleteCommand(
 				breakpoint.number));
 		}
 	}
@@ -2682,20 +2735,20 @@ MainWindow::_ConsoleInput(const char* text)
 void
 MainWindow::_StartDebugging()
 {
-	const HaikuCode::Scheme& scheme = fActionScheme;
-	const HaikuCode::Target* target = fProject.FindTarget(scheme.targetName);
-	const HaikuCode::Configuration* configuration = fProject.FindConfiguration(
-		scheme.ConfigurationName(HaikuCode::SchemeAction::Debug));
+	const HiLo::Scheme& scheme = fActionScheme;
+	const HiLo::Target* target = fProject.FindTarget(scheme.targetName);
+	const HiLo::Configuration* configuration = fProject.FindConfiguration(
+		scheme.ConfigurationName(HiLo::SchemeAction::Debug));
 	if (target == NULL || configuration == NULL || fDebugRunner == NULL)
 		return;
 	if (!_CheckLaunchable(*target))
 		return;
 
-	HaikuCode::BuildPlanner planner;
-	HaikuCode::Command command = HaikuCode::DebugSession::LaunchCommand("gdb",
-		planner.RunCommand(fProject, scheme, HaikuCode::SchemeAction::Debug));
+	HiLo::BuildPlanner planner;
+	HiLo::Command command = HiLo::DebugSession::LaunchCommand("gdb",
+		planner.RunCommand(fProject, scheme, HiLo::SchemeAction::Debug));
 
-	fDebugSession = HaikuCode::DebugSession();
+	fDebugSession = HiLo::DebugSession();
 	fDebugExecFailed = false;
 	fDebugStoppedOnce = false;
 
@@ -2712,13 +2765,13 @@ MainWindow::_StartDebugging()
 	fDebugging = true;
 	_UpdateStopButton();
 	fDebugTargetName = target->name.c_str();
-	for (const std::string& setup : HaikuCode::DebugSession::SetupCommands())
+	for (const std::string& setup : HiLo::DebugSession::SetupCommands())
 		_SendDebugCommand(setup);
 	for (const BreakpointStore::Breakpoint& breakpoint : fBreakpoints.All()) {
-		_SendDebugCommand(HaikuCode::DebugSession::BreakInsertCommand(
+		_SendDebugCommand(HiLo::DebugSession::BreakInsertCommand(
 			breakpoint.path.String(), breakpoint.line));
 	}
-	_SendDebugCommand(HaikuCode::DebugSession::RunCommand());
+	_SendDebugCommand(HiLo::DebugSession::RunCommand());
 
 	BString activity(B_TRANSLATE("Debugging %target%"));
 	activity.ReplaceFirst("%target%", fDebugTargetName.String());
@@ -2742,28 +2795,28 @@ MainWindow::_DebugOutput(const char* line)
 	if (strstr(line, "cannot execute 'gdb'") != NULL)
 		fDebugExecFailed = true;
 
-	for (const HaikuCode::DebugEvent& event : fDebugSession.HandleLine(line))
+	for (const HiLo::DebugEvent& event : fDebugSession.HandleLine(line))
 		_HandleDebugEvent(event);
 
 	// gdb stays when its program exits: once the line's commands are sent,
 	// it is asked to exit, and the session ends in _DebugFinished().
 	if (fDebugging && fDebugStopTimer == NULL
-		&& fDebugSession.State() == HaikuCode::DebugState::Exited) {
+		&& fDebugSession.State() == HiLo::DebugState::Exited) {
 		_StopDebugging();
 	}
 }
 
 
 void
-MainWindow::_HandleDebugEvent(const HaikuCode::DebugEvent& event)
+MainWindow::_HandleDebugEvent(const HiLo::DebugEvent& event)
 {
-	typedef HaikuCode::DebugEvent::Kind Kind;
+	typedef HiLo::DebugEvent::Kind Kind;
 
 	switch (event.kind) {
 		case Kind::StateChanged:
 			// Like Xcode, variables and frames are blank while running; the
 			// execution marker stays until the next stop replaces it.
-			if (event.state == HaikuCode::DebugState::Running) {
+			if (event.state == HiLo::DebugState::Running) {
 				fToolBar->SetActivity(B_TRANSLATE("Running"));
 				fDebugArea->ClearVariables();
 				fNavigator->DebugNavigator()->Clear();
@@ -2773,7 +2826,7 @@ MainWindow::_HandleDebugEvent(const HaikuCode::DebugEvent& event)
 
 		case Kind::StoppedAt:
 		{
-			const HaikuCode::StackFrame& frame = event.frame;
+			const HiLo::StackFrame& frame = event.frame;
 			BString activity;
 			if (!frame.file.empty()) {
 				DocumentView* document
@@ -2794,8 +2847,8 @@ MainWindow::_HandleDebugEvent(const HaikuCode::DebugEvent& event)
 			}
 			fToolBar->SetActivity(activity.String());
 
-			_SendDebugCommand(HaikuCode::DebugSession::FramesCommand());
-			_SendDebugCommand(HaikuCode::DebugSession::VariablesCommand());
+			_SendDebugCommand(HiLo::DebugSession::FramesCommand());
+			_SendDebugCommand(HiLo::DebugSession::VariablesCommand());
 			if (!fDebugStoppedOnce) {
 				fDebugStoppedOnce = true;
 				fMainSplit->SetItemCollapsed(kNavigatorPane, false);
@@ -2870,7 +2923,7 @@ MainWindow::_DebugFinished(int32 exitCode)
 	fDebugStopTimer = NULL;
 	fDebugging = false;
 	_UpdateStopButton();
-	fDebugSession = HaikuCode::DebugSession();
+	fDebugSession = HiLo::DebugSession();
 	_SetExecutionMarker(NULL, 0);
 	fDebugArea->ClearVariables();
 	fNavigator->DebugNavigator()->Clear();
@@ -2888,12 +2941,12 @@ MainWindow::_StopDebugging()
 
 	// A running target first has to stop: gdb only reads the exit command
 	// then. SIGINT goes to the inferior alone, since gdb shares its group.
-	if (fDebugSession.State() == HaikuCode::DebugState::Running) {
+	if (fDebugSession.State() == HiLo::DebugState::Running) {
 		const pid_t inferior = fDebugSession.InferiorPid();
 		if (inferior != 0)
 			fDebugRunner->InterruptChild(inferior);
 	}
-	_SendDebugCommand(HaikuCode::DebugSession::ExitCommand());
+	_SendDebugCommand(HiLo::DebugSession::ExitCommand());
 	delete fDebugStopTimer;
 	BMessage timeout(kMsgDebugStopTimeout);
 	fDebugStopTimer = new (std::nothrow) BMessageRunner(BMessenger(this),
@@ -2905,15 +2958,15 @@ MainWindow::_StopDebugging()
 void
 MainWindow::_SelectDebugFrame(int32 index)
 {
-	const HaikuCode::StackFrame* frame
+	const HiLo::StackFrame* frame
 		= fNavigator->DebugNavigator()->FrameAt(index);
 	if (frame == NULL || !fDebugging)
 		return;
 
 	fDebugSession.SelectFrame(frame->level);
 	_SendDebugCommand(
-		HaikuCode::DebugSession::SelectFrameCommand(frame->level));
-	_SendDebugCommand(HaikuCode::DebugSession::VariablesCommand());
+		HiLo::DebugSession::SelectFrameCommand(frame->level));
+	_SendDebugCommand(HiLo::DebugSession::VariablesCommand());
 	if (!frame->file.empty())
 		_ShowSourceLine(frame->file, frame->line);
 }
@@ -2966,10 +3019,10 @@ MainWindow::_SetExecutionMarker(const char* path, int32 line)
 void
 MainWindow::_UpdateDebugControls()
 {
-	const HaikuCode::DebugState state = fDebugSession.State();
+	const HiLo::DebugState state = fDebugSession.State();
 	fDebugArea->SetDebugControlsEnabled(
-		fDebugging && state == HaikuCode::DebugState::Stopped,
-		fDebugging && state == HaikuCode::DebugState::Running);
+		fDebugging && state == HiLo::DebugState::Stopped,
+		fDebugging && state == HiLo::DebugState::Running);
 }
 
 
@@ -2990,10 +3043,10 @@ MainWindow::_RefreshSchemes(BString activeName)
 {
 	fSchemes.clear();
 	if (fHasProject)
-		fSchemes = HaikuCode::AvailableSchemes(fProject);
+		fSchemes = HiLo::AvailableSchemes(fProject);
 
 	std::vector<std::string> names;
-	for (const HaikuCode::SchemeEntry& entry : fSchemes)
+	for (const HiLo::SchemeEntry& entry : fSchemes)
 		names.push_back(entry.scheme.name);
 	fToolBar->SetSchemes(names);
 	FillSchemeMenu(fSchemeMenu, names);
@@ -3001,8 +3054,8 @@ MainWindow::_RefreshSchemes(BString activeName)
 	fSchemeMenu->Superitem()->SetEnabled(fHasProject);
 
 	fActiveScheme = "";
-	HaikuCode::Scheme scheme;
-	if (HaikuCode::FindAvailableScheme(fProject, activeName.String(),
+	HiLo::Scheme scheme;
+	if (HiLo::FindAvailableScheme(fProject, activeName.String(),
 			scheme)) {
 		_SelectScheme(activeName.String());
 	} else if (!names.empty())
@@ -3015,7 +3068,7 @@ MainWindow::_SelectScheme(const char* name)
 {
 	// Copied first: name may point into the settings being replaced below.
 	fActiveScheme = name;
-	HaikuCode::Scheme scheme;
+	HiLo::Scheme scheme;
 	bool stored = false;
 	_ActiveScheme(scheme, &stored);
 	fToolBar->SetActiveScheme(fActiveScheme.String(), stored);
@@ -3026,12 +3079,12 @@ MainWindow::_SelectScheme(const char* name)
 
 // The active scheme, from the schemes the selector lists.
 bool
-MainWindow::_ActiveScheme(HaikuCode::Scheme& scheme, bool* stored) const
+MainWindow::_ActiveScheme(HiLo::Scheme& scheme, bool* stored) const
 {
 	if (fActiveScheme.IsEmpty())
 		return false;
 
-	for (const HaikuCode::SchemeEntry& entry : fSchemes) {
+	for (const HiLo::SchemeEntry& entry : fSchemes) {
 		if (entry.scheme.name == fActiveScheme.String()) {
 			scheme = entry.scheme;
 			if (stored != NULL)
@@ -3059,7 +3112,7 @@ MainWindow::_ShowSchemeEditor(bool newScheme)
 		return;
 	}
 
-	HaikuCode::Scheme scheme;
+	HiLo::Scheme scheme;
 	bool stored = false;
 	if (!fHasProject || !_ActiveScheme(scheme, &stored)) {
 		_Log(B_TRANSLATE("No scheme is selected."));
@@ -3068,7 +3121,7 @@ MainWindow::_ShowSchemeEditor(bool newScheme)
 
 	std::string originalName = scheme.name;
 	if (newScheme) {
-		scheme = HaikuCode::DefaultScheme(fProject, scheme.targetName);
+		scheme = HiLo::DefaultScheme(fProject, scheme.targetName);
 		originalName.clear();
 		stored = false;
 	}
@@ -3113,15 +3166,15 @@ MainWindow::_SaveScheme(BMessage* message)
 	if (!fHasProject)
 		return;
 
-	HaikuCode::Scheme scheme;
+	HiLo::Scheme scheme;
 	SchemeEditorWindow::FindScheme(*message, scheme);
 	const char* originalName = message->GetString("original", "");
 
-	const HaikuCode::Project before = fProject;
+	const HiLo::Project before = fProject;
 	const BString beforeActive = fActiveScheme;
 	std::string error;
 	std::string savedName;
-	if (!HaikuCode::SaveScheme(fProject, originalName, scheme, error,
+	if (!HiLo::SaveScheme(fProject, originalName, scheme, error,
 			&savedName)) {
 		BString text(B_TRANSLATE("The scheme cannot be saved: %error%"));
 		text.ReplaceFirst("%error%", error.c_str());
@@ -3149,7 +3202,7 @@ MainWindow::_SaveScheme(BMessage* message)
 void
 MainWindow::_AskDeleteScheme()
 {
-	HaikuCode::Scheme scheme;
+	HiLo::Scheme scheme;
 	bool stored = false;
 	if (!fHasProject || !_ActiveScheme(scheme, &stored) || !stored)
 		return;
@@ -3180,7 +3233,7 @@ MainWindow::_DeleteScheme(BMessage* message)
 	if (message->GetInt32("which", 0) != 1 || name == NULL || !fHasProject)
 		return;
 
-	const HaikuCode::Scheme* deleted = fProject.FindScheme(name);
+	const HiLo::Scheme* deleted = fProject.FindScheme(name);
 	if (deleted == NULL)
 		return;
 	const std::string targetName = deleted->targetName;
@@ -3188,10 +3241,10 @@ MainWindow::_DeleteScheme(BMessage* message)
 	// An editor left open on the deleted scheme would store it again on OK.
 	_CloseSchemeEditor();
 
-	const HaikuCode::Project before = fProject;
+	const HiLo::Project before = fProject;
 	const BString beforeActive = fActiveScheme;
 	std::string error;
-	if (!HaikuCode::RemoveScheme(fProject, deletedName, error)) {
+	if (!HiLo::RemoveScheme(fProject, deletedName, error)) {
 		BString text(B_TRANSLATE("The scheme cannot be deleted: %error%"));
 		text.ReplaceFirst("%error%", error.c_str());
 		ShowSchemeAlert(text);
@@ -3199,8 +3252,8 @@ MainWindow::_DeleteScheme(BMessage* message)
 	}
 
 	fActiveScheme = "";
-	for (const HaikuCode::SchemeEntry& entry
-			: HaikuCode::AvailableSchemes(fProject)) {
+	for (const HiLo::SchemeEntry& entry
+			: HiLo::AvailableSchemes(fProject)) {
 		if (entry.scheme.targetName == targetName) {
 			fActiveScheme = entry.scheme.name.c_str();
 			break;
@@ -3253,7 +3306,7 @@ MainWindow::_OpenProjectFile(const char* relativePath, bool asText)
 	if (status == B_OK)
 		status = get_ref_for_path(path.Path(), &ref);
 	if (status == B_OK && (asText
-			|| HaikuCode::OpensInEditor(FileType(path.Path()).String()))) {
+			|| HiLo::OpensInEditor(FileType(path.Path()).String()))) {
 		_OpenRef(ref);
 		return;
 	}
@@ -3460,26 +3513,26 @@ MainWindow::_CheckIdle()
 
 
 void
-MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
+MainWindow::_StartBuild(HiLo::BuildAction action, bool runAfterBuild,
 	bool debugAfterBuild)
 {
 	if (!_CheckIdle())
 		return;
 
-	HaikuCode::Scheme scheme;
+	HiLo::Scheme scheme;
 	if (!_ActiveScheme(scheme)) {
 		_Log(B_TRANSLATE("No scheme is selected."));
 		return;
 	}
 
-	const Action kind = action == HaikuCode::BuildAction::Build
+	const Action kind = action == HiLo::BuildAction::Build
 		? kBuildAction : kCleanAction;
 	// Run and Debug build the configuration they run.
-	HaikuCode::SchemeAction schemeAction = HaikuCode::SchemeAction::Build;
+	HiLo::SchemeAction schemeAction = HiLo::SchemeAction::Build;
 	if (debugAfterBuild)
-		schemeAction = HaikuCode::SchemeAction::Debug;
+		schemeAction = HiLo::SchemeAction::Debug;
 	else if (runAfterBuild)
-		schemeAction = HaikuCode::SchemeAction::Run;
+		schemeAction = HiLo::SchemeAction::Run;
 	if (!_StartSchemeBuild(scheme, schemeAction, action, kind))
 		return;
 
@@ -3491,11 +3544,11 @@ MainWindow::_StartBuild(HaikuCode::BuildAction action, bool runAfterBuild,
 // Builds or cleans the scheme's target as the given action; false when it
 // could not start, after logging why.
 bool
-MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
-	HaikuCode::SchemeAction schemeAction, HaikuCode::BuildAction buildAction,
+MainWindow::_StartSchemeBuild(const HiLo::Scheme& scheme,
+	HiLo::SchemeAction schemeAction, HiLo::BuildAction buildAction,
 	Action action)
 {
-	const bool build = buildAction == HaikuCode::BuildAction::Build;
+	const bool build = buildAction == HiLo::BuildAction::Build;
 	const char* failedActivity = build
 		? B_TRANSLATE("Build Failed") : B_TRANSLATE("Clean Failed");
 	const char* failedLine = build
@@ -3507,7 +3560,7 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 		return false;
 	}
 
-	HaikuCode::BuildPlanner planner;
+	HiLo::BuildPlanner planner;
 	std::string error;
 	status_t status = B_NO_MEMORY;
 	if (fBuildRunner == NULL)
@@ -3518,12 +3571,12 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 	else
 		status = B_ERROR;
 
-	const HaikuCode::Target* target = fProject.FindTarget(scheme.targetName);
-	const HaikuCode::Configuration* configuration
+	const HiLo::Target* target = fProject.FindTarget(scheme.targetName);
+	const HiLo::Configuration* configuration
 		= fProject.FindConfiguration(scheme.ConfigurationName(schemeAction));
 	if (status == B_OK) {
 		// Prepare() has checked that both exist.
-		fBuildDirectory = HaikuCode::BuildPlanner::BuildDirectory(fProject,
+		fBuildDirectory = HiLo::BuildPlanner::BuildDirectory(fProject,
 			*target, *configuration).c_str();
 
 		if (build) {
@@ -3574,13 +3627,13 @@ MainWindow::_StartSchemeBuild(const HaikuCode::Scheme& scheme,
 void
 MainWindow::_StartRun()
 {
-	const HaikuCode::Scheme& scheme = fActionScheme;
-	const HaikuCode::Target* target = fProject.FindTarget(scheme.targetName);
+	const HiLo::Scheme& scheme = fActionScheme;
+	const HiLo::Target* target = fProject.FindTarget(scheme.targetName);
 	if (target == NULL || !_CheckLaunchable(*target))
 		return;
 
-	HaikuCode::BuildPlanner planner;
-	HaikuCode::Command command = planner.RunCommand(fProject, scheme);
+	HiLo::BuildPlanner planner;
+	HiLo::Command command = planner.RunCommand(fProject, scheme);
 	BString productPath = command.arguments.empty()
 		? "" : command.arguments.front().c_str();
 
@@ -3613,9 +3666,9 @@ MainWindow::_StartRun()
 // Run and Debug of a library build it, then say so; the activity keeps the
 // build's result.
 bool
-MainWindow::_CheckLaunchable(const HaikuCode::Target& target)
+MainWindow::_CheckLaunchable(const HiLo::Target& target)
 {
-	if (HaikuCode::CanLaunch(target.type))
+	if (HiLo::CanLaunch(target.type))
 		return true;
 
 	BString line(B_TRANSLATE("%target% is a library: there is nothing to "
@@ -3666,8 +3719,8 @@ MainWindow::_BuildOutput(const char* line)
 	if (fAction != kBuildAction || fStopRequested)
 		return;
 
-	HaikuCode::DiagnosticParser parser;
-	HaikuCode::Diagnostic diagnostic;
+	HiLo::DiagnosticParser parser;
+	HiLo::Diagnostic diagnostic;
 	if (!parser.ParseLine(line, diagnostic))
 		return;
 
@@ -3680,9 +3733,9 @@ MainWindow::_BuildOutput(const char* line)
 			file = path.Path();
 	}
 
-	if (diagnostic.severity == HaikuCode::Severity::Error)
+	if (diagnostic.severity == HiLo::Severity::Error)
 		fErrorCount++;
-	else if (diagnostic.severity == HaikuCode::Severity::Warning)
+	else if (diagnostic.severity == HiLo::Severity::Warning)
 		fWarningCount++;
 
 	fNavigator->IssuesNavigator()->AddIssue(new (std::nothrow) IssueItem(
@@ -3779,7 +3832,7 @@ MainWindow::_RunFinished(int32 exitCode)
 		return;
 	}
 
-	const HaikuCode::Target* target
+	const HiLo::Target* target
 		= fProject.FindTarget(fActionScheme.targetName);
 
 	BString line(B_TRANSLATE("%product% exited with code %code%."));
@@ -3796,10 +3849,10 @@ MainWindow::_RunFinished(int32 exitCode)
 std::string
 MainWindow::_TestConfigurationName() const
 {
-	HaikuCode::Scheme scheme;
+	HiLo::Scheme scheme;
 	if (_ActiveScheme(scheme)) {
 		const std::string& name
-			= scheme.ConfigurationName(HaikuCode::SchemeAction::Test);
+			= scheme.ConfigurationName(HiLo::SchemeAction::Test);
 		if (fProject.FindConfiguration(name) != NULL)
 			return name;
 	}
@@ -3818,14 +3871,14 @@ MainWindow::_SetTestsProject()
 		return;
 
 	TestsNavigatorView* tests = fNavigator->TestsNavigator();
-	const HaikuCode::Configuration* configuration
+	const HiLo::Configuration* configuration
 		= fProject.FindConfiguration(_TestConfigurationName());
 	if (configuration != NULL) {
-		for (const HaikuCode::Target& target : fProject.targets) {
-			if (target.type != HaikuCode::TargetType::UnitTest)
+		for (const HiLo::Target& target : fProject.targets) {
+			if (target.type != HiLo::TargetType::UnitTest)
 				continue;
 			tests->SetProductPath(target.name.c_str(),
-				HaikuCode::BuildPlanner::ProductPath(fProject, target,
+				HiLo::BuildPlanner::ProductPath(fProject, target,
 					*configuration).c_str());
 		}
 	}
@@ -3845,8 +3898,8 @@ MainWindow::_StartTests(BMessage* message)
 	const char* targetName = message->GetString("target", NULL);
 	const char* name = message->GetString("name", "");
 	std::vector<TestRequest> requests;
-	for (const HaikuCode::Target& target : fProject.targets) {
-		if (target.type != HaikuCode::TargetType::UnitTest
+	for (const HiLo::Target& target : fProject.targets) {
+		if (target.type != HiLo::TargetType::UnitTest
 			|| (targetName != NULL && target.name != targetName)) {
 			continue;
 		}
@@ -3877,14 +3930,14 @@ MainWindow::_StartNextTest()
 	const TestRequest request = fTestQueue.front();
 	fTestQueue.erase(fTestQueue.begin());
 
-	fTestScheme = HaikuCode::Scheme();
+	fTestScheme = HiLo::Scheme();
 	fTestScheme.name = request.target;
 	fTestScheme.targetName = request.target;
 	fTestScheme.configurationName = _TestConfigurationName();
 	fTestName = request.name;
 	fTestsRunning = false;
-	if (!_StartSchemeBuild(fTestScheme, HaikuCode::SchemeAction::Test,
-			HaikuCode::BuildAction::Build, kTestAction)) {
+	if (!_StartSchemeBuild(fTestScheme, HiLo::SchemeAction::Test,
+			HiLo::BuildAction::Build, kTestAction)) {
 		fTestQueue.clear();
 	}
 }
@@ -3895,9 +3948,9 @@ MainWindow::_StartNextTest()
 void
 MainWindow::_StartTestRun()
 {
-	const HaikuCode::Target* target
+	const HiLo::Target* target
 		= fProject.FindTarget(fTestScheme.targetName);
-	const HaikuCode::Configuration* configuration
+	const HiLo::Configuration* configuration
 		= fProject.FindConfiguration(fTestScheme.configurationName);
 	if (target == NULL || configuration == NULL) {
 		fTestQueue.clear();
@@ -3907,7 +3960,7 @@ MainWindow::_StartTestRun()
 
 	TestsNavigatorView* tests = fNavigator->TestsNavigator();
 	tests->SetProductPath(target->name.c_str(),
-		HaikuCode::BuildPlanner::ProductPath(fProject, *target,
+		HiLo::BuildPlanner::ProductPath(fProject, *target,
 			*configuration).c_str());
 
 	fAction = kTestAction;
@@ -4037,14 +4090,14 @@ MainWindow::ReadProjectFile(const std::string& relativePath,
 
 
 // As the Find navigator searches: open files with their unsaved edits.
-std::vector<HaikuCode::SearchMatch>
+std::vector<HiLo::SearchMatch>
 MainWindow::SearchProject(const std::string& query, bool matchCase)
 {
 	if (!fHasProject)
-		return std::vector<HaikuCode::SearchMatch>();
+		return std::vector<HiLo::SearchMatch>();
 
-	return HaikuCode::SearchFiles(fProject.directory,
-		HaikuCode::AllFiles(fProject), query, matchCase,
+	return HiLo::SearchFiles(fProject.directory,
+		HiLo::AllFiles(fProject), query, matchCase,
 		[this](const std::string& path, std::string& text) {
 			return _DocumentText(path, text);
 		});
@@ -4053,18 +4106,18 @@ MainWindow::SearchProject(const std::string& query, bool matchCase)
 
 // The Issues navigator's items, with project-relative paths where they
 // can be.
-std::vector<HaikuCode::Diagnostic>
+std::vector<HiLo::Diagnostic>
 MainWindow::BuildIssues()
 {
-	std::vector<HaikuCode::Diagnostic> diagnostics;
+	std::vector<HiLo::Diagnostic> diagnostics;
 	IssuesNavigatorView* issues = fNavigator->IssuesNavigator();
 	for (int32 i = 0; i < issues->CountIssues(); i++) {
 		IssueItem* issue = issues->IssueAt(i);
 		if (issue == NULL)
 			continue;
 
-		HaikuCode::Diagnostic diagnostic;
-		if (!HaikuCode::RelativeProjectPath(fProject, issue->Path(),
+		HiLo::Diagnostic diagnostic;
+		if (!HiLo::RelativeProjectPath(fProject, issue->Path(),
 				diagnostic.file)) {
 			diagnostic.file = issue->Path();
 		}
@@ -4095,14 +4148,14 @@ MainWindow::StartChatBuild(const std::string& action, std::string& error)
 		error = reason.String();
 		return false;
 	}
-	HaikuCode::Scheme scheme;
+	HiLo::Scheme scheme;
 	if (!_ActiveScheme(scheme)) {
 		error = B_TRANSLATE("No scheme is selected.");
 		return false;
 	}
 
-	_StartBuild(action == "clean" ? HaikuCode::BuildAction::Clean
-		: HaikuCode::BuildAction::Build, false);
+	_StartBuild(action == "clean" ? HiLo::BuildAction::Clean
+		: HiLo::BuildAction::Build, false);
 	if (fAction == kNoAction) {
 		// _StartSchemeBuild() has logged why.
 		error = B_TRANSLATE("The build could not start; the Console says "
@@ -4126,9 +4179,9 @@ MainWindow::StartChatTests(std::string& error)
 		return false;
 	}
 	bool hasUnitTestTarget = false;
-	for (const HaikuCode::Target& target : fProject.targets) {
+	for (const HiLo::Target& target : fProject.targets) {
 		hasUnitTestTarget = hasUnitTestTarget
-			|| target.type == HaikuCode::TargetType::UnitTest;
+			|| target.type == HiLo::TargetType::UnitTest;
 	}
 	if (!hasUnitTestTarget) {
 		error = B_TRANSLATE("The project has no unit-test target.");
@@ -4166,7 +4219,7 @@ MainWindow::StopChatAction()
 // An open document is changed in its tab and stays unsaved, unless the tab
 // is read-only; any other file is written to disk.
 bool
-MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
+MainWindow::ApplyChange(const HiLo::ChangeProposal& proposal,
 	std::string& error)
 {
 	if (!fHasProject) {
@@ -4195,7 +4248,7 @@ MainWindow::ApplyChange(const HaikuCode::ChangeProposal& proposal,
 
 // The key store is consulted once per IDE run, or again after the key was
 // stored or removed: BKeyStore::GetKey() shows the key store's access
-// dialog each time while HaikuCode has no permanent grant, and the window
+// dialog each time while HiLo has no permanent grant, and the window
 // waits for the answer, so asking on every request would ask for every
 // step of a turn. A load that found no key is not kept, so that a key
 // stored afterwards is found; until then each request asks again.
@@ -4210,7 +4263,7 @@ MainWindow::ChatApiKey(const std::string& endpointId, BString& key,
 			source = cached->second.second;
 			return true;
 		}
-		const HaikuCode::ChatEndpoint* endpoint = HaikuCode::FindChatEndpoint(
+		const HiLo::ChatEndpoint* endpoint = HiLo::FindChatEndpoint(
 			fSettings->ChatEndpoints(), endpointId);
 		if (endpoint == NULL)
 			return false;
@@ -4279,9 +4332,9 @@ MainWindow::ChatEndpointId()
 
 bool
 MainWindow::FindChatEndpoint(const std::string& id,
-	HaikuCode::ChatEndpoint& endpoint)
+	HiLo::ChatEndpoint& endpoint)
 {
-	const HaikuCode::ChatEndpoint* found = HaikuCode::FindChatEndpoint(
+	const HiLo::ChatEndpoint* found = HiLo::FindChatEndpoint(
 		fSettings->ChatEndpoints(), id);
 	if (found == NULL)
 		return false;
@@ -4290,7 +4343,7 @@ MainWindow::FindChatEndpoint(const std::string& id,
 }
 
 
-HaikuCode::ChatMode
+HiLo::ChatMode
 MainWindow::ChatMode()
 {
 	return fSettings->ChatMode();
@@ -4299,7 +4352,7 @@ MainWindow::ChatMode()
 
 // Kept with the other settings when the application quits.
 void
-MainWindow::SetChatMode(HaikuCode::ChatMode mode)
+MainWindow::SetChatMode(HiLo::ChatMode mode)
 {
 	fSettings->SetChatMode(mode);
 }
@@ -4334,7 +4387,7 @@ MainWindow::Log(const char* line)
 // after discarded edits does not fit the file and is not applied.
 bool
 MainWindow::_ApplyChangeToOpenDocument(DocumentView* document,
-	const std::string& path, const HaikuCode::ChangeProposal& proposal,
+	const std::string& path, const HiLo::ChangeProposal& proposal,
 	std::string& error)
 {
 	bool discarded = false;
@@ -4387,7 +4440,7 @@ MainWindow::_ApplyChangeToOpenDocument(DocumentView* document,
 	if (applied) {
 		size_t prefix;
 		size_t suffix;
-		HaikuCode::ChangedRegion(proposal.oldText, proposal.newText, prefix,
+		HiLo::ChangedRegion(proposal.oldText, proposal.newText, prefix,
 			suffix);
 		for (size_t i = 0; i < prefix && i < proposal.newText.size(); i++) {
 			if (proposal.newText[i] == '\n')
@@ -4406,7 +4459,7 @@ MainWindow::_ApplyChangeToOpenDocument(DocumentView* document,
 // > New File adds it, and opens in a tab.
 bool
 MainWindow::_ApplyChangeOnDisk(const std::string& path,
-	const HaikuCode::ChangeProposal& proposal, std::string& error)
+	const HiLo::ChangeProposal& proposal, std::string& error)
 {
 	const char* changed = B_TRANSLATE("The file changed after the change "
 		"was proposed; it was not applied.");
@@ -4469,18 +4522,18 @@ MainWindow::_ApplyChangeOnDisk(const std::string& path,
 	// Into the targets and the group of the files beside it: a test source
 	// joins the unit-test target, not the application.
 	const std::vector<std::string> targets
-		= HaikuCode::TargetsForNewFile(fProject, proposal.path);
+		= HiLo::TargetsForNewFile(fProject, proposal.path);
 	std::string addError;
-	bool added = HaikuCode::AddFile(fProject, proposal.path,
+	bool added = HiLo::AddFile(fProject, proposal.path,
 		targets.empty() ? std::string() : targets.front(),
-		HaikuCode::GroupForNewFile(fProject, proposal.path), addError);
+		HiLo::GroupForNewFile(fProject, proposal.path), addError);
 	for (size_t i = 1; added && i < targets.size(); i++) {
-		added = HaikuCode::SetTargetMembership(fProject, proposal.path,
+		added = HiLo::SetTargetMembership(fProject, proposal.path,
 			targets[i], true, addError);
 	}
 	if (added) {
-		if (targets.empty() && HaikuCode::FileRoleForPath(proposal.path)
-				!= HaikuCode::FileRole::Other) {
+		if (targets.empty() && HiLo::FileRoleForPath(proposal.path)
+				!= HiLo::FileRole::Other) {
 			BString line(B_TRANSLATE("\"%path%\" was added to the project "
 				"but to no target; choose its targets in the File "
 				"Inspector."));
@@ -4616,13 +4669,13 @@ MainWindow::_ChatSettingsChanged(BMessage* message)
 {
 	const char* endpointsJson;
 	if (message->FindString("endpoints", &endpointsJson) == B_OK) {
-		std::vector<HaikuCode::ChatEndpoint> endpoints;
+		std::vector<HiLo::ChatEndpoint> endpoints;
 		std::string error;
-		if (HaikuCode::ChatEndpointsFromJson(endpointsJson, endpoints,
+		if (HiLo::ChatEndpointsFromJson(endpointsJson, endpoints,
 				error)) {
-			for (const HaikuCode::ChatEndpoint& old
+			for (const HiLo::ChatEndpoint& old
 					: fSettings->ChatEndpoints()) {
-				if (HaikuCode::FindChatEndpoint(endpoints, old.id) != NULL)
+				if (HiLo::FindChatEndpoint(endpoints, old.id) != NULL)
 					continue;
 				fChatEndpointKeys.erase(old.id);
 				ApiKeyStore::RemoveEndpointKey(old.id.c_str());
@@ -4646,7 +4699,7 @@ MainWindow::_ChatSettingsChanged(BMessage* message)
 	for (int32 i = 0; message->FindString("endpoint_key_id", i, &endpointId)
 			== B_OK && message->FindString("endpoint_key", i, &endpointKey)
 			== B_OK; i++) {
-		const HaikuCode::ChatEndpoint* endpoint = HaikuCode::FindChatEndpoint(
+		const HiLo::ChatEndpoint* endpoint = HiLo::FindChatEndpoint(
 			fSettings->ChatEndpoints(), endpointId);
 		if (endpoint == NULL)
 			continue;

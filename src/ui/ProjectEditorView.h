@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef PROJECT_EDITOR_VIEW_H
@@ -30,7 +30,7 @@ public:
 	virtual	void				AllAttached();
 	virtual	void				MessageReceived(BMessage* message);
 
-			void				SetProject(const HaikuCode::Project& project);
+			void				SetProject(const HiLo::Project& project);
 									// Rebuilds the fields when targets or
 									// configurations changed, otherwise
 									// only updates their values.
@@ -42,14 +42,14 @@ private:
 				BString			setting;
 			};
 
-			const HaikuCode::Target* _Target() const;
+			const HiLo::Target* _Target() const;
 			void				_Rebuild();
 			void				_UpdateValues();
 			void				_Retarget();
 			BTextControl*		_AddField(const char* scope,
 									const char* setting);
 
-			HaikuCode::Project	fProject;
+			HiLo::Project		fProject;
 			std::vector<std::string> fStructure;
 			BString				fTargetName;
 			ProjectEditorViewport* fViewport;

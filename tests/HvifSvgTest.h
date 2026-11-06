@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef HVIF_SVG_TEST_H
@@ -21,7 +21,7 @@ public:
 			void				TestLevelOfDetail();
 			void				TestGradients();
 			void				TestRejectsInvalidIcons();
-			void				TestHaikuCodeIcon();
+			void				TestHiLoIcon();
 
 	static	CppUnit::Test*		suite();
 };

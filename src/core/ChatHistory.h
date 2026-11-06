@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_HISTORY_H
@@ -13,7 +13,7 @@
 #include "ChatSession.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The chat's saved conversations: one JSON file per conversation in a
@@ -55,7 +55,7 @@ std::string		NewConversationPath(const std::string& directory,
 					int64_t now);
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // CHAT_HISTORY_H

@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -27,8 +27,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static Command
@@ -187,19 +187,19 @@ ProcessRunnerTest::TestRejectsMissingWorkingDirectory()
 void
 ProcessRunnerTest::TestAppliesEnvironment()
 {
-	CPPUNIT_ASSERT_EQUAL(0, setenv("HAIKUCODE_TEST_INHERITED", "parent", 1));
-	CPPUNIT_ASSERT_EQUAL(0, setenv("HAIKUCODE_TEST_KEPT", "kept", 1));
+	CPPUNIT_ASSERT_EQUAL(0, setenv("HILO_TEST_INHERITED", "parent", 1));
+	CPPUNIT_ASSERT_EQUAL(0, setenv("HILO_TEST_KEPT", "kept", 1));
 
-	// HAIKUCODE_TEST_EMPTY is set, to an empty value.
+	// HILO_TEST_EMPTY is set, to an empty value.
 	Command command = MakeCommand({ "/bin/sh", "-c",
-		"echo \"$HAIKUCODE_TEST_NEW|$HAIKUCODE_TEST_INHERITED"
-		"|$HAIKUCODE_TEST_KEPT|$HAIKUCODE_TEST_EMPTY"
-		"|${HAIKUCODE_TEST_EMPTY-unset}\"" });
+		"echo \"$HILO_TEST_NEW|$HILO_TEST_INHERITED"
+		"|$HILO_TEST_KEPT|$HILO_TEST_EMPTY"
+		"|${HILO_TEST_EMPTY-unset}\"" });
 	command.environment = {
-		{ "HAIKUCODE_TEST_NEW", "first" },
-		{ "HAIKUCODE_TEST_INHERITED", "child value" },
-		{ "HAIKUCODE_TEST_NEW", "a \"quoted\" $value" },
-		{ "HAIKUCODE_TEST_EMPTY", "" }
+		{ "HILO_TEST_NEW", "first" },
+		{ "HILO_TEST_INHERITED", "child value" },
+		{ "HILO_TEST_NEW", "a \"quoted\" $value" },
+		{ "HILO_TEST_EMPTY", "" }
 	};
 
 	ProcessRunner runner;
@@ -207,8 +207,8 @@ ProcessRunnerTest::TestAppliesEnvironment()
 	bool started = runner.Start(command, error);
 	std::vector<std::string> lines;
 	int status = started ? RunAndCollect(runner, lines) : -1;
-	unsetenv("HAIKUCODE_TEST_INHERITED");
-	unsetenv("HAIKUCODE_TEST_KEPT");
+	unsetenv("HILO_TEST_INHERITED");
+	unsetenv("HILO_TEST_KEPT");
 	CPPUNIT_ASSERT_MESSAGE(error, started);
 	CPPUNIT_ASSERT_EQUAL(0, status);
 	CPPUNIT_ASSERT_EQUAL(size_t(1), lines.size());
@@ -216,7 +216,7 @@ ProcessRunnerTest::TestAppliesEnvironment()
 		std::string("a \"quoted\" $value|child value|kept||"), lines[0]);
 
 	// The parent's environment is unchanged.
-	CPPUNIT_ASSERT(getenv("HAIKUCODE_TEST_NEW") == nullptr);
+	CPPUNIT_ASSERT(getenv("HILO_TEST_NEW") == nullptr);
 }
 
 
@@ -226,7 +226,7 @@ ProcessRunnerTest::TestLooksUpProgramOnChildPath()
 {
 	std::string directory = FreshDirectory("ProcessRunnerPath");
 	CPPUNIT_ASSERT(!directory.empty());
-	std::string script = directory + "/haikucode-test-tool";
+	std::string script = directory + "/hilo-test-tool";
 	std::ofstream(script) << "#!/bin/sh\necho \"tool in $PWD\"\n";
 	CPPUNIT_ASSERT_EQUAL(0, chmod(script.c_str(), 0755));
 	char* resolved = realpath(directory.c_str(), nullptr);
@@ -234,7 +234,7 @@ ProcessRunnerTest::TestLooksUpProgramOnChildPath()
 	std::string expected = resolved;
 	free(resolved);
 
-	Command command = MakeCommand({ "haikucode-test-tool" }, directory);
+	Command command = MakeCommand({ "hilo-test-tool" }, directory);
 	command.environment = { { "PATH", directory + ":/bin:/usr/bin" } };
 	ProcessRunner runner;
 	std::string error;

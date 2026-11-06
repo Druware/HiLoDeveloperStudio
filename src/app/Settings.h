@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SETTINGS_H
@@ -23,7 +23,9 @@ class BPath;
 
 
 // Persistent application settings, stored as a flattened BMessage in
-// B_USER_SETTINGS_DIRECTORY/HaikuCode/settings.
+// B_USER_SETTINGS_DIRECTORY/HiLo/settings. Load() first copies the
+// settings directory of HaikuCode, HiLo's earlier name, when there is no
+// HiLo one yet (HiLo::MigrateSettingsDirectory()).
 class Settings {
 public:
 								Settings();
@@ -80,20 +82,25 @@ public:
 									// is no longer configured when the
 									// settings are loaded falls back to
 									// the Anthropic API's default model.
-			const std::vector<HaikuCode::ChatEndpoint>& ChatEndpoints() const;
+			const std::vector<HiLo::ChatEndpoint>& ChatEndpoints() const;
 			void				SetChatEndpoints(
-									const std::vector<HaikuCode::ChatEndpoint>&
+									const std::vector<HiLo::ChatEndpoint>&
 										endpoints);
 									// The OpenAI-compatible endpoints the
 									// user configured, kept as JSON
 									// (ChatEndpointsToJson()); never
 									// their keys.
-			HaikuCode::ChatMode	ChatMode() const;
-			void				SetChatMode(HaikuCode::ChatMode mode);
+			HiLo::ChatMode		ChatMode() const;
+			void				SetChatMode(HiLo::ChatMode mode);
 									// What the chat lets Claude do without
 									// asking; Allow unless set.
 
 	static	BRect				DefaultWindowFrame();
+	static	status_t			Directory(BPath& path, const char* subdirectory,
+									bool create);
+									// B_USER_SETTINGS_DIRECTORY/HiLo, or
+									// the subdirectory of it when not NULL;
+									// create makes the directories.
 
 private:
 	static	MarkdownLayout		_MarkdownLayoutFrom(const BMessage& archive,
@@ -114,8 +121,8 @@ private:
 								fCollapsedGroups;
 			BString				fChatModel;
 			BString				fChatEndpointId;
-			std::vector<HaikuCode::ChatEndpoint> fChatEndpoints;
-			HaikuCode::ChatMode	fChatMode;
+			std::vector<HiLo::ChatEndpoint> fChatEndpoints;
+			HiLo::ChatMode		fChatMode;
 };
 
 

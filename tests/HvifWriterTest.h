@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef HVIF_WRITER_TEST_H
@@ -25,8 +25,8 @@ public:
 			void				TestRejectsInvalidIcons();
 			void				TestRdefResource();
 			void				TestNamedRdefResource();
-			void				TestHaikuCodeIcon();
-			void				TestHaikuCodeProjectIcon();
+			void				TestHiLoIcon();
+			void				TestHiLoProjectIcon();
 
 	static	CppUnit::Test*		suite();
 };

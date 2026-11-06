@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -20,8 +20,8 @@
 #include "TextDiff.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 static const std::vector<std::string> kToolNames = {
@@ -250,12 +250,12 @@ ChatToolsTest::TestSystemPrompt()
 	CPPUNIT_ASSERT(Contains(prompt, "\"Sample\""));
 	CPPUNIT_ASSERT(Contains(prompt, "/boot/home/Sample"));
 	CPPUNIT_ASSERT(Contains(prompt, "propose_change"));
-	CPPUNIT_ASSERT(Contains(prompt, "HaikuCode"));
+	CPPUNIT_ASSERT(Contains(prompt, "HiLo"));
 	CPPUNIT_ASSERT(Contains(prompt, "Haiku OS"));
 	CPPUNIT_ASSERT(Contains(prompt, "Markdown"));
 	// The same prompt in every mode: the mode comes as a note.
 	CPPUNIT_ASSERT(Contains(prompt, "(Plan, Ask, Allow or Auto)"));
-	CPPUNIT_ASSERT(Contains(prompt, "note from HaikuCode"));
+	CPPUNIT_ASSERT(Contains(prompt, "note from HiLo"));
 	CPPUNIT_ASSERT(prompt.size() < 1800);
 }
 

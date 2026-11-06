@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -17,7 +17,7 @@
 #include "RecentPaths.h"
 
 
-using namespace HaikuCode;
+using namespace HiLo;
 
 
 typedef std::vector<std::string> Paths;
@@ -33,8 +33,8 @@ RecentPathsTest::RecentPathsTest(std::string name)
 void
 RecentPathsTest::TestAddToEmpty()
 {
-	CPPUNIT_ASSERT(Paths({ "/p/App.hcproj" })
-		== AddRecentPath(Paths(), "/p/App.hcproj"));
+	CPPUNIT_ASSERT(Paths({ "/p/App.hiloproj" })
+		== AddRecentPath(Paths(), "/p/App.hiloproj"));
 }
 
 
@@ -42,10 +42,10 @@ void
 RecentPathsTest::TestMostRecentFirst()
 {
 	Paths paths;
-	paths = AddRecentPath(paths, "/a/A.hcproj");
+	paths = AddRecentPath(paths, "/a/A.hiloproj");
 	paths = AddRecentPath(paths, "/b/notes.md");
-	paths = AddRecentPath(paths, "/c/C.hcproj");
-	CPPUNIT_ASSERT(Paths({ "/c/C.hcproj", "/b/notes.md", "/a/A.hcproj" })
+	paths = AddRecentPath(paths, "/c/C.hiloproj");
+	CPPUNIT_ASSERT(Paths({ "/c/C.hiloproj", "/b/notes.md", "/a/A.hiloproj" })
 		== paths);
 }
 
@@ -55,10 +55,10 @@ RecentPathsTest::TestMostRecentFirst()
 void
 RecentPathsTest::TestReopenMovesToFront()
 {
-	const Paths paths = { "/c/C.hcproj", "/b/notes.md", "/a/A.hcproj" };
-	CPPUNIT_ASSERT(Paths({ "/a/A.hcproj", "/c/C.hcproj", "/b/notes.md" })
-		== AddRecentPath(paths, "/a/A.hcproj"));
-	CPPUNIT_ASSERT(paths == AddRecentPath(paths, "/c/C.hcproj"));
+	const Paths paths = { "/c/C.hiloproj", "/b/notes.md", "/a/A.hiloproj" };
+	CPPUNIT_ASSERT(Paths({ "/a/A.hiloproj", "/c/C.hiloproj", "/b/notes.md" })
+		== AddRecentPath(paths, "/a/A.hiloproj"));
+	CPPUNIT_ASSERT(paths == AddRecentPath(paths, "/c/C.hiloproj"));
 }
 
 
@@ -115,8 +115,8 @@ RecentPathsTest::TestExisting()
 void
 RecentPathsTest::TestLabels()
 {
-	CPPUNIT_ASSERT(Paths({ "App.hcproj", "notes.md", "root.md", "bare" })
-		== RecentPathLabels(Paths({ "/boot/home/App/App.hcproj",
+	CPPUNIT_ASSERT(Paths({ "App.hiloproj", "notes.md", "root.md", "bare" })
+		== RecentPathLabels(Paths({ "/boot/home/App/App.hiloproj",
 			"/boot/home/notes.md", "/root.md", "bare" })));
 	CPPUNIT_ASSERT(RecentPathLabels(Paths()).empty());
 }
@@ -127,15 +127,15 @@ void
 RecentPathsTest::TestLabelsSameName()
 {
 	CPPUNIT_ASSERT(Paths({
-			"HaikuCode.hcproj \xE2\x80\x93 /boot/home/repos/HaikuCode",
+			"HiLo.hiloproj \xE2\x80\x93 /boot/home/repos/HiLo",
 			"notes.md",
-			"HaikuCode.hcproj \xE2\x80\x93 /boot/home/wip/HaikuCode",
+			"HiLo.hiloproj \xE2\x80\x93 /boot/home/wip/HiLo",
 			"x.md \xE2\x80\x93 /",
 			"x.md \xE2\x80\x93 /x" })
 		== RecentPathLabels(Paths({
-			"/boot/home/repos/HaikuCode/HaikuCode.hcproj",
+			"/boot/home/repos/HiLo/HiLo.hiloproj",
 			"/boot/home/notes.md",
-			"/boot/home/wip/HaikuCode/HaikuCode.hcproj",
+			"/boot/home/wip/HiLo/HiLo.hiloproj",
 			"/x.md", "/x/x.md" })));
 }
 

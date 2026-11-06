@@ -1,6 +1,6 @@
 # HVIF (Haiku Vector Icon Format, "flat icon") - implementation-ready specification
 
-*Written 2026-11-02 for HaikuCode's icon work. This document was derived from Haiku's importer sources in `src/libs/icon/` of a Haiku master checkout (AGG headers from `headers/libs/agg/`) and checked by decoding several hundred shipping icons. The code of record for HaikuCode is `src/core/HvifWriter.cpp` and `src/core/HaikuCodeIcon.cpp`; the Python in this document's appendix was run once to check the examples but is not maintained.*
+*Written 2026-11-02 for the icon work of HaikuCode, as HiLo Developer Studio was then named. This document was derived from Haiku's importer sources in `src/libs/icon/` of a Haiku master checkout (AGG headers from `headers/libs/agg/`) and checked by decoding several hundred shipping icons. The code of record for HiLo is `src/core/HvifWriter.cpp` and `src/core/HiLoIcon.cpp`; the Python in this document's appendix was run once to check the examples but is not maintained.*
 
 This document specifies the binary format read by Haiku's `FlatIconImporter`, precisely enough to write an encoder from it alone. Everything is derived from the importer source in `src/libs/icon/` of a Haiku source checkout (called `ICON/` below). Citations are `file:line` relative to `ICON/`. Where a statement is an inference rather than something the code states, it says "inferred". Appendix A contains a Python reference (primitives, helpers, strict decoder) that was executed against 261 real icons and against the examples in section 8.
 

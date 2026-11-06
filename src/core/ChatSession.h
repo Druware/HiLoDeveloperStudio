@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef CHAT_SESSION_H
@@ -16,7 +16,7 @@
 #include "Json.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // A tool_use block of the last assistant message that waits for its
@@ -268,7 +268,7 @@ private:
 };
 
 
-} // namespace HaikuCode
+} // namespace HiLo
 
 
 #endif // CHAT_SESSION_H

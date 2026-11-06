@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SYNTAX_THEME_H
@@ -17,7 +17,7 @@
 // document background is dark. Every kind uses be_fixed_font.
 class SyntaxTheme {
 public:
-	static	rgb_color			ColorFor(HaikuCode::TokenKind kind);
+	static	rgb_color			ColorFor(HiLo::TokenKind kind);
 
 	static	rgb_color			CurrentLineColor();
 									// Translucent, for B_OP_ALPHA.
@@ -25,7 +25,7 @@ public:
 	static	rgb_color			GutterTextColor();
 	static	rgb_color			GutterCurrentLineTextColor();
 	static	rgb_color			AnnotationColor(
-									HaikuCode::Severity severity);
+									HiLo::Severity severity);
 	static	rgb_color			BreakpointColor();
 	static	rgb_color			ExecutionMarkerColor();
 	static	rgb_color			ExecutionLineColor();
@@ -36,7 +36,7 @@ public:
 	static	rgb_color			DiffHunkTextColor();
 	static	rgb_color			DiffLineNumberColor();
 	static	rgb_color			ChangeBarColor(
-									HaikuCode::LineChangeKind kind);
+									HiLo::LineChangeKind kind);
 
 private:
 	static	bool				_IsDarkDocument();

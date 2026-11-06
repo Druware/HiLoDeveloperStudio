@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -16,13 +16,13 @@
 #include "Json.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 const char* const kChatApiVersion = "2026-10-21";
 const char* const kChatFallbackBeta = "server-side-fallback-2026-07-01";
 const char* const kChatDefaultBaseUrl = "https://api.anthropic.com";
-const char* const kChatStatusMarker = "x-haikucode-http-status: ";
+const char* const kChatStatusMarker = "x-hilo-http-status: ";
 
 
 // Writes value as a double-quoted string of curl's config syntax, with '"'
@@ -391,4 +391,4 @@ ChatErrorText(int32_t status, const std::vector<std::string>& strayLines)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

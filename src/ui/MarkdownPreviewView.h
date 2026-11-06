@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef MARKDOWN_PREVIEW_VIEW_H
@@ -70,7 +70,7 @@ private:
 			int32				fSyncLineCount;
 			std::vector<std::string> fSyncHeadingTexts;
 			std::vector<int32_t> fSyncHeadingLines;
-			std::vector<HaikuCode::PreviewAnchor> fSyncAnchors;
+			std::vector<HiLo::PreviewAnchor> fSyncAnchors;
 			bool				fSyncAnchorsValid;
 									// The anchors for the shown text and
 									// the kept headings.

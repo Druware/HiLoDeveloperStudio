@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -23,7 +23,7 @@
 extern "C" char** environ;
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 // The child's environment: the inherited one with the variables applied in
@@ -71,7 +71,7 @@ ExitChild(const char* action, const char* subject)
 {
 	const char* reason = strerror(errno);
 	char message[1024];
-	size_t length = AppendText(message, 0, sizeof(message), "HaikuCode: ");
+	size_t length = AppendText(message, 0, sizeof(message), "HiLo: ");
 	length = AppendText(message, length, sizeof(message), action);
 	length = AppendText(message, length, sizeof(message), " '");
 	length = AppendText(message, length, sizeof(message), subject);
@@ -403,4 +403,4 @@ ProcessRunner::_Signal(int signal)
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

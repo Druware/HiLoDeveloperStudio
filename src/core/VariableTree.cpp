@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -11,7 +11,7 @@
 #include "GdbMi.h"
 
 
-namespace HaikuCode {
+namespace HiLo {
 
 
 static int32_t
@@ -477,4 +477,4 @@ VariableTree::_AddRows(const Node& node, int32_t depth,
 }
 
 
-} // namespace HaikuCode
+} // namespace HiLo

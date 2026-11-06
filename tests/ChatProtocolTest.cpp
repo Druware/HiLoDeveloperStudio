@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -19,8 +19,8 @@
 #include "SseParser.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 typedef ChatStreamAssembler::Change Change;
@@ -142,7 +142,7 @@ ChatProtocolTest::TestBuildRequestShape()
 {
 	ChatRequestOptions options;
 	options.model = "claude-opus-5-5";
-	options.systemPrompt = "You are the assistant of HaikuCode.";
+	options.systemPrompt = "You are the assistant of HiLo.";
 	std::vector<ChatMessage> messages = {
 		TextMessage("user", "What does main.cpp do?"),
 		TextMessage("assistant", "It starts the app."),
@@ -169,7 +169,7 @@ ChatProtocolTest::TestBuildRequestShape()
 	CPPUNIT_ASSERT(system->IsArray());
 	CPPUNIT_ASSERT_EQUAL((size_t)1, system->Size());
 	CPPUNIT_ASSERT_EQUAL(std::string("{\"type\":\"text\",\"text\":"
-		"\"You are the assistant of HaikuCode.\"}"),
+		"\"You are the assistant of HiLo.\"}"),
 		system->At(0).Serialize());
 
 	CPPUNIT_ASSERT_EQUAL(std::string("{\"effort\":\"high\"}"),
@@ -534,7 +534,7 @@ ChatProtocolTest::TestAssembleMaxTokens()
 		toolUse.id);
 	CPPUNIT_ASSERT(toolUse.inputInvalid);
 	CPPUNIT_ASSERT_EQUAL(std::string("{\"path\": \"README.md\", "
-		"\"contents\": \"# HaikuCode\\n\\nA native IDE for Haiku, modeled "
+		"\"contents\": \"# HiLo\\n\\nA native IDE for Haiku, modeled "
 		"on"), toolUse.inputJson);
 	CPPUNIT_ASSERT_EQUAL((int64_t)64000, assembler.Usage().outputTokens);
 	CPPUNIT_ASSERT(assembler.StopDetails().IsNull());

@@ -1,4 +1,4 @@
-# HaikuCode project file
+# HiLo project file
 project HelloHaiku
 format 1
 
@@ -14,7 +14,7 @@ end
 
 target HelloHaiku
 	type application
-	signature application/x-vnd.HaikuCode-HelloHaiku
+	signature application/x-vnd.HiLo-HelloHaiku
 	source src/main.cpp
 	resource HelloHaiku.rdef
 	library be

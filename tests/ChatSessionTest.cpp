@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -21,8 +21,8 @@
 #include "TestUtilities.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
 // The ids of the tool_use blocks in the fixtures.
@@ -167,14 +167,14 @@ ChatSessionTest::TestUserTurn()
 	// The model decides about fallbacks; the prompt and the tools are sent
 	// once set.
 	session.SetModel("claude-haiku-5-5");
-	session.SetSystemPrompt("You are the assistant of HaikuCode.");
+	session.SetSystemPrompt("You are the assistant of HiLo.");
 	session.SetTools(Parsed(kTools));
 	CPPUNIT_ASSERT_EQUAL(std::string("claude-haiku-5-5"), session.Model());
 	request = Parsed(session.BuildRequest());
 	CPPUNIT_ASSERT_EQUAL(std::string("claude-haiku-5-5"),
 		request.StringAt("model"));
 	CPPUNIT_ASSERT(request.Find("fallbacks") == nullptr);
-	CPPUNIT_ASSERT_EQUAL(std::string("You are the assistant of HaikuCode."),
+	CPPUNIT_ASSERT_EQUAL(std::string("You are the assistant of HiLo."),
 		request.Find("system")->At(0).StringAt("text"));
 	CPPUNIT_ASSERT_EQUAL((size_t)1, request.Find("tools")->Size());
 	CPPUNIT_ASSERT(request.Find("tools")->At(0).BoolAt(

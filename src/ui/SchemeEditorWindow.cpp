@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -123,8 +123,8 @@ MarkItemNamed(BPopUpMenu* menu, const char* name)
 
 
 SchemeEditorWindow::SchemeEditorWindow(BMessenger mainWindow,
-	BRect mainFrame, const HaikuCode::Project& project,
-	const HaikuCode::Scheme& scheme, const char* originalName, bool stored)
+	BRect mainFrame, const HiLo::Project& project,
+	const HiLo::Scheme& scheme, const char* originalName, bool stored)
 	:
 	BWindow(BRect(200, 200, 760, 600),
 		originalName[0] != '\0'
@@ -141,7 +141,7 @@ SchemeEditorWindow::SchemeEditorWindow(BMessenger mainWindow,
 		B_KEY_DOWN, &FieldKeyFilter));
 
 	fTargetMenu = new (std::nothrow) BPopUpMenu("target");
-	for (const HaikuCode::Target& target : project.targets) {
+	for (const HiLo::Target& target : project.targets) {
 		BMessage* message = new (std::nothrow) BMessage(kMsgTargetChosen);
 		if (message != NULL)
 			message->AddString("name", target.name.c_str());
@@ -177,9 +177,9 @@ SchemeEditorWindow::SchemeEditorWindow(BMessenger mainWindow,
 	actionScroll->SetExplicitMaxSize(BSize(130, B_SIZE_UNLIMITED));
 
 	fArgumentsView = ListTextView("arguments",
-		HaikuCode::ArgumentsToText(scheme.arguments));
+		HiLo::ArgumentsToText(scheme.arguments));
 	fEnvironmentView = ListTextView("environment",
-		HaikuCode::EnvironmentToText(scheme.environment));
+		HiLo::EnvironmentToText(scheme.environment));
 	fWorkingDirectoryControl = new (std::nothrow) BTextControl(
 		"workingDirectory", B_TRANSLATE("Working directory:"),
 		scheme.workingDirectory.c_str(), NULL);
@@ -190,7 +190,7 @@ SchemeEditorWindow::SchemeEditorWindow(BMessenger mainWindow,
 		B_VERTICAL);
 	BLayoutBuilder::Group<>(buildCard)
 		.Add(_ConfigurationField("buildConfiguration",
-			(int32)HaikuCode::SchemeAction::Build, false,
+			(int32)HiLo::SchemeAction::Build, false,
 			scheme.configurationName))
 		.Add(NoteView("buildNote",
 			B_TRANSLATE("Build and Clean use this configuration.")))
@@ -200,7 +200,7 @@ SchemeEditorWindow::SchemeEditorWindow(BMessenger mainWindow,
 		B_VERTICAL);
 	BLayoutBuilder::Group<>(runCard)
 		.Add(_ConfigurationField("runConfiguration",
-			(int32)HaikuCode::SchemeAction::Run, true,
+			(int32)HiLo::SchemeAction::Run, true,
 			scheme.runConfigurationName))
 		.Add(new (std::nothrow) BStringView("argumentsLabel",
 			B_TRANSLATE("Arguments, one per line:")))
@@ -218,7 +218,7 @@ SchemeEditorWindow::SchemeEditorWindow(BMessenger mainWindow,
 		B_VERTICAL);
 	BLayoutBuilder::Group<>(debugCard)
 		.Add(_ConfigurationField("debugConfiguration",
-			(int32)HaikuCode::SchemeAction::Debug, true,
+			(int32)HiLo::SchemeAction::Debug, true,
 			scheme.debugConfigurationName))
 		.Add(NoteView("debugNote", B_TRANSLATE("Debug uses the arguments, "
 			"environment and working directory of Run.")))
@@ -228,7 +228,7 @@ SchemeEditorWindow::SchemeEditorWindow(BMessenger mainWindow,
 		B_VERTICAL);
 	BLayoutBuilder::Group<>(testCard)
 		.Add(_ConfigurationField("testConfiguration",
-			(int32)HaikuCode::SchemeAction::Test, true,
+			(int32)HiLo::SchemeAction::Test, true,
 			scheme.testConfigurationName))
 		.Add(NoteView("testNote", B_TRANSLATE("Product > Test builds every "
 			"unit-test target with this configuration.")))
@@ -265,8 +265,8 @@ SchemeEditorWindow::SchemeEditorWindow(BMessenger mainWindow,
 		.End();
 
 	// Run first, as Xcode opens on it.
-	fActionList->Select((int32)HaikuCode::SchemeAction::Run);
-	fCards->SetVisibleItem((int32)HaikuCode::SchemeAction::Run);
+	fActionList->Select((int32)HiLo::SchemeAction::Run);
+	fCards->SetVisibleItem((int32)HiLo::SchemeAction::Run);
 	CenterIn(mainFrame);
 	fNameControl->MakeFocus(true);
 }
@@ -312,7 +312,7 @@ SchemeEditorWindow::MessageReceived(BMessage* message)
 
 void
 SchemeEditorWindow::AddScheme(BMessage& message,
-	const HaikuCode::Scheme& scheme)
+	const HiLo::Scheme& scheme)
 {
 	message.AddString("name", scheme.name.c_str());
 	message.AddString("target", scheme.targetName.c_str());
@@ -325,7 +325,7 @@ SchemeEditorWindow::AddScheme(BMessage& message,
 		scheme.testConfigurationName.c_str());
 	for (const std::string& argument : scheme.arguments)
 		message.AddString("argument", argument.c_str());
-	for (const HaikuCode::EnvironmentVariable& variable : scheme.environment) {
+	for (const HiLo::EnvironmentVariable& variable : scheme.environment) {
 		message.AddString("environment_name", variable.name.c_str());
 		message.AddString("environment_value", variable.value.c_str());
 	}
@@ -335,9 +335,9 @@ SchemeEditorWindow::AddScheme(BMessage& message,
 
 void
 SchemeEditorWindow::FindScheme(const BMessage& message,
-	HaikuCode::Scheme& scheme)
+	HiLo::Scheme& scheme)
 {
-	scheme = HaikuCode::Scheme();
+	scheme = HiLo::Scheme();
 	scheme.name = message.GetString("name", "");
 	scheme.targetName = message.GetString("target", "");
 	scheme.configurationName = message.GetString("configuration", "");
@@ -371,7 +371,7 @@ SchemeEditorWindow::_ConfigurationField(const char* name, int32 action,
 	std::vector<std::string> names;
 	if (sameAsBuild)
 		names.push_back(std::string());
-	for (const HaikuCode::Configuration& configuration
+	for (const HiLo::Configuration& configuration
 			: fProject.configurations) {
 		names.push_back(configuration.name);
 	}
@@ -411,26 +411,26 @@ SchemeEditorWindow::_MarkTarget(const char* name)
 void
 SchemeEditorWindow::_Save()
 {
-	HaikuCode::Scheme scheme;
+	HiLo::Scheme scheme;
 	scheme.name = fNameControl->Text();
 	scheme.targetName = MarkedName(fTargetMenu);
 	scheme.configurationName = MarkedName(
-		fConfigurationMenus[(int32)HaikuCode::SchemeAction::Build]);
+		fConfigurationMenus[(int32)HiLo::SchemeAction::Build]);
 	scheme.runConfigurationName = MarkedName(
-		fConfigurationMenus[(int32)HaikuCode::SchemeAction::Run]);
+		fConfigurationMenus[(int32)HiLo::SchemeAction::Run]);
 	scheme.debugConfigurationName = MarkedName(
-		fConfigurationMenus[(int32)HaikuCode::SchemeAction::Debug]);
+		fConfigurationMenus[(int32)HiLo::SchemeAction::Debug]);
 	scheme.testConfigurationName = MarkedName(
-		fConfigurationMenus[(int32)HaikuCode::SchemeAction::Test]);
-	scheme.arguments = HaikuCode::ArgumentsFromText(fArgumentsView->Text());
+		fConfigurationMenus[(int32)HiLo::SchemeAction::Test]);
+	scheme.arguments = HiLo::ArgumentsFromText(fArgumentsView->Text());
 	scheme.workingDirectory = fWorkingDirectoryControl->Text();
 
 	std::string error;
 	BString text;
-	if (!HaikuCode::EnvironmentFromText(fEnvironmentView->Text(),
+	if (!HiLo::EnvironmentFromText(fEnvironmentView->Text(),
 			scheme.environment, error)) {
 		text = B_TRANSLATE("The environment cannot be read: %error%");
-	} else if (!HaikuCode::ValidateScheme(fProject, scheme,
+	} else if (!HiLo::ValidateScheme(fProject, scheme,
 			fOriginalName.String(), error)) {
 		text = B_TRANSLATE("The scheme cannot be saved: %error%");
 	}

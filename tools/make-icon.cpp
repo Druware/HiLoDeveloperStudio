@@ -1,21 +1,21 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
-// Prints HaikuCode's vector icon. Run it with "make -f Makefile.host icon".
+// Prints HiLo's vector icon. Run it with "make -f Makefile.host icon".
 //
-//	make-icon			the rdef resource block for resources/HaikuCode.rdef
+//	make-icon			the rdef resource block for resources/HiLo.rdef
 //	make-icon hvif		the raw HVIF bytes
 //	make-icon svg [scale]
 //						the icon as a publishable SVG file
-//						(resources/HaikuCode.svg) holding the shapes
+//						(resources/HiLo.svg) holding the shapes
 //						visible at the given render scale (bitmap width /
 //						64, default 1.0), with Haiku's gradient easing and
 //						gamma handling; see HvifSvg.h
 //	make-icon project	the rdef resource block of the project file icon
 //						("BEOS:" + kProjectFileMimeType) for
-//						resources/HaikuCode.rdef
+//						resources/HiLo.rdef
 //	make-icon project hvif
 //						its raw HVIF bytes
 //	make-icon project svg [scale]
@@ -35,7 +35,7 @@
 #include <string>
 #include <vector>
 
-#include "HaikuCodeIcon.h"
+#include "HiLoIcon.h"
 #include "HvifSvg.h"
 #include "HvifWriter.h"
 #include "NavigatorIcons.h"
@@ -43,7 +43,7 @@
 #include "ToolBarIcons.h"
 
 
-using namespace HaikuCode;
+using namespace HiLo;
 
 
 static int
@@ -92,7 +92,7 @@ PrintToolBarIcon(const char* name, float scale)
 }
 
 
-// The resource id of the project file icon in resources/HaikuCode.rdef;
+// The resource id of the project file icon in resources/HiLo.rdef;
 // BAppFileInfo finds the icon by its name, so the id only has to be unique.
 static const int32_t kProjectIconResourceID = 1;
 
@@ -100,7 +100,7 @@ static const int32_t kProjectIconResourceID = 1;
 static int
 PrintProjectIcon(int argc, char** argv)
 {
-	HvifIcon icon = HaikuCodeProjectIcon();
+	HvifIcon icon = HiLoProjectIcon();
 	std::vector<uint8_t> bytes = EncodeHvif(icon);
 	if (bytes.empty()) {
 		fprintf(stderr, "make-icon: the project icon cannot be encoded\n");
@@ -145,7 +145,7 @@ main(int argc, char** argv)
 		return PrintToolBarIcon(argv[2], scale);
 	}
 
-	HvifIcon icon = HaikuCodeIcon();
+	HvifIcon icon = HiLoIcon();
 	std::vector<uint8_t> bytes = EncodeHvif(icon);
 	if (bytes.empty()) {
 		fprintf(stderr, "make-icon: the icon cannot be encoded\n");

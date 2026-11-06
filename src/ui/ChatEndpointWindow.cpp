@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -38,7 +38,7 @@ enum {
 	kMsgPresetChosen	= 'cePr',
 		// int32 "index" in ChatEndpointPresets(), -1 for Custom
 	kMsgAuthChosen		= 'ceAu',
-		// int32 "auth", a HaikuCode::ChatEndpointAuth
+		// int32 "auth", a HiLo::ChatEndpointAuth
 	kMsgVariableChanged	= 'ceVa',
 	kMsgRemoveKey		= 'ceRk',
 	kMsgFetchModels		= 'ceFe',
@@ -124,7 +124,7 @@ IntItem(const char* label, uint32 what, const char* field, int32 value)
 
 ChatEndpointWindow::ChatEndpointWindow(BMessenger target,
 	BMessenger mainWindow, BRect frame,
-	const HaikuCode::ChatEndpoint& endpoint, bool isNew,
+	const HiLo::ChatEndpoint& endpoint, bool isNew,
 	const BString& pendingKey)
 	:
 	BWindow(BRect(0, 0, 460, 520), isNew ? B_TRANSLATE("Add Endpoint")
@@ -153,8 +153,8 @@ ChatEndpointWindow::ChatEndpointWindow(BMessenger target,
 			presetMenu->AddItem(custom);
 		}
 		// The product names are not translated.
-		const std::vector<HaikuCode::ChatEndpoint>& presets
-			= HaikuCode::ChatEndpointPresets();
+		const std::vector<HiLo::ChatEndpoint>& presets
+			= HiLo::ChatEndpointPresets();
 		for (size_t i = 0; i < presets.size(); i++) {
 			BMenuItem* item = IntItem(presets[i].name.c_str(),
 				kMsgPresetChosen, "index", (int32)i);
@@ -174,13 +174,13 @@ ChatEndpointWindow::ChatEndpointWindow(BMessenger target,
 	fAuthMenu = new (std::nothrow) BPopUpMenu("auth");
 	fAuthMenu->AddItem(IntItem(B_TRANSLATE_COMMENT("Bearer token",
 		"Endpoint key: sent as \"Authorization: Bearer <key>\""),
-		kMsgAuthChosen, "auth", (int32)HaikuCode::ChatEndpointAuth::Bearer));
+		kMsgAuthChosen, "auth", (int32)HiLo::ChatEndpointAuth::Bearer));
 	fAuthMenu->AddItem(IntItem(B_TRANSLATE_COMMENT("Header of its own",
 		"Endpoint key: sent in the header named below"), kMsgAuthChosen,
-		"auth", (int32)HaikuCode::ChatEndpointAuth::Header));
+		"auth", (int32)HiLo::ChatEndpointAuth::Header));
 	fAuthMenu->AddItem(IntItem(B_TRANSLATE_COMMENT("No key",
 		"Endpoint key: none, as for a local server"), kMsgAuthChosen, "auth",
-		(int32)HaikuCode::ChatEndpointAuth::None));
+		(int32)HiLo::ChatEndpointAuth::None));
 	BMenuField* authField = new (std::nothrow) BMenuField("auth",
 		B_TRANSLATE("Key sent as:"), fAuthMenu);
 	fHeaderControl = new (std::nothrow) BTextControl("header",
@@ -279,7 +279,7 @@ ChatEndpointWindow::ChatEndpointWindow(BMessenger target,
 	.End();
 
 	fRunner = new (std::nothrow) BuildRunner(BMessenger(this));
-	if (!isNew && endpoint.auth != HaikuCode::ChatEndpointAuth::None)
+	if (!isNew && endpoint.auth != HiLo::ChatEndpointAuth::None)
 		fKeyStored = ApiKeyStore::HasStoredEndpointKey(endpoint.id.c_str());
 	_SetFields(endpoint);
 	SetDefaultButton(okButton);
@@ -291,7 +291,7 @@ ChatEndpointWindow::ChatEndpointWindow(BMessenger target,
 ChatEndpointWindow::~ChatEndpointWindow()
 {
 	delete fRunner;
-	HaikuCode::RemoveChatRequestFiles(fFetchFiles);
+	HiLo::RemoveChatRequestFiles(fFetchFiles);
 }
 
 
@@ -302,18 +302,18 @@ ChatEndpointWindow::MessageReceived(BMessage* message)
 		case kMsgPresetChosen:
 		{
 			const int32 index = message->GetInt32("index", -1);
-			const std::vector<HaikuCode::ChatEndpoint>& presets
-				= HaikuCode::ChatEndpointPresets();
+			const std::vector<HiLo::ChatEndpoint>& presets
+				= HiLo::ChatEndpointPresets();
 			if (index >= 0 && index < (int32)presets.size())
 				_SetFields(presets[index]);
 			else
-				_SetFields(HaikuCode::ChatEndpoint());
+				_SetFields(HiLo::ChatEndpoint());
 			break;
 		}
 
 		case kMsgAuthChosen:
-			_SetAuth((HaikuCode::ChatEndpointAuth)message->GetInt32("auth",
-				(int32)HaikuCode::ChatEndpointAuth::Bearer));
+			_SetAuth((HiLo::ChatEndpointAuth)message->GetInt32("auth",
+				(int32)HiLo::ChatEndpointAuth::Bearer));
 			break;
 
 		case kMsgVariableChanged:
@@ -346,7 +346,7 @@ ChatEndpointWindow::MessageReceived(BMessage* message)
 		{
 			const char* line = message->GetString("line", "");
 			int32_t status;
-			if (HaikuCode::ParseChatStatusLine(line, status))
+			if (HiLo::ParseChatStatusLine(line, status))
 				fFetchStatus = status;
 			else
 				fFetchLines.push_back(line);
@@ -373,7 +373,7 @@ ChatEndpointWindow::MessageReceived(BMessage* message)
 
 
 void
-ChatEndpointWindow::_SetFields(const HaikuCode::ChatEndpoint& endpoint)
+ChatEndpointWindow::_SetFields(const HiLo::ChatEndpoint& endpoint)
 {
 	fNameControl->SetText(endpoint.name.c_str());
 	fUrlControl->SetText(endpoint.baseUrl.c_str());
@@ -398,17 +398,17 @@ ChatEndpointWindow::_SetFields(const HaikuCode::ChatEndpoint& endpoint)
 // The endpoint the fields describe, with the id it had; false only for a
 // token limit that is not a whole number. The endpoint is not checked.
 bool
-ChatEndpointWindow::_ReadFields(HaikuCode::ChatEndpoint& endpoint,
+ChatEndpointWindow::_ReadFields(HiLo::ChatEndpoint& endpoint,
 	std::string& error) const
 {
-	endpoint = HaikuCode::ChatEndpoint();
+	endpoint = HiLo::ChatEndpoint();
 	endpoint.id = fOriginal.id;
 	endpoint.name = TrimmedText(fNameControl);
 	endpoint.baseUrl = TrimmedText(fUrlControl);
 	endpoint.auth = fAuth;
-	if (fAuth == HaikuCode::ChatEndpointAuth::Header)
+	if (fAuth == HiLo::ChatEndpointAuth::Header)
 		endpoint.authHeader = TrimmedText(fHeaderControl);
-	if (fAuth != HaikuCode::ChatEndpointAuth::None)
+	if (fAuth != HiLo::ChatEndpointAuth::None)
 		endpoint.keyVariable = TrimmedText(fVariableControl);
 	endpoint.models = Lines(fModelsView);
 	endpoint.headers = Lines(fHeadersView);
@@ -431,7 +431,7 @@ ChatEndpointWindow::_ReadFields(HaikuCode::ChatEndpoint& endpoint,
 
 
 void
-ChatEndpointWindow::_SetAuth(HaikuCode::ChatEndpointAuth auth)
+ChatEndpointWindow::_SetAuth(HiLo::ChatEndpointAuth auth)
 {
 	fAuth = auth;
 	for (int32 i = 0; i < fAuthMenu->CountItems(); i++) {
@@ -441,9 +441,9 @@ ChatEndpointWindow::_SetAuth(HaikuCode::ChatEndpointAuth auth)
 			item->SetMarked(true);
 		}
 	}
-	fHeaderControl->SetEnabled(auth == HaikuCode::ChatEndpointAuth::Header);
-	fKeyControl->SetEnabled(auth != HaikuCode::ChatEndpointAuth::None);
-	fVariableControl->SetEnabled(auth != HaikuCode::ChatEndpointAuth::None);
+	fHeaderControl->SetEnabled(auth == HiLo::ChatEndpointAuth::Header);
+	fKeyControl->SetEnabled(auth != HiLo::ChatEndpointAuth::None);
+	fVariableControl->SetEnabled(auth != HiLo::ChatEndpointAuth::None);
 	_UpdateKeyStatus();
 }
 
@@ -453,7 +453,7 @@ ChatEndpointWindow::_UpdateKeyStatus()
 {
 	const std::string variable = TrimmedText(fVariableControl);
 	BString text;
-	if (fAuth == HaikuCode::ChatEndpointAuth::None)
+	if (fAuth == HiLo::ChatEndpointAuth::None)
 		text = B_TRANSLATE("This endpoint needs no key.");
 	else if (!fPendingKey.IsEmpty()) {
 		text = B_TRANSLATE("The key you typed is stored when you click OK "
@@ -468,7 +468,7 @@ ChatEndpointWindow::_UpdateKeyStatus()
 	fKeyStatusView->SetText(text.String());
 	fKeyStatusView->SetToolTip(text.String());
 	fRemoveKeyButton->SetEnabled(fKeyStored && !fIsNew
-		&& fAuth != HaikuCode::ChatEndpointAuth::None);
+		&& fAuth != HiLo::ChatEndpointAuth::None);
 }
 
 
@@ -480,14 +480,14 @@ ChatEndpointWindow::_FetchModels()
 	if (fFetching)
 		return;
 
-	HaikuCode::ChatEndpoint endpoint;
+	HiLo::ChatEndpoint endpoint;
 	std::string error;
 	BString key(fKeyControl->Text());
 	if (_ReadFields(endpoint, error)) {
 		if (key.IsEmpty())
 			key = fPendingKey;
 		if (key.IsEmpty() && endpoint.auth
-				!= HaikuCode::ChatEndpointAuth::None) {
+				!= HiLo::ChatEndpointAuth::None) {
 			if (!fIsNew) {
 				ApiKeyStore::LoadEndpointKey(endpoint.id.c_str(),
 					endpoint.keyVariable.c_str(), key);
@@ -497,7 +497,7 @@ ChatEndpointWindow::_FetchModels()
 			}
 		}
 		if (key.IsEmpty()
-			&& endpoint.auth != HaikuCode::ChatEndpointAuth::None) {
+			&& endpoint.auth != HiLo::ChatEndpointAuth::None) {
 			fFetchStatusView->SetText(B_TRANSLATE("There is no key to ask "
 				"the endpoint with."));
 			return;
@@ -506,13 +506,13 @@ ChatEndpointWindow::_FetchModels()
 		BPath path;
 		if (find_directory(B_SYSTEM_TEMP_DIRECTORY, &path) != B_OK)
 			path.SetTo("/tmp");
-		if (HaikuCode::WriteModelsRequestFiles(path.Path(), endpoint,
+		if (HiLo::WriteModelsRequestFiles(path.Path(), endpoint,
 				key.String(), fFetchFiles, error)) {
 			fFetchLines.clear();
 			fFetchStatus = 0;
 			status_t status = B_NO_MEMORY;
 			if (fRunner != NULL) {
-				status = fRunner->Start(HaikuCode::ChatCurlCommand(
+				status = fRunner->Start(HiLo::ChatCurlCommand(
 					fFetchFiles), kMsgFetchFinished, error, false,
 					kMsgFetchOutput);
 			}
@@ -523,8 +523,8 @@ ChatEndpointWindow::_FetchModels()
 					B_UTF8_ELLIPSIS));
 				return;
 			}
-			HaikuCode::RemoveChatRequestFiles(fFetchFiles);
-			fFetchFiles = HaikuCode::ChatRequestFiles();
+			HiLo::RemoveChatRequestFiles(fFetchFiles);
+			fFetchFiles = HiLo::ChatRequestFiles();
 			if (error.empty())
 				error = strerror(status);
 		}
@@ -552,7 +552,7 @@ ChatEndpointWindow::_FetchFinished(int32 exitCode)
 		text = B_TRANSLATE("curl could not be run. Install it with "
 			"\"pkgman install curl\".");
 	} else if (fFetchStatus == kHttpOK
-		&& HaikuCode::ParseChatModelList(body, models, error)) {
+		&& HiLo::ParseChatModelList(body, models, error)) {
 		if (models.empty())
 			text = B_TRANSLATE("The endpoint lists no models.");
 		else {
@@ -563,7 +563,7 @@ ChatEndpointWindow::_FetchFinished(int32 exitCode)
 		}
 	} else {
 		if (fFetchStatus != kHttpOK)
-			error = HaikuCode::ChatErrorText(fFetchStatus, fFetchLines);
+			error = HiLo::ChatErrorText(fFetchStatus, fFetchLines);
 		text = B_TRANSLATE("Could not fetch the models: %error%");
 		text.ReplaceFirst("%error%", error.c_str());
 	}
@@ -576,8 +576,8 @@ ChatEndpointWindow::_FetchFinished(int32 exitCode)
 void
 ChatEndpointWindow::_EndFetch()
 {
-	HaikuCode::RemoveChatRequestFiles(fFetchFiles);
-	fFetchFiles = HaikuCode::ChatRequestFiles();
+	HiLo::RemoveChatRequestFiles(fFetchFiles);
+	fFetchFiles = HiLo::ChatRequestFiles();
 	fFetching = false;
 	fFetchButton->SetEnabled(true);
 }
@@ -586,10 +586,10 @@ ChatEndpointWindow::_EndFetch()
 void
 ChatEndpointWindow::_Save()
 {
-	HaikuCode::ChatEndpoint endpoint;
+	HiLo::ChatEndpoint endpoint;
 	std::string error;
 	if (!_ReadFields(endpoint, error)
-		|| !HaikuCode::ValidateChatEndpoint(endpoint, error)) {
+		|| !HiLo::ValidateChatEndpoint(endpoint, error)) {
 		BString text(B_TRANSLATE("The endpoint cannot be saved: %error%."));
 		text.ReplaceFirst("%error%", error.c_str());
 		BAlert* alert = new (std::nothrow) BAlert(B_TRANSLATE("Endpoint"),
@@ -603,14 +603,14 @@ ChatEndpointWindow::_Save()
 	}
 
 	// The settings window gives a new endpoint its id; until then it has
-	// one, as HaikuCode::ChatEndpointsFromJson() drops an entry without.
+	// one, as HiLo::ChatEndpointsFromJson() drops an entry without.
 	if (fIsNew)
 		endpoint.id = "new";
 	BMessage edited(kMsgChatEndpointEdited);
-	edited.AddString("endpoint", HaikuCode::ChatEndpointsToJson(
-		std::vector<HaikuCode::ChatEndpoint>(1, endpoint)).c_str());
+	edited.AddString("endpoint", HiLo::ChatEndpointsToJson(
+		std::vector<HiLo::ChatEndpoint>(1, endpoint)).c_str());
 	edited.AddString("original", fIsNew ? "" : fOriginal.id.c_str());
-	if (endpoint.auth != HaikuCode::ChatEndpointAuth::None
+	if (endpoint.auth != HiLo::ChatEndpointAuth::None
 		&& fKeyControl->Text()[0] != '\0') {
 		edited.AddString("key", fKeyControl->Text());
 	}

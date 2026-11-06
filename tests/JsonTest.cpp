@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -19,7 +19,7 @@
 #include "Json.h"
 
 
-using namespace HaikuCode;
+using namespace HiLo;
 
 
 // Parses text, which must be valid JSON.
@@ -69,13 +69,13 @@ JsonTest::JsonTest(std::string name)
 void
 JsonTest::TestParseObject()
 {
-	JsonValue value = Parsed("{\"name\": \"HaikuCode\", \"count\": 3, "
+	JsonValue value = Parsed("{\"name\": \"HiLo\", \"count\": 3, "
 		"\"ok\": true, \"none\": null, \"list\": [1, 2], "
 		"\"inner\": {\"a\": \"b\"}}");
 	CPPUNIT_ASSERT(value.IsObject());
 	CPPUNIT_ASSERT_EQUAL((size_t)6, value.Size());
 	CPPUNIT_ASSERT_EQUAL((size_t)6, value.Members().size());
-	CPPUNIT_ASSERT_EQUAL(std::string("HaikuCode"), value.StringAt("name"));
+	CPPUNIT_ASSERT_EQUAL(std::string("HiLo"), value.StringAt("name"));
 	CPPUNIT_ASSERT_EQUAL(3.0, value.NumberAt("count"));
 	CPPUNIT_ASSERT(value.BoolAt("ok"));
 

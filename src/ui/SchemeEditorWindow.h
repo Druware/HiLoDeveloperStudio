@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef SCHEME_EDITOR_WINDOW_H
@@ -30,8 +30,8 @@ class SchemeEditorWindow : public BWindow {
 public:
 								SchemeEditorWindow(BMessenger mainWindow,
 									BRect mainFrame,
-									const HaikuCode::Project& project,
-									const HaikuCode::Scheme& scheme,
+									const HiLo::Project& project,
+									const HiLo::Scheme& scheme,
 									const char* originalName, bool stored);
 									// originalName: the name the scheme
 									// has in the selector, empty for a new
@@ -42,9 +42,9 @@ public:
 
 	// The scheme's fields in a message, and back.
 	static	void				AddScheme(BMessage& message,
-									const HaikuCode::Scheme& scheme);
+									const HiLo::Scheme& scheme);
 	static	void				FindScheme(const BMessage& message,
-									HaikuCode::Scheme& scheme);
+									HiLo::Scheme& scheme);
 
 private:
 			BView*				_ConfigurationField(const char* name,
@@ -58,7 +58,7 @@ private:
 	static	const int32			kActionCount = 4;
 
 			BMessenger			fMainWindow;
-			HaikuCode::Project	fProject;
+			HiLo::Project		fProject;
 			BString				fOriginalName;
 			BTextControl*		fNameControl;
 			BPopUpMenu*			fTargetMenu;

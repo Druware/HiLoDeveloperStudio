@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -23,12 +23,13 @@
 #include "Version.h"
 
 
-using namespace HaikuCode;
-using namespace HaikuCodeTest;
+using namespace HiLo;
+using namespace HiLoTest;
 
 
-static const char* kShortInfo = "HaikuCode";
-static const char* kLongInfo = "HaikuCode: an Xcode-style IDE for Haiku";
+static const char* kShortInfo = "HiLo";
+static const char* kLongInfo
+	= "HiLo Developer Studio: an Xcode-style IDE for Haiku";
 
 
 VersionTest::VersionTest(std::string name)
@@ -375,7 +376,7 @@ VersionTest::TestParsesRealRdef()
 	Version version;
 	std::string error;
 	bool parsed = ParseRdefVersion(
-		ReadTextFile(SourcePath("resources/HaikuCode.rdef")), version, error);
+		ReadTextFile(SourcePath("resources/HiLo.rdef")), version, error);
 	CPPUNIT_ASSERT_MESSAGE(error, parsed);
 	AssertVersion(RepositoryVersion(), version);
 }
@@ -444,7 +445,7 @@ void
 VersionTest::TestRdefBlockMatchesRealRdef()
 {
 	const std::string rdef
-		= ReadTextFile(SourcePath("resources/HaikuCode.rdef"));
+		= ReadTextFile(SourcePath("resources/HiLo.rdef"));
 	const std::string block = AppVersionBlock(rdef);
 	CPPUNIT_ASSERT(!block.empty());
 
@@ -530,9 +531,9 @@ VersionTest::TestFilesAgree()
 
 	Version rdefVersion;
 	parsed = ParseRdefVersion(
-		ReadTextFile(SourcePath("resources/HaikuCode.rdef")), rdefVersion,
+		ReadTextFile(SourcePath("resources/HiLo.rdef")), rdefVersion,
 		error);
-	CPPUNIT_ASSERT_MESSAGE("resources/HaikuCode.rdef: " + error, parsed);
+	CPPUNIT_ASSERT_MESSAGE("resources/HiLo.rdef: " + error, parsed);
 	CPPUNIT_ASSERT_EQUAL(VersionText(version), VersionText(rdefVersion));
 	AssertVersion(version, rdefVersion);
 
@@ -555,21 +556,21 @@ VersionTest::TestBumpVersionTool()
 		+ " " + Quoted(directory + "/tools/") + " && cp "
 		+ Quoted(SourcePath("VERSION")) + " "
 		+ Quoted(SourcePath("CHANGELOG.md")) + " " + Quoted(directory)
-		+ " && cp " + Quoted(SourcePath("resources/HaikuCode.rdef")) + " "
+		+ " && cp " + Quoted(SourcePath("resources/HiLo.rdef")) + " "
 		+ Quoted(directory + "/resources/");
 	CPPUNIT_ASSERT_EQUAL(0, std::system(copyCommand.c_str()));
 
 	const std::string versionPath = directory + "/VERSION";
-	const std::string rdefPath = directory + "/resources/HaikuCode.rdef";
+	const std::string rdefPath = directory + "/resources/HiLo.rdef";
 	const std::string changelogPath = directory + "/CHANGELOG.md";
 	const Version oldVersion = RepositoryVersion();
-	const std::string oldRecipeName = "haikucode-"
+	const std::string oldRecipeName = "hilo-"
 		+ PackageVersion(oldVersion) + ".recipe";
 	const std::string oldRecipe = directory + "/packaging/" + oldRecipeName;
 	const std::string newRecipe = directory
-		+ "/packaging/haikucode-1.0.2~beta3.recipe";
+		+ "/packaging/hilo-1.0.2~beta3.recipe";
 	const std::string outputPath = directory + "/output.txt";
-	CPPUNIT_ASSERT(WriteTextFile(oldRecipe, "SUMMARY=\"HaikuCode\"\n"));
+	CPPUNIT_ASSERT(WriteTextFile(oldRecipe, "SUMMARY=\"HiLo\"\n"));
 
 	const std::string rdef = ReadTextFile(rdefPath);
 	const std::string changelog = ReadTextFile(changelogPath);
@@ -620,17 +621,17 @@ VersionTest::TestBumpVersionTool()
 	CPPUNIT_ASSERT(ChangelogHasVersion(newChangelog, oldVersion));
 
 	CPPUNIT_ASSERT(!FileExists(oldRecipe));
-	CPPUNIT_ASSERT_EQUAL(std::string("SUMMARY=\"HaikuCode\"\n"),
+	CPPUNIT_ASSERT_EQUAL(std::string("SUMMARY=\"HiLo\"\n"),
 		ReadTextFile(newRecipe));
 
 	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
 		"VERSION: " + VersionText(oldVersion) + " -> 1.0.2-beta.3"));
 	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
-		oldRecipeName + " -> packaging/haikucode-1.0.2~beta3.recipe"));
+		oldRecipeName + " -> packaging/hilo-1.0.2~beta3.recipe"));
 	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
 		"git commit -m \"Version 1.0.2-beta.3\""));
 	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
-		"git tag -a v1.0.2-beta.3 -m \"HaikuCode 1.0.2 beta 3\""));
+		"git tag -a v1.0.2-beta.3 -m \"HiLo 1.0.2 beta 3\""));
 	CPPUNIT_ASSERT_MESSAGE(output, Contains(output,
 		"git push --follow-tags"));
 
@@ -658,7 +659,7 @@ VersionTest::TestBumpVersionTool()
 	CPPUNIT_ASSERT(ChangelogHasVersion(ReadTextFile(changelogPath),
 		finalVersion));
 	CPPUNIT_ASSERT(FileExists(directory
-		+ "/packaging/haikucode-1.0.2.recipe"));
+		+ "/packaging/hilo-1.0.2.recipe"));
 }
 
 
@@ -671,9 +672,10 @@ VersionTest::TestRecipeNameAgrees()
 	int count = 0;
 	while (dirent* entry = readdir(dir)) {
 		const std::string name = entry->d_name;
+		const std::string prefix = "hilo-";
 		const std::string suffix = ".recipe";
-		if (name.compare(0, 10, "haikucode-") == 0
-			&& name.size() > 10 + suffix.size()
+		if (name.compare(0, prefix.size(), prefix) == 0
+			&& name.size() > prefix.size() + suffix.size()
 			&& name.compare(name.size() - suffix.size(), suffix.size(),
 				suffix) == 0) {
 			recipes += " " + name;
@@ -683,7 +685,7 @@ VersionTest::TestRecipeNameAgrees()
 	closedir(dir);
 
 	CPPUNIT_ASSERT_EQUAL_MESSAGE(recipes, 1, count);
-	const std::string expected = "haikucode-"
+	const std::string expected = "hilo-"
 		+ PackageVersion(RepositoryVersion()) + ".recipe";
 	CPPUNIT_ASSERT_EQUAL(" " + expected, recipes);
 
@@ -711,9 +713,9 @@ VersionTest::TestPackageInfoTemplate()
 	const std::string text = ReadTextFile(SourcePath(
 		"packaging/PackageInfo.in"));
 	CPPUNIT_ASSERT(!text.empty());
-	for (const char* line : { "name haikucode",
+	for (const char* line : { "name hilo",
 			"version @VERSION@-@REVISION@", "architecture x86_64",
-			"haikucode = @VERSION@", "app:HaikuCode = @VERSION@",
+			"hilo = @VERSION@", "app:HiLo = @VERSION@",
 			"\"MIT\"", "\"Markedly Commercial Licence\"" })
 		CPPUNIT_ASSERT_MESSAGE(line, HasLine(text, line));
 	// Markedly is MIT or commercial, and the binary takes it under the

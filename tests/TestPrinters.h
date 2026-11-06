@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 #ifndef TEST_PRINTERS_H
@@ -29,30 +29,30 @@
 // includes this header before its first comparison.
 
 
-namespace HaikuCodeTest {
+namespace HiLoTest {
 
 
 inline const char*
-EnumeratorName(HaikuCode::ChangeKind kind)
+EnumeratorName(HiLo::ChangeKind kind)
 {
 	switch (kind) {
-		case HaikuCode::ChangeKind::Modified:
+		case HiLo::ChangeKind::Modified:
 			return "ChangeKind::Modified";
-		case HaikuCode::ChangeKind::Added:
+		case HiLo::ChangeKind::Added:
 			return "ChangeKind::Added";
-		case HaikuCode::ChangeKind::Deleted:
+		case HiLo::ChangeKind::Deleted:
 			return "ChangeKind::Deleted";
-		case HaikuCode::ChangeKind::Renamed:
+		case HiLo::ChangeKind::Renamed:
 			return "ChangeKind::Renamed";
-		case HaikuCode::ChangeKind::Copied:
+		case HiLo::ChangeKind::Copied:
 			return "ChangeKind::Copied";
-		case HaikuCode::ChangeKind::TypeChanged:
+		case HiLo::ChangeKind::TypeChanged:
 			return "ChangeKind::TypeChanged";
-		case HaikuCode::ChangeKind::Untracked:
+		case HiLo::ChangeKind::Untracked:
 			return "ChangeKind::Untracked";
-		case HaikuCode::ChangeKind::Ignored:
+		case HiLo::ChangeKind::Ignored:
 			return "ChangeKind::Ignored";
-		case HaikuCode::ChangeKind::Unmerged:
+		case HiLo::ChangeKind::Unmerged:
 			return "ChangeKind::Unmerged";
 	}
 	return nullptr;
@@ -60,18 +60,18 @@ EnumeratorName(HaikuCode::ChangeKind kind)
 
 
 inline const char*
-EnumeratorName(HaikuCode::DebugState state)
+EnumeratorName(HiLo::DebugState state)
 {
 	switch (state) {
-		case HaikuCode::DebugState::Idle:
+		case HiLo::DebugState::Idle:
 			return "DebugState::Idle";
-		case HaikuCode::DebugState::Starting:
+		case HiLo::DebugState::Starting:
 			return "DebugState::Starting";
-		case HaikuCode::DebugState::Running:
+		case HiLo::DebugState::Running:
 			return "DebugState::Running";
-		case HaikuCode::DebugState::Stopped:
+		case HiLo::DebugState::Stopped:
 			return "DebugState::Stopped";
-		case HaikuCode::DebugState::Exited:
+		case HiLo::DebugState::Exited:
 			return "DebugState::Exited";
 	}
 	return nullptr;
@@ -79,16 +79,16 @@ EnumeratorName(HaikuCode::DebugState state)
 
 
 inline const char*
-EnumeratorName(HaikuCode::DiskChange change)
+EnumeratorName(HiLo::DiskChange change)
 {
 	switch (change) {
-		case HaikuCode::DiskChange::None:
+		case HiLo::DiskChange::None:
 			return "DiskChange::None";
-		case HaikuCode::DiskChange::ReloadSilently:
+		case HiLo::DiskChange::ReloadSilently:
 			return "DiskChange::ReloadSilently";
-		case HaikuCode::DiskChange::AskToReload:
+		case HiLo::DiskChange::AskToReload:
 			return "DiskChange::AskToReload";
-		case HaikuCode::DiskChange::Deleted:
+		case HiLo::DiskChange::Deleted:
 			return "DiskChange::Deleted";
 	}
 	return nullptr;
@@ -96,16 +96,16 @@ EnumeratorName(HaikuCode::DiskChange change)
 
 
 inline const char*
-EnumeratorName(HaikuCode::FileRole role)
+EnumeratorName(HiLo::FileRole role)
 {
 	switch (role) {
-		case HaikuCode::FileRole::Source:
+		case HiLo::FileRole::Source:
 			return "FileRole::Source";
-		case HaikuCode::FileRole::Header:
+		case HiLo::FileRole::Header:
 			return "FileRole::Header";
-		case HaikuCode::FileRole::Resource:
+		case HiLo::FileRole::Resource:
 			return "FileRole::Resource";
-		case HaikuCode::FileRole::Other:
+		case HiLo::FileRole::Other:
 			return "FileRole::Other";
 	}
 	return nullptr;
@@ -113,14 +113,14 @@ EnumeratorName(HaikuCode::FileRole role)
 
 
 inline const char*
-EnumeratorName(HaikuCode::ImportKind kind)
+EnumeratorName(HiLo::ImportKind kind)
 {
 	switch (kind) {
-		case HaikuCode::ImportKind::Makefile:
+		case HiLo::ImportKind::Makefile:
 			return "ImportKind::Makefile";
-		case HaikuCode::ImportKind::Jamfile:
+		case HiLo::ImportKind::Jamfile:
 			return "ImportKind::Jamfile";
-		case HaikuCode::ImportKind::Unknown:
+		case HiLo::ImportKind::Unknown:
 			return "ImportKind::Unknown";
 	}
 	return nullptr;
@@ -128,20 +128,20 @@ EnumeratorName(HaikuCode::ImportKind kind)
 
 
 inline const char*
-EnumeratorName(HaikuCode::JsonOutlineKind kind)
+EnumeratorName(HiLo::JsonOutlineKind kind)
 {
 	switch (kind) {
-		case HaikuCode::JsonOutlineKind::Object:
+		case HiLo::JsonOutlineKind::Object:
 			return "JsonOutlineKind::Object";
-		case HaikuCode::JsonOutlineKind::Array:
+		case HiLo::JsonOutlineKind::Array:
 			return "JsonOutlineKind::Array";
-		case HaikuCode::JsonOutlineKind::String:
+		case HiLo::JsonOutlineKind::String:
 			return "JsonOutlineKind::String";
-		case HaikuCode::JsonOutlineKind::Number:
+		case HiLo::JsonOutlineKind::Number:
 			return "JsonOutlineKind::Number";
-		case HaikuCode::JsonOutlineKind::Bool:
+		case HiLo::JsonOutlineKind::Bool:
 			return "JsonOutlineKind::Bool";
-		case HaikuCode::JsonOutlineKind::Null:
+		case HiLo::JsonOutlineKind::Null:
 			return "JsonOutlineKind::Null";
 	}
 	return nullptr;
@@ -149,14 +149,14 @@ EnumeratorName(HaikuCode::JsonOutlineKind kind)
 
 
 inline const char*
-EnumeratorName(HaikuCode::MiValue::Type type)
+EnumeratorName(HiLo::MiValue::Type type)
 {
 	switch (type) {
-		case HaikuCode::MiValue::Type::String:
+		case HiLo::MiValue::Type::String:
 			return "MiValue::Type::String";
-		case HaikuCode::MiValue::Type::Tuple:
+		case HiLo::MiValue::Type::Tuple:
 			return "MiValue::Type::Tuple";
-		case HaikuCode::MiValue::Type::List:
+		case HiLo::MiValue::Type::List:
 			return "MiValue::Type::List";
 	}
 	return nullptr;
@@ -164,14 +164,14 @@ EnumeratorName(HaikuCode::MiValue::Type type)
 
 
 inline const char*
-EnumeratorName(HaikuCode::Severity severity)
+EnumeratorName(HiLo::Severity severity)
 {
 	switch (severity) {
-		case HaikuCode::Severity::Note:
+		case HiLo::Severity::Note:
 			return "Severity::Note";
-		case HaikuCode::Severity::Warning:
+		case HiLo::Severity::Warning:
 			return "Severity::Warning";
-		case HaikuCode::Severity::Error:
+		case HiLo::Severity::Error:
 			return "Severity::Error";
 	}
 	return nullptr;
@@ -179,20 +179,20 @@ EnumeratorName(HaikuCode::Severity severity)
 
 
 inline const char*
-EnumeratorName(HaikuCode::SourceLanguage language)
+EnumeratorName(HiLo::SourceLanguage language)
 {
 	switch (language) {
-		case HaikuCode::SourceLanguage::None:
+		case HiLo::SourceLanguage::None:
 			return "SourceLanguage::None";
-		case HaikuCode::SourceLanguage::C:
+		case HiLo::SourceLanguage::C:
 			return "SourceLanguage::C";
-		case HaikuCode::SourceLanguage::CPlusPlus:
+		case HiLo::SourceLanguage::CPlusPlus:
 			return "SourceLanguage::CPlusPlus";
-		case HaikuCode::SourceLanguage::Rdef:
+		case HiLo::SourceLanguage::Rdef:
 			return "SourceLanguage::Rdef";
-		case HaikuCode::SourceLanguage::Markdown:
+		case HiLo::SourceLanguage::Markdown:
 			return "SourceLanguage::Markdown";
-		case HaikuCode::SourceLanguage::Json:
+		case HiLo::SourceLanguage::Json:
 			return "SourceLanguage::Json";
 	}
 	return nullptr;
@@ -200,18 +200,18 @@ EnumeratorName(HaikuCode::SourceLanguage language)
 
 
 inline const char*
-EnumeratorName(HaikuCode::TargetType type)
+EnumeratorName(HiLo::TargetType type)
 {
 	switch (type) {
-		case HaikuCode::TargetType::Application:
+		case HiLo::TargetType::Application:
 			return "TargetType::Application";
-		case HaikuCode::TargetType::CommandLineTool:
+		case HiLo::TargetType::CommandLineTool:
 			return "TargetType::CommandLineTool";
-		case HaikuCode::TargetType::SharedLibrary:
+		case HiLo::TargetType::SharedLibrary:
 			return "TargetType::SharedLibrary";
-		case HaikuCode::TargetType::StaticLibrary:
+		case HiLo::TargetType::StaticLibrary:
 			return "TargetType::StaticLibrary";
-		case HaikuCode::TargetType::UnitTest:
+		case HiLo::TargetType::UnitTest:
 			return "TargetType::UnitTest";
 	}
 	return nullptr;
@@ -219,18 +219,18 @@ EnumeratorName(HaikuCode::TargetType type)
 
 
 inline const char*
-EnumeratorName(HaikuCode::TestStatus status)
+EnumeratorName(HiLo::TestStatus status)
 {
 	switch (status) {
-		case HaikuCode::TestStatus::NotRun:
+		case HiLo::TestStatus::NotRun:
 			return "TestStatus::NotRun";
-		case HaikuCode::TestStatus::Running:
+		case HiLo::TestStatus::Running:
 			return "TestStatus::Running";
-		case HaikuCode::TestStatus::Passed:
+		case HiLo::TestStatus::Passed:
 			return "TestStatus::Passed";
-		case HaikuCode::TestStatus::Failed:
+		case HiLo::TestStatus::Failed:
 			return "TestStatus::Failed";
-		case HaikuCode::TestStatus::Error:
+		case HiLo::TestStatus::Error:
 			return "TestStatus::Error";
 	}
 	return nullptr;
@@ -258,55 +258,55 @@ struct EnumAssertionTraits {
 };
 
 
-} // namespace HaikuCodeTest
+} // namespace HiLoTest
 
 
 namespace CppUnit {
 
 
 template<>
-struct assertion_traits<HaikuCode::ChangeKind>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::ChangeKind> {};
+struct assertion_traits<HiLo::ChangeKind>
+	: HiLoTest::EnumAssertionTraits<HiLo::ChangeKind> {};
 
 template<>
-struct assertion_traits<HaikuCode::DebugState>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::DebugState> {};
+struct assertion_traits<HiLo::DebugState>
+	: HiLoTest::EnumAssertionTraits<HiLo::DebugState> {};
 
 template<>
-struct assertion_traits<HaikuCode::DiskChange>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::DiskChange> {};
+struct assertion_traits<HiLo::DiskChange>
+	: HiLoTest::EnumAssertionTraits<HiLo::DiskChange> {};
 
 template<>
-struct assertion_traits<HaikuCode::FileRole>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::FileRole> {};
+struct assertion_traits<HiLo::FileRole>
+	: HiLoTest::EnumAssertionTraits<HiLo::FileRole> {};
 
 template<>
-struct assertion_traits<HaikuCode::ImportKind>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::ImportKind> {};
+struct assertion_traits<HiLo::ImportKind>
+	: HiLoTest::EnumAssertionTraits<HiLo::ImportKind> {};
 
 template<>
-struct assertion_traits<HaikuCode::JsonOutlineKind>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::JsonOutlineKind> {};
+struct assertion_traits<HiLo::JsonOutlineKind>
+	: HiLoTest::EnumAssertionTraits<HiLo::JsonOutlineKind> {};
 
 template<>
-struct assertion_traits<HaikuCode::MiValue::Type>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::MiValue::Type> {};
+struct assertion_traits<HiLo::MiValue::Type>
+	: HiLoTest::EnumAssertionTraits<HiLo::MiValue::Type> {};
 
 template<>
-struct assertion_traits<HaikuCode::Severity>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::Severity> {};
+struct assertion_traits<HiLo::Severity>
+	: HiLoTest::EnumAssertionTraits<HiLo::Severity> {};
 
 template<>
-struct assertion_traits<HaikuCode::SourceLanguage>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::SourceLanguage> {};
+struct assertion_traits<HiLo::SourceLanguage>
+	: HiLoTest::EnumAssertionTraits<HiLo::SourceLanguage> {};
 
 template<>
-struct assertion_traits<HaikuCode::TargetType>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::TargetType> {};
+struct assertion_traits<HiLo::TargetType>
+	: HiLoTest::EnumAssertionTraits<HiLo::TargetType> {};
 
 template<>
-struct assertion_traits<HaikuCode::TestStatus>
-	: HaikuCodeTest::EnumAssertionTraits<HaikuCode::TestStatus> {};
+struct assertion_traits<HiLo::TestStatus>
+	: HiLoTest::EnumAssertionTraits<HiLo::TestStatus> {};
 
 
 } // namespace CppUnit

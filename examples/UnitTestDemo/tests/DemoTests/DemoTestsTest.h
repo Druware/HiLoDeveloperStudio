@@ -1,6 +1,6 @@
 /*
  * DemoTests
- * Created by HaikuCode.
+ * Created by HiLo Developer Studio.
  */
 #ifndef DEMOTESTS_TEST_H
 #define DEMOTESTS_TEST_H

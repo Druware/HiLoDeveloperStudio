@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, HaikuCode contributors.
+ * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
 
@@ -44,22 +44,22 @@ ToolBarView::ToolBarView()
 	const float height = IconButtonHeight();
 
 	BButton* buildButton = NewIconButton("build",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Build),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Build),
 		B_TRANSLATE_COMMENT("Build",
 			"Tool bar button: build the program without running it"),
 		kMsgBuild, height);
 	BButton* runButton = NewIconButton("run",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Run),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Run),
 		B_TRANSLATE_COMMENT("Run", "Tool bar button: run the program"),
 		kMsgRun, height);
 	fStopButton = NewIconButton("stop",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Stop),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Stop),
 		B_TRANSLATE_COMMENT("Stop",
 			"Tool bar button: stop the program, build or tests"),
 		kMsgStop, height);
 	SetStopEnabled(false);
 	BButton* debugButton = NewIconButton("debug",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Debug),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Debug),
 		B_TRANSLATE_COMMENT("Debug",
 			"Tool bar button: run the program in the debugger"),
 		kMsgDebug, height);
@@ -73,13 +73,13 @@ ToolBarView::ToolBarView()
 	fActivityView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNSET));
 
 	fNavigatorButton = NewIconButton("navigator",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Navigator),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Navigator),
 		B_TRANSLATE("Navigator"), kMsgToggleNavigator, height);
 	fDebugAreaButton = NewIconButton("debugArea",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::DebugArea),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::DebugArea),
 		B_TRANSLATE("Debug Area"), kMsgToggleDebugArea, height);
 	fInspectorButton = NewIconButton("inspector",
-		HaikuCode::ToolBarIconData(HaikuCode::ToolBarIcon::Inspector),
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Inspector),
 		B_TRANSLATE("Inspector"), kMsgToggleInspector, height);
 	BButton* paneButtons[] = { fNavigatorButton, fDebugAreaButton,
 		fInspectorButton };
