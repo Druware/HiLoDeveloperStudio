@@ -54,6 +54,7 @@ SRCS = \
 	src/core/ProjectImport.cpp \
 	src/core/ProjectSearch.cpp \
 	src/core/ProjectTemplates.cpp \
+	src/core/QuickReference.cpp \
 	src/core/RecentPaths.cpp \
 	src/core/SchemeEdit.cpp \
 	src/core/SettingsDirectory.cpp \
@@ -81,6 +82,7 @@ SRCS = \
 	src/ui/FindNavigatorView.cpp \
 	src/ui/GutterView.cpp \
 	src/ui/IconButtons.cpp \
+	src/ui/IconTabView.cpp \
 	src/ui/InspectorView.cpp \
 	src/ui/IssueItem.cpp \
 	src/ui/IssuesNavigatorView.cpp \

@@ -246,10 +246,23 @@ CtagsCommand(const std::string& projectDirectory,
 {
 	Command command;
 	command.workingDirectory = projectDirectory;
-	command.arguments = { "ctags", "-n", "--fields=+nK", "--sort=no", "-f",
+	command.arguments = { "ctags", "-n", "--fields=+nKa", "--sort=no", "-f",
 		"-" };
 	command.arguments.insert(command.arguments.end(), relativePaths.begin(),
 		relativePaths.end());
+	return command;
+}
+
+
+Command
+HeaderCtagsCommand(const std::string& headersDirectory,
+	const std::string& outputPath)
+{
+	Command command;
+	command.workingDirectory = headersDirectory;
+	command.arguments = { "ctags", "-R", "-n", "--fields=+nKSa",
+		"--kinds-C++=+p", "--sort=no", "--languages=C++",
+		"--langmap=C++:+.h", "-f", outputPath, "." };
 	return command;
 }
 
@@ -278,6 +291,7 @@ ParseCtagsLine(const std::string& line, IndexedSymbol& symbol)
 
 	std::string kind;
 	std::string scope;
+	std::string access;
 	int32_t lineNumber = 0;
 	bool hasLine = false;
 	for (size_t i = next; i < fields.size(); i++) {
@@ -297,6 +311,8 @@ ParseCtagsLine(const std::string& line, IndexedSymbol& symbol)
 			kind = value;
 		else if (key == "line")
 			hasLine = ParseLineNumber(value, lineNumber);
+		else if (key == "access")
+			access = value;
 		else if (IsScopeKey(key))
 			scope = value;
 		else if (key == "scope") {
@@ -314,6 +330,7 @@ ParseCtagsLine(const std::string& line, IndexedSymbol& symbol)
 	symbol.scope = NamedScope(scope);
 	symbol.path = fields[1];
 	symbol.line = lineNumber;
+	symbol.access = access;
 	return true;
 }
 

@@ -306,10 +306,40 @@ SymbolIndexTest::TestCtagsCommand()
 		{ "src/a.cpp", "src/a.h" });
 	CPPUNIT_ASSERT_EQUAL(std::string("/boot/home/Project"),
 		command.workingDirectory);
-	std::vector<std::string> expected = { "ctags", "-n", "--fields=+nK",
+	std::vector<std::string> expected = { "ctags", "-n", "--fields=+nKa",
 		"--sort=no", "-f", "-", "src/a.cpp", "src/a.h" };
 	CPPUNIT_ASSERT(command.arguments == expected);
 	CPPUNIT_ASSERT_EQUAL(command.arguments.size(), expected.size());
+
+	Command headers = HeaderCtagsCommand("/boot/system/develop/headers/os",
+		"/tmp/headers.tags");
+	CPPUNIT_ASSERT_EQUAL(std::string("/boot/system/develop/headers/os"),
+		headers.workingDirectory);
+	CPPUNIT_ASSERT(headers.arguments == (std::vector<std::string>{ "ctags",
+		"-R", "-n", "--fields=+nKSa", "--kinds-C++=+p", "--sort=no",
+		"--languages=C++", "--langmap=C++:+.h", "-f", "/tmp/headers.tags",
+		"." }));
+
+	// Its lines, as Universal Ctags 6.1 wrote them for the Haiku headers.
+	IndexedSymbol symbol;
+	CPPUNIT_ASSERT(ParseCtagsLine("SetTitle\tinterface/Window.h\t207;\"\t"
+		"prototype\tline:207\tclass:BWindow\ttyperef:typename:void\t"
+		"access:public\tsignature:(const char * title)", symbol));
+	CPPUNIT_ASSERT_EQUAL(std::string("public"), symbol.access);
+	CPPUNIT_ASSERT_EQUAL(std::string("SetTitle"), symbol.name);
+	CPPUNIT_ASSERT_EQUAL(std::string("prototype"), symbol.kind);
+	CPPUNIT_ASSERT_EQUAL(std::string("BWindow"), symbol.scope);
+	CPPUNIT_ASSERT_EQUAL(std::string("interface/Window.h"), symbol.path);
+	CPPUNIT_ASSERT_EQUAL(207, (int)symbol.line);
+	CPPUNIT_ASSERT(ParseCtagsLine("B_TITLED_WINDOW\tinterface/Window.h\t"
+		"29;\"\tenumerator\tline:29\tenum:window_type", symbol));
+	CPPUNIT_ASSERT_EQUAL(std::string("enumerator"), symbol.kind);
+	CPPUNIT_ASSERT_EQUAL(std::string("window_type"), symbol.scope);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), symbol.access);
+	CPPUNIT_ASSERT(ParseCtagsLine("fTitle\tinterface/Window.h\t371;\"\t"
+		"member\tline:371\tclass:BWindow\ttyperef:typename:char *\t"
+		"access:private", symbol));
+	CPPUNIT_ASSERT_EQUAL(std::string("private"), symbol.access);
 }
 
 

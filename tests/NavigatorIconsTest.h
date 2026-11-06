@@ -18,6 +18,7 @@ public:
 			void				TestEncode();
 			void				TestNames();
 			void				TestTestsDiamond();
+			void				TestInspectorIcons();
 
 	static	CppUnit::Test*		suite();
 };

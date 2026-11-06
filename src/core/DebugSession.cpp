@@ -6,6 +6,8 @@
 
 #include "DebugSession.h"
 
+#include <cinttypes>
+#include <cstdio>
 #include <cstdlib>
 
 #include "GdbMi.h"
@@ -58,6 +60,48 @@ FrameFrom(const MiValue& tuple)
 	frame.line = ToInt(tuple.String("line", "0"));
 	frame.address = tuple.String("addr");
 	return frame;
+}
+
+
+static int
+HexDigit(char c)
+{
+	if (c >= '0' && c <= '9')
+		return c - '0';
+	if (c >= 'a' && c <= 'f')
+		return c - 'a' + 10;
+	if (c >= 'A' && c <= 'F')
+		return c - 'A' + 10;
+	return -1;
+}
+
+
+// The "contents" of a -data-read-memory-bytes block: two hexadecimal
+// digits per byte. Stops at the first pair that is not one.
+static void
+AppendHexBytes(const std::string& text, std::vector<uint8_t>& bytes)
+{
+	for (size_t i = 0; i + 1 < text.size(); i += 2) {
+		const int high = HexDigit(text[i]);
+		const int low = HexDigit(text[i + 1]);
+		if (high < 0 || low < 0)
+			return;
+		bytes.push_back((uint8_t)(high * 16 + low));
+	}
+}
+
+
+// The items of an MI list, whether gdb wrote them as plain values or as
+// name=value results.
+static std::vector<const MiValue*>
+ListItems(const MiValue& list)
+{
+	std::vector<const MiValue*> items;
+	for (const MiValue& value : list.values)
+		items.push_back(&value);
+	for (const MiResult& result : list.results)
+		items.push_back(&result.value);
+	return items;
 }
 
 
@@ -181,6 +225,41 @@ DebugSession::SelectFrameCommand(int32_t level)
 
 
 const char*
+DebugSession::ThreadsCommand()
+{
+	return "-thread-info";
+}
+
+
+std::string
+DebugSession::SelectThreadCommand(const std::string& id)
+{
+	return "-thread-select " + QuoteParameter(id);
+}
+
+
+std::vector<std::string>
+DebugSession::RegisterCommands() const
+{
+	std::vector<std::string> commands;
+	if (fRegisterNames.empty())
+		commands.push_back("-data-list-register-names");
+	commands.push_back("-data-list-register-values --skip-unavailable x");
+	return commands;
+}
+
+
+std::string
+DebugSession::ReadMemoryCommand(const std::string& expression, int32_t count)
+{
+	fMemoryToken = std::to_string(fNextToken++);
+	fMemoryExpression = expression;
+	return fMemoryToken + "-data-read-memory-bytes "
+		+ QuoteParameter(expression) + " " + std::to_string(count);
+}
+
+
+const char*
 DebugSession::ExitCommand()
 {
 	return "-gdb-exit";
@@ -293,6 +372,34 @@ DebugSession::Variables() const
 }
 
 
+const std::vector<DebugThread>&
+DebugSession::Threads() const
+{
+	return fThreads;
+}
+
+
+const std::string&
+DebugSession::CurrentThreadId() const
+{
+	return fCurrentThreadId;
+}
+
+
+const std::vector<Register>&
+DebugSession::Registers() const
+{
+	return fRegisters;
+}
+
+
+const MemoryBlock&
+DebugSession::Memory() const
+{
+	return fMemory;
+}
+
+
 void
 DebugSession::_HandleResult(const MiRecord& record,
 	std::vector<DebugEvent>& events)
@@ -302,6 +409,11 @@ DebugSession::_HandleResult(const MiRecord& record,
 		VarRequest request = pending->second;
 		fPending.erase(pending);
 		_HandleVarReply(record, request, events);
+		return;
+	}
+	if (!record.token.empty() && record.token == fMemoryToken) {
+		fMemoryToken.clear();
+		_HandleMemory(record, events);
 		return;
 	}
 
@@ -339,6 +451,34 @@ DebugSession::_HandleResult(const MiRecord& record,
 		const MiValue* variables = results.Find("variables");
 		if (variables != nullptr)
 			_HandleLocals(*variables, events);
+
+		if (results.Find("threads") != nullptr)
+			_HandleThreads(results, events);
+
+		const MiValue* names = results.Find("register-names");
+		if (names != nullptr) {
+			fRegisterNames.clear();
+			for (const MiValue* name : ListItems(*names))
+				fRegisterNames.push_back(name->string);
+		}
+
+		const MiValue* registerValues = results.Find("register-values");
+		if (registerValues != nullptr)
+			_HandleRegisterValues(*registerValues, events);
+
+		const MiValue* newThread = results.Find("new-thread-id");
+		if (newThread != nullptr) {
+			fCurrentThreadId = newThread->string;
+			fSelectedLevel = 0;
+			for (DebugThread& thread : fThreads)
+				thread.current = thread.id == fCurrentThreadId;
+			DebugEvent event = MakeEvent(DebugEvent::Kind::ThreadSelected);
+			event.text = fCurrentThreadId;
+			const MiValue* frame = results.Find("frame");
+			if (frame != nullptr)
+				event.frame = FrameFrom(*frame);
+			events.push_back(event);
+		}
 	}
 }
 
@@ -360,6 +500,9 @@ DebugSession::_HandleStopped(const MiRecord& record,
 
 	fState = DebugState::Stopped;
 	fSelectedLevel = 0;
+	const std::string thread = results.String("thread-id");
+	if (!thread.empty())
+		fCurrentThreadId = thread;
 	DebugEvent event = MakeEvent(DebugEvent::Kind::StoppedAt);
 	event.reason = reason;
 	event.text = results.String("signal-name");
@@ -454,6 +597,100 @@ DebugSession::_RecordBreakpoint(const MiRecord& record)
 	}
 	fBreakpoints.push_back(breakpoint);
 	return breakpoint;
+}
+
+
+void
+DebugSession::_HandleThreads(const MiValue& results,
+	std::vector<DebugEvent>& events)
+{
+	const std::string current = results.String("current-thread-id");
+	if (!current.empty())
+		fCurrentThreadId = current;
+
+	fThreads.clear();
+	const MiValue* list = results.Find("threads");
+	for (const MiValue* tuple : ListItems(*list)) {
+		DebugThread thread;
+		thread.id = tuple->String("id");
+		thread.targetId = tuple->String("target-id");
+		thread.name = tuple->String("name");
+		thread.state = tuple->String("state");
+		const MiValue* frame = tuple->Find("frame");
+		if (frame != nullptr)
+			thread.frame = FrameFrom(*frame);
+		thread.current = !thread.id.empty() && thread.id == fCurrentThreadId;
+		fThreads.push_back(thread);
+	}
+
+	DebugEvent event = MakeEvent(DebugEvent::Kind::Threads);
+	event.threads = fThreads;
+	events.push_back(event);
+}
+
+
+// Numbers without a name (gdb lists raw and pseudo registers that way) are
+// left out.
+void
+DebugSession::_HandleRegisterValues(const MiValue& list,
+	std::vector<DebugEvent>& events)
+{
+	std::map<std::string, std::string> previous;
+	for (const Register& old : fRegisters)
+		previous[old.name] = old.value;
+
+	fRegisters.clear();
+	for (const MiValue* tuple : ListItems(list)) {
+		const std::string number = tuple->String("number");
+		if (number.empty())
+			continue;
+		const int32_t index = ToInt(number);
+		if (index < 0 || (size_t)index >= fRegisterNames.size()
+			|| fRegisterNames[index].empty()) {
+			continue;
+		}
+
+		Register value;
+		value.name = fRegisterNames[index];
+		value.value = tuple->String("value");
+		auto old = previous.find(value.name);
+		value.changed = old != previous.end() && old->second != value.value;
+		fRegisters.push_back(value);
+	}
+
+	DebugEvent event = MakeEvent(DebugEvent::Kind::Registers);
+	event.registers = fRegisters;
+	events.push_back(event);
+}
+
+
+// The blocks gdb read, as far as they follow each other from the first.
+void
+DebugSession::_HandleMemory(const MiRecord& record,
+	std::vector<DebugEvent>& events)
+{
+	MemoryBlock block;
+	block.expression = fMemoryExpression;
+	if (record.className != "done")
+		block.error = record.results.String("msg", "error");
+	else if (const MiValue* memory = record.results.Find("memory")) {
+		bool first = true;
+		for (const MiValue* tuple : ListItems(*memory)) {
+			const uint64_t begin = (uint64_t)strtoull(
+				tuple->String("begin", "0").c_str(), nullptr, 16);
+			if (first)
+				block.address = begin;
+			else if (begin != block.address + block.bytes.size())
+				break;
+			first = false;
+			AppendHexBytes(tuple->String("contents"), block.bytes);
+		}
+	}
+
+	fMemory = block;
+	DebugEvent event = MakeEvent(DebugEvent::Kind::Memory);
+	event.memory = block;
+	events.push_back(event);
 }
 
 
@@ -587,8 +824,9 @@ DebugSession::_VariablesIfDone(std::vector<DebugEvent>& events)
 }
 
 
-// The selected frame's function and its depth from the bottom of the stack,
-// which stay the same while the program runs in that call: "main@1".
+// The thread, the selected frame's function and its depth from the bottom
+// of the stack, which stay the same while the program runs in that call:
+// "1:main@1".
 std::string
 DebugSession::_FrameKey() const
 {
@@ -596,8 +834,43 @@ DebugSession::_FrameKey() const
 		return std::string();
 
 	const StackFrame& frame = fFrames[fSelectedLevel];
-	return frame.function + "@"
+	return fCurrentThreadId + ":" + frame.function + "@"
 		+ std::to_string(fFrames.size() - fSelectedLevel);
+}
+
+
+std::vector<std::string>
+MemoryDumpLines(const MemoryBlock& block, size_t bytesPerLine)
+{
+	if (bytesPerLine == 0)
+		bytesPerLine = 16;
+
+	std::vector<std::string> lines;
+	const size_t size = block.bytes.size();
+	for (size_t offset = 0; offset < size; offset += bytesPerLine) {
+		char text[32];
+		snprintf(text, sizeof(text), "%016" PRIx64,
+			block.address + (uint64_t)offset);
+		std::string line = text;
+		line += "  ";
+		std::string ascii;
+		for (size_t i = 0; i < bytesPerLine; i++) {
+			if (i > 0 && i % 8 == 0)
+				line += ' ';
+			if (offset + i >= size) {
+				line += "   ";
+				continue;
+			}
+			const uint8_t byte = block.bytes[offset + i];
+			snprintf(text, sizeof(text), "%02x ", byte);
+			line += text;
+			ascii += byte >= 0x20 && byte < 0x7f ? (char)byte : '.';
+		}
+		line += ' ';
+		line += ascii;
+		lines.push_back(line);
+	}
+	return lines;
 }
 
 

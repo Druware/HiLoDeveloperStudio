@@ -432,6 +432,13 @@ SymbolsNavigatorView::Refresh()
 }
 
 
+const std::vector<HiLo::IndexedSymbol>&
+SymbolsNavigatorView::Symbols() const
+{
+	return fSymbols;
+}
+
+
 // Runs ctags, or only remembers to when a scan is running or the view is
 // not attached yet: _ScanFinished() and AttachedToWindow() start it then.
 void

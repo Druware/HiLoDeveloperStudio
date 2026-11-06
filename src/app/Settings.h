@@ -6,6 +6,7 @@
 #define SETTINGS_H
 
 
+#include <Locker.h>
 #include <Message.h>
 #include <Rect.h>
 #include <String.h>
@@ -26,9 +27,15 @@ class BPath;
 // B_USER_SETTINGS_DIRECTORY/HiLo/settings. Load() first copies the
 // settings directory of HaikuCode, HiLo's earlier name, when there is no
 // HiLo one yet (HiLo::MigrateSettingsDirectory()).
+// Each project window uses the settings from its own thread, so every
+// method locks them; Lock() and Unlock() hold them across a read and the
+// write that depends on it. The getters return copies for the same reason.
 class Settings {
 public:
 								Settings();
+
+			bool				Lock();
+			void				Unlock();
 
 			status_t			Load();
 			status_t			Save() const;
@@ -50,16 +57,20 @@ public:
 			void				SetJsonPaneLayout(MarkdownLayout layout);
 									// What JSON tabs opened later show.
 
-			const char*			LastProject() const;
-			void				SetLastProject(const char* path);
-			const std::vector<std::string>& RecentPaths() const;
+			std::vector<std::string> OpenProjects() const;
+			void				SetOpenProjects(
+									const std::vector<std::string>& paths);
+									// The project files open when HiLo
+									// quit, the most recently active last;
+									// reopened at the next launch.
+			std::vector<std::string> RecentPaths() const;
 			void				SetRecentPaths(
 									const std::vector<std::string>& paths);
 									// File > Open Recent, most recent
 									// first.
-			const char*			LastScheme() const;
+			BString				LastScheme() const;
 			void				SetLastScheme(const char* name);
-			const BMessage&		Breakpoints() const;
+			BMessage			Breakpoints() const;
 			void				SetBreakpoints(const BMessage& breakpoints);
 			std::vector<std::vector<std::string>> CollapsedGroups(
 									const char* projectFile) const;
@@ -69,12 +80,12 @@ public:
 									// The groups the Project navigator shows
 									// collapsed, by group path (empty for
 									// the root), for each project file.
-			const char*			ChatModel() const;
+			BString				ChatModel() const;
 			void				SetChatModel(const char* model);
 									// The model id of new chat
 									// conversations; an id the chat does
 									// not list is kept as it is.
-			const char*			ChatEndpointId() const;
+			BString				ChatEndpointId() const;
 			void				SetChatEndpointId(const char* id);
 									// The endpoint of that model: the id
 									// of one of ChatEndpoints(), or empty
@@ -82,7 +93,7 @@ public:
 									// is no longer configured when the
 									// settings are loaded falls back to
 									// the Anthropic API's default model.
-			const std::vector<HiLo::ChatEndpoint>& ChatEndpoints() const;
+			std::vector<HiLo::ChatEndpoint> ChatEndpoints() const;
 			void				SetChatEndpoints(
 									const std::vector<HiLo::ChatEndpoint>&
 										endpoints);
@@ -107,13 +118,14 @@ private:
 									MarkdownLayout defaultLayout);
 	static	status_t			_SettingsPath(BPath& path, bool createParent);
 
+	mutable	BLocker				fLock;
 			BRect				fWindowFrame;
 			bool				fNavigatorVisible;
 			bool				fInspectorVisible;
 			bool				fDebugAreaVisible;
 			MarkdownLayout		fMarkdownPaneLayout;
 			MarkdownLayout		fJsonPaneLayout;
-			BString				fLastProject;
+			std::vector<std::string> fOpenProjects;
 			std::vector<std::string> fRecentPaths;
 			BString				fLastScheme;
 			BMessage			fBreakpoints;

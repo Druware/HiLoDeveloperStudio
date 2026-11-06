@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	669220744
+1	German	x-vnd.Druware-HiLo	3466668811
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Chat Settings…	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Chat-Einstellungen … fest.
@@ -71,6 +71,41 @@ New Group…	MainWindow		Neue Gruppe …
 %file% already exists in %directory%. Nothing was written.	MainWindow		%file% existiert bereits in %directory%. Es wurde nichts geschrieben.
 Change to %path%: invalid	ChatNavigatorView		Änderung an %path%: ungültig
 Close File	MainWindow		Datei schließen
+Close Window	MainWindow		Fenster schließen
+Address:	DebugAreaView		Adresse:
+An address or an expression, such as &buffer or $sp	DebugAreaView		Eine Adresse oder ein Ausdruck, etwa &buffer oder $sp
+Could not read the memory at %expression%: %error%	DebugAreaView		Der Speicher bei %expression% konnte nicht gelesen werden: %error%
+File	InspectorView	Inspector tab: the current document's file and target membership	Datei
+{0, plural, one{# commit} other{# commits}}	InspectorView		{0, plural, one{# Commit} other{# Commits}}
+{0, plural, one{# more declaration is not shown.} other{# more declarations are not shown.}}	InspectorView		{0, plural, one{# weitere Deklaration wird nicht gezeigt.} other{# weitere Deklarationen werden nicht gezeigt.}}
+{0, plural, one{# more line is not shown.} other{# more lines are not shown.}}	InspectorView		{0, plural, one{# weitere Zeile wird nicht gezeigt.} other{# weitere Zeilen werden nicht gezeigt.}}
+Be Book	InspectorView		Be Book
+Commit %hash% – %file%	InspectorView		Commit %hash% – %file%
+Could not run git: %error%	InspectorView		git konnte nicht ausgeführt werden: %error%
+git could not show the commit.	InspectorView		git konnte den Commit nicht anzeigen.
+git is not installed.	InspectorView		git ist nicht installiert.
+Haiku Book	InspectorView		Haiku Book
+History	InspectorView	Inspector tab: the git commits that changed the file	Verlauf
+In %location%	InspectorView	Quick Reference: the file and line of a declaration	In %location%
+In the project's documents	InspectorView		In den Dokumenten des Projekts
+No commit changed this file.	InspectorView		Kein Commit hat diese Datei geändert.
+No declaration of %name% was found.	InspectorView		Es wurde keine Deklaration von %name% gefunden.
+Not in a git repository.	InspectorView		Nicht in einem git-Repository.
+Open a file to see its history.	InspectorView		Öffnen Sie eine Datei, um ihren Verlauf zu sehen.
+Parameters	InspectorView		Parameter
+Put the caret on a name in the editor to see what is known about it.	InspectorView		Setzen Sie die Schreibmarke im Editor auf einen Namen, um zu sehen, was über ihn bekannt ist.
+Quick Reference	InspectorView	Inspector tab: the documentation of the name at the caret	Kurzreferenz
+Reading the history…	InspectorView		Verlauf wird gelesen…
+Returns	InspectorView	Quick Reference: before the description of a function's return value	Gibt zurück
+The Haiku headers are still being indexed.	InspectorView		Die Haiku-Header werden noch indiziert.
+The Haiku headers could not be indexed; that needs ctags.	InspectorView		Die Haiku-Header konnten nicht indiziert werden; dafür wird ctags benötigt.
+Values:	InspectorView	Quick Reference: before the values an enum parameter takes	Werte:
+Memory	DebugAreaView		Speicher
+Nothing was read.	DebugAreaView		Es wurde nichts gelesen.
+Read	DebugAreaView	Memory tab: read the memory at the address	Lesen
+Registers	DebugAreaView		Register
+The memory can be read while the program is paused.	DebugAreaView		Der Speicher kann gelesen werden, während das Programm angehalten ist.
+Threads	DebugAreaView		Threads
 Ask	ChatNavigatorView	Chat mode: builds, test runs and changes are approved first	Fragen
 Open Recent	MainWindow		Zuletzt geöffnet
 Replace:	FindNavigatorView		Ersetzen:

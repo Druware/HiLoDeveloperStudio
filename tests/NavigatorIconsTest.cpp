@@ -108,6 +108,44 @@ NavigatorIconsTest::TestTestsDiamond()
 }
 
 
+void
+NavigatorIconsTest::TestInspectorIcons()
+{
+	const char* kNames[] = { "file", "history", "quick-reference" };
+	CPPUNIT_ASSERT_EQUAL(kInspectorIconCount,
+		(int)(sizeof(kNames) / sizeof(kNames[0])));
+
+	std::vector<Bytes> encoded;
+	for (int i = 0; i < kNavigatorIconCount; i++)
+		encoded.push_back(NavigatorIconData((NavigatorIcon)i));
+	for (int i = 0; i < kInspectorIconCount; i++) {
+		InspectorIcon icon = (InspectorIcon)i;
+		CPPUNIT_ASSERT_EQUAL(std::string(kNames[i]),
+			std::string(InspectorIconName(icon)));
+
+		Bytes bytes = InspectorIconData(icon);
+		CPPUNIT_ASSERT(!bytes.empty());
+		CPPUNIT_ASSERT(bytes.size() < 350);
+		CPPUNIT_ASSERT(bytes == EncodeHvif(InspectorIconShapes(icon)));
+
+		HvifIcon shapes = InspectorIconShapes(icon);
+		HvifIcon decoded;
+		CPPUNIT_ASSERT(Decode(bytes, decoded));
+		CPPUNIT_ASSERT_EQUAL(decoded.styles.size(), shapes.styles.size());
+		CPPUNIT_ASSERT_EQUAL(decoded.paths.size(), shapes.paths.size());
+		CPPUNIT_ASSERT_EQUAL(decoded.shapes.size(), shapes.shapes.size());
+		for (size_t j = 0; j < shapes.paths.size()
+				&& j < decoded.paths.size(); j++) {
+			CPPUNIT_ASSERT(decoded.paths[j].points == shapes.paths[j].points);
+		}
+
+		for (const Bytes& other : encoded)
+			CPPUNIT_ASSERT(bytes != other);
+		encoded.push_back(bytes);
+	}
+}
+
+
 CppUnit::Test*
 NavigatorIconsTest::suite()
 {
@@ -118,5 +156,7 @@ NavigatorIconsTest::suite()
 		&NavigatorIconsTest::TestNames));
 	suite->addTest(new CppUnit::TestCaller<NavigatorIconsTest>("TestsDiamond",
 		&NavigatorIconsTest::TestTestsDiamond));
+	suite->addTest(new CppUnit::TestCaller<NavigatorIconsTest>(
+		"InspectorIcons", &NavigatorIconsTest::TestInspectorIcons));
 	return suite;
 }

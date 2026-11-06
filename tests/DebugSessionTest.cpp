@@ -90,6 +90,14 @@ KindName(DebugEvent::Kind kind)
 			return "Frames";
 		case DebugEvent::Kind::Variables:
 			return "Variables";
+		case DebugEvent::Kind::Threads:
+			return "Threads";
+		case DebugEvent::Kind::ThreadSelected:
+			return "ThreadSelected";
+		case DebugEvent::Kind::Registers:
+			return "Registers";
+		case DebugEvent::Kind::Memory:
+			return "Memory";
 		case DebugEvent::Kind::Command:
 			return "Command";
 		case DebugEvent::Kind::Console:
@@ -369,6 +377,10 @@ DebugSessionTest::TestCommands()
 		std::string(DebugSession::VariablesCommand()));
 	CPPUNIT_ASSERT_EQUAL(std::string("-stack-select-frame 2"),
 		DebugSession::SelectFrameCommand(2));
+	CPPUNIT_ASSERT_EQUAL(std::string("-thread-info"),
+		std::string(DebugSession::ThreadsCommand()));
+	CPPUNIT_ASSERT_EQUAL(std::string("-thread-select 2"),
+		DebugSession::SelectThreadCommand("2"));
 	CPPUNIT_ASSERT_EQUAL(std::string("-gdb-exit"),
 		std::string(DebugSession::ExitCommand()));
 }
@@ -561,6 +573,190 @@ DebugSessionTest::TestVariableObjects()
 }
 
 
+// The replies of gdb 17.2 on Haiku (hrev60299, x86_64, 2026-11-06) to
+// -thread-info and -thread-select on a program with a second thread,
+// stopped at a breakpoint in main().
+void
+DebugSessionTest::TestThreads()
+{
+	DebugSession session;
+	std::vector<DebugEvent> events = Feed(session, {
+		"*stopped,reason=\"breakpoint-hit\",disp=\"keep\",bkptno=\"1\","
+			"frame={addr=\"0x000000000060075c\",func=\"main\",args=[],"
+			"file=\"dbgprobe.c\",fullname=\"/tmp/dbgprobe.c\",line=\"11\","
+			"arch=\"i386:x86-64\"},thread-id=\"1\",stopped-threads=\"all\"",
+		"^done,threads=[{id=\"1\",target-id=\"team 1110956 (dbgprobe) "
+			"thread 1110956 (dbgprobe)\",name=\"dbgprobe\",frame={level=\"0\","
+			"addr=\"0x000000000060075c\",func=\"main\",args=[],"
+			"file=\"dbgprobe.c\",fullname=\"/tmp/dbgprobe.c\",line=\"11\","
+			"arch=\"i386:x86-64\"},state=\"stopped\"},{id=\"2\","
+			"target-id=\"team 1110956 (dbgprobe) thread 1110959 (dbgprobe "
+			"pthread)\",name=\"dbgprobe pthread\",frame={level=\"0\","
+			"addr=\"0x000000000063ffec\",func=\"_kern_snooze_etc\",args=[],"
+			"from=\"/boot/system/lib/libroot.so\",arch=\"i386:x86-64\"},"
+			"state=\"stopped\"}],current-thread-id=\"1\""
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("StoppedAt Threads"),
+		Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(std::string("1"), session.CurrentThreadId());
+
+	const std::vector<DebugThread>& threads = events[1].threads;
+	CPPUNIT_ASSERT_EQUAL(size_t(2), threads.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("1"), threads[0].id);
+	CPPUNIT_ASSERT_EQUAL(std::string("dbgprobe"), threads[0].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("stopped"), threads[0].state);
+	CPPUNIT_ASSERT_EQUAL(std::string("main"), threads[0].frame.function);
+	CPPUNIT_ASSERT_EQUAL(std::string("/tmp/dbgprobe.c"),
+		threads[0].frame.file);
+	CPPUNIT_ASSERT_EQUAL(11, threads[0].frame.line);
+	CPPUNIT_ASSERT(threads[0].current);
+	CPPUNIT_ASSERT_EQUAL(std::string("2"), threads[1].id);
+	CPPUNIT_ASSERT_EQUAL(std::string("team 1110956 (dbgprobe) thread "
+		"1110959 (dbgprobe pthread)"), threads[1].targetId);
+	CPPUNIT_ASSERT_EQUAL(std::string("_kern_snooze_etc"),
+		threads[1].frame.function);
+	CPPUNIT_ASSERT_EQUAL(std::string(""), threads[1].frame.file);
+	CPPUNIT_ASSERT(!threads[1].current);
+
+	events = Feed(session, {
+		"^done,new-thread-id=\"2\",frame={level=\"0\","
+			"addr=\"0x000000000063ffec\",func=\"_kern_snooze_etc\",args=[],"
+			"from=\"/boot/system/lib/libroot.so\",arch=\"i386:x86-64\"}"
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("ThreadSelected"), Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(std::string("2"), events[0].text);
+	CPPUNIT_ASSERT_EQUAL(std::string("_kern_snooze_etc"),
+		events[0].frame.function);
+	CPPUNIT_ASSERT_EQUAL(std::string("2"), session.CurrentThreadId());
+	CPPUNIT_ASSERT(!session.Threads()[0].current);
+	CPPUNIT_ASSERT(session.Threads()[1].current);
+
+	// The same function at the same depth in another thread is another
+	// frame: its locals get objects of their own.
+	DebugSession locals;
+	events = Feed(locals, {
+		"*stopped,reason=\"breakpoint-hit\",frame={func=\"worker\"},"
+			"thread-id=\"2\"",
+		"^done,stack=[frame={level=\"0\",func=\"worker\"}]",
+		"^done,variables=[{name=\"i\",type=\"int\",value=\"1\"}]",
+		"1^done,name=\"var1\",numchild=\"0\",value=\"1\",type=\"int\"",
+		"*stopped,reason=\"breakpoint-hit\",frame={func=\"worker\"},"
+			"thread-id=\"3\"",
+		"^done,stack=[frame={level=\"0\",func=\"worker\"}]",
+		"^done,variables=[{name=\"i\",type=\"int\",value=\"2\"}]"
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("2-var-delete var1"),
+		events[events.size() - 2].text);
+	CPPUNIT_ASSERT_EQUAL(std::string("3-var-create - * i"),
+		events.back().text);
+}
+
+
+// The register names come once, the values at each stop; the replies are
+// gdb 17.2's of the same session as TestThreads(), shortened.
+void
+DebugSessionTest::TestRegisters()
+{
+	DebugSession session;
+	CPPUNIT_ASSERT(session.RegisterCommands() == (std::vector<std::string>{
+		"-data-list-register-names",
+		"-data-list-register-values --skip-unavailable x" }));
+
+	std::vector<DebugEvent> events = Feed(session, {
+		"^done,register-names=[\"rax\",\"rbx\",\"\",\"rip\"]",
+		"^done,register-values=[{number=\"0\",value=\"0x112233be\"},"
+			"{number=\"1\",value=\"0x7f0004084648\"},"
+			"{number=\"2\",value=\"0x5\"},"
+			"{number=\"3\",value=\"0x60075c\"},"
+			"{number=\"9\",value=\"0x1\"}]"
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("Registers"), Kinds(events, true));
+	CPPUNIT_ASSERT(session.RegisterCommands() == (std::vector<std::string>{
+		"-data-list-register-values --skip-unavailable x" }));
+
+	// The unnamed number 2 and the unknown number 9 are left out.
+	const std::vector<Register>& registers = events[0].registers;
+	CPPUNIT_ASSERT_EQUAL(size_t(3), registers.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("rax"), registers[0].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("0x112233be"), registers[0].value);
+	CPPUNIT_ASSERT_EQUAL(std::string("rip"), registers[2].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("0x60075c"), registers[2].value);
+	for (const Register& value : registers)
+		CPPUNIT_ASSERT(!value.changed);
+
+	events = Feed(session, {
+		"^done,register-values=[{number=\"0\",value=\"0x112233bf\"},"
+			"{number=\"1\",value=\"0x7f0004084648\"},"
+			"{number=\"3\",value=\"0x600761\"}]"
+	});
+	CPPUNIT_ASSERT_EQUAL(size_t(3), session.Registers().size());
+	CPPUNIT_ASSERT(session.Registers()[0].changed);
+	CPPUNIT_ASSERT(!session.Registers()[1].changed);
+	CPPUNIT_ASSERT(session.Registers()[2].changed);
+}
+
+
+// gdb 17.2's replies to reading a char array and address 0, from the same
+// session as TestThreads().
+void
+DebugSessionTest::TestMemory()
+{
+	DebugSession session;
+	CPPUNIT_ASSERT_EQUAL(std::string("1-data-read-memory-bytes &text 32"),
+		session.ReadMemoryCommand("&text", 32));
+	std::vector<DebugEvent> events = Feed(session, {
+		"1^done,memory=[{begin=\"0x00007f0004082ffa\","
+			"offset=\"0x0000000000000000\",end=\"0x00007f000408301a\","
+			"contents=\"48656c6c6f2c206d656d6f72790000b07e00000000004030"
+			"0804007f0000ce06\"}]"
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("Memory"), Kinds(events, true));
+	const MemoryBlock& block = events[0].memory;
+	CPPUNIT_ASSERT_EQUAL(std::string("&text"), block.expression);
+	CPPUNIT_ASSERT(block.address == 0x00007f0004082ffaULL);
+	CPPUNIT_ASSERT_EQUAL(size_t(32), block.bytes.size());
+	CPPUNIT_ASSERT_EQUAL(0x48, (int)block.bytes[0]);
+	CPPUNIT_ASSERT_EQUAL(0x06, (int)block.bytes[31]);
+	CPPUNIT_ASSERT(block.error.empty());
+
+	const std::vector<std::string> lines = MemoryDumpLines(block);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), lines.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("00007f0004082ffa  48 65 6c 6c 6f 2c 20 6d "
+		" 65 6d 6f 72 79 00 00 b0  Hello, memory..."), lines[0]);
+	CPPUNIT_ASSERT_EQUAL(std::string("00007f000408300a  7e 00 00 00 00 00 40 30 "
+		" 08 04 00 7f 00 00 ce 06  ~.....@0........"), lines[1]);
+
+	// A failed read is the memory's error, not a gdb error.
+	CPPUNIT_ASSERT_EQUAL(std::string("2-data-read-memory-bytes "
+		"\"buffer + 4\" 16"), session.ReadMemoryCommand("buffer + 4", 16));
+	events = Feed(session, { "2^error,msg=\"Unable to read memory.\"" });
+	CPPUNIT_ASSERT_EQUAL(std::string("Memory"), Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(std::string("Unable to read memory."),
+		events[0].memory.error);
+	CPPUNIT_ASSERT(events[0].memory.bytes.empty());
+	CPPUNIT_ASSERT_EQUAL(std::string("buffer + 4"),
+		session.Memory().expression);
+
+	// A read that a later one replaced is not reported.
+	session.ReadMemoryCommand("a", 4);
+	session.ReadMemoryCommand("b", 4);
+	events = Feed(session, { "3^error,msg=\"No symbol \\\"a\\\".\"",
+		"4^done,memory=[{begin=\"0x10\",contents=\"01020304\"}]" });
+	CPPUNIT_ASSERT_EQUAL(std::string("Error Memory"), Kinds(events, true));
+	CPPUNIT_ASSERT_EQUAL(std::string("b"), events[1].memory.expression);
+
+	// A short last row is padded so that its text lines up.
+	const std::vector<std::string> short_ = MemoryDumpLines(
+		events[1].memory);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), short_.size());
+	CPPUNIT_ASSERT_EQUAL(lines[0].size() - 12, short_[0].size());
+	CPPUNIT_ASSERT_EQUAL(std::string("0000000000000010  01 02 03 04 "),
+		short_[0].substr(0, 30));
+	CPPUNIT_ASSERT_EQUAL(std::string("...."),
+		short_[0].substr(short_[0].size() - 4));
+}
+
+
 CppUnit::Test*
 DebugSessionTest::suite()
 {
@@ -584,5 +780,11 @@ DebugSessionTest::suite()
 		&DebugSessionTest::TestInferiorPid));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
 		"VariableObjects", &DebugSessionTest::TestVariableObjects));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("Threads",
+		&DebugSessionTest::TestThreads));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("Registers",
+		&DebugSessionTest::TestRegisters));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("Memory",
+		&DebugSessionTest::TestMemory));
 	return suite;
 }

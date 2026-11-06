@@ -46,6 +46,9 @@ public:
 			void				Refresh();
 									// Rescans; coalesced while a scan
 									// runs.
+			const std::vector<HiLo::IndexedSymbol>& Symbols() const;
+									// The project's symbols of the last
+									// scan, paths project-relative.
 
 private:
 			void				_StartScan();

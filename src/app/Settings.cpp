@@ -6,6 +6,7 @@
 
 #include "Settings.h"
 
+#include <Autolock.h>
 #include <Directory.h>
 #include <File.h>
 #include <FindDirectory.h>
@@ -31,6 +32,9 @@ static const char* const kFieldMarkdownPreviewVisible
 		// and false for Editor Only.
 static const char* const kFieldJsonLayout = "json_layout";
 static const char* const kFieldLastProject = "last_project";
+	// The most recently active of the open projects, for versions before
+	// "open_projects"; read only when that is missing.
+static const char* const kFieldOpenProjects = "open_projects";
 static const char* const kFieldRecentPaths = "recent_paths";
 static const char* const kFieldLastScheme = "last_scheme";
 static const char* const kFieldBreakpoints = "breakpoints";
@@ -65,6 +69,7 @@ FindLayout(const BMessage& archive, const char* field, MarkdownLayout& layout)
 
 Settings::Settings()
 	:
+	fLock("HiLo settings"),
 	fWindowFrame(DefaultWindowFrame()),
 	fNavigatorVisible(true),
 	fInspectorVisible(true),
@@ -77,9 +82,25 @@ Settings::Settings()
 }
 
 
+bool
+Settings::Lock()
+{
+	return fLock.Lock();
+}
+
+
+void
+Settings::Unlock()
+{
+	fLock.Unlock();
+}
+
+
 status_t
 Settings::Load()
 {
+	BAutolock lock(fLock);
+
 	BPath root;
 	if (find_directory(B_USER_SETTINGS_DIRECTORY, &root) == B_OK) {
 		bool migrated = false;
@@ -119,7 +140,18 @@ Settings::Load()
 	fMarkdownPaneLayout = _MarkdownLayoutFrom(archive, fMarkdownPaneLayout);
 	// Left as it is without a known layout.
 	FindLayout(archive, kFieldJsonLayout, fJsonPaneLayout);
-	fLastProject = archive.GetString(kFieldLastProject, fLastProject.String());
+	fOpenProjects.clear();
+	const char* openProject;
+	for (int32 i = 0; archive.FindString(kFieldOpenProjects, i, &openProject)
+			== B_OK; i++) {
+		if (openProject[0] != '\0')
+			fOpenProjects.push_back(openProject);
+	}
+	if (!archive.HasString(kFieldOpenProjects)) {
+		const char* lastProject = archive.GetString(kFieldLastProject, "");
+		if (lastProject[0] != '\0')
+			fOpenProjects.push_back(lastProject);
+	}
 	std::vector<std::string> recentPaths;
 	const char* recentPath;
 	for (int32 i = 0; archive.FindString(kFieldRecentPaths, i, &recentPath)
@@ -176,6 +208,8 @@ Settings::Load()
 status_t
 Settings::Save() const
 {
+	BAutolock lock(fLock);
+
 	BPath path;
 	status_t status = _SettingsPath(path, true);
 	if (status != B_OK)
@@ -193,8 +227,18 @@ Settings::Save() const
 		status = archive.AddInt32(kFieldMarkdownLayout, fMarkdownPaneLayout);
 	if (status == B_OK)
 		status = archive.AddInt32(kFieldJsonLayout, fJsonPaneLayout);
-	if (status == B_OK)
-		status = archive.AddString(kFieldLastProject, fLastProject);
+	if (status == B_OK) {
+		status = archive.AddString(kFieldLastProject,
+			fOpenProjects.empty() ? "" : fOpenProjects.back().c_str());
+	}
+	for (size_t i = 0; status == B_OK && i < fOpenProjects.size(); i++) {
+		status = archive.AddString(kFieldOpenProjects,
+			fOpenProjects[i].c_str());
+	}
+	// Written even when empty, so that no open project is not read as
+	// an older file's last project.
+	if (status == B_OK && fOpenProjects.empty())
+		status = archive.AddString(kFieldOpenProjects, "");
 	for (size_t i = 0; status == B_OK && i < fRecentPaths.size(); i++)
 		status = archive.AddString(kFieldRecentPaths, fRecentPaths[i].c_str());
 	if (status == B_OK)
@@ -247,6 +291,7 @@ Settings::Save() const
 BRect
 Settings::WindowFrame() const
 {
+	BAutolock lock(fLock);
 	return fWindowFrame;
 }
 
@@ -254,6 +299,7 @@ Settings::WindowFrame() const
 void
 Settings::SetWindowFrame(BRect frame)
 {
+	BAutolock lock(fLock);
 	fWindowFrame = frame;
 }
 
@@ -261,6 +307,7 @@ Settings::SetWindowFrame(BRect frame)
 bool
 Settings::NavigatorVisible() const
 {
+	BAutolock lock(fLock);
 	return fNavigatorVisible;
 }
 
@@ -268,6 +315,7 @@ Settings::NavigatorVisible() const
 void
 Settings::SetNavigatorVisible(bool visible)
 {
+	BAutolock lock(fLock);
 	fNavigatorVisible = visible;
 }
 
@@ -275,6 +323,7 @@ Settings::SetNavigatorVisible(bool visible)
 bool
 Settings::InspectorVisible() const
 {
+	BAutolock lock(fLock);
 	return fInspectorVisible;
 }
 
@@ -282,6 +331,7 @@ Settings::InspectorVisible() const
 void
 Settings::SetInspectorVisible(bool visible)
 {
+	BAutolock lock(fLock);
 	fInspectorVisible = visible;
 }
 
@@ -289,6 +339,7 @@ Settings::SetInspectorVisible(bool visible)
 bool
 Settings::DebugAreaVisible() const
 {
+	BAutolock lock(fLock);
 	return fDebugAreaVisible;
 }
 
@@ -296,6 +347,7 @@ Settings::DebugAreaVisible() const
 void
 Settings::SetDebugAreaVisible(bool visible)
 {
+	BAutolock lock(fLock);
 	fDebugAreaVisible = visible;
 }
 
@@ -303,6 +355,7 @@ Settings::SetDebugAreaVisible(bool visible)
 MarkdownLayout
 Settings::MarkdownPaneLayout() const
 {
+	BAutolock lock(fLock);
 	return fMarkdownPaneLayout;
 }
 
@@ -310,6 +363,7 @@ Settings::MarkdownPaneLayout() const
 void
 Settings::SetMarkdownPaneLayout(MarkdownLayout layout)
 {
+	BAutolock lock(fLock);
 	fMarkdownPaneLayout = layout;
 }
 
@@ -317,6 +371,7 @@ Settings::SetMarkdownPaneLayout(MarkdownLayout layout)
 MarkdownLayout
 Settings::JsonPaneLayout() const
 {
+	BAutolock lock(fLock);
 	return fJsonPaneLayout;
 }
 
@@ -324,27 +379,31 @@ Settings::JsonPaneLayout() const
 void
 Settings::SetJsonPaneLayout(MarkdownLayout layout)
 {
+	BAutolock lock(fLock);
 	fJsonPaneLayout = layout;
 }
 
 
-const char*
-Settings::LastProject() const
+std::vector<std::string>
+Settings::OpenProjects() const
 {
-	return fLastProject.String();
+	BAutolock lock(fLock);
+	return fOpenProjects;
 }
 
 
 void
-Settings::SetLastProject(const char* path)
+Settings::SetOpenProjects(const std::vector<std::string>& paths)
 {
-	fLastProject = path;
+	BAutolock lock(fLock);
+	fOpenProjects = paths;
 }
 
 
-const std::vector<std::string>&
+std::vector<std::string>
 Settings::RecentPaths() const
 {
+	BAutolock lock(fLock);
 	return fRecentPaths;
 }
 
@@ -352,27 +411,31 @@ Settings::RecentPaths() const
 void
 Settings::SetRecentPaths(const std::vector<std::string>& paths)
 {
+	BAutolock lock(fLock);
 	fRecentPaths = paths;
 }
 
 
-const char*
+BString
 Settings::LastScheme() const
 {
-	return fLastScheme.String();
+	BAutolock lock(fLock);
+	return fLastScheme;
 }
 
 
 void
 Settings::SetLastScheme(const char* name)
 {
+	BAutolock lock(fLock);
 	fLastScheme = name;
 }
 
 
-const BMessage&
+BMessage
 Settings::Breakpoints() const
 {
+	BAutolock lock(fLock);
 	return fBreakpoints;
 }
 
@@ -380,6 +443,7 @@ Settings::Breakpoints() const
 void
 Settings::SetBreakpoints(const BMessage& breakpoints)
 {
+	BAutolock lock(fLock);
 	fBreakpoints = breakpoints;
 }
 
@@ -387,6 +451,7 @@ Settings::SetBreakpoints(const BMessage& breakpoints)
 std::vector<std::vector<std::string>>
 Settings::CollapsedGroups(const char* projectFile) const
 {
+	BAutolock lock(fLock);
 	auto found = fCollapsedGroups.find(projectFile);
 	return found != fCollapsedGroups.end() ? found->second
 		: std::vector<std::vector<std::string>>();
@@ -402,6 +467,7 @@ Settings::SetCollapsedGroups(const char* projectFile,
 	if (projectFile == NULL || projectFile[0] == '\0')
 		return;
 
+	BAutolock lock(fLock);
 	if (groups.empty())
 		fCollapsedGroups.erase(projectFile);
 	else
@@ -409,38 +475,43 @@ Settings::SetCollapsedGroups(const char* projectFile,
 }
 
 
-const char*
+BString
 Settings::ChatModel() const
 {
-	return fChatModel.String();
+	BAutolock lock(fLock);
+	return fChatModel;
 }
 
 
 void
 Settings::SetChatModel(const char* model)
 {
+	BAutolock lock(fLock);
 	if (model != NULL && model[0] != '\0')
 		fChatModel = model;
 }
 
 
-const char*
+BString
 Settings::ChatEndpointId() const
 {
-	return fChatEndpointId.String();
+	BAutolock lock(fLock);
+	return fChatEndpointId;
 }
 
 
 void
 Settings::SetChatEndpointId(const char* id)
 {
+	BAutolock lock(fLock);
 	fChatEndpointId = id != NULL ? id : "";
 }
 
 
-const std::vector<HiLo::ChatEndpoint>&
+std::vector<HiLo::ChatEndpoint>
 Settings::ChatEndpoints() const
 {
+	BAutolock lock(fLock);
 	return fChatEndpoints;
 }
 
@@ -449,6 +520,7 @@ void
 Settings::SetChatEndpoints(
 	const std::vector<HiLo::ChatEndpoint>& endpoints)
 {
+	BAutolock lock(fLock);
 	fChatEndpoints = endpoints;
 }
 
@@ -456,6 +528,7 @@ Settings::SetChatEndpoints(
 HiLo::ChatMode
 Settings::ChatMode() const
 {
+	BAutolock lock(fLock);
 	return fChatMode;
 }
 
@@ -463,6 +536,7 @@ Settings::ChatMode() const
 void
 Settings::SetChatMode(HiLo::ChatMode mode)
 {
+	BAutolock lock(fLock);
 	fChatMode = mode;
 }
 

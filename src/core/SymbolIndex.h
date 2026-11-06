@@ -32,6 +32,9 @@ struct IndexedSymbol {
 		// Project-relative, as given to ctags.
 	int32_t			line;
 		// 1-based.
+	std::string		access;
+		// A class member's "public", "protected" or "private"; empty for
+		// what is no member or when ctags did not say.
 };
 
 
@@ -40,10 +43,18 @@ struct IndexedSymbol {
 std::vector<std::string> SymbolSourceFiles(
 					const std::vector<std::string>& relativePaths);
 
-// {projectDirectory, {"ctags", "-n", "--fields=+nK", "--sort=no", "-f", "-",
+// {projectDirectory, {"ctags", "-n", "--fields=+nKa", "--sort=no", "-f", "-",
 // paths...}}
 Command			CtagsCommand(const std::string& projectDirectory,
 					const std::vector<std::string>& relativePaths);
+
+// {headersDirectory, {"ctags", "-R", "-n", "--fields=+nKSa",
+// "--kinds-C++=+p", "--sort=no", "--languages=C++", "--langmap=C++:+.h",
+// "-f", outputPath, "."}}: every header below the directory as C++, with
+// the prototypes, which headers mostly hold, written to outputPath; the
+// paths in it are relative to the directory.
+Command			HeaderCtagsCommand(const std::string& headersDirectory,
+					const std::string& outputPath);
 
 // One line of ctags output; false for pseudo-tags, blank or malformed lines
 // and for a line without a usable line number. The anonymous parts

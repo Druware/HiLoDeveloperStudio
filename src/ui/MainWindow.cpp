@@ -94,6 +94,9 @@ enum {
 // The largest file the chat reads.
 static const off_t kMaxChatFileBytes = 16 * 1024 * 1024;
 
+// The bytes the Debug inspector's memory pane shows.
+static const int32 kDebugMemoryBytes = 256;
+
 
 static BMenuItem*
 AddMenuItem(BMenu* menu, const char* label, BMessage* message,
@@ -260,11 +263,13 @@ IsPaneVisible(BSplitView* splitView, int32 index)
 }
 
 
-MainWindow::MainWindow(Settings* settings)
+// Not B_QUIT_ON_WINDOW_CLOSE: the application quits when the last project
+// window closes (kMsgWindowClosed).
+MainWindow::MainWindow(Settings* settings, int32 windowIndex)
 	:
-	BWindow(_InitialFrame(settings), B_TRANSLATE_SYSTEM_NAME("HiLo"),
-		B_TITLED_WINDOW, B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS
-			| B_QUIT_ON_WINDOW_CLOSE),
+	BWindow(_InitialFrame(settings, windowIndex),
+		B_TRANSLATE_SYSTEM_NAME("HiLo"), B_TITLED_WINDOW,
+		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS),
 	fSettings(settings),
 	fOpenPanel(NULL),
 	fAddFilesPanel(NULL),
@@ -292,7 +297,8 @@ MainWindow::MainWindow(Settings* settings)
 	fChatTestsFailed(0),
 	fChatTestsErrors(0),
 	fChatTestsSummarized(true),
-	fChatKeyLoaded(false)
+	fChatKeyLoaded(false),
+	fQuickReferenceTimer(NULL)
 {
 	BMenuBar* menuBar = _BuildMenuBar();
 
@@ -358,6 +364,7 @@ MainWindow::~MainWindow()
 {
 	delete fStopTimer;
 	delete fDebugStopTimer;
+	delete fQuickReferenceTimer;
 	delete fBuildRunner;
 	delete fDebugRunner;
 	delete fOpenPanel;
@@ -474,9 +481,13 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgOpenRef:
 		{
+			// The application chose this window for the files.
+			const bool routed = message->GetBool("routed", false);
+			if (routed)
+				Activate();
 			entry_ref ref;
 			for (int32 i = 0; message->FindRef("refs", i, &ref) == B_OK; i++)
-				_HandleRef(ref);
+				_HandleRef(ref, routed);
 			break;
 		}
 
@@ -514,6 +525,20 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgDocumentSelected:
 			_DocumentSelected();
+			break;
+
+		case kMsgDocumentCaretMoved:
+			_ScheduleQuickReference();
+			break;
+
+		case kMsgUpdateQuickReference:
+			delete fQuickReferenceTimer;
+			fQuickReferenceTimer = NULL;
+			_UpdateQuickReference();
+			break;
+
+		case kMsgQuickReferenceShown:
+			_UpdateQuickReference();
 			break;
 
 		case kMsgDocumentModified:
@@ -628,6 +653,14 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgDebugFrameSelected:
 			_SelectDebugFrame(message->GetInt32("index", -1));
+			break;
+
+		case kMsgDebugThreadSelected:
+			_SelectDebugThread(message->GetInt32("index", -1));
+			break;
+
+		case kMsgDebugReadMemory:
+			_ReadDebugMemory();
 			break;
 
 		case kMsgDebugExpandVariable:
@@ -920,10 +953,26 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgChatSettingsChanged:
 			_ChatSettingsChanged(message);
+			_AnnounceChatSettings();
 			break;
 
 		case kMsgChatRemoveKey:
 			_RemoveChatKey(message);
+			_AnnounceChatSettings();
+			break;
+
+		case kMsgChatSettingsApplied:
+			_ChatSettingsApplied();
+			break;
+
+		case kMsgWindowListChanged:
+			_SetWindowList(message);
+			break;
+
+		case kMsgActivateWindow:
+			if (IsMinimized())
+				Minimize(false);
+			Activate();
 			break;
 
 		default:
@@ -939,6 +988,13 @@ void
 MainWindow::WindowActivated(bool active)
 {
 	BWindow::WindowActivated(active);
+	if (active) {
+		// The application sends files from elsewhere to the most recently
+		// active window.
+		BMessage activated(kMsgWindowActivated);
+		activated.AddMessenger("window", BMessenger(this));
+		be_app_messenger.SendMessage(&activated);
+	}
 	if (active && fHasProject)
 		PostMessage(kMsgCheckProjectFile);
 }
@@ -951,6 +1007,7 @@ MainWindow::MenusBeginning()
 
 	// Drops the entries whose file is gone since the last update.
 	_UpdateRecentMenu();
+	_UpdateWindowMenu();
 	fCloseProjectItem->SetEnabled(fHasProject);
 	ProjectItem* selected = fNavigator->ProjectNavigator()->SelectedItem();
 	fNewFileItem->SetEnabled(fHasProject);
@@ -1066,17 +1123,36 @@ MainWindow::QuitRequested()
 		fSettings->SetCollapsedGroups(fProjectFilePath.String(),
 			fNavigator->ProjectNavigator()->CollapsedGroups());
 	}
+
+	// The helper windows of this one would outlive it now that the
+	// application stays while other windows are open.
+	_CloseSchemeEditor();
+	if (fNewProjectWindow.IsValid())
+		fNewProjectWindow.SendMessage(B_QUIT_REQUESTED);
+	if (fChatSettingsWindow.IsValid())
+		fChatSettingsWindow.SendMessage(B_QUIT_REQUESTED);
+
+	BMessage closed(kMsgWindowClosed);
+	closed.AddMessenger("window", BMessenger(this));
+	closed.AddString("path", fHasProject ? fProjectFilePath.String() : "");
+	be_app_messenger.SendMessage(&closed);
 	return true;
 }
 
 
+// Each window open already offsets the frame, while it fits on the screen.
 /*static*/ BRect
-MainWindow::_InitialFrame(const Settings* settings)
+MainWindow::_InitialFrame(const Settings* settings, int32 windowIndex)
 {
 	BRect frame = settings->WindowFrame();
 	BScreen screen;
 	if (!frame.IsValid() || !screen.Frame().Contains(frame))
 		frame = Settings::DefaultWindowFrame();
+
+	const float offset = 24.0f * (windowIndex % 10);
+	const BRect cascaded = frame.OffsetByCopy(offset, offset);
+	if (screen.Frame().Contains(cascaded))
+		frame = cascaded;
 	return frame;
 }
 
@@ -1116,6 +1192,10 @@ MainWindow::_BuildMenuBar()
 	menu->AddSeparatorItem();
 	fCloseFileItem = AddMenuItem(menu, B_TRANSLATE("Close File"),
 		kMsgCloseFile, 'W');
+	// As the close box does: the window's project closes, and the last
+	// window to close quits HiLo.
+	AddMenuItem(menu, B_TRANSLATE("Close Window"), B_QUIT_REQUESTED, 'W',
+		B_SHIFT_KEY);
 	fSaveItem = AddMenuItem(menu, B_TRANSLATE("Save"), kMsgSave, 'S');
 	fSaveAllItem = AddMenuItem(menu, B_TRANSLATE("Save All"), kMsgSaveAll,
 		'S', B_SHIFT_KEY);
@@ -1257,6 +1337,7 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Window"));
+	fWindowMenu = menu;
 	BMessage* minimize = new (std::nothrow) BMessage(B_MINIMIZE);
 	minimize->AddBool("minimize", true);
 	AddMenuItem(menu, B_TRANSLATE("Minimize"), minimize, 'M');
@@ -1266,6 +1347,8 @@ MainWindow::_BuildMenuBar()
 		']', B_SHIFT_KEY);
 	fPreviousTabItem = AddMenuItem(menu, B_TRANSLATE("Previous Tab"),
 		kMsgPreviousTab, '[', B_SHIFT_KEY);
+	// The project windows follow (_UpdateWindowMenu()).
+	fWindowMenuFixedItems = menu->CountItems();
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Help"));
@@ -1286,16 +1369,21 @@ MainWindow::_Log(const char* line)
 
 
 // File > Open, File > Open Recent, the command line, Tracker, a drop on
-// the window, New Project, Import and the reopened last project all come
+// the window, New Project, Import and the reopened projects all come
 // here; a file opened from here is remembered in File > Open Recent, and
-// _OpenProject() remembers the projects.
+// _OpenProject() remembers the projects. A project file is opened only
+// when the application chose this window for it (routed); otherwise the
+// application is asked to (_RequestProject()).
 void
-MainWindow::_HandleRef(const entry_ref& ref)
+MainWindow::_HandleRef(const entry_ref& ref, bool routed)
 {
 	BPath path(&ref);
-	if (path.InitCheck() == B_OK && HiLo::IsProjectFileName(path.Path()))
-		_OpenProject(path.Path());
-	else if (_OpenRef(ref) == B_OK && path.InitCheck() == B_OK)
+	if (path.InitCheck() == B_OK && HiLo::IsProjectFileName(path.Path())) {
+		if (routed)
+			_OpenProject(path.Path());
+		else
+			_RequestProject(ref);
+	} else if (_OpenRef(ref) == B_OK && path.InitCheck() == B_OK)
 		_AddRecentPath(path.Path());
 }
 
@@ -1423,6 +1511,69 @@ MainWindow::_DocumentSelected()
 	}
 	if (document != NULL)
 		document->RefreshChanges();
+	_ScheduleQuickReference();
+}
+
+
+bool
+MainWindow::_IsQuickReferenceVisible() const
+{
+	return fInspector->IsQuickReferenceShown()
+		&& IsPaneVisible(fMainSplit, kInspectorPane);
+}
+
+
+// One update once the caret has rested for 300 ms; nothing while the Quick
+// Reference is hidden, as showing it updates it.
+void
+MainWindow::_ScheduleQuickReference()
+{
+	if (fQuickReferenceTimer != NULL || !_IsQuickReferenceVisible())
+		return;
+
+	BMessage update(kMsgUpdateQuickReference);
+	fQuickReferenceTimer = new (std::nothrow) BMessageRunner(
+		BMessenger(this), &update, 300000, 1);
+}
+
+
+// The name at the current document's caret, the project's symbols as the
+// Symbols navigator scanned them and the project's Markdown and text
+// files.
+void
+MainWindow::_UpdateQuickReference()
+{
+	if (!_IsQuickReferenceVisible())
+		return;
+
+	HiLo::SymbolReference reference;
+	DocumentView* document = fEditor->CurrentDocument();
+	if (document != NULL && document->TextView() != NULL) {
+		BTextView* textView = document->TextView();
+		int32 start;
+		int32 end;
+		textView->GetSelection(&start, &end);
+		reference = HiLo::ReferenceAt(
+			std::string(textView->Text(), textView->TextLength()),
+			(size_t)start);
+	}
+
+	std::vector<std::string> documents;
+	if (fHasProject) {
+		for (const std::string& path : HiLo::AllFiles(fProject)) {
+			const size_t dot = path.rfind('.');
+			const std::string extension = dot == std::string::npos
+				? std::string() : path.substr(dot + 1);
+			if (extension == "md" || extension == "markdown"
+				|| extension == "txt") {
+				documents.push_back(path);
+			}
+		}
+	}
+
+	fInspector->SetQuickReference(reference,
+		fNavigator->SymbolsNavigator()->Symbols(),
+		fHasProject ? fProject.directory : std::string(), documents);
 }
 
 
@@ -1626,6 +1777,8 @@ MainWindow::_UpdatePaneButtons()
 	fToolBar->SetPanesVisible(IsPaneVisible(fMainSplit, kNavigatorPane),
 		IsPaneVisible(fCenterSplit, kDebugAreaPane),
 		IsPaneVisible(fMainSplit, kInspectorPane));
+	// The Inspector may have just been shown.
+	_ScheduleQuickReference();
 }
 
 
@@ -1688,9 +1841,17 @@ MainWindow::_ShowHelp()
 }
 
 
+// The application chose this window for the project; the project it has
+// open already stays as it is. The application is told the outcome either
+// way.
 void
 MainWindow::_OpenProject(const char* path)
 {
+	if (fHasProject && fProjectFilePath == path) {
+		_ReportProject();
+		return;
+	}
+
 	HiLo::Project project;
 	std::string error;
 	if (!HiLo::ProjectFile::Load(path, project, error)) {
@@ -1700,6 +1861,7 @@ MainWindow::_OpenProject(const char* path)
 		line.ReplaceFirst("%error%", error.c_str());
 		_Log(line.String());
 		fToolBar->SetActivity(ReadyText());
+		_ReportProject();
 		return;
 	}
 
@@ -1712,6 +1874,9 @@ MainWindow::_OpenProject(const char* path)
 	_ReadProjectStamp(fProjectStamp);
 	SetProjectFileType(path);
 	fBreakpoints.SetProject(path);
+	// Other windows may have changed them since this one read them.
+	if (fBreakpoints.Load(fSettings->Breakpoints()) != B_OK)
+		_Log(B_TRANSLATE("Could not read the saved breakpoints."));
 	_ShowBreakpoints();
 
 	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HiLo"));
@@ -1729,17 +1894,104 @@ MainWindow::_OpenProject(const char* path)
 	_SetSchemes();
 	// After the schemes: the product paths follow the active one.
 	_SetTestsProject();
-	fSettings->SetLastProject(path);
 	_AddRecentPath(path);
 	fToolBar->SetActivity(ReadyText());
+	_ReportProject();
+}
+
+
+// Asks the application to open the project file: the window that has it
+// open already comes to the front, else this window opens it while it has
+// no project, else a new window does.
+void
+MainWindow::_RequestProject(const entry_ref& ref)
+{
+	BMessage message(B_REFS_RECEIVED);
+	status_t status = message.AddRef("refs", &ref);
+	if (status == B_OK)
+		status = message.AddMessenger("window", BMessenger(this));
+	if (status == B_OK)
+		status = be_app_messenger.SendMessage(&message);
+	if (status != B_OK) {
+		BPath path(&ref);
+		BString line(B_TRANSLATE("Could not open project \"%path%\": "
+			"%error%"));
+		line.ReplaceFirst("%path%",
+			path.InitCheck() == B_OK ? path.Path() : ref.name);
+		line.ReplaceFirst("%error%", strerror(status));
+		_Log(line.String());
+	}
+}
+
+
+// Tells the application which project this window has, so that it sends
+// that project and the files inside its directory here, and reopens the
+// project at the next launch.
+void
+MainWindow::_ReportProject()
+{
+	BMessage message(kMsgWindowProjectChanged);
+	message.AddMessenger("window", BMessenger(this));
+	message.AddString("path", fHasProject ? fProjectFilePath.String() : "");
+	message.AddString("directory",
+		fHasProject ? fProject.directory.c_str() : "");
+	message.AddString("title", Title());
+	be_app_messenger.SendMessage(&message);
 }
 
 
 void
+MainWindow::_SetWindowList(const BMessage* message)
+{
+	fWindowList.clear();
+	BMessenger window;
+	const char* title;
+	for (int32 i = 0; message->FindMessenger("window", i, &window) == B_OK
+			&& message->FindString("title", i, &title) == B_OK; i++) {
+		fWindowList.push_back(std::make_pair(window, BString(title)));
+	}
+}
+
+
+// After the fixed items, a separator and one item per project window, in
+// the order they were opened, with this one marked; an item brings its
+// window to the front.
+void
+MainWindow::_UpdateWindowMenu()
+{
+	for (int32 i = fWindowMenu->CountItems() - 1; i >= fWindowMenuFixedItems;
+			i--) {
+		delete fWindowMenu->RemoveItem(i);
+	}
+	if (fWindowList.empty())
+		return;
+
+	fWindowMenu->AddSeparatorItem();
+	const BMessenger self(this);
+	for (const auto& window : fWindowList) {
+		const bool current = window.first == self;
+		// This window's own title is never stale.
+		BMenuItem* item = new (std::nothrow) BMenuItem(
+			current ? Title() : window.second.String(),
+			new (std::nothrow) BMessage(kMsgActivateWindow));
+		if (item == NULL)
+			continue;
+		item->SetTarget(window.first);
+		item->SetMarked(current);
+		fWindowMenu->AddItem(item);
+	}
+}
+
+
+// Under the settings' lock: another window may add a path meanwhile.
+void
 MainWindow::_AddRecentPath(const char* path)
 {
-	fSettings->SetRecentPaths(
-		HiLo::AddRecentPath(fSettings->RecentPaths(), path));
+	if (fSettings->Lock()) {
+		fSettings->SetRecentPaths(
+			HiLo::AddRecentPath(fSettings->RecentPaths(), path));
+		fSettings->Unlock();
+	}
 	_UpdateRecentMenu();
 }
 
@@ -1749,11 +2001,14 @@ MainWindow::_AddRecentPath(const char* path)
 void
 MainWindow::_UpdateRecentMenu()
 {
+	if (!fSettings->Lock())
+		return;
 	const std::vector<std::string> paths = HiLo::ExistingRecentPaths(
 		fSettings->RecentPaths(), [](const std::string& path) {
 			return BEntry(path.c_str()).Exists();
 		});
 	fSettings->SetRecentPaths(paths);
+	fSettings->Unlock();
 
 	const std::vector<std::string> labels
 		= HiLo::RecentPathLabels(paths);
@@ -1798,6 +2053,8 @@ MainWindow::_CloseProject()
 	fProjectStamp = HiLo::FileStamp();
 	fActiveScheme = "";
 	fBreakpoints.SetProject("");
+	if (fBreakpoints.Load(fSettings->Breakpoints()) != B_OK)
+		_Log(B_TRANSLATE("Could not read the saved breakpoints."));
 
 	fNavigator->ProjectNavigator()->Clear();
 	fNavigator->IssuesNavigator()->Clear();
@@ -1822,6 +2079,7 @@ MainWindow::_CloseProject()
 	fWarningCount = 0;
 	_SetSchemes();
 	SetTitle(B_TRANSLATE_SYSTEM_NAME("HiLo"));
+	_ReportProject();
 }
 
 
@@ -1936,7 +2194,7 @@ MainWindow::_UseProjectFile(const char* path)
 	_RefreshBreakpoints();
 
 	SetProjectFileType(path);
-	fSettings->SetLastProject(path);
+	_ReportProject();
 	_AddRecentPath(path);
 	_Log(line.String());
 }
@@ -2055,6 +2313,8 @@ MainWindow::_ReloadProject()
 	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HiLo"));
 	title.ReplaceFirst("%name%", fProject.name.c_str());
 	SetTitle(title.String());
+	// The name may have changed: the other windows' Window menus follow.
+	_ReportProject();
 
 	fNavigator->ProjectNavigator()->SetProject(fProject);
 	fNavigator->ProjectNavigator()->SetCollapsedGroups(collapsed);
@@ -2677,18 +2937,34 @@ MainWindow::_ShowBreakpoints()
 }
 
 
-// Shows the store and saves it.
+// Shows the store and saves it. Only this window's project is replaced in
+// the stored breakpoints, which other windows may have changed since this
+// one read them; stored ones that cannot be read are overwritten.
 void
 MainWindow::_RefreshBreakpoints()
 {
 	_ShowBreakpoints();
 
+	if (!fSettings->Lock())
+		return;
 	BMessage archive;
-	status_t status = fBreakpoints.Save(archive);
+	BreakpointStore merged;
+	merged.SetProject(fHasProject ? fProjectFilePath.String() : "");
+	status_t status = merged.Load(fSettings->Breakpoints());
+	if (status == B_OK) {
+		merged.Clear();
+		for (const BreakpointStore::Breakpoint& breakpoint
+				: fBreakpoints.All()) {
+			merged.Set(breakpoint.path.String(), breakpoint.line);
+		}
+		status = merged.Save(archive);
+	} else
+		status = fBreakpoints.Save(archive);
 	if (status == B_OK) {
 		fSettings->SetBreakpoints(archive);
 		status = fSettings->Save();
 	}
+	fSettings->Unlock();
 	if (status != B_OK) {
 		BString line(B_TRANSLATE("Could not save the breakpoints: %error%"));
 		line.ReplaceFirst("%error%", strerror(status));
@@ -2820,6 +3096,7 @@ MainWindow::_HandleDebugEvent(const HiLo::DebugEvent& event)
 				fToolBar->SetActivity(B_TRANSLATE("Running"));
 				fDebugArea->ClearVariables();
 				fNavigator->DebugNavigator()->Clear();
+				_ClearDebugState();
 			}
 			_UpdateDebugControls();
 			break;
@@ -2849,6 +3126,7 @@ MainWindow::_HandleDebugEvent(const HiLo::DebugEvent& event)
 
 			_SendDebugCommand(HiLo::DebugSession::FramesCommand());
 			_SendDebugCommand(HiLo::DebugSession::VariablesCommand());
+			_RefreshDebugState();
 			if (!fDebugStoppedOnce) {
 				fDebugStoppedOnce = true;
 				fMainSplit->SetItemCollapsed(kNavigatorPane, false);
@@ -2865,6 +3143,29 @@ MainWindow::_HandleDebugEvent(const HiLo::DebugEvent& event)
 
 		case Kind::Variables:
 			fDebugArea->SetVariables(event.variables);
+			break;
+
+		case Kind::Threads:
+			fDebugArea->SetThreads(event.threads);
+			break;
+
+		case Kind::ThreadSelected:
+			// As for a frame chosen in the Debug navigator, the source is
+			// shown and the execution marker stays; the frames, locals,
+			// registers and memory become the thread's.
+			if (!event.frame.file.empty())
+				_ShowSourceLine(event.frame.file, event.frame.line);
+			_SendDebugCommand(HiLo::DebugSession::FramesCommand());
+			_SendDebugCommand(HiLo::DebugSession::VariablesCommand());
+			_RefreshDebugState();
+			break;
+
+		case Kind::Registers:
+			fDebugArea->SetRegisters(event.registers);
+			break;
+
+		case Kind::Memory:
+			fDebugArea->SetMemory(event.memory);
 			break;
 
 		case Kind::Command:
@@ -2902,6 +3203,7 @@ MainWindow::_HandleDebugEvent(const HiLo::DebugEvent& event)
 			_SetExecutionMarker(NULL, 0);
 			fDebugArea->ClearVariables();
 			fNavigator->DebugNavigator()->Clear();
+			_ClearDebugState();
 			_UpdateDebugControls();
 			break;
 		}
@@ -2927,6 +3229,7 @@ MainWindow::_DebugFinished(int32 exitCode)
 	_SetExecutionMarker(NULL, 0);
 	fDebugArea->ClearVariables();
 	fNavigator->DebugNavigator()->Clear();
+	_ClearDebugState();
 	_UpdateDebugControls();
 	fToolBar->SetActivity(ReadyText());
 }
@@ -2967,8 +3270,65 @@ MainWindow::_SelectDebugFrame(int32 index)
 	_SendDebugCommand(
 		HiLo::DebugSession::SelectFrameCommand(frame->level));
 	_SendDebugCommand(HiLo::DebugSession::VariablesCommand());
+	// The registers are the selected frame's.
+	for (const std::string& command : fDebugSession.RegisterCommands())
+		_SendDebugCommand(command);
 	if (!frame->file.empty())
 		_ShowSourceLine(frame->file, frame->line);
+}
+
+
+// A thread chosen in the debug area's Threads tab; the current one is
+// chosen when the list is filled, and is ignored.
+void
+MainWindow::_SelectDebugThread(int32 index)
+{
+	const HiLo::DebugThread* thread = fDebugArea->ThreadAt(index);
+	if (thread == NULL || !fDebugging
+		|| fDebugSession.State() != HiLo::DebugState::Stopped
+		|| thread->id == fDebugSession.CurrentThreadId()) {
+		return;
+	}
+
+	_SendDebugCommand(HiLo::DebugSession::SelectThreadCommand(thread->id));
+}
+
+
+// The memory at the Memory tab's address, while the program is paused and
+// the address is not empty.
+void
+MainWindow::_ReadDebugMemory()
+{
+	const BString expression = fDebugArea->MemoryExpression();
+	if (!fDebugging || fDebugSession.State() != HiLo::DebugState::Stopped
+		|| expression.IsEmpty()) {
+		return;
+	}
+
+	_SendDebugCommand(fDebugSession.ReadMemoryCommand(expression.String(),
+		kDebugMemoryBytes));
+}
+
+
+// At a stop or after another thread was selected: the threads, the
+// selected frame's registers and the memory at the Memory tab's address.
+void
+MainWindow::_RefreshDebugState()
+{
+	fDebugArea->SetPaused(true);
+	_SendDebugCommand(HiLo::DebugSession::ThreadsCommand());
+	for (const std::string& command : fDebugSession.RegisterCommands())
+		_SendDebugCommand(command);
+	_ReadDebugMemory();
+}
+
+
+// While the program runs and after it ended, as the Variables pane is.
+void
+MainWindow::_ClearDebugState()
+{
+	fDebugArea->ClearThreadsAndRegisters();
+	fDebugArea->SetPaused(false);
 }
 
 
@@ -4263,8 +4623,10 @@ MainWindow::ChatApiKey(const std::string& endpointId, BString& key,
 			source = cached->second.second;
 			return true;
 		}
+		const std::vector<HiLo::ChatEndpoint> endpoints
+			= fSettings->ChatEndpoints();
 		const HiLo::ChatEndpoint* endpoint = HiLo::FindChatEndpoint(
-			fSettings->ChatEndpoints(), endpointId);
+			endpoints, endpointId);
 		if (endpoint == NULL)
 			return false;
 		switch (ApiKeyStore::LoadEndpointKey(endpointId.c_str(),
@@ -4326,7 +4688,7 @@ MainWindow::ChatModel()
 std::string
 MainWindow::ChatEndpointId()
 {
-	return fSettings->ChatEndpointId();
+	return fSettings->ChatEndpointId().String();
 }
 
 
@@ -4334,8 +4696,9 @@ bool
 MainWindow::FindChatEndpoint(const std::string& id,
 	HiLo::ChatEndpoint& endpoint)
 {
-	const HiLo::ChatEndpoint* found = HiLo::FindChatEndpoint(
-		fSettings->ChatEndpoints(), id);
+	const std::vector<HiLo::ChatEndpoint> endpoints
+		= fSettings->ChatEndpoints();
+	const HiLo::ChatEndpoint* found = HiLo::FindChatEndpoint(endpoints, id);
 	if (found == NULL)
 		return false;
 	endpoint = *found;
@@ -4647,9 +5010,9 @@ MainWindow::_ShowChatSettingsWindow()
 		source = ApiKeySource::Environment;
 
 	ChatSettingsWindow* window = new (std::nothrow) ChatSettingsWindow(
-		BMessenger(this), Frame(), fSettings->ChatModel(),
-		fSettings->ChatEndpointId(), fSettings->ChatEndpoints(), source,
-		environmentKey);
+		BMessenger(this), Frame(), fSettings->ChatModel().String(),
+		fSettings->ChatEndpointId().String(), fSettings->ChatEndpoints(),
+		source, environmentKey);
 	if (window == NULL) {
 		_Log(B_TRANSLATE("Could not create the Chat Settings window."));
 		return;
@@ -4694,13 +5057,15 @@ MainWindow::_ChatSettingsChanged(BMessage* message)
 	}
 	fNavigator->ChatNavigator()->ChatSettingsChanged();
 
+	const std::vector<HiLo::ChatEndpoint> endpoints
+		= fSettings->ChatEndpoints();
 	const char* endpointId;
 	const char* endpointKey;
 	for (int32 i = 0; message->FindString("endpoint_key_id", i, &endpointId)
 			== B_OK && message->FindString("endpoint_key", i, &endpointKey)
 			== B_OK; i++) {
 		const HiLo::ChatEndpoint* endpoint = HiLo::FindChatEndpoint(
-			fSettings->ChatEndpoints(), endpointId);
+			endpoints, endpointId);
 		if (endpoint == NULL)
 			continue;
 		fChatEndpointKeys.erase(endpointId);
@@ -4732,6 +5097,27 @@ MainWindow::_ChatSettingsChanged(BMessage* message)
 	BString line(B_TRANSLATE("Could not store the API key: %error%"));
 	line.ReplaceFirst("%error%", strerror(status));
 	_Log(line.String());
+}
+
+
+// Tells the other windows that the chat settings or keys changed.
+void
+MainWindow::_AnnounceChatSettings()
+{
+	BMessage message(kMsgChatSettingsApplied);
+	message.AddMessenger("window", BMessenger(this));
+	be_app_messenger.SendMessage(&message);
+}
+
+
+// Another window changed the chat settings or keys: the keys cached here
+// may be stale, and the chat shows the new model.
+void
+MainWindow::_ChatSettingsApplied()
+{
+	fChatEndpointKeys.clear();
+	fChatKeyLoaded = false;
+	fNavigator->ChatNavigator()->ChatSettingsChanged();
 }
 
 

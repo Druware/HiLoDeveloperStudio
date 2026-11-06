@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <algorithm>
 
 #include "MainWindow.h"
 #include "Messages.h"
@@ -209,10 +210,24 @@ UpdateProjectFileIcon()
 }
 
 
+// Whether path names a file inside directory; never for an empty one.
+static bool
+IsInsideDirectory(const char* path, const BString& directory)
+{
+	if (directory.IsEmpty())
+		return false;
+
+	BString prefix(directory);
+	if (!prefix.EndsWith("/"))
+		prefix << '/';
+	return strncmp(path, prefix.String(), prefix.Length()) == 0;
+}
+
+
 App::App()
 	:
 	BApplication(kApplicationSignature),
-	fWindowCreated(false),
+	fNextWindowOrder(0),
 	fOpenedFiles(false)
 {
 	status_t status = fSettings.Load();
@@ -233,20 +248,23 @@ App::App()
 void
 App::ReadyToRun()
 {
-	// Like Xcode, reopen the last project unless the launch opened files.
-	BMessage message(kMsgOpenRef);
-	BEntry entry(fSettings.LastProject());
-	entry_ref ref;
-	const bool reopen = !fOpenedFiles && fSettings.LastProject()[0] != '\0'
-		&& entry.IsFile() && entry.GetRef(&ref) == B_OK
-		&& message.AddRef("refs", &ref) == B_OK;
-
-	if (_ShowWindow() != B_OK) {
-		PostMessage(B_QUIT_REQUESTED);
-		return;
+	// Like Xcode, reopen the projects that were open at the last quit,
+	// each in its own window, unless the launch opened files. The most
+	// recently active one opens last and so ends up in front.
+	if (!fOpenedFiles) {
+		BMessage message(kMsgOpenRef);
+		const std::vector<std::string> projects = fSettings.OpenProjects();
+		for (const std::string& path : projects) {
+			BEntry entry(path.c_str());
+			entry_ref ref;
+			if (entry.IsFile() && entry.GetRef(&ref) == B_OK)
+				message.AddRef("refs", &ref);
+		}
+		_OpenRefs(&message, BMessenger());
 	}
-	if (reopen)
-		_PostToWindow(&message);
+
+	if (fWindows.empty() && _NewWindow() == NULL)
+		PostMessage(B_QUIT_REQUESTED);
 }
 
 
@@ -278,17 +296,77 @@ App::ArgvReceived(int32 argc, char** argv)
 		}
 	}
 
-	if (message.HasRef("refs"))
-		_PostToWindow(&message);
+	_OpenRefs(&message, BMessenger());
+}
+
+
+// From Tracker and the like, and from a window that was asked to open a
+// project file (messenger "window").
+void
+App::RefsReceived(BMessage* message)
+{
+	BMessenger requester;
+	message->FindMessenger("window", &requester);
+	_OpenRefs(message, requester);
 }
 
 
 void
-App::RefsReceived(BMessage* message)
+App::MessageReceived(BMessage* message)
 {
-	BMessage forward(*message);
-	forward.what = kMsgOpenRef;
-	_PostToWindow(&forward);
+	switch (message->what) {
+		case kMsgWindowProjectChanged:
+		{
+			BMessenger messenger;
+			if (message->FindMessenger("window", &messenger) != B_OK)
+				break;
+			WindowEntry* window = _FindWindow(messenger);
+			if (window != NULL) {
+				window->projectPath = message->GetString("path", "");
+				window->projectDirectory
+					= message->GetString("directory", "");
+				window->title = message->GetString("title",
+					window->title.String());
+				_SendWindowList();
+			}
+			break;
+		}
+
+		case kMsgWindowActivated:
+		{
+			BMessenger messenger;
+			if (message->FindMessenger("window", &messenger) != B_OK)
+				break;
+			for (size_t i = 1; i < fWindows.size(); i++) {
+				if (fWindows[i].messenger == messenger) {
+					const WindowEntry window = fWindows[i];
+					fWindows.erase(fWindows.begin() + i);
+					fWindows.insert(fWindows.begin(), window);
+					break;
+				}
+			}
+			break;
+		}
+
+		case kMsgWindowClosed:
+			_WindowClosed(message);
+			break;
+
+		case kMsgChatSettingsApplied:
+		{
+			BMessenger sender;
+			message->FindMessenger("window", &sender);
+			for (const WindowEntry& window : fWindows) {
+				if (window.messenger != sender)
+					window.messenger.SendMessage(message);
+			}
+			break;
+		}
+
+		default:
+			BApplication::MessageReceived(message);
+			break;
+	}
 }
 
 
@@ -322,9 +400,15 @@ App::AboutRequested()
 bool
 App::QuitRequested()
 {
+	// Taken before the windows close. Without windows the last one has
+	// closed by itself and set them already (_WindowClosed()).
+	const bool hadWindows = !fWindows.empty();
+	const std::vector<std::string> projects = _OpenProjects();
 	if (!BApplication::QuitRequested())
 		return false;
 
+	if (hadWindows)
+		fSettings.SetOpenProjects(projects);
 	status_t status = fSettings.Save();
 	if (status != B_OK) {
 		fprintf(stderr, "HiLo: could not save settings: %s\n",
@@ -334,37 +418,186 @@ App::QuitRequested()
 }
 
 
-status_t
-App::_ShowWindow()
+// A new window comes in front of the others, offset from the saved frame
+// by the number of windows open.
+App::WindowEntry*
+App::_NewWindow()
 {
-	if (fWindowCreated)
-		return B_OK;
-
-	MainWindow* window = new (std::nothrow) MainWindow(&fSettings);
+	MainWindow* window = new (std::nothrow) MainWindow(&fSettings,
+		(int32)fWindows.size());
 	if (window == NULL) {
-		fprintf(stderr, "HiLo: could not create the main window\n");
-		return B_NO_MEMORY;
+		fprintf(stderr, "HiLo: could not create a project window\n");
+		return NULL;
 	}
 
-	fWindowCreated = true;
-	fWindowMessenger = BMessenger(window);
+	WindowEntry entry;
+	entry.messenger = BMessenger(window);
+	entry.title = window->Title();
+	entry.order = fNextWindowOrder++;
+	fWindows.insert(fWindows.begin(), entry);
 	window->Show();
-	return B_OK;
+	_SendWindowList();
+	return &fWindows.front();
 }
 
 
-// The window may already be gone while the application is quitting, so it is
-// only ever addressed through a messenger.
-status_t
-App::_PostToWindow(BMessage* message)
+App::WindowEntry*
+App::_FindWindow(const BMessenger& messenger)
 {
-	fOpenedFiles = true;
-	status_t status = _ShowWindow();
-	if (status == B_OK)
-		status = fWindowMessenger.SendMessage(message);
-	if (status != B_OK) {
-		fprintf(stderr, "HiLo: could not open the requested files: %s\n",
-			strerror(status));
+	for (WindowEntry& window : fWindows) {
+		if (window.messenger == messenger)
+			return &window;
 	}
-	return status;
+	return NULL;
+}
+
+
+// The windows may already be gone while the application is quitting, so
+// they are only ever addressed through messengers. requester is the window
+// that asked for the files, or invalid for files from elsewhere.
+void
+App::_OpenRefs(const BMessage* message, const BMessenger& requester)
+{
+	entry_ref ref;
+	for (int32 i = 0; message->FindRef("refs", i, &ref) == B_OK; i++) {
+		fOpenedFiles = true;
+		BPath path(&ref);
+		status_t status = path.InitCheck();
+		BMessenger window;
+		if (status == B_OK) {
+			window = HiLo::IsProjectFileName(path.Path())
+				? _WindowForProject(path.Path(), requester)
+				: _WindowForFile(path.Path());
+			if (!window.IsValid())
+				status = B_NO_MEMORY;
+		}
+
+		BMessage open(kMsgOpenRef);
+		if (status == B_OK)
+			status = open.AddRef("refs", &ref);
+		if (status == B_OK)
+			status = open.AddBool("routed", true);
+		if (status == B_OK)
+			status = window.SendMessage(&open);
+		if (status != B_OK) {
+			fprintf(stderr, "HiLo: could not open %s: %s\n", ref.name,
+				strerror(status));
+		}
+	}
+}
+
+
+// The window that has the project open already, which comes to the front,
+// else the requesting window while it has no project, or for a file from
+// elsewhere the most recently active window without one, else a new one.
+BMessenger
+App::_WindowForProject(const char* path, const BMessenger& requester)
+{
+	for (const WindowEntry& window : fWindows) {
+		if (window.projectPath == path)
+			return window.messenger;
+	}
+
+	WindowEntry* chosen = NULL;
+	for (WindowEntry& window : fWindows) {
+		if (window.projectPath.IsEmpty()
+			&& (!requester.IsValid() || window.messenger == requester)) {
+			chosen = &window;
+			break;
+		}
+	}
+	if (chosen == NULL)
+		chosen = _NewWindow();
+	if (chosen == NULL)
+		return BMessenger();
+
+	// Taken at once, so that another project sent before the window
+	// reports this one goes to another window.
+	chosen->projectPath = path;
+	return chosen->messenger;
+}
+
+
+// The most recently active window whose project directory holds the file,
+// else the most recently active one, else a new one.
+BMessenger
+App::_WindowForFile(const char* path)
+{
+	for (const WindowEntry& window : fWindows) {
+		if (IsInsideDirectory(path, window.projectDirectory))
+			return window.messenger;
+	}
+	if (!fWindows.empty())
+		return fWindows.front().messenger;
+
+	WindowEntry* window = _NewWindow();
+	return window != NULL ? window->messenger : BMessenger();
+}
+
+
+// The last window to close quits HiLo, and its project is the one reopened
+// at the next launch.
+void
+App::_WindowClosed(BMessage* message)
+{
+	BMessenger messenger;
+	if (message->FindMessenger("window", &messenger) != B_OK)
+		return;
+	for (auto window = fWindows.begin(); window != fWindows.end(); window++) {
+		if (window->messenger == messenger) {
+			fWindows.erase(window);
+			break;
+		}
+	}
+	if (!fWindows.empty()) {
+		_SendWindowList();
+		return;
+	}
+
+	std::vector<std::string> projects;
+	const char* path = message->GetString("path", "");
+	if (path[0] != '\0')
+		projects.push_back(path);
+	fSettings.SetOpenProjects(projects);
+	PostMessage(B_QUIT_REQUESTED);
+}
+
+
+// The Window menu of each window lists them all, in the order they were
+// opened, so that the items stay where they are as the windows take turns
+// in front.
+void
+App::_SendWindowList()
+{
+	std::vector<const WindowEntry*> windows;
+	for (const WindowEntry& window : fWindows)
+		windows.push_back(&window);
+	std::sort(windows.begin(), windows.end(),
+		[](const WindowEntry* a, const WindowEntry* b) {
+			return a->order < b->order;
+		});
+
+	BMessage list(kMsgWindowListChanged);
+	for (const WindowEntry* window : windows) {
+		if (list.AddMessenger("window", window->messenger) != B_OK
+			|| list.AddString("title", window->title) != B_OK) {
+			return;
+		}
+	}
+	for (const WindowEntry* window : windows)
+		window->messenger.SendMessage(&list);
+}
+
+
+// The projects of the windows, the most recently active last.
+std::vector<std::string>
+App::_OpenProjects() const
+{
+	std::vector<std::string> projects;
+	for (auto window = fWindows.rbegin(); window != fWindows.rend();
+			window++) {
+		if (!window->projectPath.IsEmpty())
+			projects.push_back(window->projectPath.String());
+	}
+	return projects;
 }

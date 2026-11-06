@@ -17,6 +17,7 @@ public:
 
 			void				TestCommands();
 			void				TestParseFileInfo();
+			void				TestParseLog();
 			void				TestWithGit();
 
 	static	CppUnit::Test*		suite();

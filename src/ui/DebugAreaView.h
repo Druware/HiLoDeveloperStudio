@@ -15,6 +15,7 @@
 
 
 class BButton;
+class BListView;
 class BOutlineListView;
 class BTabView;
 class BTextControl;
@@ -22,14 +23,24 @@ class BTextView;
 class TerminalPane;
 
 
-// The debug area: two tabs. Debug has a row of debugger buttons, the
-// Variables pane and the console with its input field; Terminal has a
+// The debug area: two tabs. Debug has a row of debugger buttons over a
+// split: at the left the tabs Variables, Threads and Registers, at the
+// right the tabs Console, with its input field, and Memory. Terminal has a
 // shell in the project directory, Haiku Terminal's own view with a scroll
 // bar, started when the tab is first shown, and a Restart button that
 // starts a new one. Enter in the input field posts kMsgConsoleInput
 // with string "text" to the window. Expanding or collapsing a row of the
 // Variables pane posts kMsgDebugExpandVariable with string "object" and
-// bool "expanded" to the window.
+// bool "expanded" to the window. A thread chosen in the Threads list posts
+// kMsgDebugThreadSelected with int32 "index" (ThreadAt()); the window
+// ignores the thread that is current already, which is marked and
+// selected. Registers whose value changed since the last stop are drawn in
+// the failure color; a double-click on one (or Enter) shows the Memory tab
+// and reads the memory the register points at. Read, or Enter in the
+// address field, posts
+// kMsgDebugReadMemory with the address expression while the program is
+// paused; the window reads it again at each stop while the field is not
+// empty.
 class DebugAreaView : public BGroupView {
 public:
 								DebugAreaView();
@@ -46,6 +57,20 @@ public:
 			void				SetVariables(const std::vector<
 									HiLo::Variable>& variables);
 			void				ClearVariables();
+			void				SetThreads(
+									const std::vector<HiLo::DebugThread>&
+										threads);
+			const HiLo::DebugThread* ThreadAt(int32 index) const;
+			void				SetRegisters(
+									const std::vector<HiLo::Register>&
+										registers);
+			void				SetMemory(const HiLo::MemoryBlock& memory);
+			void				SetPaused(bool paused);
+									// Read is enabled only while paused;
+									// otherwise the Memory tab says so.
+			void				ClearThreadsAndRegisters();
+									// And the memory; the address stays.
+			BString				MemoryExpression() const;
 			void				SetDebugControlsEnabled(bool stopped,
 									bool running);
 									// Continue and the steps while
@@ -57,7 +82,11 @@ public:
 									// is shown, at once if it is.
 
 private:
+			void				_SetMemoryText(const char* text);
+
 			BTabView*			fTabView;
+			BTabView*			fStateTabs;
+			BTabView*			fOutputTabs;
 			TerminalPane*		fTerminal;
 			BButton*			fRestartButton;
 			BButton*			fClearButton;
@@ -69,6 +98,14 @@ private:
 			BOutlineListView*	fVariablesView;
 			BTextView*			fConsoleView;
 			BTextControl*		fInputControl;
+			BListView*			fThreadsView;
+			BListView*			fRegistersView;
+			BTextControl*		fAddressControl;
+			BButton*			fReadButton;
+			BTextView*			fMemoryView;
+			std::vector<HiLo::DebugThread> fThreads;
+			std::vector<HiLo::Register> fRegisters;
+			bool				fPaused;
 };
 
 

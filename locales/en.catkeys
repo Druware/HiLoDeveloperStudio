@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	669220744
+1	English	x-vnd.Druware-HiLo	3466668811
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 No API key is configured for %endpoint%. Set one in View > Chat Settings…	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Chat Settings…
@@ -7,13 +7,14 @@ More headers, one \"Name: value\" per line:	ChatEndpointWindow		More headers, on
 Apply	ChatNavigatorView	Button: apply the proposed change	Apply
 Detached HEAD	SourceControlNavigatorView		Detached HEAD
 No project	ChatNavigatorView		No project
-HiLo	System name		HiLo
 Step Into	MainWindow		Step Into
 Hide Changes	MainWindow		Hide Changes
+Open a file to see its history.	InspectorView		Open a file to see its history.
 Editor and Preview	MainWindow		Editor and Preview
 Could not fetch the models: %error%	ChatEndpointWindow		Could not fetch the models: %error%
 Stash Changes	SourceControlNavigatorView	git stash push --include-untracked	Stash Changes
 Saved the scheme %name%.	MainWindow		Saved the scheme %name%.
+Not in a git repository.	InspectorView		Not in a git repository.
 Build	ToolBarView	Tool bar button: build the program without running it	Build
 Remove from Project	ProjectNavigatorView		Remove from Project
 error	IssueItem		error
@@ -58,6 +59,8 @@ Chat Settings…	MainWindow		Chat Settings…
 %name% — %kind%	SymbolsNavigatorView		%name% — %kind%
 %endpoint% (no longer configured)	ChatNavigatorView		%endpoint% (no longer configured)
 Hide Debug Area	MainWindow		Hide Debug Area
+Commit %hash% – %file%	InspectorView		Commit %hash% – %file%
+{0, plural, one{# more line is not shown.} other{# more lines are not shown.}}	InspectorView		{0, plural, one{# more line is not shown.} other{# more lines are not shown.}}
 Debugging %target%	MainWindow		Debugging %target%
 Cancel	NamePromptWindow		Cancel
 Zoom	MainWindow		Zoom
@@ -108,7 +111,9 @@ File Changed on Disk	DocumentView		File Changed on Disk
 Navigator	ToolBarView		Navigator
 Delete All Breakpoints	MainWindow		Delete All Breakpoints
 {0, plural, one{# match} other{# matches}}	ChatNavigatorView		{0, plural, one{# match} other{# matches}}
+HiLo Developer Studio project file	App		HiLo Developer Studio project file
 Anthropic API key:	ChatSettingsWindow		Anthropic API key:
+Threads	DebugAreaView		Threads
 When not 0, adds -g for debugging information.	ProjectEditorView		When not 0, adds -g for debugging information.
 Allow: builds and test runs start without asking; you review each proposed change.	ChatNavigatorView		Allow: builds and test runs start without asking; you review each proposed change.
 You denied reading %path%	ChatNavigatorView		You denied reading %path%
@@ -120,6 +125,7 @@ View	MainWindow		View
 Could not read the saved breakpoints.	MainWindow		Could not read the saved breakpoints.
 Find Next	MainWindow		Find Next
 %passed% passed, %failed% failed, %errors% errors	TestsNavigatorView		%passed% passed, %failed% failed, %errors% errors
+%name% was changed on disk since HiLo read it. Reload it and drop the change you just made, or overwrite it with HiLo's version?	MainWindow		%name% was changed on disk since HiLo read it. Reload it and drop the change you just made, or overwrite it with HiLo's version?
 Could not change %setting%: %error%	MainWindow		Could not change %setting%: %error%
 Unsaved Changes	MainWindow		Unsaved Changes
 Could not save the breakpoints: %error%	MainWindow		Could not save the breakpoints: %error%
@@ -129,6 +135,7 @@ Navigators	MainWindow		Navigators
 Chat: requests go to %url% (%endpoint%).	ChatNavigatorView		Chat: requests go to %url% (%endpoint%).
 Ready	ToolBarView	Activity status: nothing is running	Ready
 Stopped.	ChatNavigatorView	Chat transcript: the user stopped the turn	Stopped.
+The project was not saved.	MainWindow		The project was not saved.
 Breakpoints	MainWindow		Breakpoints
 Clean finished.	MainWindow		Clean finished.
 New Scheme…	SchemeMenu		New Scheme…
@@ -155,26 +162,31 @@ Could not reload the project \"%path%\": %error%	MainWindow		Could not reload th
 Same as Build	SchemeEditorWindow		Same as Build
 The test run ended without a summary (exit code %code%)	ChatNavigatorView		The test run ended without a summary (exit code %code%)
 {0, plural, one{# match} other{# matches}}	FindNavigatorView		{0, plural, one{# match} other{# matches}}
-About HiLo	App		About HiLo
 Redo	MainWindow		Redo
-Could not open \"%path%\": %error%	MainWindow		Could not open \"%path%\": %error%
 Could not add group \"%name%\": %error%	MainWindow		Could not add group \"%name%\": %error%
+Could not open \"%path%\": %error%	MainWindow		Could not open \"%path%\": %error%
+Replace	MainWindow		Replace
 Could not store the API key: %error%	MainWindow		Could not store the API key: %error%
 The Terminal could not be started.	DebugAreaView		The Terminal could not be started.
+gdb not found. Install it with: pkgman install gdb	MainWindow		gdb not found. Install it with: pkgman install gdb
+unknown configuration	MainWindow		unknown configuration
 Chat: could not save the conversation: %error%	ChatNavigatorView		Chat: could not save the conversation: %error%
 Step Over	MainWindow		Step Over
-unknown configuration	MainWindow		unknown configuration
-gdb not found. Install it with: pkgman install gdb	MainWindow		gdb not found. Install it with: pkgman install gdb
 Delete This Conversation…	ChatNavigatorView		Delete This Conversation…
 %assistant% declined this request.	ChatNavigatorView		%assistant% declined this request.
 Could not change the membership of \"%path%\": %error%	MainWindow		Could not change the membership of \"%path%\": %error%
 No API key is configured for %endpoint%. Set one in View > Chat Settings… or export %variable%.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Chat Settings… or export %variable%.
+HiLo Developer Studio project	App		HiLo Developer Studio project
 Paused	MainWindow		Paused
+Close Window	MainWindow		Close Window
 ctags is not installed; built-in outline	SymbolsNavigatorView		ctags is not installed; built-in outline
 Could not remove the API key: %error%	MainWindow		Could not remove the API key: %error%
+The Haiku headers are still being indexed.	InspectorView		The Haiku headers are still being indexed.
 %severity%: %message%	IssueItem		%severity%: %message%
+Nothing was read.	DebugAreaView		Nothing was read.
 Cancel	ChatNavigatorView		Cancel
 A key is stored in the key store.	ChatEndpointWindow		A key is stored in the key store.
+The Haiku headers could not be indexed; that needs ctags.	InspectorView		The Haiku headers could not be indexed; that needs ctags.
 %product% exited with code %code%.	MainWindow		%product% exited with code %code%.
 Could not read %path%	ChatNavigatorView		Could not read %path%
 Additional flags for the linker.	ProjectEditorView		Additional flags for the linker.
@@ -184,18 +196,21 @@ The scheme cannot be deleted: %error%	MainWindow		The scheme cannot be deleted: 
 Save	MainWindow		Save
 Symbols	MainWindow	View > Navigators item	Symbols
 Inspector	ToolBarView		Inspector
-Could not create the project editor.	MainWindow		Could not create the project editor.
 Running	MainWindow		Running
+Could not create the project editor.	MainWindow		Could not create the project editor.
 Breakpoints	NavigatorView		Breakpoints
 Cancel	SourceControlNavigatorView		Cancel
 You denied the build	ChatNavigatorView		You denied the build
+HiLo Help	MainWindow		HiLo Help
 Clean failed: %error%	MainWindow		Clean failed: %error%
 Could not add unit-test target \"%name%\": %error%	MainWindow		Could not add unit-test target \"%name%\": %error%
 Branch: %branch%, %upstream% is gone	SourceControlNavigatorView		Branch: %branch%, %upstream% is gone
 Name:	ChatEndpointWindow		Name:
+HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.
 Query:	ChatEndpointWindow		Query:
 The build could not start; the Console says why.	MainWindow		The build could not start; the Console says why.
 Step Over	DebugAreaView		Step Over
+Saved the project as %new%; %old% was left as it was.	MainWindow		Saved the project as %new%; %old% was left as it was.
 %command% was stopped after %seconds% seconds, its time limit	ChatNavigatorView		%command% was stopped after %seconds% seconds, its time limit
 Build	MainWindow	Product menu item: build the product	Build
 git exited with code %code%	SourceControlNavigatorView		git exited with code %code%
@@ -222,8 +237,8 @@ Tests are already running; the tests of %target% were not run.	TestsNavigatorVie
 Change to %path%: stopped	ChatNavigatorView		Change to %path%: stopped
 It also builds the project, runs its tests and every command it asks for, and applies every change it proposes at once, to files outside the project too, without showing you a diff.	ChatNavigatorView		It also builds the project, runs its tests and every command it asks for, and applies every change it proposes at once, to files outside the project too, without showing you a diff.
 Remove from Project	MainWindow		Remove from Project
-HiLo Developer Studio project	App		HiLo Developer Studio project
 %matches% in %files%	FindNavigatorView	Find navigator status, such as \"3 matches in 2 files\"	%matches% in %files%
+{0, plural, one{# more declaration is not shown.} other{# more declarations are not shown.}}	InspectorView		{0, plural, one{# more declaration is not shown.} other{# more declarations are not shown.}}
 The scheme could not be deleted from the project file; the Console says why.	MainWindow		The scheme could not be deleted from the project file; the Console says why.
 Cancel	NewProjectWindow		Cancel
 Tests finished with exit code %code%.	MainWindow		Tests finished with exit code %code%.
@@ -232,7 +247,6 @@ Running tests…	ChatNavigatorView		Running tests…
 Product > Test builds every unit-test target with this configuration.	SchemeEditorWindow		Product > Test builds every unit-test target with this configuration.
 No project	SourceControlNavigatorView		No project
 Debug	ToolBarView	Tool bar button: run the program in the debugger	Debug
-%name% – HiLo	MainWindow		%name% – HiLo
 No Selection	DocumentView		No Selection
 Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.	MainWindow		Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.
 Full Path	InspectorView		Full Path
@@ -242,9 +256,9 @@ Import Makefile or Jamfile…	MainWindow		Import Makefile or Jamfile…
 Quit	MainWindow		Quit
 %assistant% wants to clean the project	ChatNavigatorView		%assistant% wants to clean the project
 The test runner of %target% has not been built.	TestsNavigatorView		The test runner of %target% has not been built.
+Could not run git: %error%	InspectorView		Could not run git: %error%
 Project Settings	MainWindow		Project Settings
 %assistant% wants to build the project	ChatNavigatorView		%assistant% wants to build the project
-HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.
 Delete Scheme	SchemeMenu		Delete Scheme
 Issues	NavigatorView	Navigator tab tooltip	Issues
 Chat: could not open the conversation: %error%	ChatNavigatorView		Chat: could not open the conversation: %error%
@@ -252,6 +266,7 @@ Stopped.	MainWindow		Stopped.
 Hide Find Bar	MainWindow		Hide Find Bar
 File	MainWindow		File
 Next Tab	MainWindow		Next Tab
+{0, plural, one{# commit} other{# commits}}	InspectorView		{0, plural, one{# commit} other{# commits}}
 %title% (%date%)	ChatNavigatorView		%title% (%date%)
 Ran %command% (exit code %code%)	ChatNavigatorView		Ran %command% (exit code %code%)
 %path% was deleted on disk; Save recreates it.	DocumentView		%path% was deleted on disk; Save recreates it.
@@ -264,18 +279,19 @@ An ECMAScript regular expression, matched within each line; the replacement may 
 %variable% from the environment is used.	ChatEndpointWindow		%variable% from the environment is used.
 Environment, one NAME=value per line:	SchemeEditorWindow		Environment, one NAME=value per line:
 Stopped	MainWindow		Stopped
+About HiLo	MainWindow		About HiLo
 Pause	DebugAreaView		Pause
 {0, plural, one{# warning} other{# warnings}}	ChatNavigatorView		{0, plural, one{# warning} other{# warnings}}
 Chat Settings	ChatSettingsWindow		Chat Settings
-New Conversation	ChatNavigatorView		New Conversation
 Add Files to Project	MainWindow		Add Files to Project
+New Conversation	ChatNavigatorView		New Conversation
 Branch: %branch%, %ahead% ahead and %behind% behind %upstream%	SourceControlNavigatorView		Branch: %branch%, %ahead% ahead and %behind% behind %upstream%
 Send the limit as max_completion_tokens	ChatEndpointWindow		Send the limit as max_completion_tokens
 Chat: requests go to %url% (ANTHROPIC_BASE_URL).	ChatNavigatorView		Chat: requests go to %url% (ANTHROPIC_BASE_URL).
 Save All	MainWindow		Save All
+The scheme cannot be saved: %error%	MainWindow		The scheme cannot be saved: %error%
 Added to every URL after '?', such as api-version=2024-10-21	ChatEndpointWindow		Added to every URL after '?', such as api-version=2024-10-21
 Select All	MainWindow		Select All
-The scheme cannot be saved: %error%	MainWindow		The scheme cannot be saved: %error%
 Window	MainWindow		Window
 Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debug
 Name:	MainWindow		Name:
@@ -286,14 +302,16 @@ Find	MainWindow	View > Navigators item: find in project	Find
 Could not run the tests: out of memory.	TestsNavigatorView		Could not run the tests: out of memory.
 Could not create the scheme editor.	MainWindow		Could not create the scheme editor.
 Project	NavigatorView	Navigator tab tooltip	Project
+Read	DebugAreaView	Memory tab: read the memory at the address	Read
 Tests: %passed% passed, %failed% failed, %errors% errors	MainWindow		Tests: %passed% passed, %failed% failed, %errors% errors
 Find	FindNavigatorView	Button: search the project	Find
 The request failed: %error%	ChatNavigatorView		The request failed: %error%
-HiLo Developer Studio project file	App		HiLo Developer Studio project file
 {0, plural, one{# item} other{# items}}	JsonPreviewView		{0, plural, one{# item} other{# items}}
+Reading the history…	InspectorView		Reading the history…
 %assistant% declined this request (%category%).	ChatNavigatorView		%assistant% declined this request (%category%).
 Find:	FindBar		Find:
 No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY.	ChatNavigatorView		No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY.
+Project File Exists	MainWindow		Project File Exists
 Arguments, one per line:	SchemeEditorWindow		Arguments, one per line:
 Libraries:	ProjectEditorView		Libraries:
 Replaced %occurrences% in %files%.	MainWindow	Such as \"Replaced 3 occurrences in 2 files.\"	Replaced %occurrences% in %files%.
@@ -306,7 +324,9 @@ Find in Project…	MainWindow		Find in Project…
 Could not send a command to gdb.	MainWindow		Could not send a command to gdb.
 You denied running %command%	ChatNavigatorView		You denied running %command%
 Run	ChatNavigatorView	Button: run the build or tests Claude asked for	Run
+Could not find the HiLo user guide. Tried:	MainWindow		Could not find the HiLo user guide. Tried:
 No project	TestsNavigatorView		No project
+HiLo saves %old% as %new% from now on, and %new% exists already. Replace it? %old% stays as it is.	MainWindow		HiLo saves %old% as %new% from now on, and %new% exists already. Replace it? %old% stays as it is.
 Signature:	NewProjectWindow		Signature:
 Any code generated by the LLM cannot be committed to the Haiku core project under current rules.	ChatNavigatorView		Any code generated by the LLM cannot be committed to the Haiku core project under current rules.
 Start from:	ChatEndpointWindow		Start from:
@@ -318,7 +338,6 @@ The user kept the unsaved changes of %path%, so the change was not applied.	Main
 Add Files to Project…	MainWindow		Add Files to Project…
 The API key was stored in the key store.	MainWindow		The API key was stored in the key store.
 Chat: %assistant% runs %command%	ChatNavigatorView		Chat: %assistant% runs %command%
-Could not find the HiLo user guide. Tried:	MainWindow		Could not find the HiLo user guide. Tried:
 Build Failed	MainWindow		Build Failed
 %name%: %warning%	MainWindow		%name%: %warning%
 Saved Conversations	ChatNavigatorView		Saved Conversations
@@ -339,24 +358,29 @@ Ran the tests: %passed% passed, %failed% failed, %errors% errors	ChatNavigatorVi
 \"%path%\" is not in the project.	MainWindow		\"%path%\" is not in the project.
 Pull	SourceControlNavigatorView	git pull	Pull
 Custom	ChatEndpointWindow	Endpoint preset: start from empty fields	Custom
+No declaration of %name% was found.	InspectorView		No declaration of %name% was found.
 Branch: %branch%, %behind% behind %upstream%	SourceControlNavigatorView		Branch: %branch%, %behind% behind %upstream%
 Ready	ChatNavigatorView	Chat status: nothing is running	Ready
+Quick Reference	InspectorView	Inspector tab: the documentation of the name at the caret	Quick Reference
 Shared Library	NewProjectWindow		Shared Library
+Returns	InspectorView	Quick Reference: before the description of a function's return value	Returns
 Allow for This Chat	ChatNavigatorView	Button: let Claude read this file until the conversation ends	Allow for This Chat
 git is not installed	SourceControlNavigatorView		git is not installed
 Add Files to Project…	ProjectNavigatorView		Add Files to Project…
 Change to %path%: applied	ChatNavigatorView		Change to %path%: applied
 Read %path% (outside the project)	ChatNavigatorView		Read %path% (outside the project)
 The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Chat Settings…, or start a new conversation.	ChatNavigatorView		The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Chat Settings…, or start a new conversation.
+In the project's documents	InspectorView		In the project's documents
 Add…	ChatSettingsWindow		Add…
 Unknown	InspectorView		Unknown
 Haiku Application	NewProjectWindow		Haiku Application
 Undo	MainWindow		Undo
 A key is stored in the key store.	ChatSettingsWindow		A key is stored in the key store.
+The memory can be read while the program is paused.	DebugAreaView		The memory can be read while the program is paused.
 %assistant% wants to run the tests	ChatNavigatorView		%assistant% wants to run the tests
 Could not read the output of git status.	SourceControlNavigatorView		Could not read the output of git status.
-This conversation keeps the model it started with; New Conversation uses %model%.	ChatNavigatorView		This conversation keeps the model it started with; New Conversation uses %model%.
 Group is not empty.	MainWindow		Group is not empty.
+This conversation keeps the model it started with; New Conversation uses %model%.	ChatNavigatorView		This conversation keeps the model it started with; New Conversation uses %model%.
 Overwrite	DocumentView		Overwrite
 Auto: nothing asks; files outside the project are read freely, each proposed change is applied at once, and Undo reverts it in an open tab.	ChatNavigatorView		Auto: nothing asks; files outside the project are read freely, each proposed change is applied at once, and Undo reverts it in an open tab.
 Include paths:	ProjectEditorView		Include paths:
@@ -365,11 +389,13 @@ Show Debug Area	MainWindow		Show Debug Area
 Target	ProjectEditorView		Target
 Branch: %branch%	SourceControlNavigatorView		Branch: %branch%
 Help	MainWindow		Help
+About HiLo	App		About HiLo
 Branch: %branch%, up to date with %upstream%	SourceControlNavigatorView		Branch: %branch%, up to date with %upstream%
 %name% was changed on disk. Reload it and discard your edits?	DocumentView		%name% was changed on disk. Reload it and discard your edits?
 OpenAI's reasoning models need this; most other servers take max_tokens	ChatEndpointWindow		OpenAI's reasoning models need this; most other servers take max_tokens
 Stop	ToolBarView	Tool bar button: stop the program, build or tests	Stop
 Show Changes	SourceControlNavigatorView		Show Changes
+In %location%	InspectorView	Quick Reference: the file and line of a declaration	In %location%
 Fetching the models…	ChatEndpointWindow		Fetching the models…
 Key variable:	ChatEndpointWindow		Key variable:
 Scheme	SchemeEditorWindow		Scheme
@@ -377,8 +403,8 @@ No matches	FindNavigatorView		No matches
 Could not run the tests of %target%: %error%	TestsNavigatorView		Could not run the tests of %target%: %error%
 No key is configured.	ChatSettingsWindow		No key is configured.
 Source Control	MainWindow		Source Control
+Be Book	InspectorView		Be Book
 Chat: could not delete the conversation: %error%	ChatNavigatorView		Chat: could not delete the conversation: %error%
-About HiLo	MainWindow		About HiLo
 Done	FindBar		Done
 Test	MainWindow	Product menu item: run the unit tests	Test
 %name% was changed on disk since you opened it. Overwrite it?	DocumentView		%name% was changed on disk since you opened it. Overwrite it?
@@ -389,19 +415,21 @@ The file changed after the change was proposed; it was not applied.	MainWindow		
 Delete	ChatNavigatorView		Delete
 Additional flags for the C compiler.	ProjectEditorView		Additional flags for the C compiler.
 Source Control	NavigatorView		Source Control
-gdb did not exit; killed.	MainWindow		gdb did not exit; killed.
 No process is running.	MainWindow		No process is running.
+gdb did not exit; killed.	MainWindow		gdb did not exit; killed.
 Product	MainWindow		Product
 No Editor	EditorAreaView		No Editor
 the environment variable ANTHROPIC_API_KEY	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	the environment variable ANTHROPIC_API_KEY
+Parameters	InspectorView		Parameters
 Scheme	ToolBarView		Scheme
 Open	SourceControlNavigatorView	Context menu of the Source Control navigator	Open
+An address or an expression, such as &buffer or $sp	DebugAreaView		An address or an expression, such as &buffer or $sp
 Running %path%…	MainWindow		Running %path%…
 %target% (could not list the tests)	TestsNavigatorView		%target% (could not list the tests)
 Message:	SourceControlNavigatorView		Message:
 Preview Only	MainWindow		Preview Only
+Haiku Book	InspectorView		Haiku Book
 Could not store the API key of %endpoint%: %error%	MainWindow		Could not store the API key of %endpoint%: %error%
-%name% was changed on disk since HiLo read it. Reload it and drop the change you just made, or overwrite it with HiLo's version?	MainWindow		%name% was changed on disk since HiLo read it. Reload it and drop the change you just made, or overwrite it with HiLo's version?
 Change to %path%: rejected	ChatNavigatorView		Change to %path%: rejected
 Delete the %count% selected files from the disk? Their changes that are not committed are lost; this cannot be undone.	SourceControlNavigatorView		Delete the %count% selected files from the disk? Their changes that are not committed are lost; this cannot be undone.
 Delete files	SourceControlNavigatorView		Delete files
@@ -412,6 +440,7 @@ New Unit Test Target	MainWindow		New Unit Test Target
 cannot start the build thread: %error%	BuildRunner		cannot start the build thread: %error%
 Cancel	MainWindow		Cancel
 Imported %name% as %project%	MainWindow		Imported %name% as %project%
+Values:	InspectorView	Quick Reference: before the values an enum parameter takes	Values:
 %file%:%line%: %message%	TestsNavigatorView		%file%:%line%: %message%
 Signature:	ProjectEditorView		Signature:
 Add to .gitignore	SourceControlNavigatorView		Add to .gitignore
@@ -434,11 +463,12 @@ Fetch Models	ChatEndpointWindow		Fetch Models
 Header:	ChatEndpointWindow		Header:
 Name	InspectorView		Name
 git failed	SourceControlNavigatorView		git failed
+git is not installed.	InspectorView		git is not installed.
 ctags is not installed; install it with \"pkgman install ctags\" for a complete Symbols navigator.	SymbolsNavigatorView		ctags is not installed; install it with \"pkgman install ctags\" for a complete Symbols navigator.
-Remove	ChatSettingsWindow		Remove
 unknown scope	MainWindow		unknown scope
-Symbols	DocumentView	Pop-up menu of the symbols in the file	Symbols
+Remove	ChatSettingsWindow		Remove
 %assistant% is replying…	ChatNavigatorView		%assistant% is replying…
+Symbols	DocumentView	Pop-up menu of the symbols in the file	Symbols
 Chat	NavigatorView	Navigator tab tooltip	Chat
 The key you typed is stored when you click OK in Chat Settings.	ChatEndpointWindow		The key you typed is stored when you click OK in Chat Settings.
 git is not installed; install it with \"pkgman install git\".	SourceControlNavigatorView		git is not installed; install it with \"pkgman install git\".
@@ -447,8 +477,8 @@ Cut	MainWindow		Cut
 Choose Project Location	NewProjectWindow		Choose Project Location
 Match case	FindNavigatorView		Match case
 Clean	MainWindow		Clean
-Project Changed on Disk	MainWindow		Project Changed on Disk
 unknown target type	MainWindow		unknown target type
+Project Changed on Disk	MainWindow		Project Changed on Disk
 Claude	ChatNavigatorView	Chat transcript: heading of the replies; the name of the model	Claude
 The endpoint cannot be saved: %error%.	ChatEndpointWindow		The endpoint cannot be saved: %error%.
 Cancel	SchemeEditorWindow		Cancel
@@ -482,6 +512,7 @@ Reload	DocumentView		Reload
 This project has no targets.	ProjectEditorView		This project has no targets.
 Could not create the New Project window.	MainWindow		Could not create the New Project window.
 Target:	ProjectEditorView		Target:
+HiLo	System name		HiLo
 Command-Line Tool	NewProjectWindow		Command-Line Tool
 \"%path%\" is outside the project directory.	MainWindow		\"%path%\" is outside the project directory.
 Tests	MainWindow	View > Navigators item	Tests
@@ -498,6 +529,8 @@ The test runner ended while running this test (exit code %code%).	TestsNavigator
 ctags failed with exit code %code%; the Symbols navigator shows the built-in outline.	SymbolsNavigatorView		ctags failed with exit code %code%; the Symbols navigator shows the built-in outline.
 The scheme cannot be saved: %error%	SchemeEditorWindow		The scheme cannot be saved: %error%
 The build was stopped	ChatNavigatorView		The build was stopped
+File	InspectorView	Inspector tab: the current document's file and target membership	File
+History	InspectorView	Inspector tab: the git commits that changed the file	History
 The unsaved changes were discarded, but the change was made against them, so it was not applied. Read the file again and propose the change anew.	MainWindow		The unsaved changes were discarded, but the change was made against them, so it was not applied. Read the file again and propose the change anew.
 \"%name%\" is not a valid file name.	MainWindow		\"%name%\" is not a valid file name.
 API key:	ChatEndpointWindow		API key:
@@ -513,6 +546,7 @@ The C++ compiler.	ProjectEditorView		The C++ compiler.
 Tests Failed (%count%)	MainWindow		Tests Failed (%count%)
 The build failed (%errors%, %warnings%)	ChatNavigatorView		The build failed (%errors%, %warnings%)
 Could not delete the group: %error%	MainWindow		Could not delete the group: %error%
+Put the caret on a name in the editor to see what is known about it.	InspectorView		Put the caret on a name in the editor to see what is known about it.
 Show in Tracker	ProjectNavigatorView		Show in Tracker
 Debug uses the arguments, environment and working directory of Run.	SchemeEditorWindow		Debug uses the arguments, environment and working directory of Run.
 unknown target	MainWindow		unknown target
@@ -520,6 +554,7 @@ The C compiler.	ProjectEditorView		The C compiler.
 Paste	MainWindow		Paste
 The reply was cut off at the token limit.	ChatNavigatorView		The reply was cut off at the token limit.
 Plan	ChatNavigatorView	Chat mode: Claude only reads and answers with a plan	Plan
+Could not read the memory at %expression%: %error%	DebugAreaView		Could not read the memory at %expression%: %error%
 Location:	NewProjectWindow		Location:
 Create	NewProjectWindow		Create
 Could not write the request: %error%	ChatNavigatorView		Could not write the request: %error%
@@ -533,11 +568,13 @@ curl could not be run. Install it with \"pkgman install curl\".	ChatEndpointWind
 Delete this conversation? It cannot be brought back.	ChatNavigatorView		Delete this conversation? It cannot be brought back.
 The process does not accept input.	MainWindow		The process does not accept input.
 Could not save \"%path%\": %error%	MainWindow		Could not save \"%path%\": %error%
+Address:	DebugAreaView		Address:
 ANTHROPIC_API_KEY from the environment is used.	ChatSettingsWindow		ANTHROPIC_API_KEY from the environment is used.
 Mode:	ChatNavigatorView	Chat: label of the mode menu	Mode:
 Chat: %error%	ChatNavigatorView		Chat: %error%
 Chat: %assistant% read %path% (outside the project)	ChatNavigatorView		Chat: %assistant% read %path% (outside the project)
 Ready	MainWindow	Activity status: nothing is running	Ready
+git could not show the commit.	InspectorView		git could not show the commit.
 OK	MainWindow		OK
 No Scheme	SchemeMenu		No Scheme
 Read Only	DocumentView	In the jump bar of a document that cannot be edited	Read Only
@@ -546,6 +583,7 @@ Choose…	NewProjectWindow		Choose…
 Debug	MainWindow	Menu title	Debug
 Could not run ctags: %error%	SymbolsNavigatorView		Could not run ctags: %error%
 Building %target%: %configuration%	MainWindow		Building %target%: %configuration%
+Memory	DebugAreaView		Memory
 Delete Group	ProjectNavigatorView		Delete Group
 Configuration:	SchemeEditorWindow		Configuration:
 Could not create the open panel.	MainWindow		Could not create the open panel.
@@ -559,11 +597,13 @@ Debug	MainWindow	Product menu item: run the program in the debugger	Debug
 ctags failed; built-in outline	SymbolsNavigatorView		ctags failed; built-in outline
 The command could not start: %error%	ChatNavigatorView		The command could not start: %error%
 Editor Only	MainWindow		Editor Only
+Registers	DebugAreaView		Registers
 Edit…	ChatSettingsWindow		Edit…
 All configurations	ProjectEditorView		All configurations
 New Project…	MainWindow		New Project…
 %target% is a library: there is nothing to run.	MainWindow		%target% is a library: there is nothing to run.
 Read the build issues	ChatNavigatorView		Read the build issues
+No commit changed this file.	InspectorView		No commit changed this file.
 Regular expression	FindNavigatorView		Regular expression
 Refresh	SourceControlNavigatorView	Button: read the repository status again	Refresh
 Push	SourceControlNavigatorView	git push	Push
@@ -583,15 +623,15 @@ Cleaning %target%	MainWindow		Cleaning %target%
 {0, plural, one{# occurrence} other{# occurrences}}	MainWindow		{0, plural, one{# occurrence} other{# occurrences}}
 Stage	SourceControlNavigatorView	Context menu of the Source Control navigator: git add	Stage
 Build Failed ({0, plural, one{# error} other{# errors}})	MainWindow		Build Failed ({0, plural, one{# error} other{# errors}})
+%name% – HiLo	MainWindow		%name% – HiLo
 New File…	ProjectNavigatorView		New File…
 Auto mode lets the model read any file your account can read, anywhere on this computer, without asking; what it reads is sent to the service the model runs on.	ChatNavigatorView		Auto mode lets the model read any file your account can read, anywhere on this computer, without asking; what it reads is sent to the service the model runs on.
 curl could not be run. Install it with \"pkgman install curl\".	ChatNavigatorView		curl could not be run. Install it with \"pkgman install curl\".
 Testing %target%	MainWindow		Testing %target%
 Replace All	FindNavigatorView		Replace All
-Terminal	DebugAreaView	Debug area tab: a shell in the project directory	Terminal
 This endpoint needs no key.	ChatEndpointWindow		This endpoint needs no key.
+Terminal	DebugAreaView	Debug area tab: a shell in the project directory	Terminal
 The environment cannot be read: %error%	SchemeEditorWindow		The environment cannot be read: %error%
-HiLo Help	MainWindow		HiLo Help
 OK	SchemeEditorWindow		OK
 No saved conversations	ChatNavigatorView		No saved conversations
 New Group	MainWindow		New Group
@@ -612,8 +652,3 @@ Process ignored SIGTERM; killed.	MainWindow		Process ignored SIGTERM; killed.
 Step Out	MainWindow		Step Out
 Show Inspector	MainWindow		Show Inspector
 Open…	MainWindow		Open…
-HiLo saves %old% as %new% from now on, and %new% exists already. Replace it? %old% stays as it is.	MainWindow		HiLo saves %old% as %new% from now on, and %new% exists already. Replace it? %old% stays as it is.
-Project File Exists	MainWindow		Project File Exists
-Replace	MainWindow		Replace
-The project was not saved.	MainWindow		The project was not saved.
-Saved the project as %new%; %old% was left as it was.	MainWindow		Saved the project as %new%; %old% was left as it was.

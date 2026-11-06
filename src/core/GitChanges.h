@@ -39,6 +39,34 @@ Command			GitShowHeadCommand(const std::string& root,
 					const std::string& path);
 
 
+// A commit of a file's history, as the Inspector's History tab lists it.
+struct GitCommit {
+	std::string		hash;
+	std::string		shortHash;
+	std::string		date;
+		// YYYY-MM-DD, the author date.
+	std::string		author;
+	std::string		subject;
+};
+
+// {directory, {"git", "log", "--follow", "--date=short", "--format=...",
+// "--", fileName}}, run in the file's directory: one line per commit that
+// changed the file, across renames, newest first, the fields separated by
+// the unit separator (0x1f). git exits with 128 outside a repository and
+// prints nothing for a file that was never committed.
+Command			GitLogCommand(const std::string& directory,
+					const std::string& fileName);
+
+// One line of that output; false for a line that is not a commit.
+bool			ParseGitLogLine(const std::string& line, GitCommit& commit);
+
+// {directory, {"git", "show", "--no-color", "--stat", "--format=fuller",
+// hash}}: the commit's author, committer, dates, whole message and the
+// files it changed.
+Command			GitShowCommitCommand(const std::string& directory,
+					const std::string& hash);
+
+
 } // namespace HiLo
 
 

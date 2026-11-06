@@ -43,7 +43,7 @@ HiLo has one window with four areas:
 
 - The Navigator, on the left, is a strip of nine icon tabs above the list for the selected tab. In order, the tabs are Project, Source Control, Symbols, Find, Issues, Tests, Debug, Breakpoints and Chat. Hold the pointer over a tab to see its name (the tooltips are not yet verified on Haiku). All nine icons were seen to fit the strip on Haiku on 2026-11-03 (the window size of that run was not noted); the figures in this guide were captured before the Chat tab was added, so they show eight.
 - The Editor area, in the middle, has one tab per open file. Above each file's text is the jump bar, which shows the file path and a pop-up of the symbols in the file.
-- The Inspector, on the right, shows facts about the selected file: its name, type, full path and which targets include it.
+- The Inspector, on the right, has three tabs: File (the selected file's name, type, full path and which targets include it), History (the git commits that changed it) and Quick Reference (what is known about the name at the caret).
 - The Debug area, at the bottom, has two tabs. The Debug tab has a row of icon buttons (Continue, Pause, Step Over, Step Into, Step Out, and Clear at the right), a Variables list and the Console, which shows build, run and debug output. Under the Console is an Input line. The Terminal tab has a shell in the project directory (see "The Terminal tab" below). The figures in this guide were captured before the tabs were added, so they show the Debug area without them.
 
 The lists of the navigators have a 3D border, as the Chat navigator's transcript has; the figures were captured before that too.
@@ -130,9 +130,9 @@ Create makes the directory `<Location>/<Name>`, which must not exist yet, writes
 - Drop a project file (`.hiloproj` or `.hcproj`) on the window to open it, or any other file to open it in a tab. The drop was verified with a Haiku drop message; a real drag from Tracker is not yet verified on Haiku.
 - Start HiLo from a shell with the file as an argument, for example `HiLo path/to/Project.hiloproj`.
 
-Opening a project closes the project that was open: modified files are saved first, and a file that cannot be saved stays open. File > Close Project closes the project and its tabs without opening another (not yet verified on Haiku). The window title shows the project name.
+Each project has a window of its own, and you can have several projects open at once. A window without a project opens the project you choose in itself; a window that has a project open leaves it as it is, and the new project opens in a new window. A project that is open already is not opened twice: its window comes to the front. A project file from Tracker or the command line goes to a window without a project when there is one, else to a new window. Any other file from Tracker or the command line opens in the window whose project directory holds it, else in the window you used last. File > Close Project closes the project and its tabs and leaves the window empty (modified files are saved first, and a file that cannot be saved stays open). File > Close Window (Shift+Cmd+W) or the close box closes a window and its project, and closing the last window quits HiLo, as File > Quit does. The window title shows the project name, and the Window menu lists every open window by its title, in the order they were opened, with the current one marked; choose one to bring it to the front.
 
-When you start HiLo without a file, it reopens the last project you opened, with the scheme you had selected, if that file still exists. Starting it with a file or by double-clicking a project file skips that. Closing a project does not make HiLo forget it: the next plain start reopens the project you closed last.
+When you start HiLo without a file, it reopens every project that was open when you quit, each in its own window, with the scheme you had selected, if the files still exist; the window you used last ends up in front. When you closed the last window instead of quitting, its project is the one reopened. Starting HiLo with a file or by double-clicking a project file skips that. New windows open slightly offset from the saved window frame, so that they do not cover each other exactly.
 
 File > Open Recent lists the projects and files you opened lately, newest first, up to ten. Choosing an entry opens it as File > Open does. An entry shows the file name, followed by a dash and the directory when two entries have the same name. Opening an entry again moves it to the top. An entry whose file is gone (deleted, or on a volume that is not mounted) is dropped from the list; the menu item is disabled while the list is empty, and there is no Clear Menu. A project is recorded when it is opened, and so is a file opened with File > Open, Open Recent, from the command line, from Tracker, by a drop on the window, by New Project or Import, or reopened at launch; a file opened from a navigator, a search result or Help is not recorded. The list is kept in the settings and written when you quit, so with two copies of HiLo running the one that quits last decides. Seen on Haiku with scripted messages: on the branch, entries in order, a deleted file dropped, two files named `notes.md` labelled with their directories, an entry opening the project and the list surviving a relaunch; on the merged tree, after a project and a file were opened, the list read `notes.txt` and `Probe.hcproj`, newest first, choosing the entry reopened `notes.txt` with its text after its tab was closed, and the settings held the list after quitting. Not seen: the submenu opened with a real mouse, and the empty, disabled state.
 
@@ -242,7 +242,21 @@ The silent reload, both alerts, Keep Mine, Cancel and Overwrite (through Save Al
 
 ### The Inspector
 
-The Inspector follows the selected tab, or the file you click in the Project navigator. It shows the file's Name, its Type (the MIME type, or the extension if the file has none) and its Full Path. For a file in the project it also shows Target Membership: one check box per target. Switching a box on or off adds the file to or removes it from that target's source, header or resource list, and saves the project file.
+The Inspector has three tabs: File, History and Quick Reference. Like the Navigator's, they show icons, from the left a sheet of paper (File), a clock (History) and a blue book (Quick Reference), and their names appear as tooltips.
+
+File follows the selected tab, or the file you click in the Project navigator. It shows the file's Name, its Type (the MIME type, or the extension if the file has none) and its Full Path. For a file in the project it also shows Target Membership: one check box per target. Switching a box on or off adds the file to or removes it from that target's source, header or resource list, and saves the project file.
+
+History lists the git commits that changed the same file, newest first, following it across renames: one line each with the short commit hash, the date and the subject, and the number of commits above the list. Click a commit to open a window with all of it: the author and committer with their dates, the whole message and the files it changed with their counts of changed lines. Clicking a commit whose window is open brings that window to the front, and Escape closes it. The history is read when the tab is shown and again when another file is selected while it is. For a file outside a git repository the tab says "Not in a git repository.", and for a file that was never committed "No commit changed this file."
+
+Quick Reference shows what HiLo can find out about the name at the editor's caret, a moment after the caret stops moving. A name written with its class, such as `BWindow::SetTitle`, is looked up in that class first.
+
+- The project's own symbols come first, as the Symbols navigator scanned them. For each one you see its declaration as written (with the return type that Haiku's style puts on the line before), the comment above it, or the comment lines indented below it as in Haiku's and HiLo's headers, and the file and line. A Doxygen `\param` or `@param` line becomes a list item.
+- A name the project does not define is looked up in the Haiku headers (`/boot/system/develop/headers/os`), which HiLo indexes with ctags the first time it needs them (about half a second; the tab says so meanwhile). Such a declaration comes with links to its page in the Haiku Book and, for a class whose name starts with B, the Be Book. They open in your web browser. The Haiku Book does not document every header, so a link can lead to a missing page.
+- A class member declared `private` or `protected` is flagged as such in bold beside its kind, in the project and in the Haiku headers alike, and comes after the public declarations of the same name, so that the six shown are the public ones when there are that many.
+- A function's parameters are listed as written, with their default values. For a parameter whose type is an enum, the values it takes are listed too (for example the `window_type` of BWindow's constructor).
+- At the end, the lines of the project's Markdown and text files that mention the name as a whole word, with their file and line.
+
+At most six declarations and eight document lines are shown; the tab says how many more there are. The Quick Reference only reads what is on disk, so a declaration you are still typing shows up once the file is saved and the Symbols navigator has scanned it again. Without ctags the Haiku headers are not indexed.
 
 ### Resource files
 
@@ -380,13 +394,23 @@ When the program stops at a breakpoint, HiLo opens the file, marks the line with
 
 ![The IDE paused in a debug session of the HelloHaiku example. The scheme pop-up reads HelloHaiku and the activity text reads Paused at main.cpp:23. The Debug navigator is selected in the Navigator and lists one stack frame, 0 main, main.cpp:23. The Editor area shows HelloHaiku's main.cpp with line 23, the BStringView line, marked by a green execution arrow in the gutter and a green tint across the line. In the Debug area the row of icon buttons has Continue, Step Over, Step Into and Step Out enabled, Pause dimmed and the round Clear button at the right. The Variables list shows application, window and label with their values and types, and the Console shows gdb's message that it has no source file named src/app/main.cpp of the HaikuCode project, followed by the line Breakpoint 1, main () at HelloHaiku's main.cpp:23.](screenshots/debugger-paused.png)
 
+### Threads, registers and memory
+
+The Debug tab of the Debug area has two sets of tabs side by side. The left one holds Variables, Threads and Registers; the right one holds Console and Memory. While the program runs, Threads, Registers and Memory are empty and fill again at the next stop.
+
+- Threads lists every thread with gdb's number, its name and the function it is in (with the file and line when there is debug information). The thread gdb shows is marked with a small triangle and selected. Click another thread to switch to it: its source line opens without moving the green execution arrow, and the Debug navigator, the Variables list, the registers and the memory become that thread's.
+- Registers lists the selected frame's registers in hexadecimal, in gdb's order, so the general registers come first. A register whose value changed since the last stop is drawn in red. Selecting another frame in the Debug navigator shows that frame's registers. Double-click a register, or select it and press Enter, to see the memory it points at: the Memory tab opens with `$` and the register's name (such as `$rsp`) in the Address field and reads from there. For a register that holds no address you see gdb's message instead, such as "Unable to read memory." or, for a vector register, "Value can't be converted to integer."
+- Memory shows 256 bytes from an address as a hex dump, sixteen bytes to a row, with the bytes as text on the right. Type an address or an expression in the Address field, such as `&buffer`, `buffer + 16` or `$sp`, and press Enter or click Read. While the field is not empty, the memory is read again at every stop. An address that cannot be read shows gdb's message, such as "Unable to read memory."
+
+The tests cover these tabs using replies recorded from gdb on Haiku. The tabs themselves have not yet been tried by hand on Haiku.
+
 ### Continue, pause and step
 
 The row of buttons in the Debug area, and the Debug menu, control a paused program: Continue (Ctrl+Cmd+Y), Step Over (Shift+Cmd+O), Step Into (Shift+Cmd+I) and Step Out (Shift+Cmd+T). Pause (Ctrl+Cmd+.) interrupts a running program; it is enabled only while the program runs, and the others only while it is stopped. Stepping and continuing from the row of buttons is not yet verified on Haiku; the same actions from the Debug menu were exercised, and so were the buttons' enabled states. Pause sends SIGINT to the program alone, not to gdb.
 
 ### What the debugger does not do
 
-One session at a time; no watch expressions and no pretty printers; no watchpoints, conditional breakpoints, register or memory views. The debugger's own harmless line "setpgrp failed in child" is filtered from the Console.
+One session at a time; no watch expressions and no pretty printers; no watchpoints or conditional breakpoints. Registers and memory cannot be changed, and the memory pane always reads 256 bytes. The debugger's own harmless line "setpgrp failed in child" is filtered from the Console.
 
 ## Find in the project and symbols
 
@@ -694,7 +718,7 @@ HiLo keeps its settings in `~/config/settings/HiLo/settings` (`B_USER_SETTINGS_D
 - whether the Navigator, the Inspector and the Debug area are shown (restoring these panes across a restart is not recorded as verified on Haiku);
 - the Markdown layout (Editor Only, Editor and Preview or Preview Only; the field is `markdown_layout`, and a settings file from before the layouts, which has only an on/off value for the preview, is still read);
 - the JSON layout, with the same three values and its own field, `json_layout`;
-- the path of the last project you opened and the name of the last scheme you selected (a default scheme's name too), which are used to reopen the project at the next start;
+- the paths of the projects that were open when you quit (the field is `open_projects`, the window used last at the end; `last_project`, which older versions read, holds that one) and the name of the last scheme you selected (a default scheme's name too), which are used to reopen the projects at the next start;
 - your breakpoints, as file paths and line numbers, each with the project file it belongs to;
 - the projects and files of File > Open Recent (the field is `recent_paths`, most recent first, up to ten) and the chat's mode (the field is `chat_mode`: `plan`, `ask`, `allow` or `auto`; the default is Allow), both written when you quit.
 - the model of new chat conversations (the field is `chat_model`, an id such as `claude-opus-5-5`; the default is Claude Opus 5.5). The chat's API key is not in this file: it is in Haiku's key store (see "Chat").

@@ -958,6 +958,9 @@ DocumentView::CaretMoved()
 {
 	_MarkSymbol();
 	_SchedulePreviewSync();
+	// The window's Quick Reference follows the caret.
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgDocumentCaretMoved);
 }
 
 

@@ -13,7 +13,29 @@ enum {
 	kMsgNewProject				= 'nPrj',
 	kMsgOpenProject				= 'oPrj',
 	kMsgOpenRef					= 'oRef',
-		// entry_ref "refs" (one or more)
+		// entry_ref "refs" (one or more), optional bool "routed": sent by
+		// the application, which chose this window for them; a project
+		// file without it is passed on to the application
+	kMsgWindowProjectChanged	= 'wPrj',
+		// To the application: messenger "window", string "path" (the
+		// window's project file, empty without one), string "directory"
+		// (its project directory) and string "title" (the window's)
+	kMsgWindowListChanged		= 'wLst',
+		// To every project window, from the application: repeated
+		// messenger "window" and string "title", the windows in the order
+		// they were opened, for the Window menu
+	kMsgActivateWindow			= 'wFrt',
+		// To a project window from the Window menu of any of them: comes
+		// to the front
+	kMsgWindowActivated			= 'wAct',
+		// To the application: messenger "window"
+	kMsgWindowClosed			= 'wCls',
+		// To the application: messenger "window", string "path" (its
+		// project file, empty without one)
+	kMsgChatSettingsApplied		= 'chSA',
+		// To the application, which passes it on to the other windows:
+		// messenger "window", the window that changed the chat settings
+		// or keys; the others drop the keys they cached
 	kMsgImportBuildFile			= 'impB',
 	kMsgImportRefs				= 'impR',
 		// entry_ref "refs" (one Makefile or Jamfile)
@@ -78,6 +100,13 @@ enum {
 	kMsgCheckDiskChanges		= 'dChk',
 		// To the editor area; optional bool "all": every open document,
 		// not only the current one
+	kMsgDocumentCaretMoved		= 'dCrt',
+		// From a document to the window, when its caret moved
+	kMsgUpdateQuickReference	= 'qRUp',
+		// The window's one-shot timer after the caret stopped moving
+	kMsgQuickReferenceShown		= 'qRSh',
+		// From the Inspector to the window, when its Quick Reference tab
+		// is selected
 	kMsgCheckProjectFile		= 'pChk',
 		// To the main window: reload the project file when it changed on
 		// disk
@@ -135,6 +164,12 @@ enum {
 	kMsgDebugStepInto			= 'dSIn',
 	kMsgDebugStepOut			= 'dSOu',
 	kMsgDebugStop				= 'dStp',
+	kMsgDebugThreadSelected		= 'dThr',
+		// From the debug area's Threads tab: int32 "index" (the list's
+		// selection, DebugAreaView::ThreadAt())
+	kMsgDebugReadMemory			= 'dMem',
+		// From the debug area's Memory tab: string "expression", the
+		// address
 	kMsgDebugFrameSelected		= 'dFrm',
 		// int32 "index"
 	kMsgDebugExpandVariable		= 'dVar',

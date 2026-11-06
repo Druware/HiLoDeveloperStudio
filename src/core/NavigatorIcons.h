@@ -43,6 +43,23 @@ std::vector<uint8_t> NavigatorIconData(NavigatorIcon icon);
 const char*		NavigatorIconName(NavigatorIcon icon);
 
 
+// The glyphs of the Inspector pane's tabs, in the order of its tabs, drawn
+// as the navigator's are.
+enum class InspectorIcon {
+	File,
+	History,
+	QuickReference
+};
+
+static const int kInspectorIconCount = 3;
+
+
+HvifIcon		InspectorIconShapes(InspectorIcon icon);
+std::vector<uint8_t> InspectorIconData(InspectorIcon icon);
+// "file", "history" or "quick-reference".
+const char*		InspectorIconName(InspectorIcon icon);
+
+
 } // namespace HiLo
 
 

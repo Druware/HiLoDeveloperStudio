@@ -12,6 +12,7 @@
 #include <ControlLook.h>
 #include <Font.h>
 #include <LayoutBuilder.h>
+#include <ListView.h>
 #include <MessageFilter.h>
 #include <OutlineListView.h>
 #include <ScrollBar.h>
@@ -45,8 +46,27 @@ enum {
 
 
 enum {
-	kMsgTerminalRestart		= 'dtRs'
+	kVariablesTab = 0,
+	kThreadsTab,
+	kRegistersTab
 };
+
+
+enum {
+	kConsoleTab = 0,
+	kMemoryTab
+};
+
+
+enum {
+	kMsgTerminalRestart		= 'dtRs',
+	kMsgReadPressed			= 'dIRd',
+	kMsgRegisterInvoked		= 'dIRg'
+};
+
+
+// The bytes in a row of the memory dump.
+static const size_t kMemoryBytesPerLine = 16;
 
 
 static const char* const kTerminalSignature
@@ -124,6 +144,120 @@ VariablesView::ExpandOrCollapse(BListItem* item, bool expand)
 	message.AddString("object", row->Object());
 	message.AddBool("expanded", expand);
 	Window()->PostMessage(&message);
+}
+
+
+// A register's name, padded to a column, and its value; drawn in the
+// failure color when the value changed since the last stop.
+class RegisterItem : public BStringItem {
+public:
+								RegisterItem(const HiLo::Register& value);
+
+	virtual	void				DrawItem(BView* owner, BRect frame,
+									bool complete);
+
+private:
+			bool				fChanged;
+};
+
+
+static BString
+RegisterLabel(const HiLo::Register& value)
+{
+	BString label(value.name.c_str());
+	while (label.CountChars() < 8)
+		label << ' ';
+	label << ' ' << value.value.c_str();
+	return label;
+}
+
+
+RegisterItem::RegisterItem(const HiLo::Register& value)
+	:
+	BStringItem(RegisterLabel(value).String()),
+	fChanged(value.changed)
+{
+}
+
+
+void
+RegisterItem::DrawItem(BView* owner, BRect frame, bool complete)
+{
+	const rgb_color background = ui_color(IsSelected()
+		? B_LIST_SELECTED_BACKGROUND_COLOR : B_LIST_BACKGROUND_COLOR);
+	if (IsSelected() || complete) {
+		owner->SetHighColor(background);
+		owner->FillRect(frame);
+	}
+	owner->SetLowColor(background);
+
+	rgb_color text = ui_color(IsSelected()
+		? B_LIST_SELECTED_ITEM_TEXT_COLOR : B_LIST_ITEM_TEXT_COLOR);
+	if (fChanged)
+		text = ui_color(B_FAILURE_COLOR);
+	owner->SetHighColor(text);
+	owner->MovePenTo(frame.left + be_control_look->DefaultLabelSpacing(),
+		frame.top + BaselineOffset());
+	owner->DrawString(Text());
+}
+
+
+// "▸ 1  name — function (file:line)", the current thread marked.
+static BString
+ThreadLabel(const HiLo::DebugThread& thread)
+{
+	BString label(thread.current ? "\xE2\x96\xB8 " : "   ");
+	label << thread.id.c_str() << "  "
+		<< (thread.name.empty() ? thread.targetId.c_str()
+			: thread.name.c_str());
+
+	const HiLo::StackFrame& frame = thread.frame;
+	if (!frame.function.empty() || !frame.address.empty()) {
+		label << " \xE2\x80\x94 " << (frame.function.empty()
+			? frame.address.c_str() : frame.function.c_str());
+	}
+	if (!frame.file.empty()) {
+		const size_t slash = frame.file.rfind('/');
+		label << " (" << frame.file.c_str()
+				+ (slash == std::string::npos ? 0 : slash + 1)
+			<< ":" << frame.line << ")";
+	}
+	return label;
+}
+
+
+// Fixed limits, so that neither the items nor their absence size the pane.
+static BListView*
+NewListView(const char* name)
+{
+	BListView* view = new (std::nothrow) BListView(name);
+	view->SetExplicitMinSize(BSize(120, 60));
+	view->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
+	return view;
+}
+
+
+// A tab view inside the Debug tab; its maximum would otherwise be its
+// container's, which the panes would cap.
+static BTabView*
+NewTabView(const char* name)
+{
+	BTabView* tabView = new (std::nothrow) BTabView(name, B_WIDTH_FROM_LABEL);
+	tabView->SetBorder(B_NO_BORDER);
+	tabView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
+	return tabView;
+}
+
+
+// The scroll view of a tab, inset as the panes were before the tabs.
+static BGroupView*
+TabContent(const char* name, BView* view)
+{
+	BGroupView* group = new (std::nothrow) BGroupView(name, B_VERTICAL, 0);
+	BLayoutBuilder::Group<>(group)
+		.SetInsets(B_USE_HALF_ITEM_INSETS)
+		.Add(view);
+	return group;
 }
 
 
@@ -247,6 +381,12 @@ TerminalPane::TerminalPane()
 	SetViewUIColor(B_PANEL_BACKGROUND_COLOR);
 	SetExplicitMinSize(BSize(200, 60));
 	SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
+	// The pane's limits are fixed and it places its children itself, so
+	// nothing inside it may invalidate the layout around it. The TermView
+	// adds and updates its size overlay on every resize, which would
+	// otherwise relayout the window during a drag of the debug area's
+	// splitter, from the splitter's old weights, and so snap it back.
+	DisableLayoutInvalidation();
 }
 
 
@@ -438,7 +578,8 @@ DebugAreaTabView::Select(int32 index)
 
 DebugAreaView::DebugAreaView()
 	:
-	BGroupView("debugArea", B_VERTICAL, 0)
+	BGroupView("debugArea", B_VERTICAL, 0),
+	fPaused(false)
 {
 	// The pane must not cap the split view: its width comes from the split
 	// weights and the window frame, not from its content.
@@ -465,19 +606,12 @@ DebugAreaView::DebugAreaView()
 		B_TRANSLATE_COMMENT("Clear", "Debug area button: clear the console"),
 		kMsgClearConsole, height);
 
-	BStringView* variablesTitle = new (std::nothrow) BStringView(
-		"variablesTitle", B_TRANSLATE("Variables"));
-	variablesTitle->SetFont(be_bold_font);
 	fVariablesView = new (std::nothrow) VariablesView();
 	fVariablesView->SetExplicitMinSize(BSize(120, 60));
 	fVariablesView->SetExplicitMaxSize(
 		BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 	BScrollView* variablesScroll = new (std::nothrow) BScrollView(
 		"variablesScroll", fVariablesView, 0, true, true, B_FANCY_BORDER);
-
-	BStringView* consoleTitle = new (std::nothrow) BStringView("consoleTitle",
-		B_TRANSLATE("Console"));
-	consoleTitle->SetFont(be_bold_font);
 
 	fConsoleView = new (std::nothrow) BTextView("console");
 	// A non-wrapping text view reports its longest line as its minimum
@@ -499,6 +633,79 @@ DebugAreaView::DebugAreaView()
 	fInputControl->TextView()->AddFilter(new (std::nothrow) BMessageFilter(
 		B_KEY_DOWN, &InputKeyFilter));
 
+	fThreadsView = NewListView("threads");
+	fThreadsView->SetSelectionMessage(
+		new (std::nothrow) BMessage(kMsgDebugThreadSelected));
+	BScrollView* threadsScroll = new (std::nothrow) BScrollView(
+		"threadsScroll", fThreadsView, 0, true, true, B_FANCY_BORDER);
+
+	fRegistersView = NewListView("registers");
+	BFont fixed(be_fixed_font);
+	fRegistersView->SetFont(&fixed);
+	fRegistersView->SetInvocationMessage(
+		new (std::nothrow) BMessage(kMsgRegisterInvoked));
+	BScrollView* registersScroll = new (std::nothrow) BScrollView(
+		"registersScroll", fRegistersView, 0, true, true, B_FANCY_BORDER);
+
+	fAddressControl = new (std::nothrow) BTextControl("memoryAddress",
+		B_TRANSLATE("Address:"), "",
+		new (std::nothrow) BMessage(kMsgReadPressed));
+	fAddressControl->SetToolTip(B_TRANSLATE("An address or an expression, "
+		"such as &buffer or $sp"));
+	fReadButton = new (std::nothrow) BButton("readMemory",
+		B_TRANSLATE_COMMENT("Read", "Memory tab: read the memory at the "
+			"address"), new (std::nothrow) BMessage(kMsgReadPressed));
+
+	fMemoryView = new (std::nothrow) BTextView("memory");
+	fMemoryView->SetExplicitMinSize(BSize(200, 60));
+	fMemoryView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED,
+		B_SIZE_UNLIMITED));
+	fMemoryView->SetStylable(false);
+	fMemoryView->SetFontAndColor(be_fixed_font);
+	fMemoryView->SetWordWrap(false);
+	// SetWordWrap() scrolls the still unattached view by its left inset.
+	fMemoryView->ScrollTo(B_ORIGIN);
+	fMemoryView->MakeEditable(false);
+	BScrollView* memoryScroll = new (std::nothrow) BScrollView(
+		"memoryScroll", fMemoryView, 0, true, true, B_FANCY_BORDER);
+
+	fStateTabs = NewTabView("stateTabs");
+	fStateTabs->AddTab(TabContent("variablesTab", variablesScroll));
+	fStateTabs->TabAt(kVariablesTab)->SetLabel(B_TRANSLATE("Variables"));
+	fStateTabs->AddTab(TabContent("threadsTab", threadsScroll));
+	fStateTabs->TabAt(kThreadsTab)->SetLabel(B_TRANSLATE("Threads"));
+	fStateTabs->AddTab(TabContent("registersTab", registersScroll));
+	fStateTabs->TabAt(kRegistersTab)->SetLabel(B_TRANSLATE("Registers"));
+
+	BGroupView* consoleTab = new (std::nothrow) BGroupView("consoleTab",
+		B_VERTICAL, 0);
+	BLayoutBuilder::Group<>(consoleTab)
+		.AddGroup(B_VERTICAL, 0)
+			.SetInsets(B_USE_HALF_ITEM_INSETS, B_USE_HALF_ITEM_INSETS,
+				B_USE_HALF_ITEM_INSETS, 0)
+			.Add(consoleScroll)
+		.End()
+		.AddGroup(B_HORIZONTAL, 0)
+			.SetInsets(B_USE_HALF_ITEM_INSETS)
+			.Add(fInputControl)
+		.End();
+
+	BGroupView* memoryTab = new (std::nothrow) BGroupView("memoryTab",
+		B_VERTICAL, B_USE_HALF_ITEM_SPACING);
+	BLayoutBuilder::Group<>(memoryTab)
+		.SetInsets(B_USE_HALF_ITEM_INSETS)
+		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
+			.Add(fAddressControl)
+			.Add(fReadButton)
+		.End()
+		.Add(memoryScroll);
+
+	fOutputTabs = NewTabView("outputTabs");
+	fOutputTabs->AddTab(consoleTab);
+	fOutputTabs->TabAt(kConsoleTab)->SetLabel(B_TRANSLATE("Console"));
+	fOutputTabs->AddTab(memoryTab);
+	fOutputTabs->TabAt(kMemoryTab)->SetLabel(B_TRANSLATE("Memory"));
+
 	BGroupView* debugPane = new (std::nothrow) BGroupView("debugPane",
 		B_VERTICAL, 0);
 	BLayoutBuilder::Group<>(debugPane)
@@ -513,34 +720,8 @@ DebugAreaView::DebugAreaView()
 			.Add(fClearButton)
 		.End()
 		.AddSplit(B_HORIZONTAL, 0)
-			.AddGroup(B_VERTICAL, 0, 1.0f)
-				.AddGroup(B_HORIZONTAL, 0)
-					.SetInsets(B_USE_HALF_ITEM_INSETS)
-					.Add(variablesTitle)
-					.AddGlue()
-				.End()
-				.AddGroup(B_VERTICAL, 0)
-					.SetInsets(B_USE_HALF_ITEM_INSETS, 0,
-						B_USE_HALF_ITEM_INSETS, B_USE_HALF_ITEM_INSETS)
-					.Add(variablesScroll)
-				.End()
-			.End()
-			.AddGroup(B_VERTICAL, 0, 2.0f)
-				.AddGroup(B_HORIZONTAL, 0)
-					.SetInsets(B_USE_HALF_ITEM_INSETS)
-					.Add(consoleTitle)
-					.AddGlue()
-				.End()
-				.AddGroup(B_VERTICAL, 0)
-					.SetInsets(B_USE_HALF_ITEM_INSETS, 0,
-						B_USE_HALF_ITEM_INSETS, 0)
-					.Add(consoleScroll)
-				.End()
-				.AddGroup(B_HORIZONTAL, 0)
-					.SetInsets(B_USE_HALF_ITEM_INSETS)
-					.Add(fInputControl)
-				.End()
-			.End()
+			.Add(fStateTabs, 1.0f)
+			.Add(fOutputTabs, 2.0f)
 		.End();
 
 	fTerminal = new (std::nothrow) TerminalPane();
@@ -576,6 +757,8 @@ DebugAreaView::DebugAreaView()
 
 	BLayoutBuilder::Group<>(this)
 		.Add(fTabView);
+
+	SetPaused(false);
 }
 
 
@@ -585,6 +768,10 @@ DebugAreaView::AttachedToWindow()
 	BGroupView::AttachedToWindow();
 	fClearButton->SetTarget(this);
 	fRestartButton->SetTarget(this);
+	fThreadsView->SetTarget(Window());
+	fRegistersView->SetTarget(this);
+	fAddressControl->SetTarget(this);
+	fReadButton->SetTarget(this);
 }
 
 
@@ -599,6 +786,34 @@ DebugAreaView::MessageReceived(BMessage* message)
 		case kMsgTerminalRestart:
 			fTerminal->Restart();
 			break;
+
+		// gdb reads "$rsp" as the register's value, so the memory shown is
+		// what the register points at; one that holds no address gets
+		// gdb's message.
+		case kMsgRegisterInvoked:
+		{
+			const int32 index = message->GetInt32("index", -1);
+			if (index < 0 || index >= (int32)fRegisters.size())
+				break;
+			BString expression("$");
+			expression << fRegisters[index].name.c_str();
+			fAddressControl->SetText(expression.String());
+			fOutputTabs->Select(kMemoryTab);
+			BMessage read(kMsgReadPressed);
+			MessageReceived(&read);
+			break;
+		}
+
+		case kMsgReadPressed:
+		{
+			const BString expression = MemoryExpression();
+			if (expression.IsEmpty() || !fPaused || Window() == NULL)
+				break;
+			BMessage read(kMsgDebugReadMemory);
+			read.AddString("expression", expression);
+			Window()->PostMessage(&read);
+			break;
+		}
 
 		default:
 			BGroupView::MessageReceived(message);
@@ -687,6 +902,120 @@ DebugAreaView::ClearVariables()
 }
 
 
+// The current thread is selected too; the window ignores the selection of
+// the thread that is current already.
+void
+DebugAreaView::SetThreads(const std::vector<HiLo::DebugThread>& threads)
+{
+	for (int32 i = fThreadsView->CountItems() - 1; i >= 0; i--)
+		delete fThreadsView->RemoveItem(i);
+	fThreads = threads;
+	int32 current = -1;
+	for (const HiLo::DebugThread& thread : fThreads) {
+		BStringItem* item = new (std::nothrow) BStringItem(
+			ThreadLabel(thread).String());
+		if (item == NULL || !fThreadsView->AddItem(item)) {
+			delete item;
+			continue;
+		}
+		if (thread.current)
+			current = fThreadsView->CountItems() - 1;
+	}
+	if (current >= 0)
+		fThreadsView->Select(current);
+}
+
+
+const HiLo::DebugThread*
+DebugAreaView::ThreadAt(int32 index) const
+{
+	if (index < 0 || index >= (int32)fThreads.size())
+		return NULL;
+	return &fThreads[index];
+}
+
+
+// The same registers come at each stop: the list stays where it was.
+void
+DebugAreaView::SetRegisters(const std::vector<HiLo::Register>& registers)
+{
+	const float scroll = fRegistersView->Bounds().top;
+	for (int32 i = fRegistersView->CountItems() - 1; i >= 0; i--)
+		delete fRegistersView->RemoveItem(i);
+	// The items and fRegisters stay in step, so that an index is both.
+	fRegisters.clear();
+	for (const HiLo::Register& value : registers) {
+		RegisterItem* item = new (std::nothrow) RegisterItem(value);
+		if (item == NULL || !fRegistersView->AddItem(item)) {
+			delete item;
+			continue;
+		}
+		fRegisters.push_back(value);
+	}
+	fRegistersView->ScrollTo(0, scroll);
+}
+
+
+void
+DebugAreaView::SetMemory(const HiLo::MemoryBlock& memory)
+{
+	if (!memory.error.empty()) {
+		BString text(B_TRANSLATE("Could not read the memory at "
+			"%expression%: %error%"));
+		text.ReplaceFirst("%expression%", memory.expression.c_str());
+		text.ReplaceFirst("%error%", memory.error.c_str());
+		_SetMemoryText(text.String());
+		return;
+	}
+	if (memory.bytes.empty()) {
+		_SetMemoryText(B_TRANSLATE("Nothing was read."));
+		return;
+	}
+
+	BString text;
+	for (const std::string& line
+			: HiLo::MemoryDumpLines(memory, kMemoryBytesPerLine)) {
+		text << line.c_str() << '\n';
+	}
+	_SetMemoryText(text.String());
+}
+
+
+void
+DebugAreaView::SetPaused(bool paused)
+{
+	fPaused = paused;
+	fReadButton->SetEnabled(paused);
+	if (!paused) {
+		_SetMemoryText(B_TRANSLATE("The memory can be read while the "
+			"program is paused."));
+	} else if (MemoryExpression().IsEmpty())
+		_SetMemoryText("");
+}
+
+
+void
+DebugAreaView::ClearThreadsAndRegisters()
+{
+	for (int32 i = fThreadsView->CountItems() - 1; i >= 0; i--)
+		delete fThreadsView->RemoveItem(i);
+	for (int32 i = fRegistersView->CountItems() - 1; i >= 0; i--)
+		delete fRegistersView->RemoveItem(i);
+	fThreads.clear();
+	fRegisters.clear();
+	_SetMemoryText("");
+}
+
+
+BString
+DebugAreaView::MemoryExpression() const
+{
+	BString expression(fAddressControl->Text());
+	expression.Trim();
+	return expression;
+}
+
+
 void
 DebugAreaView::SetDebugControlsEnabled(bool stopped, bool running)
 {
@@ -704,4 +1033,12 @@ DebugAreaView::SetTerminalDirectory(const char* directory)
 	fTerminal->SetDirectory(directory);
 	if (fTabView->Selection() == kTerminalTab)
 		fTerminal->Start();
+}
+
+
+void
+DebugAreaView::_SetMemoryText(const char* text)
+{
+	fMemoryView->SetText(text);
+	fMemoryView->ScrollTo(B_ORIGIN);
 }

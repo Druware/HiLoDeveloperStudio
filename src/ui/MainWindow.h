@@ -45,7 +45,11 @@ class ToolBarView;
 
 class MainWindow : public BWindow, private ChatHost {
 public:
-								MainWindow(Settings* settings);
+								MainWindow(Settings* settings,
+									int32 windowIndex = 0);
+									// windowIndex: how many project
+									// windows are open already; each
+									// offsets the frame a little.
 	virtual						~MainWindow();
 
 	virtual	void				MessageReceived(BMessage* message);
@@ -98,11 +102,13 @@ private:
 	virtual	BString				ChatRequestDirectory();
 	virtual	void				Log(const char* line);
 
-	static	BRect				_InitialFrame(const Settings* settings);
+	static	BRect				_InitialFrame(const Settings* settings,
+									int32 windowIndex);
 
 			BMenuBar*			_BuildMenuBar();
 			void				_Log(const char* line);
-			void				_HandleRef(const entry_ref& ref);
+			void				_HandleRef(const entry_ref& ref,
+									bool routed = false);
 			status_t			_OpenRef(const entry_ref& ref,
 									bool readOnly = false);
 			status_t			_SaveDocument(DocumentView* document);
@@ -110,6 +116,9 @@ private:
 			void				_CloseCurrentFile();
 			void				_CloseTab(int32 index);
 			void				_DocumentSelected();
+			bool				_IsQuickReferenceVisible() const;
+			void				_ScheduleQuickReference();
+			void				_UpdateQuickReference();
 			void				_ShowOpenPanel();
 			void				_ShowImportPanel();
 			void				_ImportBuildFile(const entry_ref& ref);
@@ -121,6 +130,10 @@ private:
 			void				_ShowHelp();
 
 			void				_OpenProject(const char* path);
+			void				_RequestProject(const entry_ref& ref);
+			void				_ReportProject();
+			void				_SetWindowList(const BMessage* message);
+			void				_UpdateWindowMenu();
 			void				_AddRecentPath(const char* path);
 			void				_UpdateRecentMenu();
 			void				_ShowNewProjectWindow();
@@ -170,6 +183,10 @@ private:
 			void				_DebugFinished(int32 exitCode);
 			void				_StopDebugging();
 			void				_SelectDebugFrame(int32 index);
+			void				_SelectDebugThread(int32 index);
+			void				_ReadDebugMemory();
+			void				_RefreshDebugState();
+			void				_ClearDebugState();
 			status_t			_ShowSourceLine(const std::string& file,
 									int32 line);
 			void				_SetExecutionMarker(const char* path,
@@ -239,6 +256,8 @@ private:
 			void				_ChatTestsDone();
 			void				_ShowChatSettingsWindow();
 			void				_ChatSettingsChanged(BMessage* message);
+			void				_AnnounceChatSettings();
+			void				_ChatSettingsApplied();
 			void				_RemoveChatKey(BMessage* message);
 			void				_SendChatKeyStatus();
 
@@ -259,6 +278,12 @@ private:
 			BMenuItem*			fCloseFileItem;
 			BMenuItem*			fNextTabItem;
 			BMenuItem*			fPreviousTabItem;
+			BMenu*				fWindowMenu;
+			int32				fWindowMenuFixedItems;
+				// The items before the list of project windows.
+			std::vector<std::pair<BMessenger, BString> > fWindowList;
+				// Every project window and its title, in the order they were
+				// opened, as the application last sent them.
 			BMenu*				fFindMenu;
 			BMenuItem*			fFindInProjectItem;
 			BMenu*				fNavigatorsMenu;
@@ -367,6 +392,9 @@ private:
 								fChatEndpointKeys;
 				// The key and its source of each endpoint found so far, by
 				// endpoint id, as fChatKey is kept; never logged.
+			BMessageRunner*		fQuickReferenceTimer;
+				// Pending while the caret has just moved; the Quick
+				// Reference follows it once it rests.
 };
 
 

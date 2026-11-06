@@ -57,6 +57,7 @@ target HiLo
 	source src/core/ProjectImport.cpp
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
+	source src/core/QuickReference.cpp
 	source src/core/RecentPaths.cpp
 	source src/core/SchemeEdit.cpp
 	source src/core/SettingsDirectory.cpp
@@ -84,6 +85,7 @@ target HiLo
 	source src/ui/FindNavigatorView.cpp
 	source src/ui/GutterView.cpp
 	source src/ui/IconButtons.cpp
+	source src/ui/IconTabView.cpp
 	source src/ui/InspectorView.cpp
 	source src/ui/IssueItem.cpp
 	source src/ui/IssuesNavigatorView.cpp
@@ -160,6 +162,7 @@ target HiLo
 	header src/core/ProjectImport.h
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
+	header src/core/QuickReference.h
 	header src/core/RecentPaths.h
 	header src/core/SchemeEdit.h
 	header src/core/SettingsDirectory.h
@@ -187,6 +190,7 @@ target HiLo
 	header src/ui/FindNavigatorView.h
 	header src/ui/GutterView.h
 	header src/ui/IconButtons.h
+	header src/ui/IconTabView.h
 	header src/ui/InspectorView.h
 	header src/ui/IssueItem.h
 	header src/ui/IssuesNavigatorView.h
@@ -272,6 +276,7 @@ target CoreTests
 	source src/core/ProjectImport.cpp
 	source src/core/ProjectSearch.cpp
 	source src/core/ProjectTemplates.cpp
+	source src/core/QuickReference.cpp
 	source src/core/RecentPaths.cpp
 	source src/core/SchemeEdit.cpp
 	source src/core/SettingsDirectory.cpp
@@ -325,6 +330,7 @@ target CoreTests
 	source tests/ProjectImportTest.cpp
 	source tests/ProjectSearchTest.cpp
 	source tests/ProjectTemplatesTest.cpp
+	source tests/QuickReferenceTest.cpp
 	source tests/RecentPathsTest.cpp
 	source tests/SchemeEditTest.cpp
 	source tests/SettingsDirectoryTest.cpp
@@ -381,6 +387,7 @@ target CoreTests
 	header src/core/ProjectImport.h
 	header src/core/ProjectSearch.h
 	header src/core/ProjectTemplates.h
+	header src/core/QuickReference.h
 	header src/core/RecentPaths.h
 	header src/core/SchemeEdit.h
 	header src/core/SettingsDirectory.h
@@ -437,6 +444,7 @@ target CoreTests
 	header tests/ProjectImportTest.h
 	header tests/ProjectSearchTest.h
 	header tests/ProjectTemplatesTest.h
+	header tests/QuickReferenceTest.h
 	header tests/RecentPathsTest.h
 	header tests/SchemeEditTest.h
 	header tests/SettingsDirectoryTest.h
@@ -559,6 +567,8 @@ group Core
 	file src/core/ProjectSearch.h
 	file src/core/ProjectTemplates.cpp
 	file src/core/ProjectTemplates.h
+	file src/core/QuickReference.cpp
+	file src/core/QuickReference.h
 	file src/core/RecentPaths.cpp
 	file src/core/RecentPaths.h
 	file src/core/SchemeEdit.cpp
@@ -616,6 +626,8 @@ group UI
 	file src/ui/GutterView.h
 	file src/ui/IconButtons.cpp
 	file src/ui/IconButtons.h
+	file src/ui/IconTabView.cpp
+	file src/ui/IconTabView.h
 	file src/ui/InspectorView.cpp
 	file src/ui/InspectorView.h
 	file src/ui/IssueItem.cpp
@@ -756,6 +768,8 @@ group Tests
 	file tests/ProjectSearchTest.h
 	file tests/ProjectTemplatesTest.cpp
 	file tests/ProjectTemplatesTest.h
+	file tests/QuickReferenceTest.cpp
+	file tests/QuickReferenceTest.h
 	file tests/RecentPathsTest.cpp
 	file tests/RecentPathsTest.h
 	file tests/SchemeEditTest.cpp

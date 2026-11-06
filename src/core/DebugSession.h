@@ -39,6 +39,41 @@ struct StackFrame {
 };
 
 
+struct DebugThread {
+	// gdb's thread number, as SelectThreadCommand() takes it.
+	std::string		id;
+	// "team 123 (App) thread 125 (worker)" on Haiku.
+	std::string		targetId;
+	std::string		name;
+	// "stopped" or "running".
+	std::string		state;
+	// Its innermost frame.
+	StackFrame		frame;
+	// The thread whose frames, locals and registers gdb shows.
+	bool			current = false;
+};
+
+
+struct Register {
+	std::string		name;
+	// In hexadecimal; a vector register's value is gdb's text of its parts.
+	std::string		value;
+	// The value differs from the one of the previous Registers event.
+	bool			changed = false;
+};
+
+
+struct MemoryBlock {
+	// The address expression as it was asked for.
+	std::string		expression;
+	// The address of bytes[0].
+	uint64_t		address = 0;
+	std::vector<uint8_t> bytes;
+	// gdb's message when the memory could not be read; bytes is empty then.
+	std::string		error;
+};
+
+
 enum class DebugState {
 	Idle,
 	Starting,
@@ -56,6 +91,10 @@ struct DebugEvent {
 		BreakpointDeleted,
 		Frames,
 		Variables,
+		Threads,
+		ThreadSelected,
+		Registers,
+		Memory,
 		Command,
 		Console,
 		TargetOutput,
@@ -68,8 +107,14 @@ struct DebugEvent {
 	DebugState		state = DebugState::Idle;
 	// StoppedAt: breakpoint-hit, end-stepping-range, signal-received, ...
 	std::string		reason;
-	// StoppedAt.
+	// StoppedAt; ThreadSelected: the selected thread's innermost frame.
 	StackFrame		frame;
+	// Threads.
+	std::vector<DebugThread> threads;
+	// Registers: those of the selected frame that have a name.
+	std::vector<Register> registers;
+	// Memory.
+	MemoryBlock		memory;
 	// Frames.
 	std::vector<StackFrame> frames;
 	// Variables: the rows of the Variables pane.
@@ -78,7 +123,7 @@ struct DebugEvent {
 	Breakpoint		breakpoint;
 	// Console, TargetOutput and Error; StoppedAt and Exited: the signal
 	// name, when a signal stopped or ended the program; Command: an MI
-	// command to send to gdb.
+	// command to send to gdb; ThreadSelected: the thread's id.
 	std::string		text;
 	// Exited: the program's exit code, or -1 when it was ended by a signal.
 	int32_t			exitCode = 0;
@@ -105,6 +150,14 @@ struct DebugEvent {
 // token of its own, and sends Variables once gdb answered them all. A stop
 // in the same frame updates the objects (-var-update), another frame
 // deletes them and creates its own, and so does the end of the program.
+// A frame of another thread counts as another frame.
+//
+// The replies to ThreadsCommand(), RegisterCommands() and
+// SelectThreadCommand() are recognised by their contents and reported as
+// Threads, Registers and ThreadSelected; a register is marked as changed
+// when its value differs from the previous Registers event's. The reply to
+// ReadMemoryCommand() is matched by its token, so that a failed read is
+// reported as Memory with gdb's message rather than as Error.
 class DebugSession {
 public:
 								DebugSession();
@@ -131,7 +184,17 @@ public:
 	static	const char*			FramesCommand();
 	static	const char*			VariablesCommand();
 	static	std::string			SelectFrameCommand(int32_t level);
+	static	const char*			ThreadsCommand();
+	static	std::string			SelectThreadCommand(const std::string& id);
 	static	const char*			ExitCommand();
+
+			// The register names while they are not known yet, then the
+			// values of the selected frame's registers in hexadecimal.
+			std::vector<std::string> RegisterCommands() const;
+			// count bytes from the address that expression gives, such as
+			// "&buffer" or "$sp"; a later read replaces an unanswered one.
+			std::string			ReadMemoryCommand(const std::string& expression,
+									int32_t count);
 
 			std::vector<DebugEvent> HandleLine(const std::string& line);
 
@@ -152,6 +215,12 @@ public:
 			const std::vector<StackFrame>& Frames() const;
 			// The rows of the last Variables event.
 			const std::vector<Variable>& Variables() const;
+			const std::vector<DebugThread>& Threads() const;
+			// From the last stop, thread list or thread selection; empty
+			// until gdb named one.
+			const std::string&	CurrentThreadId() const;
+			const std::vector<Register>& Registers() const;
+			const MemoryBlock&	Memory() const;
 
 private:
 			void				_HandleResult(const MiRecord& record,
@@ -165,6 +234,12 @@ private:
 									const std::string& signal,
 									std::vector<DebugEvent>& events);
 			Breakpoint			_RecordBreakpoint(const MiRecord& record);
+			void				_HandleThreads(const MiValue& results,
+									std::vector<DebugEvent>& events);
+			void				_HandleRegisterValues(const MiValue& list,
+									std::vector<DebugEvent>& events);
+			void				_HandleMemory(const MiRecord& record,
+									std::vector<DebugEvent>& events);
 
 			struct VarRequest {
 				enum class Kind {
@@ -206,7 +281,24 @@ private:
 			std::map<std::string, VarRequest> fPending;
 			int32_t				fNextToken;
 			int32_t				fSelectedLevel;
+			std::vector<DebugThread> fThreads;
+			std::string			fCurrentThreadId;
+			// By register number; empty for numbers without a register.
+			std::vector<std::string> fRegisterNames;
+			std::vector<Register> fRegisters;
+			MemoryBlock			fMemory;
+			// The token and expression of the unanswered memory read.
+			std::string			fMemoryToken;
+			std::string			fMemoryExpression;
 };
+
+
+// The rows of a hex dump of the block: the address in 16 hexadecimal
+// digits, bytesPerLine bytes as hexadecimal pairs with an extra space after
+// every eighth, and the same bytes as text, '.' for those that are not
+// printable ASCII. The last row is padded so that its text lines up.
+std::vector<std::string> MemoryDumpLines(const MemoryBlock& block,
+					size_t bytesPerLine = 16);
 
 
 } // namespace HiLo

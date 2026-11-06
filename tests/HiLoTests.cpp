@@ -48,6 +48,7 @@
 #include "ProjectImportTest.h"
 #include "ProjectSearchTest.h"
 #include "ProjectTemplatesTest.h"
+#include "QuickReferenceTest.h"
 #include "RecentPathsTest.h"
 #include "SchemeEditTest.h"
 #include "SettingsDirectoryTest.h"
@@ -106,6 +107,7 @@ addonTestFunc()
 	suite->addTest(ProjectImportTest::suite());
 	suite->addTest(ProjectSearchTest::suite());
 	suite->addTest(ProjectTemplatesTest::suite());
+	suite->addTest(QuickReferenceTest::suite());
 	suite->addTest(RecentPathsTest::suite());
 	suite->addTest(SchemeEditTest::suite());
 	suite->addTest(SettingsDirectoryTest::suite());

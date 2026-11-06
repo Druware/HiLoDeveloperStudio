@@ -463,6 +463,102 @@ ChatIcon()
 }
 
 
+// File: a sheet of paper with its top right corner folded over, and three
+// grey lines of text at 32 pixels and up.
+static HvifIcon
+FileIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t pagePath = AddPath(icon,
+		{ { 12, 4 }, { 40, 4 }, { 52, 16 }, { 52, 60 }, { 12, 60 } }, true);
+	AddOutline(icon, black, pagePath);
+	uint8_t pageStyle = AddGradient(icon, 12, 4, 0xffffff, 52, 60,
+		0xd4d8de);
+	AddFill(icon, pageStyle, pagePath);
+
+	uint8_t foldPath = AddPath(icon, { { 40, 4 }, { 40, 16 }, { 52, 16 } },
+		true);
+	uint8_t foldStyle = AddSolid(icon, 0xa4abb6);
+	AddFill(icon, foldStyle, foldPath);
+	LargeOnly(AddStroke(icon, black, foldPath, 2, kHvifLineJoinRound));
+
+	uint8_t textStyle = AddSolid(icon, 0x7a8494);
+	const float kTextEnd[] = { 44, 44, 34 };
+	for (int i = 0; i < 3; i++) {
+		float y = 28 + 9 * i;
+		uint8_t linePath = AddPath(icon, { { 20, y }, { kTextEnd[i], y } },
+			false);
+		LargeOnly(AddStroke(icon, textStyle, linePath, 4,
+			kHvifLineJoinRound, kHvifLineCapRound));
+	}
+
+	return icon;
+}
+
+
+// History: a clock, a pale face in a steel-blue rim with black hands at a
+// quarter past.
+static HvifIcon
+HistoryIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t rimPath = AddCircle(icon, 32, 32, 27);
+	AddOutline(icon, black, rimPath, kHvifLineJoinRound);
+	uint8_t rimStyle = AddGradient(icon, 8, 8, 0x8fb2dc, 56, 56, 0x3a6aa8);
+	AddFill(icon, rimStyle, rimPath);
+
+	uint8_t faceStyle = AddGradient(icon, 12, 12, 0xffffff, 52, 52,
+		0xdde6f2);
+	AddFill(icon, faceStyle, AddCircle(icon, 32, 32, 21));
+
+	// Bolder in the 16 pixel rendering.
+	uint8_t handsPath = AddPath(icon, { { 32, 16 }, { 32, 32 }, { 45, 32 } },
+		false);
+	SmallOnly(AddStroke(icon, black, handsPath, 7, kHvifLineJoinRound,
+		kHvifLineCapRound));
+	LargeOnly(AddStroke(icon, black, handsPath, 5, kHvifLineJoinRound,
+		kHvifLineCapRound));
+
+	return icon;
+}
+
+
+// Quick Reference: a closed book seen from the front, a blue cover with a
+// darker spine at the left over the white edge of its pages at the bottom.
+static HvifIcon
+QuickReferenceIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t bookPath = AddPath(icon,
+		{ { 10, 4 }, { 52, 4 }, { 52, 60 }, { 16, 60 }, { 10, 54 } }, true);
+	AddOutline(icon, black, bookPath);
+	uint8_t pagesStyle = AddSolid(icon, 0xf4f1e8);
+	AddFill(icon, pagesStyle, bookPath);
+
+	uint8_t coverPath = AddPath(icon,
+		{ { 10, 4 }, { 52, 4 }, { 52, 50 }, { 10, 50 } }, true);
+	uint8_t coverStyle = AddGradient(icon, 10, 4, 0x5f95e6, 52, 50,
+		0x2453a8);
+	AddFill(icon, coverStyle, coverPath);
+
+	uint8_t spinePath = AddPath(icon,
+		{ { 10, 4 }, { 18, 4 }, { 18, 50 }, { 10, 50 } }, true);
+	uint8_t spineStyle = AddSolid(icon, 0x1a3d80);
+	AddFill(icon, spineStyle, spinePath);
+
+	uint8_t edgePath = AddPath(icon, { { 10, 50 }, { 52, 50 } }, false);
+	LargeOnly(AddStroke(icon, black, edgePath, 2));
+
+	return icon;
+}
+
+
 HvifIcon
 NavigatorIconShapes(NavigatorIcon icon)
 {
@@ -522,6 +618,46 @@ NavigatorIconName(NavigatorIcon icon)
 			return "breakpoints";
 		case NavigatorIcon::Chat:
 			return "chat";
+	}
+	return "";
+}
+
+
+HvifIcon
+InspectorIconShapes(InspectorIcon icon)
+{
+	switch (icon) {
+		case InspectorIcon::File:
+			return FileIcon();
+		case InspectorIcon::History:
+			return HistoryIcon();
+		case InspectorIcon::QuickReference:
+			return QuickReferenceIcon();
+	}
+	return HvifIcon();
+}
+
+
+std::vector<uint8_t>
+InspectorIconData(InspectorIcon icon)
+{
+	HvifIcon shapes = InspectorIconShapes(icon);
+	if (shapes.shapes.empty())
+		return std::vector<uint8_t>();
+	return EncodeHvif(shapes);
+}
+
+
+const char*
+InspectorIconName(InspectorIcon icon)
+{
+	switch (icon) {
+		case InspectorIcon::File:
+			return "file";
+		case InspectorIcon::History:
+			return "history";
+		case InspectorIcon::QuickReference:
+			return "quick-reference";
 	}
 	return "";
 }

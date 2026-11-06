@@ -23,6 +23,9 @@ public:
 			void				TestLaunchesSchemeProgram();
 			void				TestInferiorPid();
 			void				TestVariableObjects();
+			void				TestThreads();
+			void				TestRegisters();
+			void				TestMemory();
 
 	static	CppUnit::Test*		suite();
 };
