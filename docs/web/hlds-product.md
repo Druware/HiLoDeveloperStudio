@@ -5,17 +5,43 @@ This file holds the content for the HiLo Developer Studio record on www.druware.
 ## Summary
 
 ````markdown
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Montserrat:wght@600;700&family=Noto+Sans:wght@400;700&display=swap');
+div.hilo-page { font-family: 'Noto Sans', sans-serif; line-height: 1.6; }
+div.hilo-page h1, div.hilo-page h2, div.hilo-page h3, div.hilo-page h4 { font-family: 'Montserrat', sans-serif; font-weight: 600; letter-spacing: normal; }
+div.hilo-page h2 { font-weight: 700; }
+div.hilo-page a { color: #3366CC; }
+:root[data-theme="dark"] div.hilo-page a { color: #7EA4EA; }
+div.hilo-page p.hilo-script { font-family: 'Caveat Brush', cursive; font-size: 1.9em; line-height: 1.3; margin: 1em 0 0.4em; background: linear-gradient(transparent 78%, #F0C541 78%, #F0C541 90%, transparent 90%) no-repeat left bottom / auto; display: inline-block; }
+</style>
+
+<div class="hilo-page">
+
 ## Native development. From High level to Low.
 
 **HiLo Developer Studio** is an IDE for Haiku OS, built natively on the public Haiku API and modelled on Xcode's workflow. It keeps everything you need, from the first idea to the last register, in one window: edit, build, run, debug, search, commit and test.
 
 HiLo is an alpha (1.0.5-alpha), and it is free to use during Alpha and Beta. It was called HaikuCode until 1.0.4-alpha.
+
+</div>
 ````
 
 ## Description
 
 ````markdown
-## Ideas to Applications.
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Montserrat:wght@600;700&family=Noto+Sans:wght@400;700&display=swap');
+div.hilo-page { font-family: 'Noto Sans', sans-serif; line-height: 1.6; }
+div.hilo-page h1, div.hilo-page h2, div.hilo-page h3, div.hilo-page h4 { font-family: 'Montserrat', sans-serif; font-weight: 600; letter-spacing: normal; }
+div.hilo-page h2 { font-weight: 700; }
+div.hilo-page a { color: #3366CC; }
+:root[data-theme="dark"] div.hilo-page a { color: #7EA4EA; }
+div.hilo-page p.hilo-script { font-family: 'Caveat Brush', cursive; font-size: 1.9em; line-height: 1.3; margin: 1em 0 0.4em; background: linear-gradient(transparent 78%, #F0C541 78%, #F0C541 90%, transparent 90%) no-repeat left bottom / auto; display: inline-block; }
+</style>
+
+<div class="hilo-page">
+
+<p class="hilo-script">Ideas to Applications.</p>
 
 HiLo Developer Studio (HiLo for short) is a native IDE for Haiku OS. The name is the idea: high level to low level, one tool that takes you from the thing you want to make down to the code that makes it. It is written in C++17 against the public Haiku API, with no Qt and no private headers, so it looks and behaves like it belongs on your desktop. It is modelled on Xcode's workflow, and it has its own take on it.
 
@@ -43,7 +69,7 @@ Markdown files open beside a live preview, and JSON files open as a tree with pa
 
 ### A second pair of eyes
 
-A Claude chat sits in the navigator. Bring your own Anthropic API key, kept in Haiku's key store, or point it at an OpenAI-compatible service. It can read your project, search, build, run tests and suggest changes as diffs that you apply or reject, and it asks before it goes outside the project. The chat is the youngest part of HiLo, so treat it as one to try rather than one to lean on.
+A Claude chat sits in the navigator. Bring your own Anthropic API key, kept in Haiku's key store, or point it at an OpenAI-compatible service, such as a local Ollama. It can read your project, search, build, run tests and suggest changes as diffs that you apply or reject, and it asks before it goes outside the project. The chat is the newest part of HiLo, so expect it to keep changing.
 
 ---
 
@@ -77,9 +103,11 @@ HiLo runs on Haiku, and only on Haiku. It ships as an x86_64 package, and you wi
 
 Haiku developers who like a single-window workflow and would like build, debug, find, git and tests in one native app. People who are happy to try an alpha and say what breaks. It is not yet for anyone who needs a mature, widely tested tool today, and it does not have code completion or code folding.
 
-*Same spirit. A brighter tomorrow.*
+<p class="hilo-script">Same spirit. A brighter tomorrow.</p>
 
 HiLo Developer Studio is an independent project. It is not affiliated with or endorsed by Apple, Haiku, Inc. or any owner of the BeOS name; Xcode is a trademark of Apple Inc.
+
+</div>
 ````
 
 ## Fields
@@ -96,7 +124,7 @@ HiLo Developer Studio is an independent project. It is not affiliated with or en
 - repoGithub: `null` (the repository is private)
 - tags: `[]`
 - meta: `{}`
-- collections: `[]`
+- collections: `["Developer Tools"]`. The live collection is `collectionId` 1, name "Developer Tools" (read from `/api/collection`). Its record lists member products by their `short` (dwclo, dwext, guuidgen and so on), while every product record, members included, returns `collections: []`, so the product field may be ignored and membership may have to be set on the collection record by adding this product's short. The identifier format for the product field could not be confirmed read-only, so the name is used.
 
 ## Assets to upload
 
@@ -119,6 +147,6 @@ HiLo Developer Studio is an independent project. It is not affiliated with or en
 - Download hosting: `directHaiku` is `null` because no hosted file exists. The package is built by `tools/make-package` as `hilo-<version>-1-x86_64.hpkg` and the previous page expected a `.hpkg.zip` under `https://www.druware.com/downloads/`. Decide whether to host it there (and then set `directHaiku` to the real URL), serve it from the private GitHub pre-release (not publicly reachable), or keep handing builds out by request. The copy currently says "Alpha builds are available on request"; confirm that is still how it works, and who people should ask (no contact path is stated in the copy).
 - Licence terms: the Commercial support licence is not written yet. Before the page goes live, decide what its text says and where it is published, so that "released under a Commercial support licence" points at something a reader can read. The MIT publication of the source is a later step with no date, and the page says so without one.
 - Trademark: `docs/branding/README.md` says no trademark check on "HiLo" has been done, and recommends one before a commercial push. The planned subscription is that push. The closing disclaimer on the page covers non-affiliation only.
-- Claims to re-check before publishing: the Claude chat and OpenAI-compatible endpoints are described as young; the 1.0.5-alpha changelog says its changes were not tried by hand in the running IDE, and the rename was not verified on Haiku when written. The copy makes no claim about the rename working beyond what the migration note says is intended, but "your settings, saved conversations and API keys move across on first start" describes what the code is written to do, not something seen on a Haiku machine. Soften it or verify it before launch.
-- Collections and tags: whether to add HiLo to a Developer Tools collection, and any tags, are left empty.
-- Typography: the page uses the script tagline "Ideas to Applications." and the sign-off "Same spirit. A brighter tomorrow." as plain italic Markdown text. The brand guide sets them in Caveat Brush; that needs site styling, not copy.
+- Tags: left empty.
+- Embedded styles: the typography is an embedded `<style>` block in each of the Summary and Description (scoped under `div.hilo-page`) that loads Montserrat, Caveat Brush and Noto Sans from Google Fonts. The live site renders these fields with marked (sanitising off) into `innerHTML`, so the style tag should pass through, but this was read from the site's scripts, not tried with a saved record. Check the first saved page in both light and dark themes. If the style is stripped, the fallback is the plain Markdown: delete the `<style>` block, the wrapper `div` lines, and turn the two `<p class="hilo-script">` lines back into `## Ideas to Applications.` and `*Same spirit. A brighter tomorrow.*`.
+- Live record: a record named "HiLo Developer Studio" already exists at `/products/hcode` (productId 22, created 2026-11-04) with the old HaikuCode description, `license` "Commerical for the moment" (sic) and `directHaiku` `/downloads/hilo-1.0.5.alpha-1-x86_64.hpkg.zip`. Decide whether to update that record in place (keeping the slug `hcode`) instead of creating `hlds`, which would drop the redirect step, and whether the download stays hosted there; the Fields and Download hosting notes above assume a new record with no hosted file.
