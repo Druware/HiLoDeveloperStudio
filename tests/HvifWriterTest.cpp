@@ -606,10 +606,12 @@ HvifWriterTest::TestHaikuCodeIcon()
 		CPPUNIT_ASSERT_EQUAL(shape.hasStroke, icon.shapes[i].hasStroke);
 		CPPUNIT_ASSERT(!shape.hasTranslation);
 
-		// Only the small (0..21) and large (21..255) variants.
+		// Only the small (0..21) and large (21..255) variants, and the
+		// backdrop disc of the largest renderings (96..255).
 		if (shape.hasLod) {
 			CPPUNIT_ASSERT((shape.minLod == 0 && shape.maxLod == 21)
-				|| (shape.minLod == 21 && shape.maxLod == 255));
+				|| (shape.minLod == 21 && shape.maxLod == 255)
+				|| (shape.minLod == 96 && shape.maxLod == 255));
 		}
 
 		// Outline centre-lines stay inside x 2..60, y 3..60.
@@ -623,7 +625,8 @@ HvifWriterTest::TestHaikuCodeIcon()
 		}
 	}
 
-	// The shadow is the first shape and the only translucent one.
+	// The shadow is the first shape, behind it only the backdrop disc of
+	// the largest renderings, and the only translucent one.
 	int translucent = 0;
 	for (const HvifStyle& style : icon.styles) {
 		if (!style.gradient && style.a != 255)
@@ -632,7 +635,9 @@ HvifWriterTest::TestHaikuCodeIcon()
 			CPPUNIT_ASSERT_EQUAL(uint8_t(255), stop.a);
 	}
 	CPPUNIT_ASSERT_EQUAL(1, translucent);
-	CPPUNIT_ASSERT(icon.styles[icon.shapes[0].style].a < 255);
+	CPPUNIT_ASSERT(icon.shapes.size() >= 2);
+	CPPUNIT_ASSERT(icon.shapes[0].hasLod && icon.shapes[0].minLod == 96);
+	CPPUNIT_ASSERT(icon.styles[icon.shapes[1].style].a < 255);
 
 	// The resource in HaikuCode.rdef is the current encoding.
 	CPPUNIT_ASSERT(
@@ -704,9 +709,9 @@ HvifWriterTest::TestHaikuCodeProjectIcon()
 			}
 		}
 	}
-	// At 16 pixels: the two sheets and the tray, without the window and
-	// the wrench.
-	CPPUNIT_ASSERT_EQUAL(3, smallOutlines);
+	// At 16 pixels: the two sheets and the H's two pillars, without the
+	// crossbar.
+	CPPUNIT_ASSERT_EQUAL(4, smallOutlines);
 
 	// The shadows of the sheets (the first shape) and of the motif are the
 	// only translucent shapes.
@@ -721,10 +726,20 @@ HvifWriterTest::TestHaikuCodeProjectIcon()
 	CPPUNIT_ASSERT(icon.styles[icon.shapes[0].style].a < 255);
 
 	// The motif is the application icon's, at half size: every path of
-	// the application icon is there, scaled by 0.5 and moved by (2, 30).
+	// the application icon but the backdrop disc's is there, scaled by 0.5
+	// and moved by (2, 30).
 	HvifIcon application = HaikuCodeIcon();
-	for (const HvifPath& path : application.paths) {
-		HvifPath placed = path;
+	std::vector<bool> backdrop(application.paths.size(), false);
+	for (const HvifShape& shape : application.shapes) {
+		if (shape.hasLod && shape.minLod == 96) {
+			for (uint8_t path : shape.paths)
+				backdrop[path] = true;
+		}
+	}
+	for (size_t i = 0; i < application.paths.size(); i++) {
+		if (backdrop[i])
+			continue;
+		HvifPath placed = application.paths[i];
 		for (std::vector<HvifPoint>* points
 				: { &placed.points, &placed.inHandles, &placed.outHandles }) {
 			for (HvifPoint& point : *points) {
