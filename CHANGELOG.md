@@ -2,6 +2,36 @@
 
 All notable changes to HiLo Developer Studio (short HiLo; named HaikuCode up to and including 1.0.4-alpha) are listed here, newest first. The dated sections below are the record of their releases and keep the names of that time. Version numbers follow the `VERSION` file at the repository root (`MAJOR.MIDDLE.MINOR[-VARIETY[.INTERNAL]]`, see `docs/releasing.md`); `tools/bump-version` starts a new section.
 
+## 1.0.7-alpha - 2026-11-08
+
+The work of 2026-11-07 and 2026-11-08, in a chat session inside the IDE on a Haiku machine (R1/beta6, x86_64, gcc 13.3.0, gdb 17.2): its own Debug build finished with 0 errors and 0 warnings after each change, and its `CoreTests` target went from 565 to 589 test cases, all passing (`DebuggerIntegrationTest/ProgramSeesSchemeSettings` timed out once in gdb and passed four times on its own afterwards, as before 1.0.6-alpha). The gdb commands that are new were tried against gdb 17.2 on this machine outside the IDE. None of the changes below was tried by hand in the running IDE. Not run: `make -f Makefile.host test` and `syntax-check` on the Mac, and the package smoke test. What is left is in the new `TODO.md`.
+
+### Added
+
+- View > Settings... (Cmd+,), a Settings window with a section list (Editor, Key Bindings, Chat); OK applies every section, Cancel none. It replaces View > Chat Settings..., whose window became the Chat section (`ChatSettingsWindow` is `ChatSettingsView` now; its strings keep their catalog context). The chat's messages point to View > Settings... > Chat.
+- Settings > Editor (`EditorSettingsView`): the editor font (the system's fixed font or any fixed-width family, its style and size, with a sample; the gutter follows it), a column marker after a chosen column (80 by default, 1 to 400, in tabs whose lines do not wrap; can be hidden) and the current-line highlight (on by default, can be turned off). A change reaches every open tab of every window (`kMsgEditorSettingsChanged`, `kMsgEditorSettingsApplied`); the settings are kept as `editor_*` fields. New core unit `EditorPreferences` with `EditorPreferencesTest`.
+- Conditional breakpoints: a breakpoint can have a condition, and the debugger stops there only when it is true. Right-click a line in the gutter for Edit Condition..., Add Conditional Breakpoint... and Delete Breakpoint; in the Breakpoints navigator, double-click a breakpoint or use its context menu. The navigator shows `src/main.cpp:6 when i == 7`. The condition is saved with the breakpoint (a `condition` field; older settings load without), follows its line when edits move it (the editor and the store share the rule `MovedBreakpointLine()`, and `kMsgBreakpointsMoved` carries the edit), and reaches gdb with `-break-insert -c` and, during a session, `-break-condition`. Tests in `BreakpointTableTest` (4) and `DebugSessionTest/BreakpointConditions`.
+- Watch expressions: a Watches tab beside Variables in the Debug area. A variable by its name or any expression gdb can evaluate in the selected frame, added in the tab's field, with Add to Watches from a local's context menu in Variables, or with Debug > Add Selection to Watches; expandable like locals; removed with Remove, Delete or the context menu. An expression gdb cannot evaluate reads "cannot be evaluated here" and is tried again at the next stop. The watches are saved per project (`watches` in the settings). In the core, `DebugSession` keeps them in a second `VariableTree`, made with the locals and updated by the same `-var-update` (`SetWatches()`, the `Watches` event, `VariableTree::RetryFailed()`, `Variable::failed`). Tests: `DebugSessionTest/Watches`, `VariableTreeTest/RetryFailed`, and `DebuggerIntegrationTest/WithGdb` watches two expressions against the real gdb.
+- Key bindings: Settings > Key Bindings lists every menu command with its binding, grouped by menu; a binding is recorded by pressing the keys, a key another command had is taken from it, and Clear and Default remove it or put back the preset's. Presets: HiLo (the shortcuts so far), Xcode, Visual Studio and IntelliJ IDEA, the last two with Ctrl as Command. A binding is Command with a key (a menu shortcut) or a function key with any modifiers (run by a window filter, not in the Terminal tab); others are refused. Import... and Export... read and write key map files (`command = binding` lines with an optional `preset` line). The menus no longer hard-code shortcuts: each item carries its command id and `_ApplyKeyBindings()` sets them. The settings keep the preset and what differs from it (`key_bindings`). New core unit `KeyBindings` with `KeyBindingsTest` (9).
+- Debug > Toggle Breakpoint (Cmd+\\) sets or clears a breakpoint on the caret's line.
+
+### Changed
+
+- A value with more than 100 children (a large array) is listed 100 at a time (`-var-list-children` with a range), followed by a row "Show 100 more (100 of 100000)..." in Variables and Watches. Expanding an array of 100,000 elements took about 36 s of parsing and 34 s of filling the list on this machine and blocked the window; it now takes milliseconds. Tests: `VariableTreeTest/PagedChildren`, `DebugSessionTest/PagedChildren`.
+- `NamePromptWindow` can start with a text and accept an empty answer (for the breakpoint condition).
+- `SymbolScannerTest/MainWindowSource` counts `AddCommandItem()`, the overloaded pair `MainWindow.cpp` now has.
+
+### Fixed
+
+- The MI parser copied every parsed value into its parent instead of moving it, so large gdb replies took superlinear time: 100,000 array children took 17 s to parse, now 0.6 s.
+
+### Known limitations
+
+- Function-key bindings do not show in the menus, only in Settings.
+- Haiku matches shortcuts on the shifted character, so a binding with Shift and a key other than a letter may not fire; not tried on screen.
+- The Variables and Watches panes are refilled at every stop, which gets slow beyond a few thousand rows that "Show 100 more" can reach.
+- The gutter does not mark conditional breakpoints differently.
+
 ## 1.0.6-alpha - 2026-11-06
 
 The work of 2026-11-06, in a chat session inside the IDE on a Haiku machine: its own Debug build finished with 0 errors and 0 warnings and its `CoreTests` target passed 555 of 555, 558 of 558 after the debugger's threads, registers and memory added 3 test cases, and 565 of 565 after the Inspector's History and Quick Reference tabs added 7 more (one earlier run had `DebuggerIntegrationTest/ProgramSeesSchemeSettings` time out in gdb with "setpgrp failed in child"; the run after it passed, and none of the changed code is part of `CoreTests`). None of the changes below was tried by hand in the running IDE. Not run: `make -f Makefile.host test` and `syntax-check` on the Mac, and the package.
