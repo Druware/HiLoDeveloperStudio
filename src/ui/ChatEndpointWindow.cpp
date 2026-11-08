@@ -457,7 +457,7 @@ ChatEndpointWindow::_UpdateKeyStatus()
 		text = B_TRANSLATE("This endpoint needs no key.");
 	else if (!fPendingKey.IsEmpty()) {
 		text = B_TRANSLATE("The key you typed is stored when you click OK "
-			"in Chat Settings.");
+			"in Settings.");
 	} else if (fKeyStored)
 		text = B_TRANSLATE("A key is stored in the key store.");
 	else if (ApiKeyStore::HasEnvironmentVariable(variable.c_str())) {

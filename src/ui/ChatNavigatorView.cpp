@@ -1314,7 +1314,7 @@ ChatNavigatorView::_StartRequest()
 			|| !fHost->FindChatEndpoint(endpointId, endpoint))) {
 		BString text(B_TRANSLATE("The endpoint \"%endpoint%\" of this "
 			"conversation is no longer configured. Add it again in View > "
-			"Chat Settings" B_UTF8_ELLIPSIS ", or start a new "
+			"Settings" B_UTF8_ELLIPSIS " > Chat, or start a new "
 			"conversation."));
 		text.ReplaceFirst("%endpoint%", endpointId.c_str());
 		_FailTurn(text.String());
@@ -1329,17 +1329,17 @@ ChatNavigatorView::_StartRequest()
 			|| !fHost->ChatApiKey(endpointId, key, source))) {
 		if (!completions) {
 			_FailTurn(B_TRANSLATE("No API key is configured. Set one in "
-				"View > Chat Settings" B_UTF8_ELLIPSIS " or export "
+				"View > Settings" B_UTF8_ELLIPSIS " > Chat or export "
 				"ANTHROPIC_API_KEY."));
 			return;
 		}
 		BString text;
 		if (endpoint.keyVariable.empty()) {
 			text = B_TRANSLATE("No API key is configured for %endpoint%. "
-				"Set one in View > Chat Settings" B_UTF8_ELLIPSIS);
+				"Set one in View > Settings" B_UTF8_ELLIPSIS " > Chat.");
 		} else {
 			text = B_TRANSLATE("No API key is configured for %endpoint%. "
-				"Set one in View > Chat Settings" B_UTF8_ELLIPSIS " or "
+				"Set one in View > Settings" B_UTF8_ELLIPSIS " > Chat or "
 				"export %variable%.");
 			text.ReplaceFirst("%variable%", endpoint.keyVariable.c_str());
 		}
@@ -2829,9 +2829,9 @@ ChatNavigatorView::_UpdateModelLine()
 		toolTip.ReplaceFirst("%model%",
 			ModelText(fHost, nextModel, nextEndpoint).String());
 	} else {
-		toolTip = B_TRANSLATE("Chosen in View > Chat Settings"
-			B_UTF8_ELLIPSIS "; a conversation keeps the model it started "
-			"with.");
+		toolTip = B_TRANSLATE("Chosen in View > Settings"
+			B_UTF8_ELLIPSIS " > Chat; a conversation keeps the model it "
+			"started with.");
 	}
 	fModelView->SetText(text.String());
 	fModelView->SetToolTip(toolTip.String());

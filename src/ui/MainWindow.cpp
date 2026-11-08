@@ -39,7 +39,6 @@
 #include "BreakpointItem.h"
 #include "BreakpointsNavigatorView.h"
 #include "BuildRunner.h"
-#include "ChatSettingsWindow.h"
 #include "DebugAreaView.h"
 #include "DebugNavigatorView.h"
 #include "Diagnostic.h"
@@ -69,8 +68,11 @@
 #include "SchemeEditorWindow.h"
 #include "SchemeMenu.h"
 #include "Settings.h"
+#include "SettingsWindow.h"
 #include "SourceControlNavigatorView.h"
+#include "SourceTextView.h"
 #include "SymbolsNavigatorView.h"
+#include "SyntaxTheme.h"
 #include "TestsNavigatorView.h"
 #include "TextDiff.h"
 #include "ToolBarView.h"
@@ -300,6 +302,9 @@ MainWindow::MainWindow(Settings* settings, int32 windowIndex)
 	fChatKeyLoaded(false),
 	fQuickReferenceTimer(NULL)
 {
+	// For the whole application; every window sets the same ones.
+	SyntaxTheme::SetEditorPreferences(fSettings->EditorPreferences());
+
 	BMenuBar* menuBar = _BuildMenuBar();
 
 	fToolBar = new (std::nothrow) ToolBarView();
@@ -947,8 +952,16 @@ MainWindow::MessageReceived(BMessage* message)
 			_CheckProjectFile();
 			break;
 
-		case kMsgShowChatSettings:
-			_ShowChatSettingsWindow();
+		case kMsgShowSettings:
+			_ShowSettingsWindow();
+			break;
+
+		case kMsgEditorSettingsChanged:
+			_EditorSettingsChanged(message);
+			break;
+
+		case kMsgEditorSettingsApplied:
+			_ApplyEditorPreferences();
 			break;
 
 		case kMsgChatSettingsChanged:
@@ -1129,8 +1142,8 @@ MainWindow::QuitRequested()
 	_CloseSchemeEditor();
 	if (fNewProjectWindow.IsValid())
 		fNewProjectWindow.SendMessage(B_QUIT_REQUESTED);
-	if (fChatSettingsWindow.IsValid())
-		fChatSettingsWindow.SendMessage(B_QUIT_REQUESTED);
+	if (fSettingsWindow.IsValid())
+		fSettingsWindow.SendMessage(B_QUIT_REQUESTED);
 
 	BMessage closed(kMsgWindowClosed);
 	closed.AddMessenger("window", BMessenger(this));
@@ -1265,8 +1278,8 @@ MainWindow::_BuildMenuBar()
 	menu->AddSeparatorItem();
 	fProjectSettingsItem = AddMenuItem(menu, B_TRANSLATE("Project Settings"),
 		kMsgShowProjectEditor);
-	AddMenuItem(menu, B_TRANSLATE("Chat Settings" B_UTF8_ELLIPSIS),
-		kMsgShowChatSettings);
+	AddMenuItem(menu, B_TRANSLATE("Settings" B_UTF8_ELLIPSIS),
+		kMsgShowSettings, ',');
 	menuBar->AddItem(menu);
 
 	fFindMenu = new (std::nothrow) BMenu(
@@ -4990,11 +5003,11 @@ MainWindow::_ChatTestsDone()
 
 // Only one at a time: a second request brings it to the front.
 void
-MainWindow::_ShowChatSettingsWindow()
+MainWindow::_ShowSettingsWindow()
 {
-	if (fChatSettingsWindow.LockTarget()) {
+	if (fSettingsWindow.LockTarget()) {
 		BLooper* looper = NULL;
-		fChatSettingsWindow.Target(&looper);
+		fSettingsWindow.Target(&looper);
 		BWindow* window = dynamic_cast<BWindow*>(looper);
 		if (window != NULL)
 			window->Activate();
@@ -5009,16 +5022,48 @@ MainWindow::_ShowChatSettingsWindow()
 	else if (environmentKey)
 		source = ApiKeySource::Environment;
 
-	ChatSettingsWindow* window = new (std::nothrow) ChatSettingsWindow(
-		BMessenger(this), Frame(), fSettings->ChatModel().String(),
+	SettingsWindow* window = new (std::nothrow) SettingsWindow(
+		BMessenger(this), Frame(), fSettings->EditorPreferences(),
+		fSettings->ChatModel().String(),
 		fSettings->ChatEndpointId().String(), fSettings->ChatEndpoints(),
 		source, environmentKey);
 	if (window == NULL) {
-		_Log(B_TRANSLATE("Could not create the Chat Settings window."));
+		_Log(B_TRANSLATE("Could not create the Settings window."));
 		return;
 	}
-	fChatSettingsWindow = BMessenger(window);
+	fSettingsWindow = BMessenger(window);
 	window->Show();
+}
+
+
+// The preferences are the application's: this window stores them, applies
+// them and tells the other windows, which apply them too.
+void
+MainWindow::_EditorSettingsChanged(BMessage* message)
+{
+	const HiLo::EditorPreferences preferences
+		= Settings::EditorPreferencesFrom(*message);
+	if (preferences == fSettings->EditorPreferences())
+		return;
+
+	fSettings->SetEditorPreferences(preferences);
+	SyntaxTheme::SetEditorPreferences(preferences);
+	_ApplyEditorPreferences();
+
+	BMessage applied(kMsgEditorSettingsApplied);
+	applied.AddMessenger("window", BMessenger(this));
+	be_app_messenger.SendMessage(&applied);
+}
+
+
+void
+MainWindow::_ApplyEditorPreferences()
+{
+	for (int32 i = 0; i < fEditor->CountDocuments(); i++) {
+		DocumentView* document = fEditor->DocumentAt(i);
+		if (document != NULL)
+			document->TextView()->ApplyEditorFont();
+	}
 }
 
 
@@ -5162,17 +5207,17 @@ MainWindow::_RemoveChatKey(BMessage* message)
 }
 
 
-// Tells the Chat Settings window, when it is open, where the key comes from
+// Tells the Settings window, when it is open, where the key comes from
 // now. HasStoredKey() asks the key store, which may show its access dialog;
 // this follows the user's own click.
 void
 MainWindow::_SendChatKeyStatus()
 {
-	if (!fChatSettingsWindow.IsValid())
+	if (!fSettingsWindow.IsValid())
 		return;
 
 	BMessage status(kMsgChatKeyStatus);
 	status.AddBool("stored", ApiKeyStore::HasStoredKey());
 	status.AddBool("environment", ApiKeyStore::HasEnvironmentKey());
-	fChatSettingsWindow.SendMessage(&status);
+	fSettingsWindow.SendMessage(&status);
 }

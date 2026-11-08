@@ -2,12 +2,12 @@
  * Copyright 2026, HiLo Developer Studio contributors.
  * All rights reserved. Distributed under the terms of the MIT License.
  */
-#ifndef CHAT_SETTINGS_WINDOW_H
-#define CHAT_SETTINGS_WINDOW_H
+#ifndef CHAT_SETTINGS_VIEW_H
+#define CHAT_SETTINGS_VIEW_H
 
 
+#include <GroupView.h>
 #include <Messenger.h>
-#include <Window.h>
 
 #include <map>
 #include <string>
@@ -24,23 +24,24 @@ class BStringView;
 class BTextControl;
 
 
-// View > Chat Settings...: the model of new conversations, the Anthropic
-// API key and the OpenAI-compatible endpoints. The Model menu lists the
-// Anthropic models, then the models of each endpoint. The key is never
-// shown: the field starts empty and hides what is typed, and a line says
-// where the key in use comes from. Remove Key sends kMsgChatRemoveKey and
+// The Chat section of View > Settings...: the model of new conversations,
+// the Anthropic API key and the OpenAI-compatible endpoints. The Model menu
+// lists the Anthropic models, then the models of each endpoint. The key is
+// never shown: the field starts empty and hides what is typed, and a line
+// says where the key in use comes from. Remove Key sends kMsgChatRemoveKey and
 // is disabled until the main window says what the key store holds
 // afterwards (kMsgChatKeyStatus), which sets the line and the button, as
 // the key store may refuse. Add... and Edit... open a ChatEndpointWindow,
 // which sends the endpoint back (kMsgChatEndpointEdited), with the key
 // typed for it; Remove takes an endpoint off the list. The endpoints and
-// their keys change only with OK, which sends kMsgChatSettingsChanged to
-// the main window with the model and its endpoint, the endpoints and the
-// keys typed, the Anthropic one only when one was typed.
-class ChatSettingsWindow : public BWindow {
+// their keys change only with the Settings window's OK, which calls
+// Apply(): it sends kMsgChatSettingsChanged to the main window with the
+// model and its endpoint, the endpoints and the keys typed, the Anthropic
+// one only when one was typed.
+class ChatSettingsView : public BGroupView {
 public:
-								ChatSettingsWindow(BMessenger mainWindow,
-									BRect mainFrame, const char* model,
+								ChatSettingsView(BMessenger mainWindow,
+									const char* model,
 									const char* endpointId,
 									const std::vector<HiLo::ChatEndpoint>&
 										endpoints,
@@ -52,8 +53,17 @@ public:
 									// set, which is used once no key is
 									// stored.
 
+	virtual	void				AttachedToWindow();
 	virtual	void				MessageReceived(BMessage* message);
-	virtual	bool				QuitRequested();
+
+			void				Apply();
+									// Sends the settings to the main
+									// window.
+			void				CloseEditor();
+									// Closes the endpoint editor, if one
+									// is open; before the window closes.
+			void				MakeKeyFocus();
+									// Focuses the key field.
 
 private:
 			void				_UpdateKeyStatus();
@@ -63,8 +73,6 @@ private:
 			void				_EditEndpoint(int32 index);
 			void				_EndpointEdited(BMessage* message);
 			void				_RemoveEndpoint();
-			void				_CloseEditor();
-			void				_SendSettings();
 
 			BMessenger			fMainWindow;
 			BPopUpMenu*			fModelMenu;
@@ -72,6 +80,7 @@ private:
 			BStringView*		fKeyStatusView;
 			BButton*			fRemoveButton;
 			BListView*			fEndpointList;
+			BButton*			fAddEndpointButton;
 			BButton*			fEditEndpointButton;
 			BButton*			fRemoveEndpointButton;
 			ApiKeySource		fSource;
@@ -88,4 +97,4 @@ private:
 };
 
 
-#endif	// CHAT_SETTINGS_WINDOW_H
+#endif	// CHAT_SETTINGS_VIEW_H

@@ -353,6 +353,7 @@ App::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgChatSettingsApplied:
+		case kMsgEditorSettingsApplied:
 		{
 			BMessenger sender;
 			message->FindMessenger("window", &sender);

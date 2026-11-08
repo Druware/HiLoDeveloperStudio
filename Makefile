@@ -32,6 +32,7 @@ SRCS = \
 	src/core/ChatTransport.cpp \
 	src/core/DebugSession.cpp \
 	src/core/Diagnostic.cpp \
+	src/core/EditorPreferences.cpp \
 	src/core/FileChange.cpp \
 	src/core/GdbMi.cpp \
 	src/core/GitChanges.cpp \
@@ -71,12 +72,13 @@ SRCS = \
 	src/ui/BreakpointsNavigatorView.cpp \
 	src/ui/ChatEndpointWindow.cpp \
 	src/ui/ChatNavigatorView.cpp \
-	src/ui/ChatSettingsWindow.cpp \
+	src/ui/ChatSettingsView.cpp \
 	src/ui/DebugAreaView.cpp \
 	src/ui/DebugNavigatorView.cpp \
 	src/ui/DiffView.cpp \
 	src/ui/DocumentView.cpp \
 	src/ui/EditorAreaView.cpp \
+	src/ui/EditorSettingsView.cpp \
 	src/ui/FileIcons.cpp \
 	src/ui/FindBar.cpp \
 	src/ui/FindNavigatorView.cpp \
@@ -99,6 +101,7 @@ SRCS = \
 	src/ui/ProjectNavigatorView.cpp \
 	src/ui/SchemeEditorWindow.cpp \
 	src/ui/SchemeMenu.cpp \
+	src/ui/SettingsWindow.cpp \
 	src/ui/SourceControlNavigatorView.cpp \
 	src/ui/SourceTextView.cpp \
 	src/ui/SymbolsNavigatorView.cpp \

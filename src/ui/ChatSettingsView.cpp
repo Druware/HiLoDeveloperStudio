@@ -4,7 +4,7 @@
  */
 
 
-#include "ChatSettingsWindow.h"
+#include "ChatSettingsView.h"
 
 #include <Button.h>
 #include <Catalog.h>
@@ -18,6 +18,7 @@
 #include <StringItem.h>
 #include <StringView.h>
 #include <TextControl.h>
+#include <Window.h>
 #include <new>
 #include <string.h>
 
@@ -26,6 +27,7 @@
 #include "Messages.h"
 
 
+// The context of the window this view was, which keeps the translations.
 #undef B_TRANSLATION_CONTEXT
 #define B_TRANSLATION_CONTEXT "ChatSettingsWindow"
 
@@ -33,8 +35,6 @@
 enum {
 	kMsgModelChosen			= 'csMd',
 		// strings "id" and "endpoint"
-	kMsgSettingsOK			= 'csOK',
-	kMsgSettingsCancel		= 'csCn',
 	kMsgRemoveKey			= 'csRm',
 	kMsgAddEndpoint			= 'csAd',
 	kMsgEditEndpoint		= 'csEd',
@@ -55,15 +55,11 @@ ModelItem(const char* label, const char* id, const char* endpoint)
 }
 
 
-ChatSettingsWindow::ChatSettingsWindow(BMessenger mainWindow, BRect mainFrame,
-	const char* model, const char* endpointId,
-	const std::vector<HiLo::ChatEndpoint>& endpoints,
+ChatSettingsView::ChatSettingsView(BMessenger mainWindow, const char* model,
+	const char* endpointId, const std::vector<HiLo::ChatEndpoint>& endpoints,
 	ApiKeySource source, bool environmentKey)
 	:
-	BWindow(BRect(200, 200, 600, 360), B_TRANSLATE("Chat Settings"),
-		B_TITLED_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL,
-		B_NOT_RESIZABLE | B_NOT_ZOOMABLE | B_AUTO_UPDATE_SIZE_LIMITS
-			| B_ASYNCHRONOUS_CONTROLS),
+	BGroupView("chatSettings", B_VERTICAL),
 	fMainWindow(mainWindow),
 	fSource(source),
 	fEnvironmentKey(environmentKey),
@@ -92,11 +88,10 @@ ChatSettingsWindow::ChatSettingsWindow(BMessenger mainWindow, BRect mainFrame,
 		new (std::nothrow) BMessage(kMsgEndpointSelected));
 	fEndpointList->SetInvocationMessage(
 		new (std::nothrow) BMessage(kMsgEditEndpoint));
-	fEndpointList->SetTarget(this);
 	BScrollView* endpointScroll = new (std::nothrow) BScrollView(
 		"endpointScroll", fEndpointList, 0, false, true);
 	endpointScroll->SetExplicitMinSize(BSize(280, 90));
-	BButton* addEndpointButton = new (std::nothrow) BButton("addEndpoint",
+	fAddEndpointButton = new (std::nothrow) BButton("addEndpoint",
 		B_TRANSLATE("Add" B_UTF8_ELLIPSIS),
 		new (std::nothrow) BMessage(kMsgAddEndpoint));
 	fEditEndpointButton = new (std::nothrow) BButton("editEndpoint",
@@ -106,13 +101,7 @@ ChatSettingsWindow::ChatSettingsWindow(BMessenger mainWindow, BRect mainFrame,
 		B_TRANSLATE("Remove"), new (std::nothrow) BMessage(
 			kMsgRemoveEndpoint));
 
-	BButton* cancelButton = new (std::nothrow) BButton("cancel",
-		B_TRANSLATE("Cancel"), new (std::nothrow) BMessage(kMsgSettingsCancel));
-	BButton* okButton = new (std::nothrow) BButton("ok", B_TRANSLATE("OK"),
-		new (std::nothrow) BMessage(kMsgSettingsOK));
-
-	BLayoutBuilder::Group<>(this, B_VERTICAL)
-		.SetInsets(B_USE_WINDOW_INSETS)
+	BLayoutBuilder::Group<>(this)
 		.AddGrid()
 			.AddMenuField(modelField, 0, 0)
 			.AddTextControl(fKeyControl, 0, 1)
@@ -127,43 +116,39 @@ ChatSettingsWindow::ChatSettingsWindow(BMessenger mainWindow, BRect mainFrame,
 		.AddGroup(B_HORIZONTAL)
 			.Add(endpointScroll, 1.0f)
 			.AddGroup(B_VERTICAL, B_USE_SMALL_SPACING)
-				.Add(addEndpointButton)
+				.Add(fAddEndpointButton)
 				.Add(fEditEndpointButton)
 				.Add(fRemoveEndpointButton)
 				.AddGlue()
 			.End()
 		.End()
-		.AddGroup(B_HORIZONTAL)
-			.AddGlue()
-			.Add(cancelButton)
-			.Add(okButton)
-		.End();
+		.AddGlue();
 
 	_UpdateKeyStatus();
 	_UpdateEndpointList();
-	SetDefaultButton(okButton);
-	CenterIn(mainFrame);
-	fKeyControl->MakeFocus(true);
+}
+
+
+// The controls would target the window otherwise.
+void
+ChatSettingsView::AttachedToWindow()
+{
+	BGroupView::AttachedToWindow();
+	fRemoveButton->SetTarget(this);
+	fEndpointList->SetTarget(this);
+	fEditEndpointButton->SetTarget(this);
+	fRemoveEndpointButton->SetTarget(this);
+	fAddEndpointButton->SetTarget(this);
+	fModelMenu->SetTargetForItems(this);
 }
 
 
 void
-ChatSettingsWindow::MessageReceived(BMessage* message)
+ChatSettingsView::MessageReceived(BMessage* message)
 {
 	switch (message->what) {
 		case kMsgModelChosen:
-			// The pop-up menu marks the item; OK reads it.
-			break;
-
-		case kMsgSettingsOK:
-			_SendSettings();
-			_CloseEditor();
-			Quit();
-			break;
-
-		case kMsgSettingsCancel:
-			_CloseEditor();
-			Quit();
+			// The pop-up menu marks the item; Apply() reads it.
 			break;
 
 		case kMsgEndpointSelected:
@@ -210,22 +195,21 @@ ChatSettingsWindow::MessageReceived(BMessage* message)
 			break;
 
 		default:
-			BWindow::MessageReceived(message);
+			BGroupView::MessageReceived(message);
 			break;
 	}
 }
 
 
-bool
-ChatSettingsWindow::QuitRequested()
+void
+ChatSettingsView::MakeKeyFocus()
 {
-	_CloseEditor();
-	return true;
+	fKeyControl->MakeFocus(true);
 }
 
 
 void
-ChatSettingsWindow::_UpdateKeyStatus()
+ChatSettingsView::_UpdateKeyStatus()
 {
 	switch (fSource) {
 		case ApiKeySource::KeyStore:
@@ -248,7 +232,7 @@ ChatSettingsWindow::_UpdateKeyStatus()
 // chosen marked; when it is gone, with its endpoint or from it, the
 // default model is.
 void
-ChatSettingsWindow::_BuildModelMenu()
+ChatSettingsView::_BuildModelMenu()
 {
 	BMenuItem* marked = fModelMenu->FindMarked();
 	if (marked != NULL && marked->Message() != NULL) {
@@ -299,11 +283,13 @@ ChatSettingsWindow::_BuildModelMenu()
 	}
 	if (markedItem != NULL)
 		markedItem->SetMarked(true);
+	if (Window() != NULL)
+		fModelMenu->SetTargetForItems(this);
 }
 
 
 void
-ChatSettingsWindow::_UpdateEndpointList()
+ChatSettingsView::_UpdateEndpointList()
 {
 	const int32 selection = fEndpointList->CurrentSelection();
 	while (BListItem* item = fEndpointList->RemoveItem((int32)0))
@@ -321,7 +307,7 @@ ChatSettingsWindow::_UpdateEndpointList()
 
 
 void
-ChatSettingsWindow::_UpdateEndpointButtons()
+ChatSettingsView::_UpdateEndpointButtons()
 {
 	const bool selected = fEndpointList->CurrentSelection() >= 0;
 	fEditEndpointButton->SetEnabled(selected);
@@ -332,7 +318,7 @@ ChatSettingsWindow::_UpdateEndpointButtons()
 // One editor at a time: a second request brings it to the front. index is
 // -1 for a new endpoint.
 void
-ChatSettingsWindow::_EditEndpoint(int32 index)
+ChatSettingsView::_EditEndpoint(int32 index)
 {
 	if (fEditor.LockTarget()) {
 		BLooper* looper = NULL;
@@ -357,7 +343,7 @@ ChatSettingsWindow::_EditEndpoint(int32 index)
 	}
 
 	ChatEndpointWindow* window = new (std::nothrow) ChatEndpointWindow(
-		BMessenger(this), fMainWindow, Frame(), endpoint, isNew,
+		BMessenger(this), fMainWindow, Window()->Frame(), endpoint, isNew,
 		pendingKey);
 	if (window == NULL)
 		return;
@@ -369,7 +355,7 @@ ChatSettingsWindow::_EditEndpoint(int32 index)
 // A new endpoint gets its id here, from its name; an edited one keeps its
 // id, and with it its stored key.
 void
-ChatSettingsWindow::_EndpointEdited(BMessage* message)
+ChatSettingsView::_EndpointEdited(BMessage* message)
 {
 	std::vector<HiLo::ChatEndpoint> read;
 	std::string error;
@@ -408,7 +394,7 @@ ChatSettingsWindow::_EndpointEdited(BMessage* message)
 
 // The endpoint's stored key is removed by the main window with OK.
 void
-ChatSettingsWindow::_RemoveEndpoint()
+ChatSettingsView::_RemoveEndpoint()
 {
 	const int32 index = fEndpointList->CurrentSelection();
 	if (index < 0 || index >= (int32)fEndpoints.size())
@@ -421,7 +407,7 @@ ChatSettingsWindow::_RemoveEndpoint()
 
 
 void
-ChatSettingsWindow::_CloseEditor()
+ChatSettingsView::CloseEditor()
 {
 	if (fEditor.IsValid())
 		fEditor.SendMessage(B_QUIT_REQUESTED);
@@ -430,7 +416,7 @@ ChatSettingsWindow::_CloseEditor()
 
 
 void
-ChatSettingsWindow::_SendSettings()
+ChatSettingsView::Apply()
 {
 	// The model chosen last, as the menu marks it.
 	_BuildModelMenu();

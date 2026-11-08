@@ -12,6 +12,7 @@
 #include <Message.h>
 #include <Window.h>
 #include <algorithm>
+#include <math.h>
 #include <string.h>
 #include <string>
 
@@ -19,6 +20,9 @@
 #include "GutterView.h"
 #include "ProjectSearch.h"
 #include "SyntaxTheme.h"
+
+
+static const int32 kTabColumns = 4;
 
 
 // B_SCROLL_VIEW_AWARE: BTextView sets its scroll bars' ranges itself, while
@@ -34,7 +38,8 @@ SourceTextView::SourceTextView(const char* name)
 	fLoading(false),
 	fInInputMethodEvent(false),
 	fHighlightPending(false),
-	fExecutionLine(0)
+	fExecutionLine(0),
+	fCharacterWidth(0)
 {
 }
 
@@ -72,18 +77,25 @@ SourceTextView::MessageReceived(BMessage* message)
 
 
 // BTextView::Draw() is the only caller of its line drawing (edits only
-// invalidate), so the current-line tint drawn here always lands on top of
-// freshly drawn text. The caret and the selection are inverted on top of it.
+// invalidate), so the column marker and the current-line tint drawn here
+// always land on top of freshly drawn text. The caret and the selection are
+// inverted on top of them.
 void
 SourceTextView::Draw(BRect updateRect)
 {
 	BTextView::Draw(updateRect);
 
+	const HiLo::EditorPreferences preferences
+		= SyntaxTheme::EditorPreferences();
+	// Wrapped lines have no fixed columns.
+	if (preferences.showColumnMarker && !DoesWordWrap())
+		_DrawColumnMarker(preferences.columnMarker, updateRect);
+
 	if (!IsEditable())
 		return;
 
 	BRect lineFrame = LineFrame(CurrentLine()) & updateRect;
-	if (lineFrame.IsValid()) {
+	if (preferences.highlightCurrentLine && lineFrame.IsValid()) {
 		PushState();
 		SetDrawingMode(B_OP_ALPHA);
 		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
@@ -311,7 +323,8 @@ SourceTextView::LoadText(const char* text, int32 length)
 	// Deleting the old text keeps the style of its first character for new
 	// text, so the old text is made plain first.
 	rgb_color plain = SyntaxTheme::ColorFor(HiLo::TokenKind::Plain);
-	SetFontAndColor(0, TextLength(), be_fixed_font, B_FONT_ALL, &plain);
+	const BFont font(SyntaxTheme::EditorFont());
+	SetFontAndColor(0, TextLength(), &font, B_FONT_ALL, &plain);
 
 	fAnnotations.clear();
 	fLoading = true;
@@ -332,6 +345,23 @@ SourceTextView::HighlightAll()
 	std::vector<HiLo::Token> tokens
 		= fHighlighter.Highlight(std::string(Text(), TextLength()));
 	_ApplyTokens(tokens, 0, TextLength());
+}
+
+
+// The colours stay; the styles are applied again so that every run has the
+// new font.
+void
+SourceTextView::ApplyEditorFont()
+{
+	const BFont font(SyntaxTheme::EditorFont());
+	SetFontAndColor(0, TextLength(), &font,
+		B_FONT_FAMILY_AND_STYLE | B_FONT_SIZE);
+	fCharacterWidth = font.StringWidth(" ");
+	SetTabWidth(fCharacterWidth * kTabColumns);
+	HighlightAll();
+	if (fGutter != NULL)
+		fGutter->EditorFontChanged();
+	Invalidate();
 }
 
 
@@ -762,6 +792,27 @@ SourceTextView::_InvalidateLine(int32 line)
 }
 
 
+// A thin line after that many columns of the fixed-width editor font, the
+// whole height of the view.
+void
+SourceTextView::_DrawColumnMarker(int32 column, BRect updateRect)
+{
+	if (fCharacterWidth <= 0)
+		return;
+
+	const float x = floorf(TextRect().left + column * fCharacterWidth);
+	if (x < updateRect.left || x > updateRect.right)
+		return;
+
+	PushState();
+	SetDrawingMode(B_OP_ALPHA);
+	SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+	SetHighColor(SyntaxTheme::ColumnMarkerColor());
+	StrokeLine(BPoint(x, updateRect.top), BPoint(x, updateRect.bottom));
+	PopState();
+}
+
+
 // Draws a badge from the end of the line's text to the right edge.
 void
 SourceTextView::_DrawAnnotation(const Annotation& annotation,
@@ -821,9 +872,10 @@ SourceTextView::_ApplyTokens(const std::vector<HiLo::Token>& tokens,
 	if (runs == NULL)
 		return;
 
+	const BFont font(SyntaxTheme::EditorFont());
 	for (size_t i = 0; i < tokens.size(); i++) {
 		runs->runs[i].offset = tokens[i].offset - startOffset;
-		runs->runs[i].font = *be_fixed_font;
+		runs->runs[i].font = font;
 		runs->runs[i].color = SyntaxTheme::ColorFor(tokens[i].kind);
 	}
 	SetRunArray(startOffset, endOffset, runs);

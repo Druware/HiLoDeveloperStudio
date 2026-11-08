@@ -49,6 +49,15 @@ static const char* const kFieldChatEndpoint = "chat_endpoint";
 static const char* const kFieldChatEndpoints = "chat_endpoints";
 	// A JSON array (HiLo::ChatEndpointsToJson()).
 static const char* const kFieldChatMode = "chat_mode";
+static const char* const kFieldEditorFontFamily = "editor_font_family";
+static const char* const kFieldEditorFontStyle = "editor_font_style";
+static const char* const kFieldEditorFontSize = "editor_font_size";
+	// float; 0 for the system's fixed font size
+static const char* const kFieldEditorColumnMarkerShown
+	= "editor_column_marker_shown";
+static const char* const kFieldEditorColumnMarker = "editor_column_marker";
+static const char* const kFieldEditorHighlightCurrentLine
+	= "editor_highlight_current_line";
 
 
 // The int32 field when it holds a known layout.
@@ -201,6 +210,7 @@ Settings::Load()
 	// An unknown name leaves the default.
 	HiLo::ChatModeForName(archive.GetString(kFieldChatMode, ""),
 		fChatMode);
+	fEditorPreferences = EditorPreferencesFrom(archive);
 	return B_OK;
 }
 
@@ -276,6 +286,8 @@ Settings::Save() const
 		status = archive.AddString(kFieldChatMode,
 			HiLo::ChatModeName(fChatMode));
 	}
+	if (status == B_OK)
+		status = AddEditorPreferences(archive, fEditorPreferences);
 	if (status != B_OK)
 		return status;
 
@@ -538,6 +550,68 @@ Settings::SetChatMode(HiLo::ChatMode mode)
 {
 	BAutolock lock(fLock);
 	fChatMode = mode;
+}
+
+
+HiLo::EditorPreferences
+Settings::EditorPreferences() const
+{
+	BAutolock lock(fLock);
+	return fEditorPreferences;
+}
+
+
+void
+Settings::SetEditorPreferences(const HiLo::EditorPreferences& preferences)
+{
+	BAutolock lock(fLock);
+	fEditorPreferences = HiLo::SanitizedEditorPreferences(preferences);
+}
+
+
+/*static*/ status_t
+Settings::AddEditorPreferences(BMessage& message,
+	const HiLo::EditorPreferences& preferences)
+{
+	status_t status = message.AddString(kFieldEditorFontFamily,
+		preferences.fontFamily.c_str());
+	if (status == B_OK) {
+		status = message.AddString(kFieldEditorFontStyle,
+			preferences.fontStyle.c_str());
+	}
+	if (status == B_OK)
+		status = message.AddFloat(kFieldEditorFontSize, preferences.fontSize);
+	if (status == B_OK) {
+		status = message.AddBool(kFieldEditorColumnMarkerShown,
+			preferences.showColumnMarker);
+	}
+	if (status == B_OK) {
+		status = message.AddInt32(kFieldEditorColumnMarker,
+			preferences.columnMarker);
+	}
+	if (status == B_OK) {
+		status = message.AddBool(kFieldEditorHighlightCurrentLine,
+			preferences.highlightCurrentLine);
+	}
+	return status;
+}
+
+
+/*static*/ HiLo::EditorPreferences
+Settings::EditorPreferencesFrom(const BMessage& message)
+{
+	HiLo::EditorPreferences preferences;
+	preferences.fontFamily = message.GetString(kFieldEditorFontFamily, "");
+	preferences.fontStyle = message.GetString(kFieldEditorFontStyle, "");
+	preferences.fontSize = message.GetFloat(kFieldEditorFontSize,
+		preferences.fontSize);
+	preferences.showColumnMarker = message.GetBool(
+		kFieldEditorColumnMarkerShown, preferences.showColumnMarker);
+	preferences.columnMarker = message.GetInt32(kFieldEditorColumnMarker,
+		preferences.columnMarker);
+	preferences.highlightCurrentLine = message.GetBool(
+		kFieldEditorHighlightCurrentLine, preferences.highlightCurrentLine);
+	return HiLo::SanitizedEditorPreferences(preferences);
 }
 
 

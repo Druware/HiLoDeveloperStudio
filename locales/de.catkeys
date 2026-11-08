@@ -1,7 +1,7 @@
-1	German	x-vnd.Druware-HiLo	3466668811
+1	German	x-vnd.Druware-HiLo	744151176
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
-No API key is configured for %endpoint%. Set one in View > Chat Settings…	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Chat-Einstellungen … fest.
+No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
 Not built yet	TestsNavigatorView		Noch nicht erstellt
 More headers, one \"Name: value\" per line:	ChatEndpointWindow		Weitere Header, ein \"Name: Wert\" je Zeile:
 Apply	ChatNavigatorView	Button: apply the proposed change	Übernehmen
@@ -23,7 +23,6 @@ Working directory:	SchemeEditorWindow		Arbeitsverzeichnis:
 Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.	ChatNavigatorView		Planen: Claude liest und durchsucht das Projekt und antwortet mit einem Plan; es kann weder erstellen noch die Tests ausführen noch Änderungen vorschlagen.
 {0, plural, one{# symbol} other{# symbols}}	SymbolsNavigatorView		{0, plural, one{# Symbol} other{# Symbole}}
 Delete Scheme	MainWindow		Schema löschen
-OK	ChatSettingsWindow		OK
 Change to %path% (+%added% −%removed%): applied automatically	ChatNavigatorView		Änderung an %path% (+%added% −%removed%): automatisch übernommen
 Could not write \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht geschrieben werden: %error%
 This scheme is made automatically for its target; OK saves it to the project file.	SchemeEditorWindow		Dieses Schema wird für sein Ziel automatisch angelegt; OK sichert es in der Projektdatei.
@@ -54,7 +53,6 @@ Waiting for your approval	ChatNavigatorView		Wartet auf Ihre Zustimmung
 {0, plural, one{# test} other{# tests}}	TestsNavigatorView		{0, plural, one{# Test} other{# Tests}}
 Next	FindBar		Nächster
 The test run was stopped	ChatNavigatorView		Der Testlauf wurde gestoppt
-Chat Settings…	MainWindow		Chat-Einstellungen …
 %name% — %kind%	SymbolsNavigatorView		%name% — %kind%
 %endpoint% (no longer configured)	ChatNavigatorView		%endpoint% (nicht mehr eingerichtet)
 Hide Debug Area	MainWindow		Debug-Bereich ausblenden
@@ -127,7 +125,7 @@ Step Out	DebugAreaView		Herausspringen
 The project file %path% was deleted on disk; the next change to the project writes it again.	MainWindow		Die Projektdatei %path% wurde auf dem Datenträger gelöscht; die nächste Änderung am Projekt schreibt sie neu.
 There is no key to ask the endpoint with.	ChatEndpointWindow		Es gibt keinen Schlüssel, mit dem der Endpunkt gefragt werden kann.
 Reject	ChatNavigatorView	Button: reject the proposed change	Ablehnen
-Chosen in View > Chat Settings…; a conversation keeps the model it started with.	ChatNavigatorView		Gewählt unter Ansicht > Chat-Einstellungen …; eine Unterhaltung behält das Modell, mit dem sie begann.
+Chosen in View > Settings… > Chat; a conversation keeps the model it started with.	ChatNavigatorView		Gewählt unter Ansicht > Einstellungen … > Chat; eine Unterhaltung behält das Modell, mit dem sie begann.
 Ask: Claude asks before each build and test run; you review each proposed change.	ChatNavigatorView		Fragen: Claude fragt vor jedem Erstellen und jedem Testlauf; Sie prüfen jede vorgeschlagene Änderung.
 Building %target% (%configuration%)…	MainWindow		%target% wird erstellt (%configuration%) …
 OpenAI-compatible endpoints:	ChatSettingsWindow		OpenAI-kompatible Endpunkte:
@@ -203,7 +201,7 @@ gdb not found. Install it with: pkgman install gdb	MainWindow		gdb wurde nicht g
 Delete This Conversation…	ChatNavigatorView		Diese Unterhaltung löschen …
 %assistant% declined this request.	ChatNavigatorView		%assistant% hat diese Anfrage abgelehnt.
 Could not change the membership of \"%path%\": %error%	MainWindow		Die Zugehörigkeit von \"%path%\" konnte nicht geändert werden: %error%
-No API key is configured for %endpoint%. Set one in View > Chat Settings… or export %variable%.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Chat-Einstellungen … fest oder exportieren Sie %variable%.
+No API key is configured for %endpoint%. Set one in View > Settings… > Chat or export %variable%.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest oder exportieren Sie %variable%.
 Paused	MainWindow		Unterbrochen
 ctags is not installed; built-in outline	SymbolsNavigatorView		ctags nicht installiert; eingebaute Gliederung
 Could not remove the API key: %error%	MainWindow		Der API-Schlüssel konnte nicht entfernt werden: %error%
@@ -291,7 +289,6 @@ Next Tab	MainWindow		Nächster Reiter
 Ran %command% (exit code %code%)	ChatNavigatorView		%command% ausgeführt (Exit-Code %code%)
 %path% was deleted on disk; Save recreates it.	DocumentView		%path% wurde auf dem Datenträger gelöscht; Speichern legt die Datei neu an.
 Find Previous	MainWindow		Rückwärts suchen
-Could not create the Chat Settings window.	MainWindow		Das Fenster \"Chat-Einstellungen\" konnte nicht angelegt werden.
 \"%path%\" is open read-only and was left unchanged.	MainWindow		\"%path%\" ist schreibgeschützt geöffnet und wurde nicht geändert.
 The clean failed (exit code %code%)	ChatNavigatorView		Bereinigen fehlgeschlagen (Exit-Code %code%)
 Bearer token	ChatEndpointWindow	Endpoint key: sent as \"Authorization: Bearer <key>\"	Bearer-Token
@@ -301,7 +298,6 @@ Environment, one NAME=value per line:	SchemeEditorWindow		Umgebung, ein NAME=Wer
 Stopped	MainWindow		Gestoppt
 Pause	DebugAreaView		Unterbrechen
 {0, plural, one{# warning} other{# warnings}}	ChatNavigatorView		{0, plural, one{# Warnung} other{# Warnungen}}
-Chat Settings	ChatSettingsWindow		Chat-Einstellungen
 New Conversation	ChatNavigatorView		Neue Unterhaltung
 Add Files to Project	MainWindow		Dateien zum Projekt hinzufügen
 Branch: %branch%, %ahead% ahead and %behind% behind %upstream%	SourceControlNavigatorView		Zweig: %branch%, %ahead% vor und %behind% hinter %upstream%
@@ -328,7 +324,7 @@ HiLo Developer Studio project file	App		Projektdatei von HiLo Developer Studio
 {0, plural, one{# item} other{# items}}	JsonPreviewView		{0, plural, one{# Element} other{# Elemente}}
 %assistant% declined this request (%category%).	ChatNavigatorView		%assistant% hat diese Anfrage abgelehnt (%category%).
 Find:	FindBar		Suche:
-No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY.	ChatNavigatorView		Es ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Chat-Einstellungen … fest oder exportieren Sie ANTHROPIC_API_KEY.
+No API key is configured. Set one in View > Settings… > Chat or export ANTHROPIC_API_KEY.	ChatNavigatorView		Es ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest oder exportieren Sie ANTHROPIC_API_KEY.
 Arguments, one per line:	SchemeEditorWindow		Argumente, eins pro Zeile:
 Libraries:	ProjectEditorView		Bibliotheken:
 Replaced %occurrences% in %files%.	MainWindow	Such as \"Replaced 3 occurrences in 2 files.\"	%occurrences% in %files% ersetzt.
@@ -382,7 +378,7 @@ git is not installed	SourceControlNavigatorView		git ist nicht installiert
 Add Files to Project…	ProjectNavigatorView		Dateien zum Projekt hinzufügen …
 Change to %path%: applied	ChatNavigatorView		Änderung an %path%: übernommen
 Read %path% (outside the project)	ChatNavigatorView		%path% gelesen (außerhalb des Projekts)
-The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Chat Settings…, or start a new conversation.	ChatNavigatorView		Der Endpunkt \"%endpoint%\" dieser Unterhaltung ist nicht mehr eingerichtet. Fügen Sie ihn unter Ansicht > Chat-Einstellungen … wieder hinzu oder beginnen Sie eine neue Unterhaltung.
+The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Settings… > Chat, or start a new conversation.	ChatNavigatorView		Der Endpunkt \"%endpoint%\" dieser Unterhaltung ist nicht mehr eingerichtet. Fügen Sie ihn unter Ansicht > Einstellungen … > Chat wieder hinzu oder beginnen Sie eine neue Unterhaltung.
 Add…	ChatSettingsWindow		Hinzufügen …
 Unknown	InspectorView		Unbekannt
 Haiku Application	NewProjectWindow		Haiku-Anwendung
@@ -475,7 +471,7 @@ unknown scope	MainWindow		unbekannter Geltungsbereich
 Symbols	DocumentView	Pop-up menu of the symbols in the file	Symbole
 %assistant% is replying…	ChatNavigatorView		%assistant% antwortet …
 Chat	NavigatorView	Navigator tab tooltip	Chat
-The key you typed is stored when you click OK in Chat Settings.	ChatEndpointWindow		Der eingegebene Schlüssel wird abgelegt, wenn Sie in den Chat-Einstellungen auf OK klicken.
+The key you typed is stored when you click OK in Settings.	ChatEndpointWindow		Der eingegebene Schlüssel wird abgelegt, wenn Sie in den Einstellungen auf OK klicken.
 git is not installed; install it with \"pkgman install git\".	SourceControlNavigatorView		git ist nicht installiert; installiere es mit \"pkgman install git\".
 Type	InspectorView		Typ
 Cut	MainWindow		Ausschneiden
@@ -537,7 +533,6 @@ The unsaved changes were discarded, but the change was made against them, so it 
 \"%name%\" is not a valid file name.	MainWindow		\"%name%\" ist kein gültiger Dateiname.
 API key:	ChatEndpointWindow		API-Schlüssel:
 Setting	ProjectEditorView		Einstellung
-Cancel	ChatSettingsWindow		Abbrechen
 Ask the endpoint which models it offers; they replace the list	ChatEndpointWindow		Den Endpunkt nach seinen Modellen fragen; sie ersetzen die Liste
 Find	MainWindow	Menu title	Suchen
 Stop	MainWindow	Product menu item: stop the program, build or tests	Stopp
@@ -652,3 +647,17 @@ Project File Exists	MainWindow		Projektdatei vorhanden
 Replace	MainWindow		Ersetzen
 The project was not saved.	MainWindow		Das Projekt wurde nicht gespeichert.
 Saved the project as %new%; %old% was left as it was.	MainWindow		Das Projekt wurde als %new% gespeichert; %old% blieb, wie es war.
+Settings	SettingsWindow		Einstellungen
+Editor	SettingsWindow		Editor
+Chat	SettingsWindow		Chat
+OK	SettingsWindow		OK
+Cancel	SettingsWindow		Abbrechen
+Font:	EditorSettingsView		Schrift:
+Style:	EditorSettingsView		Schnitt:
+Size:	EditorSettingsView		Größe:
+Show a column marker after column:	EditorSettingsView		Spaltenmarkierung nach Spalte:
+Highlight the current line	EditorSettingsView		Aktuelle Zeile hervorheben
+System fixed font (%family%)	EditorSettingsView		Feste Systemschrift (%family%)
+System size (%size%)	EditorSettingsView		Systemgröße (%size%)
+Settings…	MainWindow		Einstellungen …
+Could not create the Settings window.	MainWindow		Das Fenster \"Einstellungen\" konnte nicht angelegt werden.

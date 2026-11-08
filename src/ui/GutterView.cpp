@@ -48,7 +48,8 @@ GutterView::GutterView(SourceTextView* textView)
 	fTextView(textView),
 	fDigits(kMinDigits)
 {
-	SetFont(be_fixed_font);
+	const BFont font(SyntaxTheme::EditorFont());
+	SetFont(&font);
 	// Draw() paints every pixel of the update rectangle.
 	SetViewColor(B_TRANSPARENT_COLOR);
 }
@@ -218,6 +219,16 @@ GutterView::LinesChanged()
 }
 
 
+void
+GutterView::EditorFontChanged()
+{
+	const BFont font(SyntaxTheme::EditorFont());
+	SetFont(&font);
+	InvalidateLayout();
+	Invalidate();
+}
+
+
 float
 GutterView::_Width() const
 {
@@ -226,6 +237,6 @@ GutterView::_Width() const
 	// The marker space is always reserved, so numbers never move when
 	// markers appear.
 	return ceilf(kMarkerInset + kMarkerDiameter
-		+ be_fixed_font->StringWidth(zeros.String())
+		+ StringWidth(zeros.String())
 		+ 2 * be_control_look->DefaultLabelSpacing()) + 1;
 }

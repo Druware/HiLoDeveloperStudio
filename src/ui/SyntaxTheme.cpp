@@ -7,9 +7,16 @@
 #include "SyntaxTheme.h"
 
 #include <InterfaceDefs.h>
+#include <string.h>
+
+#include <mutex>
 
 
 static const uint8 kCurrentLineAlpha = 14;
+static const uint8 kColumnMarkerAlpha = 40;
+
+static std::mutex sPreferencesLock;
+static HiLo::EditorPreferences sPreferences;
 static const uint8 kExecutionLineAlpha = 60;
 
 // Indexed by HiLo::TokenKind; the Plain entry is unused because plain
@@ -53,6 +60,63 @@ static_assert(kPaletteSize == size_t(HiLo::TokenKind::Key) + 1
 	"the palettes must have one entry per token kind");
 
 
+/*static*/ void
+SyntaxTheme::SetEditorPreferences(const HiLo::EditorPreferences& preferences)
+{
+	std::lock_guard<std::mutex> lock(sPreferencesLock);
+	sPreferences = HiLo::SanitizedEditorPreferences(preferences);
+}
+
+
+/*static*/ HiLo::EditorPreferences
+SyntaxTheme::EditorPreferences()
+{
+	std::lock_guard<std::mutex> lock(sPreferencesLock);
+	return sPreferences;
+}
+
+
+/*static*/ BFont
+SyntaxTheme::EditorFont()
+{
+	return FontFor(EditorPreferences());
+}
+
+
+// Without a style, the family's "Regular" one, or else its first.
+/*static*/ BFont
+SyntaxTheme::FontFor(const HiLo::EditorPreferences& preferences)
+{
+	BFont font(be_fixed_font);
+	if (!preferences.fontFamily.empty()) {
+		font_family family;
+		strlcpy(family, preferences.fontFamily.c_str(), sizeof(family));
+		font_style style;
+		if (!preferences.fontStyle.empty())
+			strlcpy(style, preferences.fontStyle.c_str(), sizeof(style));
+		else {
+			style[0] = '\0';
+			const int32 count = count_font_styles(family);
+			for (int32 i = 0; i < count; i++) {
+				font_style candidate;
+				if (get_font_style(family, i, &candidate) != B_OK)
+					continue;
+				if (style[0] == '\0' || strcmp(candidate, "Regular") == 0)
+					strlcpy(style, candidate, sizeof(style));
+			}
+		}
+		BFont chosen(font);
+		if (style[0] != '\0'
+			&& chosen.SetFamilyAndStyle(family, style) == B_OK) {
+			font = chosen;
+		}
+	}
+	if (preferences.fontSize > 0)
+		font.SetSize(preferences.fontSize);
+	return font;
+}
+
+
 /*static*/ rgb_color
 SyntaxTheme::ColorFor(HiLo::TokenKind kind)
 {
@@ -69,6 +133,15 @@ SyntaxTheme::CurrentLineColor()
 {
 	rgb_color color = ui_color(B_DOCUMENT_TEXT_COLOR);
 	color.alpha = kCurrentLineAlpha;
+	return color;
+}
+
+
+/*static*/ rgb_color
+SyntaxTheme::ColumnMarkerColor()
+{
+	rgb_color color = ui_color(B_DOCUMENT_TEXT_COLOR);
+	color.alpha = kColumnMarkerAlpha;
 	return color;
 }
 

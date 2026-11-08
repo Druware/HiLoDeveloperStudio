@@ -52,7 +52,6 @@
 #define B_TRANSLATION_CONTEXT "DocumentView"
 
 
-static const int32 kTabColumns = 4;
 static const bigtime_t kRescanDelay = 400000;
 // Caret moves and scrolling within this time make one preview sync.
 static const bigtime_t kPreviewSyncDelay = 100000;
@@ -177,7 +176,7 @@ DocumentView::DocumentView(HiLo::SourceLanguage language,
 	fTextView->SetExplicitMinSize(BSize(200, 100));
 	fTextView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 	fTextView->SetStylable(false);
-	fTextView->SetFontAndColor(be_fixed_font);
+	fTextView->ApplyEditorFont();
 	// Markdown is prose: its lines wrap at the view's width.
 	fTextView->SetWordWrap(markdown);
 	// SetWordWrap() scrolls the still unattached view by its left inset.
@@ -189,7 +188,6 @@ DocumentView::DocumentView(HiLo::SourceLanguage language,
 	const float inset = floorf(be_control_look->DefaultLabelSpacing() / 2.0f);
 	fTextView->SetInsets(0, 0, 0, 0);
 	fTextView->SetInsets(inset, 1, inset, 1);
-	fTextView->SetTabWidth(be_fixed_font->StringWidth(" ") * kTabColumns);
 	fTextView->MakeEditable(false);
 	fTextView->MakeSelectable(false);
 	fTextView->SetDocument(this);

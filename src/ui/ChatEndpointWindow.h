@@ -28,18 +28,19 @@ class BuildRunner;
 
 enum {
 	kMsgChatEndpointEdited		= 'ceEd'
-		// To the Chat Settings window: string "endpoint" (the endpoint,
+		// To the ChatSettingsView: string "endpoint" (the endpoint,
 		// as HiLo::ChatEndpointsToJson() writes a list of one),
 		// string "original" (its id; empty for a new endpoint) and
 		// optional string "key" (a key typed for it)
 };
 
 
-// Chat Settings > Add... or Edit...: one OpenAI-compatible endpoint. A new
+// Settings > Chat > Add... or Edit...: one OpenAI-compatible endpoint. A new
 // endpoint starts from a preset (HiLo::ChatEndpointPresets()). The
 // key is never shown: the field starts empty and hides what is typed, and
 // a line says where the key in use comes from; a typed key goes to the
-// Chat Settings window, which stores it when its OK is clicked. Remove Key
+// Chat section, which stores it when the Settings window's OK is clicked.
+// Remove Key
 // asks the main window at once (kMsgChatRemoveKey), whose reply sets the
 // line. Fetch Models asks the endpoint for its models (GET <base
 // URL>/models, by curl on the window's own runner) with the typed key, or

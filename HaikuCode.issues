@@ -305,6 +305,7 @@
       "assignees" : [
 
       ],
+      "closedAt" : "2026-11-06T22:29:52Z",
       "comments" : [
 
       ],
@@ -326,13 +327,14 @@
       "reported" : "2026-11-05T00:00:00Z",
       "reportedBy" : "",
       "resolution" : "",
-      "status" : "open",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
       "stepsToReproduce" : [
 
       ],
       "title" : "Need a Register, Thread and MEmory viewer for debugging",
       "type" : "task",
-      "updatedAt" : "2026-11-05T14:10:54Z",
+      "updatedAt" : "2026-11-06T22:29:52Z",
       "uuid" : "7053FB61-1110-4653-9D24-134C45E3F7C6"
     },
     {
@@ -441,6 +443,41 @@
       "type" : "task",
       "updatedAt" : "2026-11-05T18:17:52Z",
       "uuid" : "1C350DD5-0087-4803-9884-E48A69362BBB"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-08T02:59:28Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 13,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-08T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Find in a file should highlight the found text",
+      "type" : "task",
+      "updatedAt" : "2026-11-08T02:59:41Z",
+      "uuid" : "2B0CA7CD-16E2-41CC-A621-CB8BBBE7FCDC"
     }
   ],
   "labels" : [

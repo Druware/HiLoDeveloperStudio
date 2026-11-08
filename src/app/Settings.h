@@ -17,6 +17,7 @@
 
 #include "ChatEndpoint.h"
 #include "ChatMode.h"
+#include "EditorPreferences.h"
 #include "MarkdownLayout.h"
 
 
@@ -114,10 +115,26 @@ public:
 			void				SetChatMode(HiLo::ChatMode mode);
 									// What the chat lets Claude do without
 									// asking; Allow unless set.
+			HiLo::EditorPreferences EditorPreferences() const;
+			void				SetEditorPreferences(
+									const HiLo::EditorPreferences&
+										preferences);
+									// The source editor's font, column
+									// marker and current-line highlight;
+									// kept sanitized.
 
 	static	BRect				DefaultWindowFrame();
 									// The frame of a window without saved
 									// settings.
+	static	status_t			AddEditorPreferences(BMessage& message,
+									const HiLo::EditorPreferences&
+										preferences);
+	static	HiLo::EditorPreferences EditorPreferencesFrom(
+									const BMessage& message);
+									// The fields the settings file uses,
+									// also for kMsgEditorSettingsChanged;
+									// missing ones keep their defaults, and
+									// what is read is sanitized.
 	static	status_t			Directory(BPath& path, const char* subdirectory,
 									bool create);
 									// B_USER_SETTINGS_DIRECTORY/HiLo, or
@@ -146,6 +163,7 @@ private:
 			BString				fChatEndpointId;
 			std::vector<HiLo::ChatEndpoint> fChatEndpoints;
 			HiLo::ChatMode		fChatMode;
+			HiLo::EditorPreferences fEditorPreferences;
 };
 
 

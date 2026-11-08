@@ -83,6 +83,12 @@ public:
 									// once.
 			void				HighlightAll();
 									// Rescans the whole text.
+			void				ApplyEditorFont();
+									// SyntaxTheme::EditorFont() for the
+									// whole text, tabs of four of its
+									// spaces, and the gutter's width; then
+									// redraws with the other editor
+									// preferences.
 
 			void				SetAnnotations(
 									const std::vector<Annotation>&
@@ -146,6 +152,8 @@ private:
 			void				_ShiftLineChanges(int32 firstLine,
 									int32 lineDelta);
 			void				_InvalidateLine(int32 line);
+			void				_DrawColumnMarker(int32 column,
+									BRect updateRect);
 			void				_DrawAnnotation(const Annotation& annotation,
 									BRect updateRect);
 			void				_ApplyTokens(
@@ -164,6 +172,9 @@ private:
 			std::set<int32>		fBreakpointLines;
 			std::vector<HiLo::LineChange> fLineChanges;
 			int32				fExecutionLine;
+			float				fCharacterWidth;
+									// Of the editor font's space; 0 before
+									// ApplyEditorFont().
 };
 
 

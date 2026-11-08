@@ -36,6 +36,11 @@ enum {
 		// To the application, which passes it on to the other windows:
 		// messenger "window", the window that changed the chat settings
 		// or keys; the others drop the keys they cached
+	kMsgEditorSettingsApplied	= 'edSA',
+		// To the application, which passes it on to the other windows:
+		// messenger "window", the window that changed the editor settings;
+		// the others apply SyntaxTheme::EditorPreferences() to their
+		// editors
 	kMsgImportBuildFile			= 'impB',
 	kMsgImportRefs				= 'impR',
 		// entry_ref "refs" (one Makefile or Jamfile)
@@ -197,7 +202,10 @@ enum {
 	kMsgNewUnitTestTarget		= 'nUTT',
 	kMsgNewUnitTestTargetNamed	= 'nUTN',
 		// string "name"
-	kMsgShowChatSettings		= 'sCht',
+	kMsgShowSettings			= 'sCht',
+	kMsgEditorSettingsChanged	= 'edSC',
+		// From the Settings window: the editor preferences
+		// (Settings::AddEditorPreferences())
 	kMsgChatSettingsChanged		= 'chSC',
 		// string "model" and string "endpoint" (its endpoint's id, empty
 		// for the Anthropic API), string "endpoints" (the configured
@@ -210,7 +218,7 @@ enum {
 		// "endpoint" (and string "variable", its key's environment
 		// variable) the key of that endpoint, answered with a reply
 	kMsgChatKeyStatus			= 'chKS'
-		// To the Chat Settings window, after a key was removed or stored:
+		// To the Settings window, after a key was removed or stored:
 		// bool "stored" (the key store has a key) and bool "environment"
 		// (ANTHROPIC_API_KEY is set); as the reply about an endpoint's key
 		// with string "endpoint" and "environment" for its variable

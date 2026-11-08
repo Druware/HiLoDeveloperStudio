@@ -254,7 +254,9 @@ private:
 									int32 exitCode);
 			void				_ChatTestsFinished(BMessage* message);
 			void				_ChatTestsDone();
-			void				_ShowChatSettingsWindow();
+			void				_ShowSettingsWindow();
+			void				_EditorSettingsChanged(BMessage* message);
+			void				_ApplyEditorPreferences();
 			void				_ChatSettingsChanged(BMessage* message);
 			void				_AnnounceChatSettings();
 			void				_ChatSettingsApplied();
@@ -324,7 +326,7 @@ private:
 				// Shows directories and build files; the panel does not
 				// own it.
 			BMessenger			fNewProjectWindow;
-			BMessenger			fChatSettingsWindow;
+			BMessenger			fSettingsWindow;
 			BMessenger			fSchemeEditorWindow;
 
 			HiLo::Project		fProject;

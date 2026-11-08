@@ -28,6 +28,9 @@ public:
 			void				LinesChanged();
 									// Call after the text changed; adapts
 									// the width to the number of digits.
+			void				EditorFontChanged();
+									// Takes SyntaxTheme::EditorFont() and
+									// adapts the width to it.
 
 private:
 			float				_Width() const;

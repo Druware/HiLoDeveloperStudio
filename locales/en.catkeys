@@ -1,7 +1,7 @@
-1	English	x-vnd.Druware-HiLo	3466668811
+1	English	x-vnd.Druware-HiLo	744151176
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
-No API key is configured for %endpoint%. Set one in View > Chat Settings…	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Chat Settings…
+No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
 Not built yet	TestsNavigatorView		Not built yet
 More headers, one \"Name: value\" per line:	ChatEndpointWindow		More headers, one \"Name: value\" per line:
 Apply	ChatNavigatorView	Button: apply the proposed change	Apply
@@ -24,7 +24,6 @@ Working directory:	SchemeEditorWindow		Working directory:
 Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.	ChatNavigatorView		Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.
 {0, plural, one{# symbol} other{# symbols}}	SymbolsNavigatorView		{0, plural, one{# symbol} other{# symbols}}
 Delete Scheme	MainWindow		Delete Scheme
-OK	ChatSettingsWindow		OK
 Change to %path% (+%added% −%removed%): applied automatically	ChatNavigatorView		Change to %path% (+%added% −%removed%): applied automatically
 Could not write \"%path%\": %error%	MainWindow		Could not write \"%path%\": %error%
 This scheme is made automatically for its target; OK saves it to the project file.	SchemeEditorWindow		This scheme is made automatically for its target; OK saves it to the project file.
@@ -55,7 +54,6 @@ Waiting for your approval	ChatNavigatorView		Waiting for your approval
 {0, plural, one{# test} other{# tests}}	TestsNavigatorView		{0, plural, one{# test} other{# tests}}
 Next	FindBar		Next
 The test run was stopped	ChatNavigatorView		The test run was stopped
-Chat Settings…	MainWindow		Chat Settings…
 %name% — %kind%	SymbolsNavigatorView		%name% — %kind%
 %endpoint% (no longer configured)	ChatNavigatorView		%endpoint% (no longer configured)
 Hide Debug Area	MainWindow		Hide Debug Area
@@ -95,7 +93,7 @@ Step Out	DebugAreaView		Step Out
 The project file %path% was deleted on disk; the next change to the project writes it again.	MainWindow		The project file %path% was deleted on disk; the next change to the project writes it again.
 There is no key to ask the endpoint with.	ChatEndpointWindow		There is no key to ask the endpoint with.
 Reject	ChatNavigatorView	Button: reject the proposed change	Reject
-Chosen in View > Chat Settings…; a conversation keeps the model it started with.	ChatNavigatorView		Chosen in View > Chat Settings…; a conversation keeps the model it started with.
+Chosen in View > Settings… > Chat; a conversation keeps the model it started with.	ChatNavigatorView		Chosen in View > Settings… > Chat; a conversation keeps the model it started with.
 Ask: Claude asks before each build and test run; you review each proposed change.	ChatNavigatorView		Ask: Claude asks before each build and test run; you review each proposed change.
 Building %target% (%configuration%)…	MainWindow		Building %target% (%configuration%)…
 OpenAI-compatible endpoints:	ChatSettingsWindow		OpenAI-compatible endpoints:
@@ -175,7 +173,7 @@ Step Over	MainWindow		Step Over
 Delete This Conversation…	ChatNavigatorView		Delete This Conversation…
 %assistant% declined this request.	ChatNavigatorView		%assistant% declined this request.
 Could not change the membership of \"%path%\": %error%	MainWindow		Could not change the membership of \"%path%\": %error%
-No API key is configured for %endpoint%. Set one in View > Chat Settings… or export %variable%.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Chat Settings… or export %variable%.
+No API key is configured for %endpoint%. Set one in View > Settings… > Chat or export %variable%.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat or export %variable%.
 HiLo Developer Studio project	App		HiLo Developer Studio project
 Paused	MainWindow		Paused
 Close Window	MainWindow		Close Window
@@ -271,7 +269,6 @@ Next Tab	MainWindow		Next Tab
 Ran %command% (exit code %code%)	ChatNavigatorView		Ran %command% (exit code %code%)
 %path% was deleted on disk; Save recreates it.	DocumentView		%path% was deleted on disk; Save recreates it.
 Find Previous	MainWindow		Find Previous
-Could not create the Chat Settings window.	MainWindow		Could not create the Chat Settings window.
 \"%path%\" is open read-only and was left unchanged.	MainWindow		\"%path%\" is open read-only and was left unchanged.
 The clean failed (exit code %code%)	ChatNavigatorView		The clean failed (exit code %code%)
 Bearer token	ChatEndpointWindow	Endpoint key: sent as \"Authorization: Bearer <key>\"	Bearer token
@@ -282,7 +279,6 @@ Stopped	MainWindow		Stopped
 About HiLo	MainWindow		About HiLo
 Pause	DebugAreaView		Pause
 {0, plural, one{# warning} other{# warnings}}	ChatNavigatorView		{0, plural, one{# warning} other{# warnings}}
-Chat Settings	ChatSettingsWindow		Chat Settings
 Add Files to Project	MainWindow		Add Files to Project
 New Conversation	ChatNavigatorView		New Conversation
 Branch: %branch%, %ahead% ahead and %behind% behind %upstream%	SourceControlNavigatorView		Branch: %branch%, %ahead% ahead and %behind% behind %upstream%
@@ -310,7 +306,7 @@ The request failed: %error%	ChatNavigatorView		The request failed: %error%
 Reading the history…	InspectorView		Reading the history…
 %assistant% declined this request (%category%).	ChatNavigatorView		%assistant% declined this request (%category%).
 Find:	FindBar		Find:
-No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY.	ChatNavigatorView		No API key is configured. Set one in View > Chat Settings… or export ANTHROPIC_API_KEY.
+No API key is configured. Set one in View > Settings… > Chat or export ANTHROPIC_API_KEY.	ChatNavigatorView		No API key is configured. Set one in View > Settings… > Chat or export ANTHROPIC_API_KEY.
 Project File Exists	MainWindow		Project File Exists
 Arguments, one per line:	SchemeEditorWindow		Arguments, one per line:
 Libraries:	ProjectEditorView		Libraries:
@@ -369,7 +365,7 @@ git is not installed	SourceControlNavigatorView		git is not installed
 Add Files to Project…	ProjectNavigatorView		Add Files to Project…
 Change to %path%: applied	ChatNavigatorView		Change to %path%: applied
 Read %path% (outside the project)	ChatNavigatorView		Read %path% (outside the project)
-The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Chat Settings…, or start a new conversation.	ChatNavigatorView		The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Chat Settings…, or start a new conversation.
+The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Settings… > Chat, or start a new conversation.	ChatNavigatorView		The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Settings… > Chat, or start a new conversation.
 In the project's documents	InspectorView		In the project's documents
 Add…	ChatSettingsWindow		Add…
 Unknown	InspectorView		Unknown
@@ -470,7 +466,7 @@ Remove	ChatSettingsWindow		Remove
 %assistant% is replying…	ChatNavigatorView		%assistant% is replying…
 Symbols	DocumentView	Pop-up menu of the symbols in the file	Symbols
 Chat	NavigatorView	Navigator tab tooltip	Chat
-The key you typed is stored when you click OK in Chat Settings.	ChatEndpointWindow		The key you typed is stored when you click OK in Chat Settings.
+The key you typed is stored when you click OK in Settings.	ChatEndpointWindow		The key you typed is stored when you click OK in Settings.
 git is not installed; install it with \"pkgman install git\".	SourceControlNavigatorView		git is not installed; install it with \"pkgman install git\".
 Type	InspectorView		Type
 Cut	MainWindow		Cut
@@ -535,7 +531,6 @@ The unsaved changes were discarded, but the change was made against them, so it 
 \"%name%\" is not a valid file name.	MainWindow		\"%name%\" is not a valid file name.
 API key:	ChatEndpointWindow		API key:
 Setting	ProjectEditorView		Setting
-Cancel	ChatSettingsWindow		Cancel
 Ask the endpoint which models it offers; they replace the list	ChatEndpointWindow		Ask the endpoint which models it offers; they replace the list
 Find	MainWindow	Menu title	Find
 Stop	MainWindow	Product menu item: stop the program, build or tests	Stop
@@ -652,3 +647,17 @@ Process ignored SIGTERM; killed.	MainWindow		Process ignored SIGTERM; killed.
 Step Out	MainWindow		Step Out
 Show Inspector	MainWindow		Show Inspector
 Open…	MainWindow		Open…
+Settings	SettingsWindow		Settings
+Editor	SettingsWindow		Editor
+Chat	SettingsWindow		Chat
+OK	SettingsWindow		OK
+Cancel	SettingsWindow		Cancel
+Font:	EditorSettingsView		Font:
+Style:	EditorSettingsView		Style:
+Size:	EditorSettingsView		Size:
+Show a column marker after column:	EditorSettingsView		Show a column marker after column:
+Highlight the current line	EditorSettingsView		Highlight the current line
+System fixed font (%family%)	EditorSettingsView		System fixed font (%family%)
+System size (%size%)	EditorSettingsView		System size (%size%)
+Settings…	MainWindow		Settings…
+Could not create the Settings window.	MainWindow		Could not create the Settings window.
