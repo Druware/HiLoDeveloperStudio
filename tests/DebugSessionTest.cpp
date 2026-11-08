@@ -338,6 +338,45 @@ DebugSessionTest::TestBreakpointNotifications()
 }
 
 
+// The condition is always one quoted MI argument, so that spaces, quotes
+// and a leading minus survive; gdb reports it back as "cond".
+void
+DebugSessionTest::TestBreakpointConditions()
+{
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("-break-insert -c \"i > 3\" /x/main.cpp:12"),
+		DebugSession::BreakInsertCommand("/x/main.cpp", 12, "i > 3"));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("-break-insert -c \"-1\" \"/x/My App/a.cpp:3\""),
+		DebugSession::BreakInsertCommand("/x/My App/a.cpp", 3, "-1"));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("-break-insert -c \"strcmp(name, \\\"a\\\\b\\\") == 0\" "
+			"/x/main.cpp:5"),
+		DebugSession::BreakInsertCommand("/x/main.cpp", 5,
+			"strcmp(name, \"a\\b\") == 0"));
+	CPPUNIT_ASSERT_EQUAL(std::string("-break-insert /x/main.cpp:12"),
+		DebugSession::BreakInsertCommand("/x/main.cpp", 12, ""));
+
+	CPPUNIT_ASSERT_EQUAL(std::string("-break-condition 4 \"count == 10\""),
+		DebugSession::BreakConditionCommand(4, "count == 10"));
+	CPPUNIT_ASSERT_EQUAL(std::string("-break-condition 4"),
+		DebugSession::BreakConditionCommand(4, ""));
+
+	DebugSession session;
+	std::vector<DebugEvent> events = Feed(session, {
+		"^done,bkpt={number=\"1\",type=\"breakpoint\","
+			"fullname=\"/x/main.cpp\",line=\"12\",cond=\"i > 3\"}",
+		"=breakpoint-modified,bkpt={number=\"1\","
+			"fullname=\"/x/main.cpp\",line=\"12\"}"
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("i > 3"),
+		events[0].breakpoint.condition);
+	// The modification removed the condition.
+	CPPUNIT_ASSERT_EQUAL(size_t(1), session.Breakpoints().size());
+	CPPUNIT_ASSERT(session.Breakpoints()[0].condition.empty());
+}
+
+
 void
 DebugSessionTest::TestCommands()
 {
@@ -771,6 +810,9 @@ DebugSessionTest::suite()
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
 		"BreakpointNotifications",
 		&DebugSessionTest::TestBreakpointNotifications));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
+		"BreakpointConditions",
+		&DebugSessionTest::TestBreakpointConditions));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("Commands",
 		&DebugSessionTest::TestCommands));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(

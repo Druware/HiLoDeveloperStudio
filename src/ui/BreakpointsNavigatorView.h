@@ -18,7 +18,9 @@ class BreakpointItem;
 
 
 // The Breakpoints navigator. Selecting an item posts kMsgBreakpointSelected
-// to the window; Delete or Backspace posts kMsgDeleteBreakpoint.
+// to the window; Delete or Backspace posts kMsgDeleteBreakpoint; a
+// double-click posts kMsgEditBreakpointCondition. A right-click offers
+// Edit Condition... and Delete Breakpoint.
 class BreakpointsNavigatorView : public BGroupView {
 public:
 								BreakpointsNavigatorView();

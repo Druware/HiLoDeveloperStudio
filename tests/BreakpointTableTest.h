@@ -21,6 +21,10 @@ public:
 			void				TestSetLinesAndRemove();
 			void				TestClearOnlyOpenProject();
 			void				TestAddAndStored();
+			void				TestConditions();
+			void				TestConditionsFollowLines();
+			void				TestMovedLineRule();
+			void				TestTidyCondition();
 			void				TestDisplayPathInside();
 			void				TestDisplayPathOutside();
 			void				TestDisplayPathDirectoryForms();

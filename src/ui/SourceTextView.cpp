@@ -16,6 +16,7 @@
 #include <string.h>
 #include <string>
 
+#include "BreakpointTable.h"
 #include "DocumentView.h"
 #include "GutterView.h"
 #include "ProjectSearch.h"
@@ -741,13 +742,9 @@ SourceTextView::_ShiftBreakpoints(int32 firstLine, int32 lineDelta)
 
 	std::set<int32> shifted;
 	for (int32 line : fBreakpointLines) {
-		const int32 index = line - 1;
-		if (index > firstLine) {
-			if (lineDelta < 0 && index <= firstLine - lineDelta)
-				continue;
-			line += lineDelta;
-		}
-		shifted.insert(line);
+		int32_t moved;
+		if (HiLo::MovedBreakpointLine(line, firstLine, lineDelta, moved))
+			shifted.insert(moved);
 	}
 	if (shifted == fBreakpointLines)
 		return;
@@ -756,7 +753,7 @@ SourceTextView::_ShiftBreakpoints(int32 firstLine, int32 lineDelta)
 	if (fGutter != NULL)
 		fGutter->Invalidate();
 	if (fDocument != NULL)
-		fDocument->BreakpointsMoved();
+		fDocument->BreakpointsMoved(firstLine, lineDelta);
 }
 
 

@@ -237,6 +237,115 @@ BreakpointTableTest::TestDisplayPathOutside()
 
 
 void
+BreakpointTableTest::TestConditions()
+{
+	BreakpointTable table;
+	table.SetProject(kHiLoProject);
+	// Only a breakpoint can have a condition.
+	CPPUNIT_ASSERT(!table.SetCondition(kAppMain, 8, "argc > 1"));
+	CPPUNIT_ASSERT(table.LinesFor(kAppMain).empty());
+
+	table.Set(kAppMain, 8);
+	CPPUNIT_ASSERT(table.ConditionFor(kAppMain, 8).empty());
+	CPPUNIT_ASSERT(table.SetCondition(kAppMain, 8, "  argc > 1\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string("argc > 1"),
+		table.ConditionFor(kAppMain, 8));
+	// Setting the breakpoint again keeps its condition.
+	table.Set(kAppMain, 8);
+	CPPUNIT_ASSERT_EQUAL(std::string("argc > 1"),
+		table.ConditionFor(kAppMain, 8));
+
+	const std::vector<SourceBreakpoint> all = table.All();
+	CPPUNIT_ASSERT_EQUAL(size_t(1), all.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("argc > 1"), all[0].condition);
+
+	// Stored and added back, as the settings do.
+	BreakpointTable copy;
+	for (const SourceBreakpoint& breakpoint : table.Stored())
+		copy.Add(breakpoint);
+	copy.SetProject(kHiLoProject);
+	CPPUNIT_ASSERT_EQUAL(std::string("argc > 1"),
+		copy.ConditionFor(kAppMain, 8));
+
+	// An empty condition stops always again; removing forgets it.
+	CPPUNIT_ASSERT(table.SetCondition(kAppMain, 8, ""));
+	CPPUNIT_ASSERT(table.ConditionFor(kAppMain, 8).empty());
+	table.SetCondition(kAppMain, 8, "argc > 1");
+	table.Remove(kAppMain, 8);
+	table.Set(kAppMain, 8);
+	CPPUNIT_ASSERT(table.ConditionFor(kAppMain, 8).empty());
+}
+
+
+// Edits move conditions with their lines; SetLines() keeps those of the
+// lines that stay.
+void
+BreakpointTableTest::TestConditionsFollowLines()
+{
+	BreakpointTable table;
+	table.SetProject(kHiLoProject);
+	table.SetLines(kAppMain, Lines({ 3, 10, 20 }));
+	table.SetCondition(kAppMain, 10, "i == 4");
+	table.SetCondition(kAppMain, 20, "done");
+
+	// Two lines inserted in line 5 (0-based 4).
+	table.MoveLines(kAppMain, 4, 2);
+	CPPUNIT_ASSERT(Lines({ 3, 12, 22 }) == table.LinesFor(kAppMain));
+	CPPUNIT_ASSERT_EQUAL(std::string("i == 4"),
+		table.ConditionFor(kAppMain, 12));
+	CPPUNIT_ASSERT(table.ConditionFor(kAppMain, 10).empty());
+
+	// Lines 11 to 13 (0-based 10 to 12) joined to line 11: 12 is gone.
+	table.MoveLines(kAppMain, 10, -2);
+	CPPUNIT_ASSERT(Lines({ 3, 20 }) == table.LinesFor(kAppMain));
+	CPPUNIT_ASSERT_EQUAL(std::string("done"),
+		table.ConditionFor(kAppMain, 20));
+
+	table.SetLines(kAppMain, Lines({ 20, 30 }));
+	CPPUNIT_ASSERT_EQUAL(std::string("done"),
+		table.ConditionFor(kAppMain, 20));
+	CPPUNIT_ASSERT(table.ConditionFor(kAppMain, 30).empty());
+
+	// Another file and no breakpoints at all are left alone.
+	table.MoveLines(kHelloMain, 0, 5);
+	CPPUNIT_ASSERT(table.LinesFor(kHelloMain).empty());
+	CPPUNIT_ASSERT(Lines({ 20, 30 }) == table.LinesFor(kAppMain));
+}
+
+
+// The rule SourceTextView moves its marks by.
+void
+BreakpointTableTest::TestMovedLineRule()
+{
+	int32_t moved;
+	// At or before the edited line nothing moves.
+	CPPUNIT_ASSERT(MovedBreakpointLine(5, 4, 3, moved));
+	CPPUNIT_ASSERT_EQUAL((int32_t)5, moved);
+	CPPUNIT_ASSERT(MovedBreakpointLine(5, 4, -3, moved));
+	CPPUNIT_ASSERT_EQUAL((int32_t)5, moved);
+	// After it, lines move by the delta.
+	CPPUNIT_ASSERT(MovedBreakpointLine(6, 4, 3, moved));
+	CPPUNIT_ASSERT_EQUAL((int32_t)9, moved);
+	// Removed lines take their breakpoints along.
+	CPPUNIT_ASSERT(!MovedBreakpointLine(6, 4, -2, moved));
+	CPPUNIT_ASSERT(!MovedBreakpointLine(7, 4, -2, moved));
+	CPPUNIT_ASSERT(MovedBreakpointLine(8, 4, -2, moved));
+	CPPUNIT_ASSERT_EQUAL((int32_t)6, moved);
+}
+
+
+void
+BreakpointTableTest::TestTidyCondition()
+{
+	CPPUNIT_ASSERT_EQUAL(std::string("a > 1 && b"),
+		TidyBreakpointCondition("\t a > 1\n&& b \r\n"));
+	CPPUNIT_ASSERT_EQUAL(std::string(), TidyBreakpointCondition(" \n\t"));
+	CPPUNIT_ASSERT_EQUAL(std::string("s == \"x  y\""),
+		TidyBreakpointCondition("s == \"x  y\""));
+}
+
+
+void
 BreakpointTableTest::TestDisplayPathDirectoryForms()
 {
 	CPPUNIT_ASSERT_EQUAL(std::string("src/app/main.cpp"),
@@ -265,6 +374,15 @@ BreakpointTableTest::suite()
 		&BreakpointTableTest::TestClearOnlyOpenProject));
 	suite->addTest(new CppUnit::TestCaller<BreakpointTableTest>(
 		"AddAndStored", &BreakpointTableTest::TestAddAndStored));
+	suite->addTest(new CppUnit::TestCaller<BreakpointTableTest>(
+		"Conditions", &BreakpointTableTest::TestConditions));
+	suite->addTest(new CppUnit::TestCaller<BreakpointTableTest>(
+		"ConditionsFollowLines",
+		&BreakpointTableTest::TestConditionsFollowLines));
+	suite->addTest(new CppUnit::TestCaller<BreakpointTableTest>(
+		"MovedLineRule", &BreakpointTableTest::TestMovedLineRule));
+	suite->addTest(new CppUnit::TestCaller<BreakpointTableTest>(
+		"TidyCondition", &BreakpointTableTest::TestTidyCondition));
 	suite->addTest(new CppUnit::TestCaller<BreakpointTableTest>(
 		"DisplayPathInside", &BreakpointTableTest::TestDisplayPathInside));
 	suite->addTest(new CppUnit::TestCaller<BreakpointTableTest>(

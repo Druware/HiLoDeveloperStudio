@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	744151176
+1	English	x-vnd.Druware-HiLo	3699900816
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
@@ -661,3 +661,11 @@ System fixed font (%family%)	EditorSettingsView		System fixed font (%family%)
 System size (%size%)	EditorSettingsView		System size (%size%)
 Settings…	MainWindow		Settings…
 Could not create the Settings window.	MainWindow		Could not create the Settings window.
+Condition for %location%	MainWindow		Condition for %location%
+Stop only when:	MainWindow		Stop only when:
+%location% when %condition%	BreakpointItem	A conditional breakpoint: \"src/main.cpp:8 when count > 3\"	%location% when %condition%
+Edit Condition…	BreakpointsNavigatorView		Edit Condition…
+Delete Breakpoint	BreakpointsNavigatorView		Delete Breakpoint
+Edit Condition…	GutterView		Edit Condition…
+Add Conditional Breakpoint…	GutterView		Add Conditional Breakpoint…
+Delete Breakpoint	GutterView		Delete Breakpoint

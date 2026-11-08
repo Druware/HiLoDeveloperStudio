@@ -130,8 +130,10 @@ public:
 			void				TextChanged();
 			void				CaretMoved();
 			void				EditorScrolled();
-			void				BreakpointsMoved();
-									// All called by the text view.
+			void				BreakpointsMoved(int32 firstLine,
+									int32 lineDelta);
+									// All called by the text view; see
+									// HiLo::MovedBreakpointLine().
 
 private:
 			// One git process at a time: file info finds the repository

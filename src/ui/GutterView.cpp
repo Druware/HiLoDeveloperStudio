@@ -6,9 +6,12 @@
 
 #include "GutterView.h"
 
+#include <Catalog.h>
 #include <ControlLook.h>
 #include <Font.h>
 #include <LayoutUtils.h>
+#include <MenuItem.h>
+#include <PopUpMenu.h>
 #include <String.h>
 #include <Window.h>
 #include <algorithm>
@@ -18,6 +21,10 @@
 #include "Messages.h"
 #include "SourceTextView.h"
 #include "SyntaxTheme.h"
+
+
+#undef B_TRANSLATION_CONTEXT
+#define B_TRANSLATION_CONTEXT "GutterView"
 
 
 static const int32 kMinDigits = 3;
@@ -164,16 +171,27 @@ GutterView::MouseDown(BPoint where)
 	if (line >= fTextView->NumberedLineCount())
 		return;
 
-	// The breakpoint column toggles a breakpoint; the window owns them.
+	// The secondary button shows the line's breakpoint menu anywhere in the
+	// gutter, the primary one toggles a breakpoint in the breakpoint
+	// column; the window owns them.
 	DocumentView* document = fTextView->Document();
+	const bool hasFile = document != NULL && document->CurrentPath() != NULL
+		&& Window() != NULL;
+	int32 buttons = 0;
+	if (Window() != NULL && Window()->CurrentMessage() != NULL)
+		Window()->CurrentMessage()->FindInt32("buttons", &buttons);
+	if ((buttons & B_SECONDARY_MOUSE_BUTTON) != 0) {
+		if (hasFile)
+			_ShowBreakpointMenu(document->CurrentPath(), line + 1, where);
+		return;
+	}
 	if (where.x < kBreakpointColumnWidth) {
-		if (document != NULL && document->CurrentPath() != NULL
-			&& Window() != NULL) {
-			BMessage message(kMsgToggleBreakpoint);
-			message.AddString("path", document->CurrentPath());
-			message.AddInt32("line", line + 1);
-			Window()->PostMessage(&message);
-		}
+		if (!hasFile)
+			return;
+		BMessage message(kMsgToggleBreakpoint);
+		message.AddString("path", document->CurrentPath());
+		message.AddInt32("line", line + 1);
+		Window()->PostMessage(&message);
 		return;
 	}
 
@@ -216,6 +234,41 @@ GutterView::LinesChanged()
 		InvalidateLayout();
 	}
 	Invalidate();
+}
+
+
+// Edit Condition... and Delete Breakpoint for a line with a breakpoint, Add
+// Conditional Breakpoint... for one without.
+void
+GutterView::_ShowBreakpointMenu(const char* path, int32 line, BPoint where)
+{
+	BPopUpMenu* menu = new (std::nothrow) BPopUpMenu("breakpoint", false,
+		false);
+	if (menu == NULL)
+		return;
+
+	const bool exists = fTextView->BreakpointLines().count(line) > 0;
+	BMessage* edit = new (std::nothrow) BMessage(kMsgEditBreakpointCondition);
+	if (edit != NULL) {
+		edit->AddString("path", path);
+		edit->AddInt32("line", line);
+		edit->AddBool("add", !exists);
+	}
+	menu->AddItem(new (std::nothrow) BMenuItem(exists
+		? B_TRANSLATE("Edit Condition" B_UTF8_ELLIPSIS)
+		: B_TRANSLATE("Add Conditional Breakpoint" B_UTF8_ELLIPSIS), edit));
+	if (exists) {
+		BMessage* remove = new (std::nothrow) BMessage(kMsgDeleteBreakpoint);
+		if (remove != NULL) {
+			remove->AddString("path", path);
+			remove->AddInt32("line", line);
+		}
+		menu->AddItem(new (std::nothrow) BMenuItem(
+			B_TRANSLATE("Delete Breakpoint"), remove));
+	}
+	menu->SetTargetForItems(Window());
+	menu->SetAsyncAutoDestruct(true);
+	menu->Go(ConvertToScreen(where), true, false, true);
 }
 
 

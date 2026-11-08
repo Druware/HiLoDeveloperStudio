@@ -26,6 +26,8 @@ public:
 			struct Breakpoint {
 				BString			path;
 				int32			line;
+				BString			condition;
+					// Empty to stop always.
 			};
 
 			void				SetProject(const char* projectFile);
@@ -38,9 +40,19 @@ public:
 			void				SetLines(const char* path,
 									const std::set<int32>& lines);
 									// Replaces the file's lines; an empty
-									// set removes them all.
+									// set removes them all. Lines that stay
+									// keep their conditions.
+			void				MoveLines(const char* path, int32 firstLine,
+									int32 lineDelta);
+									// After an edit, with their conditions
+									// (HiLo::MovedBreakpointLine()).
 			std::set<int32>		LinesFor(const char* path) const;
 									// The file's lines; empty for none.
+			bool				SetCondition(const char* path, int32 line,
+									const char* condition);
+									// False without a breakpoint there.
+			BString				ConditionFor(const char* path,
+									int32 line) const;
 			std::vector<Breakpoint> All() const;
 									// Sorted by path, then line.
 			void				Clear();
@@ -52,11 +64,15 @@ public:
 									// by the archive's, in Save()'s format;
 									// the selected project stays.
 			status_t			Save(BMessage& archive) const;
-									// Repeated "project" and "path" strings
-									// and "line" int32s, one triple per
-									// breakpoint of every project. An
-									// archive without "project" strings
-									// (1.0.1-alpha) loads with no project.
+									// Repeated "project", "path" and
+									// "condition" strings and "line"
+									// int32s, one of each per breakpoint
+									// of every project. An archive without
+									// "project" strings (1.0.1-alpha) loads
+									// with no project, one without
+									// "condition" strings (before
+									// conditional breakpoints) without
+									// conditions.
 
 private:
 			HiLo::BreakpointTable fTable;

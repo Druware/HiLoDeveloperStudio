@@ -12,6 +12,7 @@
 static const char* const kFieldProject = "project";
 static const char* const kFieldPath = "path";
 static const char* const kFieldLine = "line";
+static const char* const kFieldCondition = "condition";
 
 
 void
@@ -50,11 +51,34 @@ BreakpointStore::SetLines(const char* path, const std::set<int32>& lines)
 }
 
 
+void
+BreakpointStore::MoveLines(const char* path, int32 firstLine,
+	int32 lineDelta)
+{
+	fTable.MoveLines(path, firstLine, lineDelta);
+}
+
+
 std::set<int32>
 BreakpointStore::LinesFor(const char* path) const
 {
 	const std::set<int32_t> lines = fTable.LinesFor(path);
 	return std::set<int32>(lines.begin(), lines.end());
+}
+
+
+bool
+BreakpointStore::SetCondition(const char* path, int32 line,
+	const char* condition)
+{
+	return fTable.SetCondition(path, line, condition != NULL ? condition : "");
+}
+
+
+BString
+BreakpointStore::ConditionFor(const char* path, int32 line) const
+{
+	return BString(fTable.ConditionFor(path, line).c_str());
 }
 
 
@@ -66,6 +90,7 @@ BreakpointStore::All() const
 		Breakpoint breakpoint;
 		breakpoint.path = source.path.c_str();
 		breakpoint.line = source.line;
+		breakpoint.condition = source.condition.c_str();
 		breakpoints.push_back(breakpoint);
 	}
 	return breakpoints;
@@ -90,6 +115,7 @@ BreakpointStore::Load(const BMessage& archive)
 	fTable.SetProject(project);
 
 	const bool hasProjects = archive.HasString(kFieldProject);
+	const bool hasConditions = archive.HasString(kFieldCondition);
 	const char* path;
 	for (int32 i = 0; archive.FindString(kFieldPath, i, &path) == B_OK; i++) {
 		HiLo::SourceBreakpoint breakpoint;
@@ -99,10 +125,14 @@ BreakpointStore::Load(const BMessage& archive)
 		const char* projectFile = "";
 		if (status == B_OK && hasProjects)
 			status = archive.FindString(kFieldProject, i, &projectFile);
+		const char* condition = "";
+		if (status == B_OK && hasConditions)
+			status = archive.FindString(kFieldCondition, i, &condition);
 		if (status != B_OK)
 			return status;
 		breakpoint.project = projectFile;
 		breakpoint.line = line;
+		breakpoint.condition = condition;
 		fTable.Add(breakpoint);
 	}
 	return B_OK;
@@ -120,6 +150,10 @@ BreakpointStore::Save(BMessage& archive) const
 			status = archive.AddString(kFieldPath, breakpoint.path.c_str());
 		if (status == B_OK)
 			status = archive.AddInt32(kFieldLine, breakpoint.line);
+		if (status == B_OK) {
+			status = archive.AddString(kFieldCondition,
+				breakpoint.condition.c_str());
+		}
 		if (status != B_OK)
 			return status;
 	}

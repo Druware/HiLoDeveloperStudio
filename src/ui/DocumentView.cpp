@@ -969,15 +969,18 @@ DocumentView::EditorScrolled()
 }
 
 
-// Edits moved or removed breakpoints; the window keeps the store in step.
+// Edits moved or removed breakpoints; the window keeps the store in step,
+// conditions included.
 void
-DocumentView::BreakpointsMoved()
+DocumentView::BreakpointsMoved(int32 firstLine, int32 lineDelta)
 {
 	if (Window() == NULL || CurrentPath() == NULL)
 		return;
 
 	BMessage message(kMsgBreakpointsMoved);
 	message.AddString("path", CurrentPath());
+	message.AddInt32("first_line", firstLine);
+	message.AddInt32("delta", lineDelta);
 	for (int32 line : fTextView->BreakpointLines())
 		message.AddInt32("line", line);
 	Window()->PostMessage(&message);

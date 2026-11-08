@@ -706,6 +706,14 @@ MainWindow::MessageReceived(BMessage* message)
 			const char* path;
 			if (message->FindString("path", &path) != B_OK)
 				break;
+			// The shift moves the conditions; the lines then make sure the
+			// store has exactly the editor's.
+			int32 firstLine;
+			int32 delta;
+			if (message->FindInt32("first_line", &firstLine) == B_OK
+				&& message->FindInt32("delta", &delta) == B_OK) {
+				fBreakpoints.MoveLines(path, firstLine, delta);
+			}
 			std::set<int32> lines;
 			int32 line;
 			for (int32 i = 0; message->FindInt32("line", i, &line) == B_OK;
@@ -716,6 +724,18 @@ MainWindow::MessageReceived(BMessage* message)
 			_RefreshBreakpoints();
 			break;
 		}
+
+		case kMsgEditBreakpointCondition:
+			_EditBreakpointCondition(message->GetString("path", ""),
+				message->GetInt32("line", 0),
+				message->GetBool("add", false));
+			break;
+
+		case kMsgSetBreakpointCondition:
+			_SetBreakpointCondition(message->GetString("path", ""),
+				message->GetInt32("line", 0), message->GetString("name", ""),
+				message->GetBool("add", false));
+			break;
 
 		case kMsgBreakpointSelected:
 			_SelectBreakpoint(message->GetInt32("index", -1));
@@ -2202,8 +2222,11 @@ MainWindow::_UseProjectFile(const char* path)
 		= fBreakpoints.All();
 	fProjectFilePath = path;
 	fBreakpoints.SetProject(path);
-	for (const BreakpointStore::Breakpoint& breakpoint : breakpoints)
+	for (const BreakpointStore::Breakpoint& breakpoint : breakpoints) {
 		fBreakpoints.Set(breakpoint.path.String(), breakpoint.line);
+		fBreakpoints.SetCondition(breakpoint.path.String(), breakpoint.line,
+			breakpoint.condition.String());
+	}
 	_RefreshBreakpoints();
 
 	SetProjectFileType(path);
@@ -2933,6 +2956,71 @@ MainWindow::_DeleteAllBreakpoints()
 }
 
 
+// add: the line may have no breakpoint yet; it gets one only with OK.
+void
+MainWindow::_EditBreakpointCondition(const char* path, int32 line, bool add)
+{
+	if (path[0] == '\0' || line < 1)
+		return;
+	const bool exists = fBreakpoints.LinesFor(path).count(line) > 0;
+	if (!exists && !add)
+		return;
+
+	BMessage message(kMsgSetBreakpointCondition);
+	message.AddString("path", path);
+	message.AddInt32("line", line);
+	message.AddBool("add", add);
+
+	BString title(B_TRANSLATE("Condition for %location%"));
+	BString location(HiLo::BreakpointDisplayPath(path,
+		fProject.directory).c_str());
+	location << ":" << line;
+	title.ReplaceFirst("%location%", location.String());
+	NamePromptWindow* window = new (std::nothrow) NamePromptWindow(
+		title.String(), B_TRANSLATE("Stop only when:"), message,
+		BMessenger(this), fBreakpoints.ConditionFor(path, line).String(),
+		true);
+	if (window != NULL)
+		window->Show();
+}
+
+
+// A running debugger gets the new condition at once: a new breakpoint with
+// it, or the condition of the breakpoint it has there.
+void
+MainWindow::_SetBreakpointCondition(const char* path, int32 line,
+	const char* condition, bool add)
+{
+	if (path[0] == '\0' || line < 1)
+		return;
+	bool added = false;
+	if (fBreakpoints.LinesFor(path).count(line) == 0) {
+		if (!add)
+			return;
+		fBreakpoints.Set(path, line);
+		added = true;
+	}
+	fBreakpoints.SetCondition(path, line, condition);
+	_RefreshBreakpoints();
+	if (!fDebugging)
+		return;
+
+	const std::string tidy = fBreakpoints.ConditionFor(path, line).String();
+	if (added) {
+		_SendDebugCommand(
+			HiLo::DebugSession::BreakInsertCommand(path, line, tidy));
+		return;
+	}
+	for (const HiLo::Breakpoint& breakpoint
+			: fDebugSession.Breakpoints()) {
+		if (breakpoint.line == line && SameFile(breakpoint.file, path)) {
+			_SendDebugCommand(HiLo::DebugSession::BreakConditionCommand(
+				breakpoint.number, tidy));
+		}
+	}
+}
+
+
 // Shows the open project's breakpoints in the navigator and the open
 // documents.
 void
@@ -2969,6 +3057,8 @@ MainWindow::_RefreshBreakpoints()
 		for (const BreakpointStore::Breakpoint& breakpoint
 				: fBreakpoints.All()) {
 			merged.Set(breakpoint.path.String(), breakpoint.line);
+			merged.SetCondition(breakpoint.path.String(), breakpoint.line,
+				breakpoint.condition.String());
 		}
 		status = merged.Save(archive);
 	} else
@@ -3058,7 +3148,8 @@ MainWindow::_StartDebugging()
 		_SendDebugCommand(setup);
 	for (const BreakpointStore::Breakpoint& breakpoint : fBreakpoints.All()) {
 		_SendDebugCommand(HiLo::DebugSession::BreakInsertCommand(
-			breakpoint.path.String(), breakpoint.line));
+			breakpoint.path.String(), breakpoint.line,
+			breakpoint.condition.String()));
 	}
 	_SendDebugCommand(HiLo::DebugSession::RunCommand());
 

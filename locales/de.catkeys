@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	744151176
+1	German	x-vnd.Druware-HiLo	3699900816
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -661,3 +661,11 @@ System fixed font (%family%)	EditorSettingsView		Feste Systemschrift (%family%)
 System size (%size%)	EditorSettingsView		Systemgröße (%size%)
 Settings…	MainWindow		Einstellungen …
 Could not create the Settings window.	MainWindow		Das Fenster \"Einstellungen\" konnte nicht angelegt werden.
+Condition for %location%	MainWindow		Bedingung für %location%
+Stop only when:	MainWindow		Nur anhalten, wenn:
+%location% when %condition%	BreakpointItem	A conditional breakpoint: \"src/main.cpp:8 when count > 3\"	%location% wenn %condition%
+Edit Condition…	BreakpointsNavigatorView		Bedingung bearbeiten …
+Delete Breakpoint	BreakpointsNavigatorView		Haltepunkt löschen
+Edit Condition…	GutterView		Bedingung bearbeiten …
+Add Conditional Breakpoint…	GutterView		Bedingten Haltepunkt hinzufügen …
+Delete Breakpoint	GutterView		Haltepunkt löschen

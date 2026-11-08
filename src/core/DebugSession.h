@@ -27,6 +27,8 @@ struct Breakpoint {
 	int32_t			line = 0;
 	// gdb's breakpoint number; 0 until gdb confirms the breakpoint.
 	int32_t			number = 0;
+	// As gdb reports it ("cond"); empty without one.
+	std::string		condition;
 };
 
 
@@ -176,9 +178,17 @@ public:
 									// asynchronous mode and confirmation
 									// off.
 	static	std::string			BreakInsertCommand(const std::string& file,
-									int32_t line);
+									int32_t line,
+									const std::string& condition = "");
 									// -break-insert at the 1-based line
-									// of file, quoted as MI needs it.
+									// of file, quoted as MI needs it,
+									// with -c and the condition unless it
+									// is empty.
+	static	std::string			BreakConditionCommand(int32_t number,
+									const std::string& condition);
+									// -break-condition of gdb's breakpoint
+									// number; an empty condition removes
+									// it.
 	static	std::string			BreakDeleteCommand(int32_t number);
 									// -break-delete of gdb's breakpoint
 									// number (Breakpoint::number).

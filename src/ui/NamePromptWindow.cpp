@@ -50,15 +50,18 @@ FieldKeyFilter(BMessage* message, BHandler** target, BMessageFilter*)
 
 
 NamePromptWindow::NamePromptWindow(const char* title, const char* label,
-	const BMessage& message, BMessenger target)
+	const BMessage& message, BMessenger target, const char* text,
+	bool allowEmpty)
 	:
 	BWindow(BRect(200, 200, 560, 300), title, B_TITLED_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS
 			| B_NOT_ZOOMABLE | B_NOT_RESIZABLE),
 	fMessage(message),
-	fTarget(target)
+	fTarget(target),
+	fAllowEmpty(allowEmpty)
 {
-	fNameControl = new (std::nothrow) BTextControl("name", label, "", NULL);
+	fNameControl = new (std::nothrow) BTextControl("name", label,
+		text != NULL ? text : "", NULL);
 	fNameControl->TextView()->AddFilter(new (std::nothrow) BMessageFilter(
 		B_KEY_DOWN, &FieldKeyFilter));
 	fNameControl->SetExplicitMinSize(BSize(300, B_SIZE_UNSET));
@@ -80,6 +83,7 @@ NamePromptWindow::NamePromptWindow(const char* title, const char* label,
 	SetDefaultButton(okButton);
 	CenterOnScreen();
 	fNameControl->MakeFocus(true);
+	fNameControl->TextView()->SelectAll();
 }
 
 
@@ -89,7 +93,7 @@ NamePromptWindow::MessageReceived(BMessage* message)
 	switch (message->what) {
 		case kMsgPromptOK:
 		{
-			if (fNameControl->Text()[0] == '\0')
+			if (fNameControl->Text()[0] == '\0' && !fAllowEmpty)
 				break;
 			BMessage reply(fMessage);
 			reply.AddString("name", fNameControl->Text());

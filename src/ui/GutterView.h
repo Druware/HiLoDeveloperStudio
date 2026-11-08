@@ -33,6 +33,8 @@ public:
 									// adapts the width to it.
 
 private:
+			void				_ShowBreakpointMenu(const char* path,
+									int32 line, BPoint where);
 			float				_Width() const;
 
 			SourceTextView*		fTextView;

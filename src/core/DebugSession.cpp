@@ -32,6 +32,20 @@ MakeEvent(DebugEvent::Kind kind)
 }
 
 
+// An MI C string: in quotes, with quotes and backslashes escaped.
+static std::string
+QuotedString(const std::string& text)
+{
+	std::string quoted = "\"";
+	for (char c : text) {
+		if (c == '"' || c == '\\')
+			quoted += '\\';
+		quoted += c;
+	}
+	return quoted + "\"";
+}
+
+
 // Quotes an MI command parameter when it contains characters that would
 // otherwise split or end it.
 static std::string
@@ -40,13 +54,7 @@ QuoteParameter(const std::string& parameter)
 	if (parameter.find_first_of(" \t\"\\") == std::string::npos)
 		return parameter;
 
-	std::string quoted = "\"";
-	for (char c : parameter) {
-		if (c == '"' || c == '\\')
-			quoted += '\\';
-		quoted += c;
-	}
-	return quoted + "\"";
+	return QuotedString(parameter);
 }
 
 
@@ -112,6 +120,7 @@ BreakpointFrom(const MiValue& tuple)
 	breakpoint.number = ToInt(tuple.String("number", "0"));
 	breakpoint.file = tuple.String("fullname", tuple.String("file").c_str());
 	breakpoint.line = ToInt(tuple.String("line", "0"));
+	breakpoint.condition = tuple.String("cond");
 	return breakpoint;
 }
 
@@ -147,10 +156,25 @@ DebugSession::SetupCommands()
 
 
 std::string
-DebugSession::BreakInsertCommand(const std::string& file, int32_t line)
+DebugSession::BreakInsertCommand(const std::string& file, int32_t line,
+	const std::string& condition)
 {
-	return "-break-insert " + QuoteParameter(file + ":"
-		+ std::to_string(line));
+	std::string command = "-break-insert ";
+	// Always quoted: a condition such as "-1" must not read as an option.
+	if (!condition.empty())
+		command += "-c " + QuotedString(condition) + " ";
+	return command + QuoteParameter(file + ":" + std::to_string(line));
+}
+
+
+std::string
+DebugSession::BreakConditionCommand(int32_t number,
+	const std::string& condition)
+{
+	std::string command = "-break-condition " + std::to_string(number);
+	if (!condition.empty())
+		command += " " + QuotedString(condition);
+	return command;
 }
 
 

@@ -170,6 +170,11 @@ private:
 			void				_DeleteBreakpoint(const char* path,
 									int32 line);
 			void				_DeleteAllBreakpoints();
+			void				_EditBreakpointCondition(const char* path,
+									int32 line, bool add);
+			void				_SetBreakpointCondition(const char* path,
+									int32 line, const char* condition,
+									bool add);
 			void				_ShowBreakpoints();
 			void				_RefreshBreakpoints();
 			void				_SelectBreakpoint(int32 index);

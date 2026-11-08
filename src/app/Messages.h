@@ -153,7 +153,16 @@ enum {
 		// string "path", int32 "line" (1-based)
 	kMsgDeleteAllBreakpoints	= 'dABk',
 	kMsgBreakpointsMoved		= 'mBrk',
-		// string "path", int32 "line" (1-based, repeated)
+		// string "path", int32 "line" (1-based, repeated), int32
+		// "first_line" and "delta" (the edit, as for
+		// HiLo::MovedBreakpointLine(), so that conditions move along)
+	kMsgEditBreakpointCondition	= 'eBkC',
+		// string "path", int32 "line" (1-based), optional bool "add" (set
+		// the breakpoint with the condition if there is none): asks for
+		// the condition
+	kMsgSetBreakpointCondition	= 'sBkC',
+		// string "path", int32 "line", string "name" (the condition, empty
+		// for none), optional bool "add"
 	kMsgBreakpointSelected		= 'sBrk',
 		// int32 "index"
 	kMsgConsoleInput			= 'cInp',

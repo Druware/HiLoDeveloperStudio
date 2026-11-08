@@ -19,6 +19,7 @@ public:
 			void				TestStatesFramesAndVariables();
 			void				TestExitsAndErrors();
 			void				TestBreakpointNotifications();
+			void				TestBreakpointConditions();
 			void				TestCommands();
 			void				TestLaunchesSchemeProgram();
 			void				TestInferiorPid();
