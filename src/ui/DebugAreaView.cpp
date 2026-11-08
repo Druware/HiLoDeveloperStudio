@@ -13,8 +13,10 @@
 #include <Font.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
+#include <MenuItem.h>
 #include <MessageFilter.h>
 #include <OutlineListView.h>
+#include <PopUpMenu.h>
 #include <ScrollBar.h>
 #include <ScrollView.h>
 #include <SplitView.h>
@@ -25,6 +27,7 @@
 #include <TextControl.h>
 #include <TextView.h>
 #include <Window.h>
+#include <algorithm>
 #include <image.h>
 #include <new>
 #include <stdlib.h>
@@ -47,6 +50,7 @@ enum {
 
 enum {
 	kVariablesTab = 0,
+	kWatchesTab,
 	kThreadsTab,
 	kRegistersTab
 };
@@ -61,12 +65,24 @@ enum {
 enum {
 	kMsgTerminalRestart		= 'dtRs',
 	kMsgReadPressed			= 'dIRd',
-	kMsgRegisterInvoked		= 'dIRg'
+	kMsgRegisterInvoked		= 'dIRg',
+	kMsgAddWatchPressed		= 'dWAd',
+	kMsgRemoveWatchPressed	= 'dWRm',
+	kMsgWatchSelected		= 'dWSl'
 };
 
 
 // The bytes in a row of the memory dump.
 static const size_t kMemoryBytesPerLine = 16;
+
+
+static BString
+NumberText(int32 number)
+{
+	BString text;
+	text << number;
+	return text;
+}
 
 
 static const char* const kTerminalSignature
@@ -80,37 +96,77 @@ static const char* const kSetScrollBarSymbol
 typedef void (*SetScrollBarFunction)(void* termView, BScrollBar* scrollBar);
 
 
-// A row of the Variables pane and the gdb variable object behind it.
+// A row of the Variables or Watches pane and the gdb variable object behind
+// it.
 class VariableItem : public BStringItem {
 public:
 								VariableItem(const char* text, uint32 level,
-									bool expanded, const char* object);
+									bool expanded, const char* object,
+									const char* name, int32 watchIndex,
+									bool more = false);
 
 			const BString&		Object() const;
+			bool				IsMore() const;
+									// The row after the children shown of
+									// Object(), which has more.
+			const BString&		Name() const;
+									// The local's or member's name, or the
+									// watch expression.
+			int32				WatchIndex() const;
+									// Of the watch expression of a root row
+									// of the Watches pane, else -1.
 
 private:
 			BString				fObject;
+			BString				fName;
+			int32				fWatchIndex;
+			bool				fMore;
 };
 
 
-// The Variables pane: tells the window when a row is expanded or
-// collapsed, so that the members are fetched from gdb.
+// The Variables or the Watches pane: tells the window when a row is
+// expanded or collapsed, so that the members are fetched from gdb, and
+// when a more row is clicked or Enter is pressed on it. A local of the
+// Variables pane can be added to the watches from its context menu; a
+// watch is removed from its own, or with Delete or Backspace.
 class VariablesView : public BOutlineListView {
 public:
-								VariablesView();
+								VariablesView(const char* name, bool watches);
+
+	virtual	void				KeyDown(const char* bytes, int32 numBytes);
+	virtual	void				MouseDown(BPoint where);
+
+			int32				SelectedWatch();
+									// The watch index of the root of the
+									// selected row, or -1.
 
 protected:
 	virtual	void				ExpandOrCollapse(BListItem* item,
 									bool expand);
+
+private:
+			bool				_ShowMore(BListItem* item);
+
+			bool				fWatches;
 };
 
 
 VariableItem::VariableItem(const char* text, uint32 level, bool expanded,
-	const char* object)
+	const char* object, const char* name, int32 watchIndex, bool more)
 	:
 	BStringItem(text, level, expanded),
-	fObject(object)
+	fObject(object),
+	fName(name),
+	fWatchIndex(watchIndex),
+	fMore(more)
 {
+}
+
+
+bool
+VariableItem::IsMore() const
+{
+	return fMore;
 }
 
 
@@ -121,10 +177,125 @@ VariableItem::Object() const
 }
 
 
-VariablesView::VariablesView()
-	:
-	BOutlineListView("variables")
+const BString&
+VariableItem::Name() const
 {
+	return fName;
+}
+
+
+int32
+VariableItem::WatchIndex() const
+{
+	return fWatchIndex;
+}
+
+
+VariablesView::VariablesView(const char* name, bool watches)
+	:
+	BOutlineListView(name),
+	fWatches(watches)
+{
+}
+
+
+void
+VariablesView::KeyDown(const char* bytes, int32 numBytes)
+{
+	if (bytes[0] == B_ENTER && _ShowMore(ItemAt(CurrentSelection())))
+		return;
+
+	const int32 watch = SelectedWatch();
+	if (!fWatches || (bytes[0] != B_DELETE && bytes[0] != B_BACKSPACE)
+		|| watch < 0 || Window() == NULL) {
+		BOutlineListView::KeyDown(bytes, numBytes);
+		return;
+	}
+
+	BMessage message(kMsgRemoveWatch);
+	message.AddInt32("index", watch);
+	Window()->PostMessage(&message);
+}
+
+
+// The secondary button selects the row and shows its menu: Add to Watches
+// for a local, Remove Watch for a watch.
+void
+VariablesView::MouseDown(BPoint where)
+{
+	int32 buttons = 0;
+	if (Window() != NULL && Window()->CurrentMessage() != NULL)
+		Window()->CurrentMessage()->FindInt32("buttons", &buttons);
+	if ((buttons & B_SECONDARY_MOUSE_BUTTON) == 0) {
+		if (!_ShowMore(ItemAt(IndexOf(where))))
+			BOutlineListView::MouseDown(where);
+		return;
+	}
+
+	const int32 index = IndexOf(where);
+	VariableItem* item = dynamic_cast<VariableItem*>(ItemAt(index));
+	if (item == NULL || item->IsMore())
+		return;
+	Select(index);
+
+	BMessage* message = NULL;
+	const char* label = NULL;
+	if (fWatches) {
+		const int32 watch = SelectedWatch();
+		if (watch < 0)
+			return;
+		message = new (std::nothrow) BMessage(kMsgRemoveWatch);
+		if (message != NULL)
+			message->AddInt32("index", watch);
+		label = B_TRANSLATE("Remove Watch");
+	} else {
+		// Members have no expression of their own here.
+		if (item->OutlineLevel() != 0 || item->Name().IsEmpty())
+			return;
+		message = new (std::nothrow) BMessage(kMsgAddWatch);
+		if (message != NULL)
+			message->AddString("expression", item->Name());
+		label = B_TRANSLATE("Add to Watches");
+	}
+
+	BPopUpMenu* menu = new (std::nothrow) BPopUpMenu("variable", false,
+		false);
+	if (menu == NULL) {
+		delete message;
+		return;
+	}
+	menu->AddItem(new (std::nothrow) BMenuItem(label, message));
+	menu->SetTargetForItems(Window());
+	menu->SetAsyncAutoDestruct(true);
+	menu->Go(ConvertToScreen(where), true, false, true);
+}
+
+
+// A more row asks the window for the next children; true when the item was
+// one.
+bool
+VariablesView::_ShowMore(BListItem* item)
+{
+	VariableItem* row = dynamic_cast<VariableItem*>(item);
+	if (row == NULL || !row->IsMore())
+		return false;
+	if (Window() != NULL) {
+		BMessage message(kMsgDebugShowMore);
+		message.AddString("object", row->Object());
+		Window()->PostMessage(&message);
+	}
+	return true;
+}
+
+
+int32
+VariablesView::SelectedWatch()
+{
+	BListItem* item = ItemAt(CurrentSelection());
+	while (item != NULL && item->OutlineLevel() > 0)
+		item = Superitem(item);
+	VariableItem* root = dynamic_cast<VariableItem*>(item);
+	return root != NULL ? root->WatchIndex() : -1;
 }
 
 
@@ -258,6 +429,122 @@ TabContent(const char* name, BView* view)
 		.SetInsets(B_USE_HALF_ITEM_INSETS)
 		.Add(view);
 	return group;
+}
+
+
+// Fills an outline with the rows, keeping the scroll position and the
+// selected row. The root rows of the Watches pane are numbered as the
+// watch expressions.
+static void
+FillVariables(BOutlineListView* view,
+	const std::vector<HiLo::Variable>& variables, bool watches)
+{
+	BScrollBar* scrollBar = view->ScrollBar(B_VERTICAL);
+	const float scroll = scrollBar != NULL ? scrollBar->Value() : 0;
+	BString selected;
+	int32 selectedWatch = -1;
+	VariableItem* current = dynamic_cast<VariableItem*>(
+		view->ItemAt(view->CurrentSelection()));
+	if (current != NULL) {
+		selected = current->Object();
+		selectedWatch = current->WatchIndex();
+	}
+
+	// From the last row of the full list: removing a row also deletes the
+	// rows below it.
+	for (int32 i = view->FullListCountItems() - 1; i >= 0; i--)
+		delete view->RemoveItem(i);
+
+	VariableItem* select = NULL;
+	int32 watchIndex = 0;
+	for (const HiLo::Variable& variable : variables) {
+		if (variable.more) {
+			BString label;
+			if (!variable.loaded)
+				label = B_TRANSLATE("Loading…");
+			else {
+				const int32 next = std::min(HiLo::kVariableChildPage,
+					variable.childCount - variable.shownChildren);
+				label = B_TRANSLATE_COMMENT("Show %count% more (%shown% of "
+					"%total%)…", "Variables and Watches tabs: the row "
+					"after the elements shown of a large array");
+				label.ReplaceFirst("%count%", NumberText(next).String());
+				label.ReplaceFirst("%shown%",
+					NumberText(variable.shownChildren).String());
+				label.ReplaceFirst("%total%",
+					NumberText(variable.childCount).String());
+			}
+			VariableItem* item = new (std::nothrow) VariableItem(
+				label.String(), variable.depth, false,
+				variable.object.c_str(), "", -1, true);
+			if (item != NULL && !view->AddItem(item))
+				delete item;
+			continue;
+		}
+
+		BString label(variable.name.c_str());
+		if (watches && variable.failed) {
+			label << " \xE2\x80\x94 " << B_TRANSLATE_COMMENT(
+				"cannot be evaluated here", "Watches tab: gdb cannot evaluate "
+				"the expression at this stop");
+		} else if (!variable.value.empty() || !variable.type.empty())
+			label << " = " << variable.value.c_str();
+		if (!variable.type.empty())
+			label << "  (" << variable.type.c_str() << ")";
+		const int32 watch = watches && variable.depth == 0
+			? watchIndex++ : -1;
+		// Rows are added in display order: AddItem() places each under the
+		// row before it of a lower level.
+		VariableItem* item = new (std::nothrow) VariableItem(label.String(),
+			variable.depth, variable.expandable && variable.expanded,
+			variable.object.c_str(), variable.name.c_str(), watch);
+		if (item == NULL || !view->AddItem(item)) {
+			delete item;
+			continue;
+		}
+		if ((!selected.IsEmpty() && selected == variable.object.c_str())
+			|| (selected.IsEmpty() && watch >= 0 && watch == selectedWatch))
+			select = item;
+
+		// Until its members are fetched, a placeholder gives the row its
+		// latch.
+		if (variable.expandable && !variable.loaded) {
+			BStringItem* loading = new (std::nothrow) BStringItem(
+				B_TRANSLATE("Loading…"), variable.depth + 1);
+			if (loading != NULL && !view->AddItem(loading))
+				delete loading;
+		}
+	}
+
+	if (select != NULL && view->IndexOf(select) >= 0)
+		view->Select(view->IndexOf(select));
+	if (scrollBar != NULL)
+		scrollBar->SetValue(scroll);
+}
+
+
+// Enter in the Watches tab's field adds the expression typed, as Add does,
+// and clears the field.
+static filter_result
+WatchKeyFilter(BMessage* message, BHandler** target, BMessageFilter*)
+{
+	const char* bytes;
+	if (message->FindString("bytes", &bytes) != B_OK || bytes[0] != B_ENTER)
+		return B_DISPATCH_MESSAGE;
+
+	BTextView* textView = dynamic_cast<BTextView*>(*target);
+	if (textView == NULL || textView->Window() == NULL)
+		return B_DISPATCH_MESSAGE;
+
+	BString expression(textView->Text());
+	expression.Trim();
+	if (!expression.IsEmpty()) {
+		BMessage add(kMsgAddWatch);
+		add.AddString("expression", expression);
+		textView->Window()->PostMessage(&add);
+		textView->SetText("");
+	}
+	return B_SKIP_MESSAGE;
 }
 
 
@@ -606,12 +893,43 @@ DebugAreaView::DebugAreaView()
 		B_TRANSLATE_COMMENT("Clear", "Debug area button: clear the console"),
 		kMsgClearConsole, height);
 
-	fVariablesView = new (std::nothrow) VariablesView();
+	fVariablesView = new (std::nothrow) VariablesView("variables", false);
 	fVariablesView->SetExplicitMinSize(BSize(120, 60));
 	fVariablesView->SetExplicitMaxSize(
 		BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
 	BScrollView* variablesScroll = new (std::nothrow) BScrollView(
 		"variablesScroll", fVariablesView, 0, true, true, B_FANCY_BORDER);
+
+	fWatchesView = new (std::nothrow) VariablesView("watches", true);
+	fWatchesView->SetExplicitMinSize(BSize(120, 60));
+	fWatchesView->SetExplicitMaxSize(
+		BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
+	fWatchesView->SetSelectionMessage(
+		new (std::nothrow) BMessage(kMsgWatchSelected));
+	BScrollView* watchesScroll = new (std::nothrow) BScrollView(
+		"watchesScroll", fWatchesView, 0, true, true, B_FANCY_BORDER);
+	fWatchControl = new (std::nothrow) BTextControl("watchExpression",
+		B_TRANSLATE("Watch:"), "", NULL);
+	fWatchControl->SetToolTip(B_TRANSLATE("A variable or an expression, "
+		"such as count, rect.Width() or buffer[i]"));
+	fWatchControl->TextView()->AddFilter(new (std::nothrow) BMessageFilter(
+		B_KEY_DOWN, &WatchKeyFilter));
+	fAddWatchButton = new (std::nothrow) BButton("addWatch",
+		B_TRANSLATE_COMMENT("Add", "Watches tab: add the expression typed"),
+		new (std::nothrow) BMessage(kMsgAddWatchPressed));
+	fRemoveWatchButton = new (std::nothrow) BButton("removeWatch",
+		B_TRANSLATE_COMMENT("Remove", "Watches tab: remove the selected "
+			"watch"), new (std::nothrow) BMessage(kMsgRemoveWatchPressed));
+	BGroupView* watchesTab = new (std::nothrow) BGroupView("watchesTab",
+		B_VERTICAL, B_USE_HALF_ITEM_SPACING);
+	BLayoutBuilder::Group<>(watchesTab)
+		.SetInsets(B_USE_HALF_ITEM_INSETS)
+		.Add(watchesScroll)
+		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
+			.Add(fWatchControl)
+			.Add(fAddWatchButton)
+			.Add(fRemoveWatchButton)
+		.End();
 
 	fConsoleView = new (std::nothrow) BTextView("console");
 	// A non-wrapping text view reports its longest line as its minimum
@@ -672,6 +990,8 @@ DebugAreaView::DebugAreaView()
 	fStateTabs = NewTabView("stateTabs");
 	fStateTabs->AddTab(TabContent("variablesTab", variablesScroll));
 	fStateTabs->TabAt(kVariablesTab)->SetLabel(B_TRANSLATE("Variables"));
+	fStateTabs->AddTab(watchesTab);
+	fStateTabs->TabAt(kWatchesTab)->SetLabel(B_TRANSLATE("Watches"));
 	fStateTabs->AddTab(TabContent("threadsTab", threadsScroll));
 	fStateTabs->TabAt(kThreadsTab)->SetLabel(B_TRANSLATE("Threads"));
 	fStateTabs->AddTab(TabContent("registersTab", registersScroll));
@@ -759,6 +1079,7 @@ DebugAreaView::DebugAreaView()
 		.Add(fTabView);
 
 	SetPaused(false);
+	_UpdateWatchButtons();
 }
 
 
@@ -772,6 +1093,9 @@ DebugAreaView::AttachedToWindow()
 	fRegistersView->SetTarget(this);
 	fAddressControl->SetTarget(this);
 	fReadButton->SetTarget(this);
+	fWatchesView->SetTarget(this);
+	fAddWatchButton->SetTarget(this);
+	fRemoveWatchButton->SetTarget(this);
 }
 
 
@@ -785,6 +1109,26 @@ DebugAreaView::MessageReceived(BMessage* message)
 
 		case kMsgTerminalRestart:
 			fTerminal->Restart();
+			break;
+
+		case kMsgAddWatchPressed:
+			_AddWatch();
+			break;
+
+		case kMsgRemoveWatchPressed:
+		{
+			const int32 watch = static_cast<VariablesView*>(fWatchesView)
+				->SelectedWatch();
+			if (watch < 0 || Window() == NULL)
+				break;
+			BMessage remove(kMsgRemoveWatch);
+			remove.AddInt32("index", watch);
+			Window()->PostMessage(&remove);
+			break;
+		}
+
+		case kMsgWatchSelected:
+			_UpdateWatchButtons();
 			break;
 
 		// gdb reads "$rsp" as the register's value, so the memory shown is
@@ -848,47 +1192,7 @@ DebugAreaView::ConsoleText() const
 void
 DebugAreaView::SetVariables(const std::vector<HiLo::Variable>& variables)
 {
-	BScrollBar* scrollBar = fVariablesView->ScrollBar(B_VERTICAL);
-	const float scroll = scrollBar != NULL ? scrollBar->Value() : 0;
-	BString selected;
-	VariableItem* current = dynamic_cast<VariableItem*>(
-		fVariablesView->ItemAt(fVariablesView->CurrentSelection()));
-	if (current != NULL)
-		selected = current->Object();
-
-	ClearVariables();
-	VariableItem* select = NULL;
-	for (const HiLo::Variable& variable : variables) {
-		BString label;
-		label << variable.name.c_str() << " = " << variable.value.c_str();
-		if (!variable.type.empty())
-			label << "  (" << variable.type.c_str() << ")";
-		// Rows are added in display order: AddItem() places each under the
-		// row before it of a lower level.
-		VariableItem* item = new (std::nothrow) VariableItem(label.String(),
-			variable.depth, variable.expandable && variable.expanded,
-			variable.object.c_str());
-		if (item == NULL || !fVariablesView->AddItem(item)) {
-			delete item;
-			continue;
-		}
-		if (!selected.IsEmpty() && selected == variable.object.c_str())
-			select = item;
-
-		// Until its members are fetched, a placeholder gives the row its
-		// latch.
-		if (variable.expandable && !variable.loaded) {
-			BStringItem* loading = new (std::nothrow) BStringItem(
-				B_TRANSLATE("Loading…"), variable.depth + 1);
-			if (loading != NULL && !fVariablesView->AddItem(loading))
-				delete loading;
-		}
-	}
-
-	if (select != NULL && fVariablesView->IndexOf(select) >= 0)
-		fVariablesView->Select(fVariablesView->IndexOf(select));
-	if (scrollBar != NULL)
-		scrollBar->SetValue(scroll);
+	FillVariables(fVariablesView, variables, false);
 }
 
 
@@ -899,6 +1203,23 @@ DebugAreaView::ClearVariables()
 	// rows below it.
 	for (int32 i = fVariablesView->FullListCountItems() - 1; i >= 0; i--)
 		delete fVariablesView->RemoveItem(i);
+}
+
+
+void
+DebugAreaView::SetWatches(const std::vector<HiLo::Variable>& watches)
+{
+	FillVariables(fWatchesView, watches, true);
+	_UpdateWatchButtons();
+}
+
+
+void
+DebugAreaView::ShowWatches()
+{
+	fTabView->Select(kDebugTab);
+	fStateTabs->Select(kWatchesTab);
+	fWatchControl->MakeFocus(true);
 }
 
 
@@ -1033,6 +1354,29 @@ DebugAreaView::SetTerminalDirectory(const char* directory)
 	fTerminal->SetDirectory(directory);
 	if (fTabView->Selection() == kTerminalTab)
 		fTerminal->Start();
+}
+
+
+void
+DebugAreaView::_AddWatch()
+{
+	BString expression(fWatchControl->Text());
+	expression.Trim();
+	if (expression.IsEmpty() || Window() == NULL)
+		return;
+
+	BMessage add(kMsgAddWatch);
+	add.AddString("expression", expression);
+	Window()->PostMessage(&add);
+	fWatchControl->SetText("");
+}
+
+
+void
+DebugAreaView::_UpdateWatchButtons()
+{
+	fRemoveWatchButton->SetEnabled(
+		static_cast<VariablesView*>(fWatchesView)->SelectedWatch() >= 0);
 }
 
 

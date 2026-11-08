@@ -188,6 +188,14 @@ enum {
 		// int32 "index"
 	kMsgDebugExpandVariable		= 'dVar',
 		// string "object" (gdb variable object), bool "expanded"
+	kMsgDebugShowMore			= 'dMor',
+		// string "object": the next children of a large object, from the
+		// row after those shown
+	kMsgAddWatch				= 'aWch',
+		// string "expression"; without it, from Debug > Add Selection to
+		// Watches, the current editor's selection
+	kMsgRemoveWatch				= 'rWch',
+		// int32 "index", of the watch expression
 	kMsgDebugStopTimeout		= 'dTmo',
 	kMsgOpenFileAtLine			= 'oFaL',
 		// string "path" (absolute), int32 "line" (1-based), optional int32

@@ -664,10 +664,139 @@ VariableTreeTest::TestFailures()
 }
 
 
+// As for watch expressions: a failed root is marked and asked for again;
+// the others are left alone.
+void
+VariableTreeTest::TestRetryFailed()
+{
+	VariableTree tree;
+	VarRequests requests;
+	tree.Reset("main@1", requests);
+	tree.SetLocals({ Local("nosuch", ""), Local("point", "") }, requests);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), requests.create.size());
+	tree.RootFailed(requests.create[0].first);
+	VarRequests more;
+	tree.RootCreated(requests.create[1].first, Created(kCreatePoint,
+		"point"), more);
+	CPPUNIT_ASSERT_EQUAL(std::string("nosuch = \npoint = {...} +?\n"),
+		Describe(tree));
+	CPPUNIT_ASSERT(tree.Rows()[0].failed);
+	CPPUNIT_ASSERT(!tree.Rows()[1].failed);
+
+	VarRequests retry;
+	tree.RetryFailed(retry);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), retry.create.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("nosuch"), retry.create[0].second);
+	// Pending again: not a row until gdb answers.
+	CPPUNIT_ASSERT_EQUAL(std::string("point = {...} +?\n"), Describe(tree));
+
+	VarRequests none;
+	tree.RootCreated(retry.create[0].first, Created(kCreateCircle,
+		"nosuch"), none);
+	CPPUNIT_ASSERT_EQUAL(std::string("nosuch = {...} +?\npoint = {...} +?\n"),
+		Describe(tree));
+	VarRequests nothing;
+	tree.RetryFailed(nothing);
+	CPPUNIT_ASSERT(nothing.create.empty());
+}
+
+
+// The elements from to to of an int array object var1, as gdb lists them.
+static std::vector<VarObject>
+Elements(int32_t from, int32_t to)
+{
+	std::vector<VarObject> elements;
+	for (int32_t i = from; i < to; i++) {
+		VarObject element;
+		element.name = "var1." + std::to_string(i);
+		element.expression = std::to_string(i);
+		element.type = "int";
+		element.value = std::to_string(i * 10);
+		elements.push_back(element);
+	}
+	return elements;
+}
+
+
+// An array of 250 elements shows 100 at a time, followed by a more row
+// until all are shown; a smaller object is listed whole as before.
+void
+VariableTreeTest::TestPagedChildren()
+{
+	VariableTree tree;
+	VarRequests requests;
+	tree.Reset("main@1", requests);
+	tree.SetLocals({ Local("numbers", "int [250]") }, requests);
+	VarObject array;
+	array.name = "var1";
+	array.type = "int [250]";
+	array.value = "[250]";
+	array.childCount = 250;
+	VarRequests none;
+	tree.RootCreated(requests.create[0].first, array, none);
+
+	VarRequests expand = Expand(tree, "var1");
+	CPPUNIT_ASSERT(expand.list.empty());
+	CPPUNIT_ASSERT_EQUAL(size_t(1), expand.listRange.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("var1"), expand.listRange[0].object);
+	CPPUNIT_ASSERT_EQUAL((int32_t)0, expand.listRange[0].from);
+	CPPUNIT_ASSERT_EQUAL((int32_t)100, expand.listRange[0].to);
+
+	tree.SetChildren("var1", Elements(0, 100), none, 0);
+	std::vector<Variable> rows = tree.Rows();
+	CPPUNIT_ASSERT_EQUAL(size_t(102), rows.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("[99]"), rows[100].name);
+	CPPUNIT_ASSERT(rows[101].more);
+	CPPUNIT_ASSERT(rows[101].loaded);
+	CPPUNIT_ASSERT_EQUAL(std::string("var1"), rows[101].object);
+	CPPUNIT_ASSERT_EQUAL((int32_t)1, rows[101].depth);
+	CPPUNIT_ASSERT_EQUAL((int32_t)100, rows[101].shownChildren);
+	CPPUNIT_ASSERT_EQUAL((int32_t)250, rows[101].childCount);
+
+	VarRequests more;
+	tree.ShowMore("var1", more);
+	CPPUNIT_ASSERT_EQUAL(size_t(1), more.listRange.size());
+	CPPUNIT_ASSERT_EQUAL((int32_t)100, more.listRange[0].from);
+	CPPUNIT_ASSERT_EQUAL((int32_t)200, more.listRange[0].to);
+	// Loading: shown as such, and not asked for twice.
+	CPPUNIT_ASSERT(!tree.Rows()[101].loaded);
+	VarRequests twice;
+	tree.ShowMore("var1", twice);
+	CPPUNIT_ASSERT(twice.listRange.empty());
+
+	// The next ones follow the first, the last page is short.
+	tree.SetChildren("var1", Elements(100, 200), none, 100);
+	CPPUNIT_ASSERT_EQUAL(size_t(202), tree.Rows().size());
+	CPPUNIT_ASSERT_EQUAL(std::string("[0]"), tree.Rows()[1].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("[100]"), tree.Rows()[101].name);
+	VarRequests last;
+	tree.ShowMore("var1", last);
+	CPPUNIT_ASSERT_EQUAL((int32_t)200, last.listRange[0].from);
+	CPPUNIT_ASSERT_EQUAL((int32_t)250, last.listRange[0].to);
+	tree.SetChildren("var1", Elements(200, 250), none, 200);
+	rows = tree.Rows();
+	CPPUNIT_ASSERT_EQUAL(size_t(251), rows.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("2490"), rows[250].value);
+	CPPUNIT_ASSERT(!rows[250].more);
+	VarRequests done;
+	tree.ShowMore("var1", done);
+	CPPUNIT_ASSERT(done.listRange.empty());
+
+	// A collapse and an expansion keep what was fetched.
+	CPPUNIT_ASSERT(Expand(tree, "var1", false).listRange.empty());
+	CPPUNIT_ASSERT(Expand(tree, "var1").listRange.empty());
+	CPPUNIT_ASSERT_EQUAL(size_t(251), tree.Rows().size());
+}
+
+
 CppUnit::Test*
 VariableTreeTest::suite()
 {
 	CppUnit::TestSuite* suite = new CppUnit::TestSuite("VariableTreeTest");
+	suite->addTest(new CppUnit::TestCaller<VariableTreeTest>("RetryFailed",
+		&VariableTreeTest::TestRetryFailed));
+	suite->addTest(new CppUnit::TestCaller<VariableTreeTest>(
+		"PagedChildren", &VariableTreeTest::TestPagedChildren));
 	suite->addTest(new CppUnit::TestCaller<VariableTreeTest>("ParseReplies",
 		&VariableTreeTest::TestParseReplies));
 	suite->addTest(new CppUnit::TestCaller<VariableTreeTest>(

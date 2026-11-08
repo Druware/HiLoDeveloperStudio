@@ -24,6 +24,8 @@ public:
 			void				TestLaunchesSchemeProgram();
 			void				TestInferiorPid();
 			void				TestVariableObjects();
+			void				TestWatches();
+			void				TestPagedChildren();
 			void				TestThreads();
 			void				TestRegisters();
 			void				TestMemory();

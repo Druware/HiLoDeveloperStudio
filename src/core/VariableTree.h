@@ -20,6 +20,12 @@ namespace HiLo {
 struct MiValue;
 
 
+// The children of an object with more than this many are fetched this many
+// at a time, so that a large array neither makes gdb list all of it nor
+// fills the pane with all of it.
+const int32_t kVariableChildPage = 100;
+
+
 // A row of the Variables pane: a local of the selected frame or, below it,
 // a member, base class or element, in display order.
 struct Variable {
@@ -35,6 +41,17 @@ struct Variable {
 	bool			expanded = false;
 	// The members are known (and follow the row when expanded).
 	bool			loaded = false;
+	// A root whose object gdb could not make: a local with its simple
+	// value, or a watch expression it cannot evaluate at this stop.
+	bool			failed = false;
+	// The row after the children fetched so far of an object that has
+	// more: object is that object (for VariableTree::ShowMore()), name,
+	// type and value are empty, loaded is false while the next ones are
+	// being fetched.
+	bool			more = false;
+	// A more row: the children shown and the object's number of children.
+	int32_t			shownChildren = 0;
+	int32_t			childCount = 0;
 };
 
 
@@ -77,21 +94,35 @@ std::vector<VarChange> ParseVarUpdate(const MiValue& results);
 bool			IsAccessPseudoChild(const VarObject& object);
 
 
+// Children of an object from index from up to, not including, to.
+struct VarRange {
+	std::string		object;
+	int32_t			from = 0;
+	int32_t			to = 0;
+};
+
+
 // What the tree needs from gdb next.
 struct VarRequests {
 	// Roots to create: the tree's id of the root and its expression.
 	std::vector<std::pair<int32_t, std::string>> create;
-	// Objects whose children to list.
+	// Objects whose children to list, all of them.
 	std::vector<std::string> list;
+	// Objects with more than kVariableChildPage children: the next ones to
+	// list.
+	std::vector<VarRange> listRange;
 	// Objects to delete (with their children).
 	std::vector<std::string> remove;
 };
 
 
 // The variable objects of the selected frame's locals and the members
-// fetched so far.
+// fetched so far. A second tree holds the watch expressions, which are
+// given to SetLocals() as locals without a type.
 //
-// Members are fetched when a row is expanded. The pseudo-children public,
+// Members are fetched when a row is expanded, of an object with more than
+// kVariableChildPage the first that many; a more row then asks for the
+// next ones (ShowMore()). The pseudo-children public,
 // private and protected are fetched with their parent and left out of the
 // rows: their members show directly under the object, as in Xcode, while
 // base classes stay rows of their own, as gdb reports them.
@@ -123,14 +154,23 @@ public:
 			void				RootCreated(int32_t id,
 									const VarObject& object,
 									VarRequests& requests);
-			// The local stays a row with its simple value, not expandable.
+			// The local stays a row with its simple value, not expandable,
+			// marked as failed.
 			void				RootFailed(int32_t id);
+			// Asks again for the objects of the roots that failed: a watch
+			// expression may be valid at the next stop in the same frame.
+			void				RetryFailed(VarRequests& requests);
 
-			// The members gdb listed for parent (VarRequests::list), in
-			// place of any before; access groups and rows expanded before
+			// The members gdb listed for parent (VarRequests::list, or
+			// listRange from from), in place of any before, or after them
+			// when from is not 0; access groups and rows expanded before
 			// ask for their own members.
 			void				SetChildren(const std::string& parent,
 									const std::vector<VarObject>& children,
+									VarRequests& requests, int32_t from = 0);
+			// The user asked for the next children of the object, from its
+			// more row; nothing while they are being fetched.
+			void				ShowMore(const std::string& object,
 									VarRequests& requests);
 			// The object shows no members.
 			void				ChildrenFailed(const std::string& parent);
@@ -178,10 +218,16 @@ private:
 				bool			loaded = false;
 				bool			listing = false;
 				bool			expanded = false;
+				// The children fetched, of a paged object the next one's
+				// index.
+				int32_t			listed = 0;
 			};
 
 			void				_Create(Root& root, VarRequests& requests);
 			void				_List(Node& node, VarRequests& requests);
+			bool				_HasMore(const Node& node) const;
+			void				_AddMoreRow(const Node& node, int32_t depth,
+									std::vector<Variable>& rows) const;
 			void				_RemoveNode(const std::string& name);
 			void				_RemoveChildren(Node& node);
 			bool				_IsPseudo(const Node& node) const;

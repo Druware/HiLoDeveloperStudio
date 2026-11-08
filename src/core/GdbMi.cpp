@@ -6,6 +6,8 @@
 
 #include "GdbMi.h"
 
+#include <utility>
+
 
 namespace HiLo {
 
@@ -143,7 +145,9 @@ MiParser::ParseResultList(std::vector<MiResult>& out)
 		MiResult result;
 		if (!ParseResult(result))
 			return false;
-		out.push_back(result);
+		// Moved: a copy would copy everything below it again, at every
+		// level, which made the children of a large array take seconds.
+		out.push_back(std::move(result));
 		if (_Peek() != ',')
 			return true;
 		fPosition++;
@@ -197,7 +201,7 @@ MiParser::_ParseList(MiValue& out)
 			MiValue value;
 			if (!ParseValue(value))
 				return false;
-			out.values.push_back(value);
+			out.values.push_back(std::move(value));
 			if (_Peek() != ',')
 				break;
 			fPosition++;
@@ -318,7 +322,7 @@ ParseMiLine(const std::string& line, MiRecord& out)
 		record.results.type = MiValue::Type::Tuple;
 		record.text = text;
 	}
-	out = record;
+	out = std::move(record);
 	return true;
 }
 

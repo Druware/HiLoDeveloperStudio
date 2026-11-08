@@ -23,6 +23,8 @@ public:
 			void				TestFramesRememberExpansion();
 			void				TestScopeAndTypeChanges();
 			void				TestFailures();
+			void				TestRetryFailed();
+			void				TestPagedChildren();
 
 	static	CppUnit::Test*		suite();
 };

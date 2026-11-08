@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	3699900816
+1	English	x-vnd.Druware-HiLo	2549238140
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
@@ -669,3 +669,13 @@ Delete Breakpoint	BreakpointsNavigatorView		Delete Breakpoint
 Edit Condition…	GutterView		Edit Condition…
 Add Conditional Breakpoint…	GutterView		Add Conditional Breakpoint…
 Delete Breakpoint	GutterView		Delete Breakpoint
+Watches	DebugAreaView		Watches
+Watch:	DebugAreaView		Watch:
+A variable or an expression, such as count, rect.Width() or buffer[i]	DebugAreaView		A variable or an expression, such as count, rect.Width() or buffer[i]
+Add	DebugAreaView	Watches tab: add the expression typed	Add
+Remove	DebugAreaView	Watches tab: remove the selected watch	Remove
+Remove Watch	DebugAreaView		Remove Watch
+Add to Watches	DebugAreaView		Add to Watches
+Add Selection to Watches	MainWindow		Add Selection to Watches
+cannot be evaluated here	DebugAreaView	Watches tab: gdb cannot evaluate the expression at this stop	cannot be evaluated here
+Show %count% more (%shown% of %total%)…	DebugAreaView	Variables and Watches tabs: the row after the elements shown of a large array	Show %count% more (%shown% of %total%)…

@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	3699900816
+1	German	x-vnd.Druware-HiLo	2549238140
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -669,3 +669,13 @@ Delete Breakpoint	BreakpointsNavigatorView		Haltepunkt löschen
 Edit Condition…	GutterView		Bedingung bearbeiten …
 Add Conditional Breakpoint…	GutterView		Bedingten Haltepunkt hinzufügen …
 Delete Breakpoint	GutterView		Haltepunkt löschen
+Watches	DebugAreaView		Überwachung
+Watch:	DebugAreaView		Überwachen:
+A variable or an expression, such as count, rect.Width() or buffer[i]	DebugAreaView		Eine Variable oder ein Ausdruck, etwa count, rect.Width() oder buffer[i]
+Add	DebugAreaView	Watches tab: add the expression typed	Hinzufügen
+Remove	DebugAreaView	Watches tab: remove the selected watch	Entfernen
+Remove Watch	DebugAreaView		Überwachung entfernen
+Add to Watches	DebugAreaView		Zur Überwachung hinzufügen
+Add Selection to Watches	MainWindow		Auswahl zur Überwachung hinzufügen
+cannot be evaluated here	DebugAreaView	Watches tab: gdb cannot evaluate the expression at this stop	hier nicht auswertbar
+Show %count% more (%shown% of %total%)…	DebugAreaView	Variables and Watches tabs: the row after the elements shown of a large array	%count% weitere zeigen (%shown% von %total%) …

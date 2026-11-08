@@ -44,6 +44,10 @@ static const char* const kFieldCollapsedGroups = "collapsed_groups";
 static const char* const kFieldProject = "project";
 static const char* const kFieldGroup = "group";
 static const char* const kFieldName = "name";
+static const char* const kFieldWatches = "watches";
+	// One message per project: its "project" file and its watch
+	// expressions as repeated "expression" strings, in order.
+static const char* const kFieldExpression = "expression";
 static const char* const kFieldChatModel = "chat_model";
 static const char* const kFieldChatEndpoint = "chat_endpoint";
 static const char* const kFieldChatEndpoints = "chat_endpoints";
@@ -194,6 +198,22 @@ Settings::Load()
 		if (!groups.empty())
 			fCollapsedGroups[projectFile] = groups;
 	}
+	fWatches.clear();
+	for (int32 i = 0; archive.FindMessage(kFieldWatches, i, &project)
+			== B_OK; i++) {
+		const char* projectFile = project.GetString(kFieldProject, "");
+		if (projectFile[0] == '\0')
+			continue;
+		std::vector<std::string> expressions;
+		const char* expression;
+		for (int32 j = 0; project.FindString(kFieldExpression, j,
+				&expression) == B_OK; j++) {
+			if (expression[0] != '\0')
+				expressions.push_back(expression);
+		}
+		if (!expressions.empty())
+			fWatches[projectFile] = expressions;
+	}
 	const char* chatModel = archive.GetString(kFieldChatModel, "");
 	if (chatModel[0] != '\0')
 		fChatModel = chatModel;
@@ -273,6 +293,18 @@ Settings::Save() const
 			status = archive.AddMessage(kFieldCollapsedGroups,
 				&projectArchive);
 		}
+	}
+	for (auto project = fWatches.begin(); status == B_OK
+			&& project != fWatches.end(); project++) {
+		BMessage projectArchive;
+		status = projectArchive.AddString(kFieldProject,
+			project->first.c_str());
+		for (size_t i = 0; status == B_OK && i < project->second.size(); i++) {
+			status = projectArchive.AddString(kFieldExpression,
+				project->second[i].c_str());
+		}
+		if (status == B_OK)
+			status = archive.AddMessage(kFieldWatches, &projectArchive);
 	}
 	if (status == B_OK)
 		status = archive.AddString(kFieldChatModel, fChatModel);
@@ -484,6 +516,32 @@ Settings::SetCollapsedGroups(const char* projectFile,
 		fCollapsedGroups.erase(projectFile);
 	else
 		fCollapsedGroups[projectFile] = groups;
+}
+
+
+std::vector<std::string>
+Settings::Watches(const char* projectFile) const
+{
+	BAutolock lock(fLock);
+	auto found = fWatches.find(projectFile != NULL ? projectFile : "");
+	return found != fWatches.end() ? found->second
+		: std::vector<std::string>();
+}
+
+
+// A project without watches is dropped, as for collapsed groups.
+void
+Settings::SetWatches(const char* projectFile,
+	const std::vector<std::string>& expressions)
+{
+	if (projectFile == NULL || projectFile[0] == '\0')
+		return;
+
+	BAutolock lock(fLock);
+	if (expressions.empty())
+		fWatches.erase(projectFile);
+	else
+		fWatches[projectFile] = expressions;
 }
 
 

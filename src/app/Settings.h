@@ -90,6 +90,12 @@ public:
 									// The groups the Project navigator shows
 									// collapsed, by group path (empty for
 									// the root), for each project file.
+			std::vector<std::string> Watches(const char* projectFile) const;
+			void				SetWatches(const char* projectFile,
+									const std::vector<std::string>&
+										expressions);
+									// The watch expressions of the debug
+									// area for each project file, in order.
 			BString				ChatModel() const;
 			void				SetChatModel(const char* model);
 									// The model id of new chat
@@ -159,6 +165,7 @@ private:
 			BMessage			fBreakpoints;
 			std::map<std::string, std::vector<std::vector<std::string>>>
 								fCollapsedGroups;
+			std::map<std::string, std::vector<std::string>> fWatches;
 			BString				fChatModel;
 			BString				fChatEndpointId;
 			std::vector<HiLo::ChatEndpoint> fChatEndpoints;

@@ -370,10 +370,59 @@ DebugSession::Frames() const
 std::vector<std::string>
 DebugSession::ExpandVariable(const std::string& object, bool expanded)
 {
+	// Each tree ignores the objects of the other.
 	VarRequests requests;
 	fVariableTree.SetExpanded(object, expanded, requests);
+	VarRequests watchRequests;
+	fWatchTree.SetExpanded(object, expanded, watchRequests);
 	std::vector<DebugEvent> events;
 	_SendRequests(requests, events);
+	_SendRequests(watchRequests, events, true);
+
+	std::vector<std::string> commands;
+	for (const DebugEvent& event : events)
+		commands.push_back(event.text);
+	return commands;
+}
+
+
+std::vector<std::string>
+DebugSession::ShowMoreChildren(const std::string& object)
+{
+	VarRequests requests;
+	fVariableTree.ShowMore(object, requests);
+	VarRequests watchRequests;
+	fWatchTree.ShowMore(object, watchRequests);
+	std::vector<DebugEvent> events;
+	_SendRequests(requests, events);
+	_SendRequests(watchRequests, events, true);
+
+	std::vector<std::string> commands;
+	for (const DebugEvent& event : events)
+		commands.push_back(event.text);
+	return commands;
+}
+
+
+// The watch tree's frame is the current one once the stop's locals were
+// handled; before that the next _HandleLocals() applies the expressions.
+std::vector<std::string>
+DebugSession::SetWatches(const std::vector<std::string>& expressions)
+{
+	fWatchExpressions = expressions;
+
+	std::vector<DebugEvent> events;
+	const std::string frame = _FrameKey();
+	if (fState == DebugState::Stopped && !frame.empty()
+		&& frame == fWatchTree.Frame()) {
+		VarRequests requests;
+		fWatchTree.SetLocals(_WatchLocals(), requests);
+		_SendRequests(requests, events, true);
+		// Without a command, such as for a watch that had failed, no reply
+		// will send Watches: Watches() has the rows now.
+		if (fPending.empty())
+			fWatches = fWatchTree.Rows();
+	}
 
 	std::vector<std::string> commands;
 	for (const DebugEvent& event : events)
@@ -393,6 +442,13 @@ const std::vector<Variable>&
 DebugSession::Variables() const
 {
 	return fVariables;
+}
+
+
+const std::vector<Variable>&
+DebugSession::Watches() const
+{
+	return fWatches;
 }
 
 
@@ -451,6 +507,7 @@ DebugSession::_HandleResult(const MiRecord& record,
 	} else if (record.className == "exit") {
 		// gdb is gone, and its variable objects with it.
 		fVariableTree = VariableTree();
+		fWatchTree = VariableTree();
 		fPending.clear();
 		_SetExited(0, "", events);
 	} else if (record.className == "done") {
@@ -601,6 +658,9 @@ DebugSession::_SetExited(int32_t exitCode, const std::string& signal,
 	VarRequests requests;
 	fVariableTree.Reset("", requests);
 	_SendRequests(requests, events);
+	VarRequests watchRequests;
+	fWatchTree.Reset("", watchRequests);
+	_SendRequests(watchRequests, events, true);
 }
 
 
@@ -733,17 +793,28 @@ DebugSession::_HandleLocals(const MiValue& list,
 		locals.push_back(local);
 	}
 
-	VarRequests requests;
+	// One -var-update covers the objects of both trees.
 	const std::string frame = _FrameKey();
+	const bool update = (frame == fVariableTree.Frame()
+			&& !fVariableTree.RootObjects().empty())
+		|| (frame == fWatchTree.Frame() && !fWatchTree.RootObjects().empty());
+	VarRequests requests;
 	if (frame != fVariableTree.Frame())
 		fVariableTree.Reset(frame, requests);
-	else if (!fVariableTree.RootObjects().empty()) {
-		VarRequest update;
-		update.kind = VarRequest::Kind::Update;
-		_Send("-var-update --all-values *", update, events);
+	VarRequests watchRequests;
+	if (frame != fWatchTree.Frame())
+		fWatchTree.Reset(frame, watchRequests);
+	else
+		fWatchTree.RetryFailed(watchRequests);
+	if (update) {
+		VarRequest request;
+		request.kind = VarRequest::Kind::Update;
+		_Send("-var-update --all-values *", request, events);
 	}
 	fVariableTree.SetLocals(locals, requests);
+	fWatchTree.SetLocals(_WatchLocals(), watchRequests);
 	_SendRequests(requests, events);
+	_SendRequests(watchRequests, events, true);
 	_VariablesIfDone(events);
 }
 
@@ -752,45 +823,54 @@ void
 DebugSession::_HandleVarReply(const MiRecord& record,
 	const VarRequest& request, std::vector<DebugEvent>& events)
 {
+	// A watch that does not evaluate is marked in its row instead; gdb's
+	// message for it says no more than "unable to create variable object".
 	const bool failed = record.className != "done";
-	if (failed) {
+	if (failed && !request.watch) {
 		DebugEvent event = MakeEvent(DebugEvent::Kind::Error);
 		event.text = record.results.String("msg");
 		events.push_back(event);
 	}
 
+	VariableTree& tree = request.watch ? fWatchTree : fVariableTree;
 	VarRequests requests;
+	VarRequests watchRequests;
 	switch (request.kind) {
 		case VarRequest::Kind::Create:
 		{
 			VarObject object;
 			if (!failed && ParseVarCreate(record.results, object))
-				fVariableTree.RootCreated(request.root, object, requests);
+				tree.RootCreated(request.root, object, requests);
 			else
-				fVariableTree.RootFailed(request.root);
+				tree.RootFailed(request.root);
 			break;
 		}
 
 		case VarRequest::Kind::List:
 			if (failed)
-				fVariableTree.ChildrenFailed(request.object);
+				tree.ChildrenFailed(request.object);
 			else {
-				fVariableTree.SetChildren(request.object,
-					ParseVarChildren(record.results), requests);
+				tree.SetChildren(request.object,
+					ParseVarChildren(record.results), requests, request.from);
 			}
 			break;
 
 		case VarRequest::Kind::Update:
 			if (!failed) {
-				fVariableTree.ApplyChanges(ParseVarUpdate(record.results),
-					requests);
+				const std::vector<VarChange> changes
+					= ParseVarUpdate(record.results);
+				fVariableTree.ApplyChanges(changes, requests);
+				fWatchTree.ApplyChanges(changes, watchRequests);
 			}
 			break;
 
 		case VarRequest::Kind::Delete:
 			break;
 	}
-	_SendRequests(requests, events);
+	// The requests of a reply are for the tree it came for, except those
+	// of an update, which are for both.
+	_SendRequests(requests, events, request.watch);
+	_SendRequests(watchRequests, events, true);
 	_VariablesIfDone(events);
 }
 
@@ -809,16 +889,18 @@ DebugSession::_Send(const std::string& command, const VarRequest& request,
 
 void
 DebugSession::_SendRequests(const VarRequests& requests,
-	std::vector<DebugEvent>& events)
+	std::vector<DebugEvent>& events, bool watch)
 {
 	for (const std::string& object : requests.remove) {
 		VarRequest request;
 		request.kind = VarRequest::Kind::Delete;
+		request.watch = watch;
 		_Send("-var-delete " + QuoteParameter(object), request, events);
 	}
 	for (const auto& create : requests.create) {
 		VarRequest request;
 		request.kind = VarRequest::Kind::Create;
+		request.watch = watch;
 		request.root = create.first;
 		_Send("-var-create - * " + QuoteParameter(create.second), request,
 			events);
@@ -826,9 +908,20 @@ DebugSession::_SendRequests(const VarRequests& requests,
 	for (const std::string& object : requests.list) {
 		VarRequest request;
 		request.kind = VarRequest::Kind::List;
+		request.watch = watch;
 		request.object = object;
 		_Send("-var-list-children --all-values " + QuoteParameter(object),
 			request, events);
+	}
+	for (const VarRange& range : requests.listRange) {
+		VarRequest request;
+		request.kind = VarRequest::Kind::List;
+		request.watch = watch;
+		request.object = range.object;
+		request.from = range.from;
+		_Send("-var-list-children --all-values "
+			+ QuoteParameter(range.object) + " " + std::to_string(range.from)
+			+ " " + std::to_string(range.to), request, events);
 	}
 }
 
@@ -845,6 +938,28 @@ DebugSession::_VariablesIfDone(std::vector<DebugEvent>& events)
 	DebugEvent event = MakeEvent(DebugEvent::Kind::Variables);
 	event.variables = fVariables;
 	events.push_back(event);
+
+	if (fWatchExpressions.empty() && fWatches.empty())
+		return;
+	fWatches = fWatchTree.Rows();
+	DebugEvent watches = MakeEvent(DebugEvent::Kind::Watches);
+	watches.variables = fWatches;
+	events.push_back(watches);
+}
+
+
+// The expressions as the tree takes locals: without a type, so that the
+// same expression keeps its object from one stop to the next.
+std::vector<Variable>
+DebugSession::_WatchLocals() const
+{
+	std::vector<Variable> locals;
+	for (const std::string& expression : fWatchExpressions) {
+		Variable local;
+		local.name = expression;
+		locals.push_back(local);
+	}
+	return locals;
 }
 
 

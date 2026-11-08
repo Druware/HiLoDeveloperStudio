@@ -6,6 +6,7 @@
 
 #include "VariableTree.h"
 
+#include <algorithm>
 #include <cstdlib>
 
 #include "GdbMi.h"
@@ -215,17 +216,32 @@ VariableTree::RootFailed(int32_t id)
 
 
 void
+VariableTree::RetryFailed(VarRequests& requests)
+{
+	for (Root& root : fRoots) {
+		if (root.state == RootState::Failed)
+			_Create(root, requests);
+	}
+}
+
+
+void
 VariableTree::SetChildren(const std::string& parent,
-	const std::vector<VarObject>& children, VarRequests& requests)
+	const std::vector<VarObject>& children, VarRequests& requests,
+	int32_t from)
 {
 	auto found = fNodes.find(parent);
 	if (found == fNodes.end())
 		return;
 
 	Node& node = found->second;
-	_RemoveChildren(node);
+	if (from == 0) {
+		_RemoveChildren(node);
+		node.listed = 0;
+	}
 	node.loaded = true;
 	node.listing = false;
+	node.listed += (int32_t)children.size();
 	for (const VarObject& object : children) {
 		Node& child = fNodes[object.name];
 		child = Node();
@@ -255,6 +271,27 @@ VariableTree::ChildrenFailed(const std::string& parent)
 	_RemoveChildren(found->second);
 	found->second.loaded = true;
 	found->second.listing = false;
+	// No more row for what cannot be listed.
+	found->second.listed = found->second.object.childCount;
+}
+
+
+void
+VariableTree::ShowMore(const std::string& object, VarRequests& requests)
+{
+	auto found = fNodes.find(object);
+	if (found == fNodes.end() || found->second.listing
+		|| !_HasMore(found->second))
+		return;
+
+	Node& node = found->second;
+	node.listing = true;
+	VarRange range;
+	range.object = node.object.name;
+	range.from = node.listed;
+	range.to = std::min(node.listed + kVariableChildPage,
+		node.object.childCount);
+	requests.listRange.push_back(range);
 }
 
 
@@ -316,6 +353,7 @@ VariableTree::ApplyChanges(const std::vector<VarChange>& changes,
 			_RemoveChildren(node);
 			node.loaded = false;
 			node.listing = false;
+			node.listed = 0;
 			if (node.expanded && node.object.childCount > 0)
 				_List(node, requests);
 		}
@@ -356,6 +394,7 @@ VariableTree::Rows() const
 			row.name = root.expression;
 			row.type = root.type;
 			row.value = root.simpleValue;
+			row.failed = true;
 			rows.push_back(row);
 		}
 	}
@@ -372,11 +411,47 @@ VariableTree::_Create(Root& root, VarRequests& requests)
 }
 
 
+// All the children, or the first page of them.
 void
 VariableTree::_List(Node& node, VarRequests& requests)
 {
 	node.listing = true;
-	requests.list.push_back(node.object.name);
+	if (node.object.childCount <= kVariableChildPage) {
+		requests.list.push_back(node.object.name);
+		return;
+	}
+
+	VarRange range;
+	range.object = node.object.name;
+	range.from = 0;
+	range.to = kVariableChildPage;
+	requests.listRange.push_back(range);
+}
+
+
+bool
+VariableTree::_HasMore(const Node& node) const
+{
+	return node.loaded && node.listed < node.object.childCount
+		&& node.object.childCount > kVariableChildPage;
+}
+
+
+void
+VariableTree::_AddMoreRow(const Node& node, int32_t depth,
+	std::vector<Variable>& rows) const
+{
+	if (!_HasMore(node))
+		return;
+
+	Variable row;
+	row.object = node.object.name;
+	row.depth = depth;
+	row.more = true;
+	row.loaded = !node.listing;
+	row.shownChildren = node.listed;
+	row.childCount = node.object.childCount;
+	rows.push_back(row);
 }
 
 
@@ -473,7 +548,11 @@ VariableTree::_AddRows(const Node& node, int32_t depth,
 			if (memberFound != fNodes.end())
 				_AddRows(memberFound->second, depth + 1, rows);
 		}
+		// The group's members show under the object, and so does the row
+		// for more of them.
+		_AddMoreRow(found->second, depth + 1, rows);
 	}
+	_AddMoreRow(node, depth + 1, rows);
 }
 
 

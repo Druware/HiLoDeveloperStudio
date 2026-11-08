@@ -90,6 +90,8 @@ KindName(DebugEvent::Kind kind)
 			return "Frames";
 		case DebugEvent::Kind::Variables:
 			return "Variables";
+		case DebugEvent::Kind::Watches:
+			return "Watches";
 		case DebugEvent::Kind::Threads:
 			return "Threads";
 		case DebugEvent::Kind::ThreadSelected:
@@ -612,6 +614,177 @@ DebugSessionTest::TestVariableObjects()
 }
 
 
+static std::vector<std::string>
+CommandsOf(const std::vector<DebugEvent>& events)
+{
+	std::vector<std::string> commands;
+	for (const DebugEvent& event : events) {
+		if (event.kind == DebugEvent::Kind::Command)
+			commands.push_back(event.text);
+	}
+	return commands;
+}
+
+
+// Watch expressions get objects with the locals, share their -var-update,
+// are marked as failed without an Error event and are tried again at the
+// next stop; removing one while stopped deletes its object.
+void
+DebugSessionTest::TestWatches()
+{
+	DebugSession session;
+	CPPUNIT_ASSERT(session.SetWatches({ "total", "count * 2", "nosuch" })
+		.empty());
+
+	std::vector<DebugEvent> events = Feed(session, {
+		"*stopped,reason=\"breakpoint-hit\",frame={func=\"main\","
+			"file=\"a.c\",fullname=\"/x/a.c\",line=\"6\"},"
+			"thread-id=\"1\",stopped-threads=\"all\"",
+		"^done,stack=[frame={level=\"0\",func=\"main\",file=\"a.c\","
+			"fullname=\"/x/a.c\",line=\"6\"}]",
+		"^done,variables=[{name=\"total\",type=\"int\",value=\"21\"}]"
+	});
+	CPPUNIT_ASSERT(CommandsOf(events) == (std::vector<std::string>{
+		"1-var-create - * total", "2-var-create - * total",
+		"3-var-create - * \"count * 2\"", "4-var-create - * nosuch" }));
+
+	events = Feed(session, {
+		"1^done,name=\"var1\",numchild=\"0\",value=\"21\",type=\"int\","
+			"thread-id=\"1\",has_more=\"0\"",
+		"2^done,name=\"var2\",numchild=\"0\",value=\"21\",type=\"int\","
+			"thread-id=\"1\",has_more=\"0\"",
+		"3^done,name=\"var3\",numchild=\"0\",value=\"14\",type=\"int\","
+			"thread-id=\"1\",has_more=\"0\"",
+		"4^error,msg=\"-var-create: unable to create variable object\""
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("Variables Watches"),
+		Kinds(events, false));
+	CPPUNIT_ASSERT_EQUAL(std::string("total = 21\n"),
+		VariableRows(session.Variables()));
+	const std::string failed = "nosuch = \n";
+	CPPUNIT_ASSERT_EQUAL("total = 21\ncount * 2 = 14\n" + failed,
+		VariableRows(session.Watches()));
+	CPPUNIT_ASSERT_EQUAL(std::string("var3"), session.Watches()[1].object);
+	CPPUNIT_ASSERT(session.Watches()[2].failed);
+	CPPUNIT_ASSERT(!session.Watches()[1].failed);
+	CPPUNIT_ASSERT_EQUAL(std::string("int"), session.Watches()[1].type);
+
+	// A step in the same frame: one update for both trees, and the failed
+	// watch is tried again.
+	events = Feed(session, {
+		"*running,thread-id=\"all\"",
+		"*stopped,reason=\"end-stepping-range\",frame={func=\"main\","
+			"file=\"a.c\",fullname=\"/x/a.c\",line=\"7\"},"
+			"thread-id=\"1\",stopped-threads=\"all\"",
+		"^done,stack=[frame={level=\"0\",func=\"main\",file=\"a.c\","
+			"fullname=\"/x/a.c\",line=\"7\"}]",
+		"^done,variables=[{name=\"total\",type=\"int\",value=\"28\"}]"
+	});
+	CPPUNIT_ASSERT(CommandsOf(events) == (std::vector<std::string>{
+		"5-var-update --all-values *", "6-var-create - * nosuch" }));
+	events = Feed(session, {
+		"5^done,changelist=[{name=\"var1\",value=\"28\",in_scope=\"true\","
+			"type_changed=\"false\",has_more=\"0\"},{name=\"var2\","
+			"value=\"28\",in_scope=\"true\",type_changed=\"false\","
+			"has_more=\"0\"},{name=\"var3\",value=\"16\",in_scope=\"true\","
+			"type_changed=\"false\",has_more=\"0\"}]",
+		"6^error,msg=\"-var-create: unable to create variable object\""
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("Variables Watches"),
+		Kinds(events, false));
+	CPPUNIT_ASSERT_EQUAL(std::string("total = 28\n"),
+		VariableRows(session.Variables()));
+	CPPUNIT_ASSERT_EQUAL("total = 28\ncount * 2 = 16\n" + failed,
+		VariableRows(session.Watches()));
+
+	// Removed while stopped: the failed watch had no object to delete.
+	CPPUNIT_ASSERT(session.SetWatches({ "count * 2" })
+		== (std::vector<std::string>{ "7-var-delete var2" }));
+	events = Feed(session, { "7^done" });
+	CPPUNIT_ASSERT_EQUAL(std::string("Variables Watches"),
+		Kinds(events, false));
+	CPPUNIT_ASSERT_EQUAL(std::string("count * 2 = 16\n"),
+		VariableRows(session.Watches()));
+
+	CPPUNIT_ASSERT(session.SetWatches({})
+		== (std::vector<std::string>{ "8-var-delete var3" }));
+	events = Feed(session, { "8^done" });
+	CPPUNIT_ASSERT_EQUAL(std::string("Variables Watches"),
+		Kinds(events, false));
+	CPPUNIT_ASSERT(session.Watches().empty());
+	// With no watches and no rows left, Watches is not sent any more.
+	CPPUNIT_ASSERT(session.SetWatches({}).empty());
+	events = Feed(session, {
+		"^done,variables=[{name=\"total\",type=\"int\",value=\"28\"}]",
+		"9^done,changelist=[]"
+	});
+	CPPUNIT_ASSERT_EQUAL(std::string("Command Variables"),
+		Kinds(events, false));
+}
+
+
+// The reply of gdb 17.2 to -var-list-children of var1 from to (the form
+// seen on Haiku on 2026-11-08 for an int array).
+static std::string
+ChildrenReply(const std::string& token, int32_t from, int32_t to,
+	bool hasMore)
+{
+	std::string reply = token + "^done,numchild=\""
+		+ std::to_string(to - from) + "\",children=[";
+	for (int32_t i = from; i < to; i++) {
+		if (i > from)
+			reply += ",";
+		reply += "child={name=\"var1." + std::to_string(i) + "\",exp=\""
+			+ std::to_string(i) + "\",numchild=\"0\",value=\""
+			+ std::to_string(i) + "\",type=\"int\",thread-id=\"1\"}";
+	}
+	return reply + "],has_more=\"" + (hasMore ? "1" : "0") + "\"";
+}
+
+
+// A large array is listed 100 children at a time.
+void
+DebugSessionTest::TestPagedChildren()
+{
+	DebugSession session;
+	Feed(session, {
+		"*stopped,reason=\"breakpoint-hit\",frame={func=\"main\","
+			"file=\"big.c\",fullname=\"/x/big.c\",line=\"10\"},"
+			"thread-id=\"1\",stopped-threads=\"all\"",
+		"^done,stack=[frame={level=\"0\",func=\"main\",file=\"big.c\","
+			"fullname=\"/x/big.c\",line=\"10\"}]",
+		"^done,variables=[{name=\"numbers\",type=\"int [100000]\"}]",
+		"1^done,name=\"var1\",numchild=\"100000\",value=\"[100000]\","
+			"type=\"int [100000]\",thread-id=\"1\",has_more=\"0\""
+	});
+
+	CPPUNIT_ASSERT(session.ExpandVariable("var1", true)
+		== (std::vector<std::string>{
+			"2-var-list-children --all-values var1 0 100" }));
+	std::vector<DebugEvent> events = Feed(session, {
+		ChildrenReply("2", 0, 100, true) });
+	CPPUNIT_ASSERT_EQUAL(std::string("Variables"), Kinds(events, false));
+	const std::vector<Variable>& rows = session.Variables();
+	CPPUNIT_ASSERT_EQUAL(size_t(102), rows.size());
+	CPPUNIT_ASSERT(rows[101].more);
+	CPPUNIT_ASSERT_EQUAL((int32_t)100, rows[101].shownChildren);
+	CPPUNIT_ASSERT_EQUAL((int32_t)100000, rows[101].childCount);
+
+	CPPUNIT_ASSERT(session.ShowMoreChildren("var1")
+		== (std::vector<std::string>{
+			"3-var-list-children --all-values var1 100 200" }));
+	// Asked for once only.
+	CPPUNIT_ASSERT(session.ShowMoreChildren("var1").empty());
+	events = Feed(session, { ChildrenReply("3", 100, 200, true) });
+	CPPUNIT_ASSERT_EQUAL(std::string("Variables"), Kinds(events, false));
+	CPPUNIT_ASSERT_EQUAL(size_t(202), session.Variables().size());
+	CPPUNIT_ASSERT_EQUAL(std::string("[199]"), session.Variables()[200].name);
+	CPPUNIT_ASSERT(session.Variables()[201].more);
+	// An object of no tree, such as one that is gone, asks for nothing.
+	CPPUNIT_ASSERT(session.ShowMoreChildren("var9").empty());
+}
+
+
 // The replies of gdb 17.2 on Haiku (hrev60299, x86_64, 2026-11-06) to
 // -thread-info and -thread-select on a program with a second thread,
 // stopped at a breakpoint in main().
@@ -822,6 +995,10 @@ DebugSessionTest::suite()
 		&DebugSessionTest::TestInferiorPid));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
 		"VariableObjects", &DebugSessionTest::TestVariableObjects));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("Watches",
+		&DebugSessionTest::TestWatches));
+	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>(
+		"PagedChildren", &DebugSessionTest::TestPagedChildren));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("Threads",
 		&DebugSessionTest::TestThreads));
 	suite->addTest(new CppUnit::TestCaller<DebugSessionTest>("Registers",

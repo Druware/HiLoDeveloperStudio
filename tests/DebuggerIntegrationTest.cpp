@@ -205,6 +205,9 @@ DebuggerIntegrationTest::TestWithGdb()
 	written = runner.WriteLine(DebugSession::RunCommand()) && written;
 
 	DebugSession session;
+	// Made at the first stop; one that gdb cannot evaluate is no error.
+	const bool watchesQueued
+		= session.SetWatches({ "item.where.x * 2", "nosuch" }).empty();
 	std::chrono::steady_clock::time_point deadline
 		= std::chrono::steady_clock::now() + std::chrono::seconds(30);
 	// Stop at the printf, show the locals, expand item and then its base
@@ -217,6 +220,7 @@ DebuggerIntegrationTest::TestWithGdb()
 	std::vector<Variable> variables;
 	std::vector<Variable> expanded;
 	std::vector<Variable> changed;
+	std::vector<std::vector<Variable>> watches;
 	pid_t inferior = -1;
 	std::string gdbErrors;
 	std::string line;
@@ -273,7 +277,9 @@ DebuggerIntegrationTest::TestWithGdb()
 					runner.WriteLine(command);
 				if (!next.empty())
 					runner.WriteLine(next);
-			} else if (event.kind == DebugEvent::Kind::Exited)
+			} else if (event.kind == DebugEvent::Kind::Watches)
+				watches.push_back(event.variables);
+			else if (event.kind == DebugEvent::Kind::Exited)
 				exited = true;
 			else if (event.kind == DebugEvent::Kind::Error)
 				gdbErrors += "; gdb: " + event.text;
@@ -309,6 +315,16 @@ DebuggerIntegrationTest::TestWithGdb()
 	after.replace(after.find("x = 1\n"), 6, "x = 11\n");
 	CPPUNIT_ASSERT_EQUAL(after, VariableRows(changed));
 	CPPUNIT_ASSERT_EQUAL(DebugState::Exited, session.State());
+
+	// One Watches with each of the five Variables, the first at the printf
+	// and the last after item.where.x became 11.
+	CPPUNIT_ASSERT(watchesQueued);
+	CPPUNIT_ASSERT(watches.size() >= 5);
+	CPPUNIT_ASSERT_EQUAL(std::string("item.where.x * 2 = 2\nnosuch = \n"),
+		VariableRows(watches[0]));
+	CPPUNIT_ASSERT_EQUAL(std::string("item.where.x * 2 = 22\nnosuch = \n"),
+		VariableRows(watches[4]));
+	CPPUNIT_ASSERT(watches[4][1].failed);
 }
 
 

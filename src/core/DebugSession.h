@@ -93,6 +93,7 @@ struct DebugEvent {
 		BreakpointDeleted,
 		Frames,
 		Variables,
+		Watches,
 		Threads,
 		ThreadSelected,
 		Registers,
@@ -119,7 +120,8 @@ struct DebugEvent {
 	MemoryBlock		memory;
 	// Frames.
 	std::vector<StackFrame> frames;
-	// Variables: the rows of the Variables pane.
+	// Variables: the rows of the Variables pane; Watches: those of the
+	// Watches pane, a root row for each watch expression in order.
 	std::vector<Variable> variables;
 	// BreakpointSet and BreakpointDeleted.
 	Breakpoint		breakpoint;
@@ -153,6 +155,13 @@ struct DebugEvent {
 // in the same frame updates the objects (-var-update), another frame
 // deletes them and creates its own, and so does the end of the program.
 // A frame of another thread counts as another frame.
+//
+// Watch expressions (SetWatches()) get variable objects of their own, in
+// a second tree that follows the same frames: made with the locals, updated
+// by the same -var-update, expanded the same way. A watch that gdb cannot
+// evaluate is a row marked as failed (Variable::failed), without an Error
+// event, and is tried again at the next stop. Watches is sent with
+// Variables while there are watch expressions, or rows of them to clear.
 //
 // The replies to ThreadsCommand(), RegisterCommands() and
 // SelectThreadCommand() are recognised by their contents and reported as
@@ -237,10 +246,25 @@ public:
 			std::vector<DebugEvent> HandleLine(const std::string& line);
 
 			// The user expanded or collapsed the row of that variable
-			// object: the commands to send to gdb, none when nothing is to
-			// be fetched. Variables follows when the members arrived.
+			// object, a local's or a watch's: the commands to send to gdb,
+			// none when nothing is to be fetched. Variables and Watches follow
+			// when the members arrived.
 			std::vector<std::string> ExpandVariable(const std::string& object,
 									bool expanded);
+			// The user asked for the next children of the object, from its
+			// more row (Variable::more), a local's or a watch's: the
+			// command to send, none while they are being fetched. Variables
+			// and Watches follow when they arrived.
+			std::vector<std::string> ShowMoreChildren(
+									const std::string& object);
+			// Replaces the watch expressions. While the program is stopped
+			// and the locals of the frame are known, the commands to make
+			// and delete their objects are returned, and Watches follows;
+			// when there are none, Watches() has the new rows at once.
+			// Otherwise they apply from the next stop.
+			std::vector<std::string> SetWatches(
+									const std::vector<std::string>&
+										expressions);
 			// The frame whose locals the next VariablesCommand() lists, as
 			// sent with SelectFrameCommand(); a stop selects frame 0.
 			void				SelectFrame(int32_t level);
@@ -253,6 +277,8 @@ public:
 			const std::vector<StackFrame>& Frames() const;
 			// The rows of the last Variables event.
 			const std::vector<Variable>& Variables() const;
+			// The rows of the last Watches event.
+			const std::vector<Variable>& Watches() const;
 			const std::vector<DebugThread>& Threads() const;
 			// From the last stop, thread list or thread selection; empty
 			// until gdb named one.
@@ -288,10 +314,14 @@ private:
 				};
 
 				Kind			kind = Kind::Delete;
+				// For the watch tree rather than the locals'.
+				bool			watch = false;
 				// Create: the tree's id of the root.
 				int32_t			root = 0;
-				// List: the object whose children are listed.
+				// List: the object whose children are listed, and the index
+				// of the first one.
 				std::string		object;
+				int32_t			from = 0;
 			};
 
 			void				_HandleLocals(const MiValue& list,
@@ -303,7 +333,9 @@ private:
 									const VarRequest& request,
 									std::vector<DebugEvent>& events);
 			void				_SendRequests(const VarRequests& requests,
-									std::vector<DebugEvent>& events);
+									std::vector<DebugEvent>& events,
+									bool watch = false);
+			std::vector<Variable> _WatchLocals() const;
 			void				_VariablesIfDone(
 									std::vector<DebugEvent>& events);
 			std::string			_FrameKey() const;
@@ -315,6 +347,9 @@ private:
 			std::vector<StackFrame> fFrames;
 			std::vector<Variable> fVariables;
 			VariableTree		fVariableTree;
+			std::vector<std::string> fWatchExpressions;
+			VariableTree		fWatchTree;
+			std::vector<Variable> fWatches;
 			// The requests gdb has not answered yet, by token.
 			std::map<std::string, VarRequest> fPending;
 			int32_t				fNextToken;

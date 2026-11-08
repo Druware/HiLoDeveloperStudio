@@ -668,6 +668,27 @@ MainWindow::MessageReceived(BMessage* message)
 			_ReadDebugMemory();
 			break;
 
+		case kMsgDebugShowMore:
+		{
+			const char* object;
+			if (!fDebugging
+				|| fDebugSession.State() != HiLo::DebugState::Stopped
+				|| message->FindString("object", &object) != B_OK)
+				break;
+			for (const std::string& command
+					: fDebugSession.ShowMoreChildren(object))
+				_SendDebugCommand(command);
+			break;
+		}
+
+		case kMsgAddWatch:
+			_AddWatch(message->GetString("expression", NULL));
+			break;
+
+		case kMsgRemoveWatch:
+			_RemoveWatch(message->GetInt32("index", -1));
+			break;
+
 		case kMsgDebugExpandVariable:
 		{
 			const char* object;
@@ -1365,6 +1386,8 @@ MainWindow::_BuildMenuBar()
 	fDebugStepOutItem = AddMenuItem(menu, B_TRANSLATE("Step Out"),
 		kMsgDebugStepOut, 'T', B_SHIFT_KEY);
 	menu->AddSeparatorItem();
+	AddMenuItem(menu, B_TRANSLATE("Add Selection to Watches"), kMsgAddWatch);
+	menu->AddSeparatorItem();
 	fDebugStopItem = AddMenuItem(menu, B_TRANSLATE("Stop Debugging"),
 		kMsgDebugStop);
 	menuBar->AddItem(menu);
@@ -1911,6 +1934,8 @@ MainWindow::_OpenProject(const char* path)
 	if (fBreakpoints.Load(fSettings->Breakpoints()) != B_OK)
 		_Log(B_TRANSLATE("Could not read the saved breakpoints."));
 	_ShowBreakpoints();
+	fWatches = fSettings->Watches(path);
+	_ShowWatches();
 
 	BString title(B_TRANSLATE("%name% \xE2\x80\x93 HiLo"));
 	title.ReplaceFirst("%name%", fProject.name.c_str());
@@ -2088,6 +2113,8 @@ MainWindow::_CloseProject()
 	fBreakpoints.SetProject("");
 	if (fBreakpoints.Load(fSettings->Breakpoints()) != B_OK)
 		_Log(B_TRANSLATE("Could not read the saved breakpoints."));
+	fWatches.clear();
+	_ShowWatches();
 
 	fNavigator->ProjectNavigator()->Clear();
 	fNavigator->IssuesNavigator()->Clear();
@@ -2956,6 +2983,96 @@ MainWindow::_DeleteAllBreakpoints()
 }
 
 
+// Without an expression, the current editor's selection is added, when it
+// is on one line; either way the Watches tab is shown.
+void
+MainWindow::_AddWatch(const char* expression)
+{
+	BString text(expression != NULL ? expression : "");
+	if (expression == NULL) {
+		DocumentView* document = fEditor->CurrentDocument();
+		if (document != NULL) {
+			int32 start;
+			int32 end;
+			document->TextView()->GetSelection(&start, &end);
+			text.SetTo(document->TextView()->Text() + start, end - start);
+			if (text.FindFirst('\n') >= 0)
+				text = "";
+		}
+	}
+	text.Trim();
+
+	fCenterSplit->SetItemCollapsed(kDebugAreaPane, false);
+	_UpdatePaneButtons();
+	fDebugArea->ShowWatches();
+	if (text.IsEmpty())
+		return;
+	for (const std::string& watch : fWatches) {
+		if (watch == text.String())
+			return;
+	}
+	fWatches.push_back(text.String());
+	_ApplyWatches();
+}
+
+
+void
+MainWindow::_RemoveWatch(int32 index)
+{
+	if (index < 0 || index >= (int32)fWatches.size())
+		return;
+	fWatches.erase(fWatches.begin() + index);
+	_ApplyWatches();
+}
+
+
+// Stores the expressions and gives them to a running session; the rows
+// come back with the Watches event when gdb has to be asked.
+void
+MainWindow::_ApplyWatches()
+{
+	if (fHasProject)
+		fSettings->SetWatches(fProjectFilePath.String(), fWatches);
+	if (fDebugging) {
+		const std::vector<std::string> commands
+			= fDebugSession.SetWatches(fWatches);
+		for (const std::string& command : commands)
+			_SendDebugCommand(command);
+		if (!commands.empty())
+			return;
+	}
+	_ShowWatches();
+}
+
+
+// The session's rows while the program is stopped and they match the
+// expressions, else the expressions alone.
+void
+MainWindow::_ShowWatches()
+{
+	if (fDebugging && fDebugSession.State() == HiLo::DebugState::Stopped) {
+		const std::vector<HiLo::Variable>& rows = fDebugSession.Watches();
+		size_t roots = 0;
+		for (const HiLo::Variable& row : rows) {
+			if (row.depth == 0)
+				roots++;
+		}
+		if (roots == fWatches.size()) {
+			fDebugArea->SetWatches(rows);
+			return;
+		}
+	}
+
+	std::vector<HiLo::Variable> rows;
+	for (const std::string& expression : fWatches) {
+		HiLo::Variable row;
+		row.name = expression;
+		rows.push_back(row);
+	}
+	fDebugArea->SetWatches(rows);
+}
+
+
 // add: the line may have no breakpoint yet; it gets one only with OK.
 void
 MainWindow::_EditBreakpointCondition(const char* path, int32 line, bool add)
@@ -3128,6 +3245,8 @@ MainWindow::_StartDebugging()
 		planner.RunCommand(fProject, scheme, HiLo::SchemeAction::Debug));
 
 	fDebugSession = HiLo::DebugSession();
+	// Made at the first stop.
+	fDebugSession.SetWatches(fWatches);
 	fDebugExecFailed = false;
 	fDebugStoppedOnce = false;
 
@@ -3199,6 +3318,7 @@ MainWindow::_HandleDebugEvent(const HiLo::DebugEvent& event)
 			if (event.state == HiLo::DebugState::Running) {
 				fToolBar->SetActivity(B_TRANSLATE("Running"));
 				fDebugArea->ClearVariables();
+				_ShowWatches();
 				fNavigator->DebugNavigator()->Clear();
 				_ClearDebugState();
 			}
@@ -3247,6 +3367,10 @@ MainWindow::_HandleDebugEvent(const HiLo::DebugEvent& event)
 
 		case Kind::Variables:
 			fDebugArea->SetVariables(event.variables);
+			break;
+
+		case Kind::Watches:
+			fDebugArea->SetWatches(event.variables);
 			break;
 
 		case Kind::Threads:
@@ -3306,6 +3430,7 @@ MainWindow::_HandleDebugEvent(const HiLo::DebugEvent& event)
 			_Log(line.String());
 			_SetExecutionMarker(NULL, 0);
 			fDebugArea->ClearVariables();
+			_ShowWatches();
 			fNavigator->DebugNavigator()->Clear();
 			_ClearDebugState();
 			_UpdateDebugControls();
@@ -3332,6 +3457,7 @@ MainWindow::_DebugFinished(int32 exitCode)
 	fDebugSession = HiLo::DebugSession();
 	_SetExecutionMarker(NULL, 0);
 	fDebugArea->ClearVariables();
+	_ShowWatches();
 	fNavigator->DebugNavigator()->Clear();
 	_ClearDebugState();
 	_UpdateDebugControls();

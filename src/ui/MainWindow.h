@@ -170,6 +170,10 @@ private:
 			void				_DeleteBreakpoint(const char* path,
 									int32 line);
 			void				_DeleteAllBreakpoints();
+			void				_AddWatch(const char* expression);
+			void				_RemoveWatch(int32 index);
+			void				_ApplyWatches();
+			void				_ShowWatches();
 			void				_EditBreakpointCondition(const char* path,
 									int32 line, bool add);
 			void				_SetBreakpointCondition(const char* path,
@@ -363,6 +367,8 @@ private:
 				// The Tests navigator runs fTestScheme's product.
 
 			BreakpointStore		fBreakpoints;
+			std::vector<std::string> fWatches;
+				// The open project's watch expressions, in order.
 
 			BuildRunner*		fDebugRunner;
 			HiLo::DebugSession fDebugSession;
