@@ -46,6 +46,7 @@ target HiLo
 	source src/core/HvifWriter.cpp
 	source src/core/Json.cpp
 	source src/core/JsonOutline.cpp
+	source src/core/KeyBindings.cpp
 	source src/core/KeyStoreIdentifiers.cpp
 	source src/core/LineDiff.cpp
 	source src/core/MakefileGenerator.cpp
@@ -92,6 +93,7 @@ target HiLo
 	source src/ui/IssueItem.cpp
 	source src/ui/IssuesNavigatorView.cpp
 	source src/ui/JsonPreviewView.cpp
+	source src/ui/KeyBindingsView.cpp
 	source src/ui/MainWindow.cpp
 	source src/ui/MarkdownPreviewView.cpp
 	source src/ui/NamePromptWindow.cpp
@@ -154,6 +156,7 @@ target HiLo
 	header src/core/HvifWriter.h
 	header src/core/Json.h
 	header src/core/JsonOutline.h
+	header src/core/KeyBindings.h
 	header src/core/KeyStoreIdentifiers.h
 	header src/core/LineDiff.h
 	header src/core/MakefileGenerator.h
@@ -200,6 +203,7 @@ target HiLo
 	header src/ui/IssueItem.h
 	header src/ui/IssuesNavigatorView.h
 	header src/ui/JsonPreviewView.h
+	header src/ui/KeyBindingsView.h
 	header src/ui/MainWindow.h
 	header src/ui/MarkdownLayout.h
 	header src/ui/MarkdownPreviewView.h
@@ -271,6 +275,7 @@ target CoreTests
 	source src/core/HvifWriter.cpp
 	source src/core/Json.cpp
 	source src/core/JsonOutline.cpp
+	source src/core/KeyBindings.cpp
 	source src/core/KeyStoreIdentifiers.cpp
 	source src/core/LineDiff.cpp
 	source src/core/MakefileGenerator.cpp
@@ -322,6 +327,7 @@ target CoreTests
 	source tests/HvifWriterTest.cpp
 	source tests/JsonOutlineTest.cpp
 	source tests/JsonTest.cpp
+	source tests/KeyBindingsTest.cpp
 	source tests/KeyStoreIdentifiersTest.cpp
 	source tests/LineDiffTest.cpp
 	source tests/MakefileGeneratorTest.cpp
@@ -384,6 +390,7 @@ target CoreTests
 	header src/core/HvifWriter.h
 	header src/core/Json.h
 	header src/core/JsonOutline.h
+	header src/core/KeyBindings.h
 	header src/core/KeyStoreIdentifiers.h
 	header src/core/LineDiff.h
 	header src/core/MakefileGenerator.h
@@ -437,6 +444,7 @@ target CoreTests
 	header tests/HvifWriterTest.h
 	header tests/JsonOutlineTest.h
 	header tests/JsonTest.h
+	header tests/KeyBindingsTest.h
 	header tests/KeyStoreIdentifiersTest.h
 	header tests/LineDiffTest.h
 	header tests/MakefileGeneratorTest.h
@@ -555,6 +563,8 @@ group Core
 	file src/core/Json.h
 	file src/core/JsonOutline.cpp
 	file src/core/JsonOutline.h
+	file src/core/KeyBindings.cpp
+	file src/core/KeyBindings.h
 	file src/core/KeyStoreIdentifiers.cpp
 	file src/core/KeyStoreIdentifiers.h
 	file src/core/LineDiff.cpp
@@ -650,6 +660,8 @@ group UI
 	file src/ui/IssuesNavigatorView.h
 	file src/ui/JsonPreviewView.cpp
 	file src/ui/JsonPreviewView.h
+	file src/ui/KeyBindingsView.cpp
+	file src/ui/KeyBindingsView.h
 	file src/ui/MainWindow.cpp
 	file src/ui/MainWindow.h
 	file src/ui/MarkdownLayout.h
@@ -753,6 +765,8 @@ group Tests
 	file tests/JsonOutlineTest.h
 	file tests/JsonTest.cpp
 	file tests/JsonTest.h
+	file tests/KeyBindingsTest.cpp
+	file tests/KeyBindingsTest.h
 	file tests/KeyStoreIdentifiersTest.cpp
 	file tests/KeyStoreIdentifiersTest.h
 	file tests/LineDiffTest.cpp

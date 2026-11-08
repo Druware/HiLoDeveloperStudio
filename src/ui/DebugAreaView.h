@@ -101,6 +101,9 @@ public:
 									bool running);
 									// Continue and the steps while
 									// stopped, Pause while running.
+			bool				IsInTerminal(BView* view) const;
+									// The view is the Terminal tab's shell
+									// or inside it.
 			void				SetTerminalDirectory(const char* directory);
 									// Where the Terminal tab's shell
 									// starts; a shell in another

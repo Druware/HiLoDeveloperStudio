@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	2549238140
+1	English	x-vnd.Druware-HiLo	3184676710
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
@@ -679,3 +679,25 @@ Add to Watches	DebugAreaView		Add to Watches
 Add Selection to Watches	MainWindow		Add Selection to Watches
 cannot be evaluated here	DebugAreaView	Watches tab: gdb cannot evaluate the expression at this stop	cannot be evaluated here
 Show %count% more (%shown% of %total%)…	DebugAreaView	Variables and Watches tabs: the row after the elements shown of a large array	Show %count% more (%shown% of %total%)…
+Choosing one replaces all the bindings by its own	KeyBindingsView		Choosing one replaces all the bindings by its own
+Clear	KeyBindingsView	Key Bindings: remove the binding	Clear
+Click, then press the keys: Command with a key, or a function key with any modifiers	KeyBindingsView		Click, then press the keys: Command with a key, or a function key with any modifiers
+Could not read %name%: %error%	KeyBindingsView		Could not read %name%: %error%
+Could not write %name%: %error%	KeyBindingsView		Could not write %name%: %error%
+Default	KeyBindingsView	Key Bindings: the preset's binding	Default
+Export Key Bindings	KeyBindingsView		Export Key Bindings
+Exported %name%.	KeyBindingsView		Exported %name%.
+Export…	KeyBindingsView		Export…
+Import Key Bindings	KeyBindingsView		Import Key Bindings
+Imported %name%.	KeyBindingsView		Imported %name%.
+Imported %name%; skipped what could not be used, such as %warning%.	KeyBindingsView		Imported %name%; skipped what could not be used, such as %warning%.
+Import…	KeyBindingsView		Import…
+Key Bindings	SettingsWindow		Key Bindings
+Preset:	KeyBindingsView		Preset:
+Select a command to change its binding.	KeyBindingsView		Select a command to change its binding.
+Shortcut:	KeyBindingsView		Shortcut:
+Taken from %commands%.	KeyBindingsView		Taken from %commands%.
+The bindings of %preset%.	KeyBindingsView		The bindings of %preset%.
+Toggle Breakpoint	MainWindow		Toggle Breakpoint
+Type a shortcut…	KeyBindingsView		Type a shortcut…
+Use Command with a key, or a function key.	KeyBindingsView		Use Command with a key, or a function key.

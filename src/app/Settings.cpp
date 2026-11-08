@@ -62,6 +62,8 @@ static const char* const kFieldEditorColumnMarkerShown
 static const char* const kFieldEditorColumnMarker = "editor_column_marker";
 static const char* const kFieldEditorHighlightCurrentLine
 	= "editor_highlight_current_line";
+static const char* const kFieldKeyBindings = "key_bindings";
+	// HiLo::KeyMapToText() with only the changes.
 
 
 // The int32 field when it holds a known layout.
@@ -231,6 +233,7 @@ Settings::Load()
 	HiLo::ChatModeForName(archive.GetString(kFieldChatMode, ""),
 		fChatMode);
 	fEditorPreferences = EditorPreferencesFrom(archive);
+	fKeyBindings = archive.GetString(kFieldKeyBindings, "");
 	return B_OK;
 }
 
@@ -320,6 +323,8 @@ Settings::Save() const
 	}
 	if (status == B_OK)
 		status = AddEditorPreferences(archive, fEditorPreferences);
+	if (status == B_OK)
+		status = archive.AddString(kFieldKeyBindings, fKeyBindings);
 	if (status != B_OK)
 		return status;
 
@@ -624,6 +629,24 @@ Settings::SetEditorPreferences(const HiLo::EditorPreferences& preferences)
 {
 	BAutolock lock(fLock);
 	fEditorPreferences = HiLo::SanitizedEditorPreferences(preferences);
+}
+
+
+// What cannot be read is left out; the file was written by HiLo.
+HiLo::KeyMap
+Settings::KeyBindings() const
+{
+	BAutolock lock(fLock);
+	std::vector<std::string> warnings;
+	return HiLo::KeyMapFromText(fKeyBindings.String(), warnings);
+}
+
+
+void
+Settings::SetKeyBindings(const HiLo::KeyMap& map)
+{
+	BAutolock lock(fLock);
+	fKeyBindings = HiLo::KeyMapToText(map, true).c_str();
 }
 
 

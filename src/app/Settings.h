@@ -18,6 +18,7 @@
 #include "ChatEndpoint.h"
 #include "ChatMode.h"
 #include "EditorPreferences.h"
+#include "KeyBindings.h"
 #include "MarkdownLayout.h"
 
 
@@ -128,6 +129,12 @@ public:
 									// The source editor's font, column
 									// marker and current-line highlight;
 									// kept sanitized.
+			HiLo::KeyMap		KeyBindings() const;
+			void				SetKeyBindings(const HiLo::KeyMap& map);
+									// Kept as the preset and what differs
+									// from it (HiLo::KeyMapToText()), so
+									// that new commands get the preset's
+									// bindings; HiLo's preset unless set.
 
 	static	BRect				DefaultWindowFrame();
 									// The frame of a window without saved
@@ -171,6 +178,7 @@ private:
 			std::vector<HiLo::ChatEndpoint> fChatEndpoints;
 			HiLo::ChatMode		fChatMode;
 			HiLo::EditorPreferences fEditorPreferences;
+			BString				fKeyBindings;
 };
 
 

@@ -43,6 +43,7 @@ SRCS = \
 	src/core/HvifWriter.cpp \
 	src/core/Json.cpp \
 	src/core/JsonOutline.cpp \
+	src/core/KeyBindings.cpp \
 	src/core/KeyStoreIdentifiers.cpp \
 	src/core/LineDiff.cpp \
 	src/core/MakefileGenerator.cpp \
@@ -89,6 +90,7 @@ SRCS = \
 	src/ui/IssueItem.cpp \
 	src/ui/IssuesNavigatorView.cpp \
 	src/ui/JsonPreviewView.cpp \
+	src/ui/KeyBindingsView.cpp \
 	src/ui/MainWindow.cpp \
 	src/ui/MarkdownPreviewView.cpp \
 	src/ui/NamePromptWindow.cpp \

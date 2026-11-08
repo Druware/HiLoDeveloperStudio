@@ -67,6 +67,7 @@
 #include "SchemeEdit.h"
 #include "SchemeEditorWindow.h"
 #include "SchemeMenu.h"
+#include "KeyBindingsView.h"
 #include "Settings.h"
 #include "SettingsWindow.h"
 #include "SourceControlNavigatorView.h"
@@ -111,12 +112,76 @@ AddMenuItem(BMenu* menu, const char* label, BMessage* message,
 }
 
 
+// The field of a menu item's message that names its command
+// (HiLo::KeyCommands()), whose shortcut the key bindings give.
+static const char* const kCommandField = "hilo:command";
+
+
 static BMenuItem*
-AddMenuItem(BMenu* menu, const char* label, uint32 what, char shortcut = 0,
-	uint32 modifiers = 0)
+AddCommandItem(BMenu* menu, const char* command, const char* label,
+	BMessage* message)
 {
-	return AddMenuItem(menu, label, new (std::nothrow) BMessage(what),
-		shortcut, modifiers);
+	if (message != NULL)
+		message->AddString(kCommandField, command);
+	return AddMenuItem(menu, label, message);
+}
+
+
+static BMenuItem*
+AddCommandItem(BMenu* menu, const char* command, const char* label,
+	uint32 what)
+{
+	return AddCommandItem(menu, command, label,
+		new (std::nothrow) BMessage(what));
+}
+
+
+// The items of the menu and its submenus that have a command.
+static void
+CollectCommandItems(BMenu* menu, std::map<std::string, BMenuItem*>& items)
+{
+	for (int32 i = 0; i < menu->CountItems(); i++) {
+		BMenuItem* item = menu->ItemAt(i);
+		if (item->Submenu() != NULL) {
+			CollectCommandItems(item->Submenu(), items);
+			continue;
+		}
+		const char* command;
+		if (item->Message() != NULL
+			&& item->Message()->FindString(kCommandField, &command) == B_OK)
+			items[command] = item;
+	}
+}
+
+
+// The commands for the Key Bindings settings, grouped by menu ("View >
+// Navigators" for a submenu), in the menus' order.
+static void
+CollectCommandLabels(BMenu* menu, const BString& group,
+	std::vector<KeyCommandLabel>& labels)
+{
+	if (menu == NULL)
+		return;
+	for (int32 i = 0; i < menu->CountItems(); i++) {
+		BMenuItem* item = menu->ItemAt(i);
+		if (item->Submenu() != NULL) {
+			BString subgroup(group);
+			if (!subgroup.IsEmpty())
+				subgroup << " > ";
+			subgroup << item->Label();
+			CollectCommandLabels(item->Submenu(), subgroup, labels);
+			continue;
+		}
+		const char* command;
+		if (item->Message() == NULL
+			|| item->Message()->FindString(kCommandField, &command) != B_OK)
+			continue;
+		KeyCommandLabel label;
+		label.id = command;
+		label.group = group;
+		label.label = item->Label();
+		labels.push_back(label);
+	}
 }
 
 
@@ -306,6 +371,9 @@ MainWindow::MainWindow(Settings* settings, int32 windowIndex)
 	SyntaxTheme::SetEditorPreferences(fSettings->EditorPreferences());
 
 	BMenuBar* menuBar = _BuildMenuBar();
+	// Function keys are no menu shortcuts.
+	AddCommonFilter(new (std::nothrow) BMessageFilter(B_KEY_DOWN,
+		&MainWindow::_FunctionKeyFilter));
 
 	fToolBar = new (std::nothrow) ToolBarView();
 	fNavigator = new (std::nothrow) NavigatorView();
@@ -746,6 +814,10 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 		}
 
+		case kMsgToggleBreakpointAtCaret:
+			_ToggleBreakpointAtCaret();
+			break;
+
 		case kMsgEditBreakpointCondition:
 			_EditBreakpointCondition(message->GetString("path", ""),
 				message->GetInt32("line", 0),
@@ -1005,6 +1077,14 @@ MainWindow::MessageReceived(BMessage* message)
 			_ApplyEditorPreferences();
 			break;
 
+		case kMsgKeyBindingsChanged:
+			_KeyBindingsChanged(message);
+			break;
+
+		case kMsgKeyBindingsApplied:
+			_ApplyKeyBindings();
+			break;
+
 		case kMsgChatSettingsChanged:
 			_ChatSettingsChanged(message);
 			_AnnounceChatSettings();
@@ -1114,6 +1194,8 @@ MainWindow::MenusBeginning()
 	fDebugStepIntoItem->SetEnabled(stopped);
 	fDebugStepOutItem->SetEnabled(stopped);
 	fDebugStopItem->SetEnabled(fDebugging);
+	fToggleBreakpointItem->SetEnabled(document != NULL
+		&& document->CurrentPath() != NULL && !document->IsReadOnly());
 
 	const int32 visibleNavigator = fNavigator->VisibleNavigator();
 	for (int32 i = 0; i < fNavigatorsMenu->CountItems(); i++)
@@ -1216,56 +1298,59 @@ MainWindow::_BuildMenuBar()
 {
 	BMenuBar* menuBar = new (std::nothrow) BMenuBar("menuBar");
 
+	// The shortcuts come from the key bindings (_ApplyKeyBindings()).
 	BMenu* menu = new (std::nothrow) BMenu(B_TRANSLATE("File"));
-	AddMenuItem(menu, B_TRANSLATE("New Project" B_UTF8_ELLIPSIS),
-		kMsgNewProject, 'N', B_SHIFT_KEY);
-	AddMenuItem(menu, B_TRANSLATE("Open" B_UTF8_ELLIPSIS), kMsgOpenProject,
-		'O');
-	AddMenuItem(menu,
+	AddCommandItem(menu, "file.newProject",
+		B_TRANSLATE("New Project" B_UTF8_ELLIPSIS), kMsgNewProject);
+	AddCommandItem(menu, "file.open", B_TRANSLATE("Open" B_UTF8_ELLIPSIS),
+		kMsgOpenProject);
+	AddCommandItem(menu, "file.importBuildFile",
 		B_TRANSLATE("Import Makefile or Jamfile" B_UTF8_ELLIPSIS),
 		kMsgImportBuildFile);
 	fRecentMenu = new (std::nothrow) BMenu(B_TRANSLATE("Open Recent"));
 	AddDisabledSubmenu(menu, fRecentMenu);
 	_UpdateRecentMenu();
-	fCloseProjectItem = AddMenuItem(menu, B_TRANSLATE("Close Project"),
-		kMsgCloseProject);
+	fCloseProjectItem = AddCommandItem(menu, "file.closeProject",
+		B_TRANSLATE("Close Project"), kMsgCloseProject);
 	menu->AddSeparatorItem();
-	fNewFileItem = AddMenuItem(menu, B_TRANSLATE("New File" B_UTF8_ELLIPSIS),
-		kMsgNewFile);
-	fAddFilesItem = AddMenuItem(menu,
+	fNewFileItem = AddCommandItem(menu, "file.newFile",
+		B_TRANSLATE("New File" B_UTF8_ELLIPSIS), kMsgNewFile);
+	fAddFilesItem = AddCommandItem(menu, "file.addFiles",
 		B_TRANSLATE("Add Files to Project" B_UTF8_ELLIPSIS), kMsgAddFiles);
-	fNewGroupItem = AddMenuItem(menu,
+	fNewGroupItem = AddCommandItem(menu, "file.newGroup",
 		B_TRANSLATE("New Group" B_UTF8_ELLIPSIS), kMsgNewGroup);
-	fNewUnitTestTargetItem = AddMenuItem(menu,
+	fNewUnitTestTargetItem = AddCommandItem(menu, "file.newUnitTestTarget",
 		B_TRANSLATE("New Unit Test Target" B_UTF8_ELLIPSIS),
 		kMsgNewUnitTestTarget);
-	fRemoveFromProjectItem = AddMenuItem(menu,
+	fRemoveFromProjectItem = AddCommandItem(menu, "file.removeFromProject",
 		B_TRANSLATE("Remove from Project"), kMsgRemoveFromProject);
-	fDeleteGroupItem = AddMenuItem(menu, B_TRANSLATE("Delete Group"),
-		kMsgDeleteGroup);
+	fDeleteGroupItem = AddCommandItem(menu, "file.deleteGroup",
+		B_TRANSLATE("Delete Group"), kMsgDeleteGroup);
 	menu->AddSeparatorItem();
-	fCloseFileItem = AddMenuItem(menu, B_TRANSLATE("Close File"),
-		kMsgCloseFile, 'W');
+	fCloseFileItem = AddCommandItem(menu, "file.closeFile",
+		B_TRANSLATE("Close File"), kMsgCloseFile);
 	// As the close box does: the window's project closes, and the last
 	// window to close quits HiLo.
-	AddMenuItem(menu, B_TRANSLATE("Close Window"), B_QUIT_REQUESTED, 'W',
-		B_SHIFT_KEY);
-	fSaveItem = AddMenuItem(menu, B_TRANSLATE("Save"), kMsgSave, 'S');
-	fSaveAllItem = AddMenuItem(menu, B_TRANSLATE("Save All"), kMsgSaveAll,
-		'S', B_SHIFT_KEY);
+	AddCommandItem(menu, "file.closeWindow", B_TRANSLATE("Close Window"),
+		B_QUIT_REQUESTED);
+	fSaveItem = AddCommandItem(menu, "file.save", B_TRANSLATE("Save"),
+		kMsgSave);
+	fSaveAllItem = AddCommandItem(menu, "file.saveAll",
+		B_TRANSLATE("Save All"), kMsgSaveAll);
 	menu->AddSeparatorItem();
-	AddMenuItem(menu, B_TRANSLATE("Quit"), B_QUIT_REQUESTED, 'Q')
+	AddCommandItem(menu, "file.quit", B_TRANSLATE("Quit"), B_QUIT_REQUESTED)
 		->SetTarget(be_app);
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Edit"));
-	AddMenuItem(menu, B_TRANSLATE("Undo"), B_UNDO, 'Z');
-	AddMenuItem(menu, B_TRANSLATE("Redo"), B_REDO, 'Z', B_SHIFT_KEY);
+	AddCommandItem(menu, "edit.undo", B_TRANSLATE("Undo"), B_UNDO);
+	AddCommandItem(menu, "edit.redo", B_TRANSLATE("Redo"), B_REDO);
 	menu->AddSeparatorItem();
-	AddMenuItem(menu, B_TRANSLATE("Cut"), B_CUT, 'X');
-	AddMenuItem(menu, B_TRANSLATE("Copy"), B_COPY, 'C');
-	AddMenuItem(menu, B_TRANSLATE("Paste"), B_PASTE, 'V');
-	AddMenuItem(menu, B_TRANSLATE("Select All"), B_SELECT_ALL, 'A');
+	AddCommandItem(menu, "edit.cut", B_TRANSLATE("Cut"), B_CUT);
+	AddCommandItem(menu, "edit.copy", B_TRANSLATE("Copy"), B_COPY);
+	AddCommandItem(menu, "edit.paste", B_TRANSLATE("Paste"), B_PASTE);
+	AddCommandItem(menu, "edit.selectAll", B_TRANSLATE("Select All"),
+		B_SELECT_ALL);
 	// A NULL handler targets the window's preferred handler, which is the
 	// focus view.
 	menu->SetTargetForItems(BMessenger(NULL, this));
@@ -1285,58 +1370,64 @@ MainWindow::_BuildMenuBar()
 		B_TRANSLATE("Breakpoints"),
 		B_TRANSLATE_COMMENT("Chat", "View > Navigators item")
 	};
+	static const char* const kNavigatorCommands[kNavigatorCount] = {
+		"view.projectNavigator", "view.sourceControlNavigator",
+		"view.symbolsNavigator", "view.findNavigator",
+		"view.issuesNavigator", "view.testsNavigator",
+		"view.debugNavigator", "view.breakpointsNavigator",
+		"view.chatNavigator"
+	};
 	for (int32 i = 0; i < kNavigatorCount; i++) {
 		BMessage* message = new (std::nothrow) BMessage(kMsgShowNavigator);
 		message->AddInt32("index", i);
-		AddMenuItem(fNavigatorsMenu, navigatorLabels[i], message,
-			(char)('1' + i));
+		AddCommandItem(fNavigatorsMenu, kNavigatorCommands[i],
+			navigatorLabels[i], message);
 	}
 	menu->AddItem(fNavigatorsMenu);
 	menu->AddSeparatorItem();
-	fToggleNavigatorItem = AddMenuItem(menu, B_TRANSLATE("Hide Navigator"),
-		kMsgToggleNavigator, '0');
-	fToggleInspectorItem = AddMenuItem(menu, B_TRANSLATE("Hide Inspector"),
-		kMsgToggleInspector, '0', B_OPTION_KEY);
-	fToggleDebugAreaItem = AddMenuItem(menu, B_TRANSLATE("Hide Debug Area"),
-		kMsgToggleDebugArea, 'Y', B_SHIFT_KEY);
+	fToggleNavigatorItem = AddCommandItem(menu, "view.toggleNavigator",
+		B_TRANSLATE("Hide Navigator"), kMsgToggleNavigator);
+	fToggleInspectorItem = AddCommandItem(menu, "view.toggleInspector",
+		B_TRANSLATE("Hide Inspector"), kMsgToggleInspector);
+	fToggleDebugAreaItem = AddCommandItem(menu, "view.toggleDebugArea",
+		B_TRANSLATE("Hide Debug Area"), kMsgToggleDebugArea);
 	menu->AddSeparatorItem();
 	BMessage* editorOnly = new (std::nothrow) BMessage(kMsgSetMarkdownLayout);
 	editorOnly->AddInt32("layout", kEditorOnly);
-	fEditorOnlyItem = AddMenuItem(menu, B_TRANSLATE("Editor Only"),
-		editorOnly);
+	fEditorOnlyItem = AddCommandItem(menu, "view.editorOnly",
+		B_TRANSLATE("Editor Only"), editorOnly);
 	// Its shortcut toggles, so chosen while marked it gives Editor Only.
-	fEditorAndPreviewItem = AddMenuItem(menu,
-		B_TRANSLATE("Editor and Preview"), kMsgToggleMarkdownPreview, 'P',
-		B_SHIFT_KEY);
+	fEditorAndPreviewItem = AddCommandItem(menu, "view.editorAndPreview",
+		B_TRANSLATE("Editor and Preview"), kMsgToggleMarkdownPreview);
 	BMessage* previewOnly = new (std::nothrow) BMessage(kMsgSetMarkdownLayout);
 	previewOnly->AddInt32("layout", kPreviewOnly);
-	fPreviewOnlyItem = AddMenuItem(menu, B_TRANSLATE("Preview Only"),
-		previewOnly, 'P', B_SHIFT_KEY | B_OPTION_KEY);
+	fPreviewOnlyItem = AddCommandItem(menu, "view.previewOnly",
+		B_TRANSLATE("Preview Only"), previewOnly);
 	menu->AddSeparatorItem();
-	// Opt+Cmd+Return, as in Xcode.
-	fShowChangesItem = AddMenuItem(menu, B_TRANSLATE("Show Changes"),
-		kMsgToggleChanges, B_ENTER, B_OPTION_KEY);
+	fShowChangesItem = AddCommandItem(menu, "view.showChanges",
+		B_TRANSLATE("Show Changes"), kMsgToggleChanges);
 	menu->AddSeparatorItem();
-	fProjectSettingsItem = AddMenuItem(menu, B_TRANSLATE("Project Settings"),
-		kMsgShowProjectEditor);
-	AddMenuItem(menu, B_TRANSLATE("Settings" B_UTF8_ELLIPSIS),
-		kMsgShowSettings, ',');
+	fProjectSettingsItem = AddCommandItem(menu, "view.projectSettings",
+		B_TRANSLATE("Project Settings"), kMsgShowProjectEditor);
+	AddCommandItem(menu, "view.settings",
+		B_TRANSLATE("Settings" B_UTF8_ELLIPSIS), kMsgShowSettings);
 	menuBar->AddItem(menu);
 
 	fFindMenu = new (std::nothrow) BMenu(
 		B_TRANSLATE_COMMENT("Find", "Menu title"));
-	AddMenuItem(fFindMenu, B_TRANSLATE("Find" B_UTF8_ELLIPSIS),
-		kMsgShowFindBar, 'F');
-	fFindInProjectItem = AddMenuItem(fFindMenu,
-		B_TRANSLATE("Find in Project" B_UTF8_ELLIPSIS), kMsgFindInProject,
-		'F', B_SHIFT_KEY);
-	AddMenuItem(fFindMenu, B_TRANSLATE("Find Next"), kMsgFindNext, 'G');
-	AddMenuItem(fFindMenu, B_TRANSLATE("Find Previous"), kMsgFindPrevious,
-		'G', B_SHIFT_KEY);
-	AddMenuItem(fFindMenu, B_TRANSLATE("Use Selection for Find"),
-		kMsgUseSelectionForFind, 'E');
+	AddCommandItem(fFindMenu, "find.find",
+		B_TRANSLATE("Find" B_UTF8_ELLIPSIS), kMsgShowFindBar);
+	fFindInProjectItem = AddCommandItem(fFindMenu, "find.findInProject",
+		B_TRANSLATE("Find in Project" B_UTF8_ELLIPSIS), kMsgFindInProject);
+	AddCommandItem(fFindMenu, "find.findNext", B_TRANSLATE("Find Next"),
+		kMsgFindNext);
+	AddCommandItem(fFindMenu, "find.findPrevious",
+		B_TRANSLATE("Find Previous"), kMsgFindPrevious);
+	AddCommandItem(fFindMenu, "find.useSelection",
+		B_TRANSLATE("Use Selection for Find"), kMsgUseSelectionForFind);
 	fFindMenu->AddSeparatorItem();
-	AddMenuItem(fFindMenu, B_TRANSLATE("Hide Find Bar"), kMsgHideFindBar);
+	AddCommandItem(fFindMenu, "find.hideFindBar",
+		B_TRANSLATE("Hide Find Bar"), kMsgHideFindBar);
 	menuBar->AddItem(fFindMenu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Navigate"));
@@ -1344,29 +1435,30 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Product"));
-	fRunItem = AddMenuItem(menu,
+	fRunItem = AddCommandItem(menu, "product.run",
 		B_TRANSLATE_COMMENT("Run", "Product menu item: run the program"),
-		kMsgRun, 'R');
-	fDebugItem = AddMenuItem(menu,
+		kMsgRun);
+	fDebugItem = AddCommandItem(menu, "product.debug",
 		B_TRANSLATE_COMMENT("Debug",
 			"Product menu item: run the program in the debugger"),
-		kMsgDebug, 'R', B_OPTION_KEY);
-	fTestItem = AddMenuItem(menu,
+		kMsgDebug);
+	fTestItem = AddCommandItem(menu, "product.test",
 		B_TRANSLATE_COMMENT("Test", "Product menu item: run the unit tests"),
-		kMsgTest, 'U');
-	fStopItem = AddMenuItem(menu,
+		kMsgTest);
+	fStopItem = AddCommandItem(menu, "product.stop",
 		B_TRANSLATE_COMMENT("Stop",
 			"Product menu item: stop the program, build or tests"),
-		kMsgStop, '.');
+		kMsgStop);
 	menu->AddSeparatorItem();
-	fBuildItem = AddMenuItem(menu,
+	fBuildItem = AddCommandItem(menu, "product.build",
 		B_TRANSLATE_COMMENT("Build", "Product menu item: build the product"),
-		kMsgBuild, 'B');
-	fCleanItem = AddMenuItem(menu, B_TRANSLATE("Clean"), kMsgClean, 'K',
-		B_SHIFT_KEY);
+		kMsgBuild);
+	fCleanItem = AddCommandItem(menu, "product.clean", B_TRANSLATE("Clean"),
+		kMsgClean);
 	menu->AddSeparatorItem();
-	fDeleteAllBreakpointsItem = AddMenuItem(menu,
-		B_TRANSLATE("Delete All Breakpoints"), kMsgDeleteAllBreakpoints);
+	fDeleteAllBreakpointsItem = AddCommandItem(menu,
+		"product.deleteAllBreakpoints", B_TRANSLATE("Delete All Breakpoints"),
+		kMsgDeleteAllBreakpoints);
 	menu->AddSeparatorItem();
 	// Marked by hand (SchemeMenu.h), so that its commands take no mark.
 	fSchemeMenu = new (std::nothrow) BMenu(B_TRANSLATE("Scheme"));
@@ -1375,44 +1467,50 @@ MainWindow::_BuildMenuBar()
 
 	menu = new (std::nothrow) BMenu(
 		B_TRANSLATE_COMMENT("Debug", "Menu title"));
-	fDebugContinueItem = AddMenuItem(menu, B_TRANSLATE("Continue"),
-		kMsgDebugContinue, 'Y', B_CONTROL_KEY);
-	fDebugPauseItem = AddMenuItem(menu, B_TRANSLATE("Pause"), kMsgDebugPause,
-		'.', B_CONTROL_KEY);
-	fDebugStepOverItem = AddMenuItem(menu, B_TRANSLATE("Step Over"),
-		kMsgDebugStepOver, 'O', B_SHIFT_KEY);
-	fDebugStepIntoItem = AddMenuItem(menu, B_TRANSLATE("Step Into"),
-		kMsgDebugStepInto, 'I', B_SHIFT_KEY);
-	fDebugStepOutItem = AddMenuItem(menu, B_TRANSLATE("Step Out"),
-		kMsgDebugStepOut, 'T', B_SHIFT_KEY);
+	fDebugContinueItem = AddCommandItem(menu, "debug.continue",
+		B_TRANSLATE("Continue"), kMsgDebugContinue);
+	fDebugPauseItem = AddCommandItem(menu, "debug.pause",
+		B_TRANSLATE("Pause"), kMsgDebugPause);
+	fDebugStepOverItem = AddCommandItem(menu, "debug.stepOver",
+		B_TRANSLATE("Step Over"), kMsgDebugStepOver);
+	fDebugStepIntoItem = AddCommandItem(menu, "debug.stepInto",
+		B_TRANSLATE("Step Into"), kMsgDebugStepInto);
+	fDebugStepOutItem = AddCommandItem(menu, "debug.stepOut",
+		B_TRANSLATE("Step Out"), kMsgDebugStepOut);
 	menu->AddSeparatorItem();
-	AddMenuItem(menu, B_TRANSLATE("Add Selection to Watches"), kMsgAddWatch);
+	fToggleBreakpointItem = AddCommandItem(menu, "debug.toggleBreakpoint",
+		B_TRANSLATE("Toggle Breakpoint"), kMsgToggleBreakpointAtCaret);
+	AddCommandItem(menu, "debug.addWatch",
+		B_TRANSLATE("Add Selection to Watches"), kMsgAddWatch);
 	menu->AddSeparatorItem();
-	fDebugStopItem = AddMenuItem(menu, B_TRANSLATE("Stop Debugging"),
-		kMsgDebugStop);
+	fDebugStopItem = AddCommandItem(menu, "debug.stopDebugging",
+		B_TRANSLATE("Stop Debugging"), kMsgDebugStop);
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Window"));
 	fWindowMenu = menu;
 	BMessage* minimize = new (std::nothrow) BMessage(B_MINIMIZE);
 	minimize->AddBool("minimize", true);
-	AddMenuItem(menu, B_TRANSLATE("Minimize"), minimize, 'M');
-	AddMenuItem(menu, B_TRANSLATE("Zoom"), B_ZOOM);
+	AddCommandItem(menu, "window.minimize", B_TRANSLATE("Minimize"),
+		minimize);
+	AddCommandItem(menu, "window.zoom", B_TRANSLATE("Zoom"), B_ZOOM);
 	menu->AddSeparatorItem();
-	fNextTabItem = AddMenuItem(menu, B_TRANSLATE("Next Tab"), kMsgNextTab,
-		']', B_SHIFT_KEY);
-	fPreviousTabItem = AddMenuItem(menu, B_TRANSLATE("Previous Tab"),
-		kMsgPreviousTab, '[', B_SHIFT_KEY);
+	fNextTabItem = AddCommandItem(menu, "window.nextTab",
+		B_TRANSLATE("Next Tab"), kMsgNextTab);
+	fPreviousTabItem = AddCommandItem(menu, "window.previousTab",
+		B_TRANSLATE("Previous Tab"), kMsgPreviousTab);
 	// The project windows follow (_UpdateWindowMenu()).
 	fWindowMenuFixedItems = menu->CountItems();
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Help"));
-	AddMenuItem(menu, B_TRANSLATE("HiLo Help"), kMsgShowHelp);
-	AddMenuItem(menu, B_TRANSLATE("About HiLo"), B_ABOUT_REQUESTED)
-		->SetTarget(be_app);
+	AddCommandItem(menu, "help.help", B_TRANSLATE("HiLo Help"),
+		kMsgShowHelp);
+	AddCommandItem(menu, "help.about", B_TRANSLATE("About HiLo"),
+		B_ABOUT_REQUESTED)->SetTarget(be_app);
 	menuBar->AddItem(menu);
 
+	_ApplyKeyBindings(menuBar);
 	return menuBar;
 }
 
@@ -5239,9 +5337,11 @@ MainWindow::_ShowSettingsWindow()
 	else if (environmentKey)
 		source = ApiKeySource::Environment;
 
+	std::vector<KeyCommandLabel> commands;
+	CollectCommandLabels(KeyMenuBar(), "", commands);
 	SettingsWindow* window = new (std::nothrow) SettingsWindow(
-		BMessenger(this), Frame(), fSettings->EditorPreferences(),
-		fSettings->ChatModel().String(),
+		BMessenger(this), Frame(), fSettings->EditorPreferences(), fKeyMap,
+		commands, fSettings->ChatModel().String(),
 		fSettings->ChatEndpointId().String(), fSettings->ChatEndpoints(),
 		source, environmentKey);
 	if (window == NULL) {
@@ -5270,6 +5370,112 @@ MainWindow::_EditorSettingsChanged(BMessage* message)
 	BMessage applied(kMsgEditorSettingsApplied);
 	applied.AddMessenger("window", BMessenger(this));
 	be_app_messenger.SendMessage(&applied);
+}
+
+
+void
+MainWindow::_KeyBindingsChanged(BMessage* message)
+{
+	std::vector<std::string> warnings;
+	const HiLo::KeyMap map = HiLo::KeyMapFromText(
+		message->GetString("bindings", ""), warnings);
+	if (map.preset == fKeyMap.preset && map.bindings == fKeyMap.bindings)
+		return;
+
+	fSettings->SetKeyBindings(map);
+	_ApplyKeyBindings();
+
+	BMessage applied(kMsgKeyBindingsApplied);
+	applied.AddMessenger("window", BMessenger(this));
+	be_app_messenger.SendMessage(&applied);
+}
+
+
+// The settings' bindings: menu shortcuts on the items, function keys
+// through _InvokeFunctionKey().
+void
+MainWindow::_ApplyKeyBindings(BMenu* menuBar)
+{
+	fKeyMap = fSettings->KeyBindings();
+	if (menuBar == NULL)
+		menuBar = KeyMenuBar();
+	fCommandItems.clear();
+	if (menuBar == NULL)
+		return;
+
+	CollectCommandItems(menuBar, fCommandItems);
+	for (const auto& [id, item] : fCommandItems) {
+		const HiLo::KeyBinding binding = fKeyMap.BindingFor(id);
+		if (binding.IsMenuShortcut()) {
+			item->SetShortcut(ShortcutChar(binding),
+				HaikuModifiers(binding.modifiers));
+		} else
+			item->SetShortcut(0, 0);
+	}
+}
+
+
+// The first command bound to the function key whose menu item is enabled,
+// as MenusBeginning() leaves them; none in the Terminal, whose programs
+// read function keys themselves.
+bool
+MainWindow::_InvokeFunctionKey(BMessage* message)
+{
+	const char* bytes;
+	if (message->FindString("bytes", &bytes) != B_OK
+		|| bytes[0] != B_FUNCTION_KEY
+		|| fDebugArea->IsInTerminal(CurrentFocus())) {
+		return false;
+	}
+	HiLo::KeyBinding binding;
+	if (!BindingFromKeyMessage(message, binding))
+		return false;
+
+	bool bound = false;
+	for (const HiLo::KeyCommand& command : HiLo::KeyCommands())
+		bound = bound || fKeyMap.BindingFor(command.id) == binding;
+	if (!bound)
+		return false;
+
+	MenusBeginning();
+	for (const HiLo::KeyCommand& command : HiLo::KeyCommands()) {
+		if (fKeyMap.BindingFor(command.id) != binding)
+			continue;
+		auto found = fCommandItems.find(command.id);
+		if (found == fCommandItems.end() || !found->second->IsEnabled())
+			continue;
+		// BMenuItem::Invoke() is protected; BInvoker's is the same call.
+		static_cast<BInvoker*>(found->second)->Invoke();
+		break;
+	}
+	// A bound key does nothing else, even with its commands disabled.
+	return true;
+}
+
+
+/*static*/ filter_result
+MainWindow::_FunctionKeyFilter(BMessage* message, BHandler** target,
+	BMessageFilter* filter)
+{
+	MainWindow* window = dynamic_cast<MainWindow*>(filter->Looper());
+	if (window == NULL || !window->_InvokeFunctionKey(message))
+		return B_DISPATCH_MESSAGE;
+	return B_SKIP_MESSAGE;
+}
+
+
+// On the caret's line, as a click in the gutter's breakpoint column.
+void
+MainWindow::_ToggleBreakpointAtCaret()
+{
+	DocumentView* document = fEditor->CurrentDocument();
+	if (document == NULL || document->CurrentPath() == NULL)
+		return;
+	int32 start;
+	int32 end;
+	document->TextView()->GetSelection(&start, &end);
+	_ToggleBreakpoint(document->CurrentPath(),
+		document->TextView()->LogicalLineAt(start) + 1);
 }
 
 

@@ -409,13 +409,13 @@ SymbolScannerTest::TestMainWindowSource()
 			+ std::to_string(line), found);
 	}
 
-	// AddMenuItem() is defined twice and called many times.
-	int32_t addMenuItems = 0;
+	// AddCommandItem() is defined twice and called many times.
+	int32_t addCommandItems = 0;
 	for (const Symbol& symbol : symbols) {
-		if (symbol.name == "AddMenuItem")
-			addMenuItems++;
+		if (symbol.name == "AddCommandItem")
+			addCommandItems++;
 	}
-	CPPUNIT_ASSERT_EQUAL(2, addMenuItems);
+	CPPUNIT_ASSERT_EQUAL(2, addCommandItems);
 
 	// Haiku style puts every definition at column 0.
 	for (const Symbol& symbol : symbols) {

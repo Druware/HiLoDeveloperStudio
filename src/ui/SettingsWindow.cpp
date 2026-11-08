@@ -33,7 +33,8 @@ enum {
 
 
 SettingsWindow::SettingsWindow(BMessenger mainWindow, BRect mainFrame,
-	const HiLo::EditorPreferences& editor, const char* chatModel,
+	const HiLo::EditorPreferences& editor, const HiLo::KeyMap& keyMap,
+	const std::vector<KeyCommandLabel>& commands, const char* chatModel,
 	const char* chatEndpointId,
 	const std::vector<HiLo::ChatEndpoint>& chatEndpoints,
 	ApiKeySource keySource, bool environmentKey)
@@ -49,6 +50,8 @@ SettingsWindow::SettingsWindow(BMessenger mainWindow, BRect mainFrame,
 	fSectionList->AddItem(new (std::nothrow) BStringItem(
 		B_TRANSLATE("Editor")));
 	fSectionList->AddItem(new (std::nothrow) BStringItem(
+		B_TRANSLATE("Key Bindings")));
+	fSectionList->AddItem(new (std::nothrow) BStringItem(
 		B_TRANSLATE("Chat")));
 	fSectionList->SetSelectionMessage(
 		new (std::nothrow) BMessage(kMsgSectionSelected));
@@ -60,6 +63,7 @@ SettingsWindow::SettingsWindow(BMessenger mainWindow, BRect mainFrame,
 		be_plain_font->StringWidth("M") * 10, B_SIZE_UNLIMITED));
 
 	fEditorView = new (std::nothrow) EditorSettingsView(editor);
+	fKeyBindingsView = new (std::nothrow) KeyBindingsView(keyMap, commands);
 	fChatView = new (std::nothrow) ChatSettingsView(mainWindow, chatModel,
 		chatEndpointId, chatEndpoints, keySource, environmentKey);
 
@@ -75,6 +79,7 @@ SettingsWindow::SettingsWindow(BMessenger mainWindow, BRect mainFrame,
 			.AddCards()
 				.GetLayout(&fCards)
 				.Add(fEditorView)
+				.Add(fKeyBindingsView)
 				.Add(fChatView)
 			.End()
 		.End()
@@ -104,6 +109,7 @@ SettingsWindow::MessageReceived(BMessage* message)
 
 		case kMsgSettingsOK:
 			_SendEditorSettings();
+			_SendKeyBindings();
 			fChatView->Apply();
 			fChatView->CloseEditor();
 			Quit();
@@ -142,6 +148,17 @@ SettingsWindow::ShowSection(Section section)
 	fCards->SetVisibleItem((int32)section);
 	if (section == kChatSection)
 		fChatView->MakeKeyFocus();
+}
+
+
+// The main window keeps them when they differ from what it has.
+void
+SettingsWindow::_SendKeyBindings()
+{
+	BMessage message(kMsgKeyBindingsChanged);
+	message.AddString("bindings",
+		HiLo::KeyMapToText(fKeyBindingsView->Map(), false).c_str());
+	fMainWindow.SendMessage(&message);
 }
 
 

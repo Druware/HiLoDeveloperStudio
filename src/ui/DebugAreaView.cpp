@@ -1357,6 +1357,17 @@ DebugAreaView::SetTerminalDirectory(const char* directory)
 }
 
 
+bool
+DebugAreaView::IsInTerminal(BView* view) const
+{
+	for (; view != NULL; view = view->Parent()) {
+		if (view == fTerminal)
+			return true;
+	}
+	return false;
+}
+
+
 void
 DebugAreaView::_AddWatch()
 {

@@ -68,6 +68,8 @@ Seen on Haiku: the shell starting in the project directory, `exit` and Restart, 
 
 ### Keyboard shortcuts
 
+These are HiLo's own bindings, the HiLo preset; View > Settings > Key Bindings changes them (see "Key bindings" below).
+
 | Action | Menu | Shortcut |
 |---|---|---|
 | Show Project, Source Control, Symbols, Find, Issues, Tests, Debug, Breakpoints, Chat navigator | View > Navigators | Cmd+1 to Cmd+9, in that order |
@@ -103,10 +105,19 @@ Seen on Haiku: the shell starting in the project directory, `exit` and Restart, 
 | Step Over | Debug | Shift+Cmd+O |
 | Step Into | Debug | Shift+Cmd+I |
 | Step Out | Debug | Shift+Cmd+T |
+| Toggle a breakpoint on the caret's line | Debug > Toggle Breakpoint | Cmd+\ |
 | Next Tab, Previous Tab | Window | Shift+Cmd+], Shift+Cmd+[ |
 | Minimize | Window | Cmd+M |
 
 The shortcuts Cmd+1 to Cmd+9, Cmd+U, Shift+Cmd+F, Shift+Cmd+P and Opt+Shift+Cmd+P are not yet verified as keystrokes on Haiku; the menu items and the messages they send were exercised, except those of the Chat navigator (Cmd+9, Enter and Shift+Enter in its message field), which were not exercised as keystrokes on Haiku either: the chat was driven there with scripted messages (see "Chat"). Show Changes was exercised on Haiku through its message, but the Opt+Cmd+Return keystroke itself and the label and enabled state of the menu item were not (see "Changes" under Source control). Editor Only, Stop Debugging, Delete All Breakpoints, Project Settings, Close Project, Import Makefile or Jamfile, HiLo Help and the other menu items not listed here have no shortcut. Opening the Find menu with the mouse is not yet verified on Haiku. One menu entry is a placeholder that is disabled in this release: Navigate > Jump to Definition (File > Open Recent was one too, and lists your recent projects and files now; see "Open a project").
+
+### Key bindings
+
+View > Settings > Key Bindings lists every menu command with its binding, grouped by menu. To change one, select the command, click the Shortcut field and press the keys. A binding is either Command with a key, which the menu then shows, or a function key (F1 to F12) with any modifiers, which works from anywhere in the window except the Terminal tab, whose programs read the function keys themselves. Other keys, such as a letter alone, are refused, because they would stop you from typing it. A key that another command had is taken from it, and the line under the field says from which. Clear removes the binding, Default puts back the preset's.
+
+Preset starts over from one of four sets: HiLo (the shortcuts above), Xcode (HiLo's with the debugger on F6, F7 and F8), Visual Studio and IntelliJ IDEA. The last two are their Windows bindings with Ctrl as Command, the key Haiku's menu shortcuts use: Visual Studio builds with Shift+Cmd+B, starts debugging and continues with F5, steps with F10, F11 and Shift+F11 and toggles a breakpoint with F9; IntelliJ IDEA builds with Cmd+F9, runs with Shift+F10, debugs with Shift+F9 and steps with F8, F7 and Shift+F8. Debug > Toggle Breakpoint sets or clears a breakpoint on the caret's line, which these presets need.
+
+Export… writes the bindings to a text file and Import… reads one, so that you can keep your own or share them. A file has one `command = binding` line per command, such as `debug.stepOver = F10` or `file.closeProject = none`, and may start with a `preset` line naming the set the other lines change; lines starting with # are comments. Lines that cannot be used are skipped, and the line under the field names the first. OK applies the bindings to every window; they are kept with the settings as the preset and what differs from it.
 
 ## Open or create a project
 

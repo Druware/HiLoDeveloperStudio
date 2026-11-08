@@ -14,6 +14,7 @@
 #include "ApiKeyStore.h"
 #include "ChatEndpoint.h"
 #include "EditorPreferences.h"
+#include "KeyBindingsView.h"
 
 
 class BCardLayout;
@@ -25,26 +26,32 @@ class EditorSettingsView;
 // View > Settings...: the application's settings in sections, listed on the
 // left, one shown at a time on the right. OK applies every section, Cancel
 // none: the Editor section sends kMsgEditorSettingsChanged to the main
-// window, the Chat section kMsgChatSettingsChanged (ChatSettingsView). The
-// main window's kMsgChatKeyStatus goes to the Chat section.
+// window, the Key Bindings section kMsgKeyBindingsChanged, the Chat section
+// kMsgChatSettingsChanged (ChatSettingsView). The main window's
+// kMsgChatKeyStatus goes to the Chat section.
 class SettingsWindow : public BWindow {
 public:
 			enum Section {
 				kEditorSection = 0,
+				kKeyBindingsSection,
 				kChatSection
 			};
 
 								SettingsWindow(BMessenger mainWindow,
 									BRect mainFrame,
 									const HiLo::EditorPreferences& editor,
+									const HiLo::KeyMap& keyMap,
+									const std::vector<KeyCommandLabel>&
+										commands,
 									const char* chatModel,
 									const char* chatEndpointId,
 									const std::vector<HiLo::ChatEndpoint>&
 										chatEndpoints,
 									ApiKeySource keySource,
 									bool environmentKey);
-									// The chat arguments as for
-									// ChatSettingsView.
+									// commands: the menus' bindable
+									// commands, in their order. The chat
+									// arguments as for ChatSettingsView.
 
 	virtual	void				MessageReceived(BMessage* message);
 	virtual	bool				QuitRequested();
@@ -53,11 +60,13 @@ public:
 
 private:
 			void				_SendEditorSettings();
+			void				_SendKeyBindings();
 
 			BMessenger			fMainWindow;
 			BListView*			fSectionList;
 			BCardLayout*		fCards;
 			EditorSettingsView*	fEditorView;
+			KeyBindingsView*	fKeyBindingsView;
 			ChatSettingsView*	fChatView;
 };
 

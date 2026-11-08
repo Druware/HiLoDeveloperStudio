@@ -354,6 +354,7 @@ App::MessageReceived(BMessage* message)
 
 		case kMsgChatSettingsApplied:
 		case kMsgEditorSettingsApplied:
+		case kMsgKeyBindingsApplied:
 		{
 			BMessenger sender;
 			message->FindMessenger("window", &sender);

@@ -33,6 +33,7 @@
 #include "HvifWriterTest.h"
 #include "JsonOutlineTest.h"
 #include "JsonTest.h"
+#include "KeyBindingsTest.h"
 #include "KeyStoreIdentifiersTest.h"
 #include "LineDiffTest.h"
 #include "MakefileGeneratorTest.h"
@@ -93,6 +94,7 @@ addonTestFunc()
 	suite->addTest(HvifWriterTest::suite());
 	suite->addTest(JsonOutlineTest::suite());
 	suite->addTest(JsonTest::suite());
+	suite->addTest(KeyBindingsTest::suite());
 	suite->addTest(KeyStoreIdentifiersTest::suite());
 	suite->addTest(LineDiffTest::suite());
 	suite->addTest(MakefileGeneratorTest::suite());

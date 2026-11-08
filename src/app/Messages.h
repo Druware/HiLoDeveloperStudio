@@ -36,6 +36,10 @@ enum {
 		// To the application, which passes it on to the other windows:
 		// messenger "window", the window that changed the chat settings
 		// or keys; the others drop the keys they cached
+	kMsgKeyBindingsApplied		= 'kbSA',
+		// To the application, which passes it on to the other windows:
+		// messenger "window", the window that changed the key bindings;
+		// the others apply the settings' bindings to their menus
 	kMsgEditorSettingsApplied	= 'edSA',
 		// To the application, which passes it on to the other windows:
 		// messenger "window", the window that changed the editor settings;
@@ -156,6 +160,8 @@ enum {
 		// string "path", int32 "line" (1-based, repeated), int32
 		// "first_line" and "delta" (the edit, as for
 		// HiLo::MovedBreakpointLine(), so that conditions move along)
+	kMsgToggleBreakpointAtCaret	= 'tBkC',
+		// Debug > Toggle Breakpoint: on the current editor's caret line
 	kMsgEditBreakpointCondition	= 'eBkC',
 		// string "path", int32 "line" (1-based), optional bool "add" (set
 		// the breakpoint with the condition if there is none): asks for
@@ -223,6 +229,9 @@ enum {
 	kMsgEditorSettingsChanged	= 'edSC',
 		// From the Settings window: the editor preferences
 		// (Settings::AddEditorPreferences())
+	kMsgKeyBindingsChanged		= 'kbSC',
+		// From the Settings window: string "bindings", the key map as
+		// HiLo::KeyMapToText() writes it
 	kMsgChatSettingsChanged		= 'chSC',
 		// string "model" and string "endpoint" (its endpoint's id, empty
 		// for the Anthropic API), string "endpoints" (the configured

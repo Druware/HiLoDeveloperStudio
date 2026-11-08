@@ -6,6 +6,7 @@
 #define MAIN_WINDOW_H
 
 
+#include <MessageFilter.h>
 #include <Messenger.h>
 #include <String.h>
 #include <Window.h>
@@ -20,6 +21,7 @@
 #include "ChatNavigatorView.h"
 #include "DebugSession.h"
 #include "FileChange.h"
+#include "KeyBindings.h"
 #include "MarkdownLayout.h"
 #include "Project.h"
 #include "SchemeEdit.h"
@@ -266,6 +268,13 @@ private:
 			void				_ShowSettingsWindow();
 			void				_EditorSettingsChanged(BMessage* message);
 			void				_ApplyEditorPreferences();
+			void				_KeyBindingsChanged(BMessage* message);
+			void				_ApplyKeyBindings(BMenu* menuBar = NULL);
+			bool				_InvokeFunctionKey(BMessage* message);
+	static	filter_result		_FunctionKeyFilter(BMessage* message,
+									BHandler** target,
+									BMessageFilter* filter);
+			void				_ToggleBreakpointAtCaret();
 			void				_ChatSettingsChanged(BMessage* message);
 			void				_AnnounceChatSettings();
 			void				_ChatSettingsApplied();
@@ -318,6 +327,10 @@ private:
 			BMenuItem*			fDebugStepIntoItem;
 			BMenuItem*			fDebugStepOutItem;
 			BMenuItem*			fDebugStopItem;
+			BMenuItem*			fToggleBreakpointItem;
+			HiLo::KeyMap		fKeyMap;
+			std::map<std::string, BMenuItem*> fCommandItems;
+				// The menu items of the bindable commands, by id.
 			BMenu*				fSchemeMenu;
 
 			BMenuItem*			fNewFileItem;

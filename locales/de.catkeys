@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	2549238140
+1	German	x-vnd.Druware-HiLo	3184676710
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -679,3 +679,25 @@ Add to Watches	DebugAreaView		Zur Überwachung hinzufügen
 Add Selection to Watches	MainWindow		Auswahl zur Überwachung hinzufügen
 cannot be evaluated here	DebugAreaView	Watches tab: gdb cannot evaluate the expression at this stop	hier nicht auswertbar
 Show %count% more (%shown% of %total%)…	DebugAreaView	Variables and Watches tabs: the row after the elements shown of a large array	%count% weitere zeigen (%shown% von %total%) …
+Choosing one replaces all the bindings by its own	KeyBindingsView		Die Auswahl ersetzt alle Tastenkürzel durch die eigenen
+Clear	KeyBindingsView	Key Bindings: remove the binding	Entfernen
+Click, then press the keys: Command with a key, or a function key with any modifiers	KeyBindingsView		Klicken, dann die Tasten drücken: Befehlstaste mit einer Taste oder eine Funktionstaste mit beliebigen Zusatztasten
+Could not read %name%: %error%	KeyBindingsView		%name% konnte nicht gelesen werden: %error%
+Could not write %name%: %error%	KeyBindingsView		%name% konnte nicht geschrieben werden: %error%
+Default	KeyBindingsView	Key Bindings: the preset's binding	Vorgabe
+Export Key Bindings	KeyBindingsView		Tastenkürzel exportieren
+Exported %name%.	KeyBindingsView		%name% exportiert.
+Export…	KeyBindingsView		Exportieren …
+Import Key Bindings	KeyBindingsView		Tastenkürzel importieren
+Imported %name%.	KeyBindingsView		%name% importiert.
+Imported %name%; skipped what could not be used, such as %warning%.	KeyBindingsView		%name% importiert; Übersprungen wurde, was nicht verwendbar war, etwa %warning%.
+Import…	KeyBindingsView		Importieren …
+Key Bindings	SettingsWindow		Tastenkürzel
+Preset:	KeyBindingsView		Vorlage:
+Select a command to change its binding.	KeyBindingsView		Einen Befehl auswählen, um sein Tastenkürzel zu ändern.
+Shortcut:	KeyBindingsView		Kürzel:
+Taken from %commands%.	KeyBindingsView		Entfernt bei %commands%.
+The bindings of %preset%.	KeyBindingsView		Die Tastenkürzel von %preset%.
+Toggle Breakpoint	MainWindow		Haltepunkt umschalten
+Type a shortcut…	KeyBindingsView		Kürzel drücken …
+Use Command with a key, or a function key.	KeyBindingsView		Die Befehlstaste mit einer Taste oder eine Funktionstaste verwenden.
