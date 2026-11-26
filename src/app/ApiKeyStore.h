@@ -60,6 +60,19 @@ public:
 									// As HasStoredKey(), for endpoint id.
 	static	bool				HasEnvironmentVariable(const char* variable);
 									// It is set and not empty.
+
+									// The SSH password of the Source Control
+									// navigator for a remote URL, a password
+									// key with HiLo::GitPasswordKeyIdentifiers().
+	static	bool				LoadGitPassword(const char* remoteUrl,
+									BString& password);
+									// False, and password empty, when none
+									// is stored.
+	static	status_t			StoreGitPassword(const char* remoteUrl,
+									const char* password);
+									// Replaces the stored one, as Store()
+									// does.
+	static	status_t			RemoveGitPassword(const char* remoteUrl);
 };
 
 

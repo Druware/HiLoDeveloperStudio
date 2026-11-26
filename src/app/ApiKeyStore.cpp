@@ -230,3 +230,34 @@ ApiKeyStore::HasEnvironmentVariable(const char* variable)
 {
 	return IsSet(variable);
 }
+
+
+/*static*/ bool
+ApiKeyStore::LoadGitPassword(const char* remoteUrl, BString& password)
+{
+	password = "";
+	BKeyStore store;
+	BPasswordKey stored;
+	if (GetStoredKey(store, HiLo::GitPasswordKeyIdentifiers(
+			EndpointId(remoteUrl)), stored) != B_OK
+		|| stored.Password() == NULL || stored.Password()[0] == '\0') {
+		return false;
+	}
+	password = stored.Password();
+	return true;
+}
+
+
+/*static*/ status_t
+ApiKeyStore::StoreGitPassword(const char* remoteUrl, const char* password)
+{
+	return StoreKey(HiLo::GitPasswordKeyIdentifiers(EndpointId(remoteUrl)),
+		password);
+}
+
+
+/*static*/ status_t
+ApiKeyStore::RemoveGitPassword(const char* remoteUrl)
+{
+	return RemoveKey(HiLo::GitPasswordKeyIdentifiers(EndpointId(remoteUrl)));
+}

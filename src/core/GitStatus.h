@@ -96,6 +96,36 @@ Command			GitCommitCommand(const std::string& root,
 Command			GitPullCommand(const std::string& root);
 Command			GitPushCommand(const std::string& root);
 
+// {root, {"git", "ls-remote", "--get-url"}}: prints the URL of the remote
+// that pull and push use (the current branch's, else origin's), or "origin"
+// when there is no remote.
+Command			GitRemoteUrlCommand(const std::string& root);
+
+// Whether a remote URL is reached over SSH: "ssh://...", "git+ssh://..."
+// or the scp-like "[user@]host:path". Trailing white space is ignored.
+bool			IsSshRemoteUrl(const std::string& url);
+
+// The name of the environment variable that carries the password to the
+// script of GitAskPassScript().
+const char* const kGitPasswordVariable = "HILO_GIT_PASSWORD";
+
+// The text of an executable shell script for SSH_ASKPASS: it prints the
+// password in kGitPasswordVariable, except for a yes/no question (an
+// unknown host key), which it answers with "no".
+std::string		GitAskPassScript();
+
+// Makes command answer the password prompts of ssh (a login password or
+// the passphrase of a key) with password, by setting SSH_ASKPASS to
+// askPassPath, SSH_ASKPASS_REQUIRE to "force" (so that ssh uses it even
+// with a terminal) and kGitPasswordVariable.
+void			AddGitPassword(Command& command,
+					const std::string& askPassPath,
+					const std::string& password);
+
+// Whether the lines that a failed git command printed say that ssh or git
+// refused the credentials, so that the password was wrong.
+bool			GitAuthenticationFailed(const std::vector<std::string>& lines);
+
 // {root, {"git", "stash", "push", "--include-untracked"}}
 Command			GitStashCommand(const std::string& root);
 

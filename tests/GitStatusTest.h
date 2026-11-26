@@ -39,6 +39,11 @@ public:
 			void				TestRepositoryCommands();
 			void				TestIgnorePattern();
 			void				TestAddIgnorePattern();
+			void				TestSshRemoteUrl();
+			void				TestRemoteUrlCommand();
+			void				TestAskPassScript();
+			void				TestAddGitPassword();
+			void				TestAuthenticationFailed();
 
 	static	CppUnit::Test*		suite();
 };

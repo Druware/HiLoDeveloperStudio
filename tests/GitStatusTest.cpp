@@ -444,6 +444,84 @@ GitStatusTest::TestAddIgnorePattern()
 }
 
 
+void
+GitStatusTest::TestSshRemoteUrl()
+{
+	CPPUNIT_ASSERT(IsSshRemoteUrl("git@github.com:Druware/HiLo.git"));
+	CPPUNIT_ASSERT(IsSshRemoteUrl("git@github.com:Druware/HiLo\n"));
+	CPPUNIT_ASSERT(IsSshRemoteUrl("host:repo.git"));
+	CPPUNIT_ASSERT(IsSshRemoteUrl("ssh://git@host/repo.git"));
+	CPPUNIT_ASSERT(IsSshRemoteUrl("git+ssh://host/repo.git"));
+	CPPUNIT_ASSERT(!IsSshRemoteUrl("https://github.com/a/b.git"));
+	CPPUNIT_ASSERT(!IsSshRemoteUrl("git://host/repo.git"));
+	CPPUNIT_ASSERT(!IsSshRemoteUrl("file:///boot/home/repo"));
+	CPPUNIT_ASSERT(!IsSshRemoteUrl("/boot/home/repo"));
+	CPPUNIT_ASSERT(!IsSshRemoteUrl("../repo:x"));
+	CPPUNIT_ASSERT(!IsSshRemoteUrl("origin"));
+	CPPUNIT_ASSERT(!IsSshRemoteUrl(""));
+}
+
+
+void
+GitStatusTest::TestRemoteUrlCommand()
+{
+	Command command = GitRemoteUrlCommand("/r");
+	CPPUNIT_ASSERT_EQUAL(std::string("/r"), command.workingDirectory);
+	CPPUNIT_ASSERT(command.arguments == std::vector<std::string>(
+		{"git", "ls-remote", "--get-url"}));
+}
+
+
+void
+GitStatusTest::TestAskPassScript()
+{
+	const std::string script = GitAskPassScript();
+	CPPUNIT_ASSERT_EQUAL(size_t(0), script.find("#!/bin/sh\n"));
+	// The password is read from the environment, never written into the
+	// script.
+	CPPUNIT_ASSERT(script.find(kGitPasswordVariable) != std::string::npos);
+	CPPUNIT_ASSERT(script.find("echo no") != std::string::npos);
+}
+
+
+void
+GitStatusTest::TestAddGitPassword()
+{
+	Command command = GitPushCommand("/r");
+	AddGitPassword(command, "/tmp/askpass", "s3cret");
+	CPPUNIT_ASSERT_EQUAL(size_t(4), command.environment.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("GIT_TERMINAL_PROMPT"),
+		command.environment[0].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("SSH_ASKPASS"),
+		command.environment[1].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("/tmp/askpass"),
+		command.environment[1].value);
+	CPPUNIT_ASSERT_EQUAL(std::string("SSH_ASKPASS_REQUIRE"),
+		command.environment[2].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("force"), command.environment[2].value);
+	CPPUNIT_ASSERT_EQUAL(std::string(kGitPasswordVariable),
+		command.environment[3].name);
+	CPPUNIT_ASSERT_EQUAL(std::string("s3cret"), command.environment[3].value);
+	// Never in the arguments, where ps and the Console would show it.
+	CPPUNIT_ASSERT(command.arguments == std::vector<std::string>(
+		{"git", "push"}));
+}
+
+
+void
+GitStatusTest::TestAuthenticationFailed()
+{
+	CPPUNIT_ASSERT(GitAuthenticationFailed({"git@host: Permission denied "
+		"(publickey).", "fatal: Could not read from remote repository."}));
+	CPPUNIT_ASSERT(GitAuthenticationFailed({"Load key \"k\": incorrect "
+		"passphrase supplied to decrypt private key"}));
+	CPPUNIT_ASSERT(GitAuthenticationFailed({"remote: Authentication failed"}));
+	CPPUNIT_ASSERT(!GitAuthenticationFailed({"CONFLICT (content): Merge "
+		"conflict in a.c"}));
+	CPPUNIT_ASSERT(!GitAuthenticationFailed({}));
+}
+
+
 CppUnit::Test*
 GitStatusTest::suite()
 {
@@ -498,5 +576,15 @@ GitStatusTest::suite()
 		&GitStatusTest::TestIgnorePattern));
 	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("AddIgnorePattern",
 		&GitStatusTest::TestAddIgnorePattern));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("SshRemoteUrl",
+		&GitStatusTest::TestSshRemoteUrl));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("RemoteUrlCommand",
+		&GitStatusTest::TestRemoteUrlCommand));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("AskPassScript",
+		&GitStatusTest::TestAskPassScript));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("AddGitPassword",
+		&GitStatusTest::TestAddGitPassword));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>(
+		"AuthenticationFailed", &GitStatusTest::TestAuthenticationFailed));
 	return suite;
 }

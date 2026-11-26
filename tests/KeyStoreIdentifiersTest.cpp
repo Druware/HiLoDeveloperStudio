@@ -97,6 +97,13 @@ KeyStoreIdentifiersTest::TestIdentifiers()
 		"HaikuCode"} == LegacyEndpointKeyIdentifiers("local")));
 	CPPUNIT_ASSERT(!(AnthropicKeyIdentifiers()
 		== LegacyAnthropicKeyIdentifiers()));
+
+	// One password per remote; the white space git prints after the URL
+	// does not make another one.
+	CPPUNIT_ASSERT((KeyIdentifiers{"hilo-git-remote:git@host:me/repo.git",
+		"HiLo"} == GitPasswordKeyIdentifiers("git@host:me/repo.git\n")));
+	CPPUNIT_ASSERT(!(GitPasswordKeyIdentifiers("git@host:a.git")
+		== GitPasswordKeyIdentifiers("git@host:b.git")));
 }
 
 

@@ -497,6 +497,7 @@ end
 
 file HaikuCode.issues
 file TODO.md
+file 02 - Additional Language Support.md
 
 group App
 	file src/app/ApiKeyStore.cpp
@@ -923,4 +924,8 @@ group Third Party
 			end
 		end
 	end
+end
+
+group Plans
+	file 01 - LSP Integration.md
 end

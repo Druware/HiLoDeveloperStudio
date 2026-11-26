@@ -29,6 +29,11 @@ KeyIdentifiers	AnthropicKeyIdentifiers();
 // "hilo-chat-endpoint:<id>" and "HiLo".
 KeyIdentifiers	EndpointKeyIdentifiers(const std::string& endpointId);
 
+// The SSH password (or key passphrase) that the Source Control navigator
+// stores for a remote: "hilo-git-remote:<url>" and "HiLo", the URL as
+// git prints it, without trailing white space.
+KeyIdentifiers	GitPasswordKeyIdentifiers(const std::string& remoteUrl);
+
 // Where HaikuCode, HiLo's earlier name, stored them: the secondary
 // identifier "HaikuCode", and endpoint keys under
 // "haikucode-chat-endpoint:<id>".

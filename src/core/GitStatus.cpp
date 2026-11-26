@@ -314,6 +314,77 @@ GitPushCommand(const std::string& root)
 
 
 Command
+GitRemoteUrlCommand(const std::string& root)
+{
+	return Command{root, {"git", "ls-remote", "--get-url"}};
+}
+
+
+bool
+IsSshRemoteUrl(const std::string& url)
+{
+	std::string text = url;
+	while (!text.empty() && (text.back() == '\n' || text.back() == '\r'
+			|| text.back() == ' ' || text.back() == '\t')) {
+		text.pop_back();
+	}
+
+	if (text.compare(0, 6, "ssh://") == 0
+		|| text.compare(0, 10, "git+ssh://") == 0
+		|| text.compare(0, 10, "ssh+git://") == 0) {
+		return true;
+	}
+	if (text.find("://") != std::string::npos)
+		return false;
+
+	// scp-like: a colon that comes before any slash; otherwise a path.
+	const size_t colon = text.find(':');
+	const size_t slash = text.find('/');
+	if (colon == std::string::npos || colon == 0)
+		return false;
+	return slash == std::string::npos || colon < slash;
+}
+
+
+std::string
+GitAskPassScript()
+{
+	return std::string("#!/bin/sh\n")
+		+ "case \"$1\" in\n"
+		+ "*[Yy]es/[Nn]o*) echo no ;;\n"
+		+ "*) printf '%s\\n' \"$" + kGitPasswordVariable + "\" ;;\n"
+		+ "esac\n";
+}
+
+
+void
+AddGitPassword(Command& command, const std::string& askPassPath,
+	const std::string& password)
+{
+	command.environment.push_back({"SSH_ASKPASS", askPassPath});
+	command.environment.push_back({"SSH_ASKPASS_REQUIRE", "force"});
+	command.environment.push_back({kGitPasswordVariable, password});
+}
+
+
+bool
+GitAuthenticationFailed(const std::vector<std::string>& lines)
+{
+	static const char* const kMarkers[] = {
+		"Permission denied", "incorrect passphrase",
+		"Authentication failed"
+	};
+	for (const std::string& line : lines) {
+		for (const char* marker : kMarkers) {
+			if (line.find(marker) != std::string::npos)
+				return true;
+		}
+	}
+	return false;
+}
+
+
+Command
 GitStashCommand(const std::string& root)
 {
 	return Command{root, {"git", "stash", "push", "--include-untracked"}};

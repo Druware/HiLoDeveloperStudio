@@ -9,11 +9,13 @@
 #include <Alert.h>
 #include <Button.h>
 #include <Catalog.h>
+#include <FindDirectory.h>
 #include <Invoker.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
 #include <MenuField.h>
 #include <MenuItem.h>
+#include <Path.h>
 #include <PopUpMenu.h>
 #include <ScrollView.h>
 #include <String.h>
@@ -21,13 +23,18 @@
 #include <StringView.h>
 #include <TextControl.h>
 #include <Window.h>
+#include <fcntl.h>
 #include <fstream>
 #include <new>
 #include <set>
 #include <sstream>
+#include <sys/stat.h>
+#include <unistd.h>
 
+#include "ApiKeyStore.h"
 #include "BuildRunner.h"
 #include "Messages.h"
+#include "NamePromptWindow.h"
 
 
 #undef B_TRANSLATION_CONTEXT
@@ -60,8 +67,10 @@ enum {
 	kMsgGitPull					= 'gPul',
 	kMsgGitPush					= 'gPus',
 	kMsgGitStash				= 'gSta',
-	kMsgGitStashPop				= 'gPop'
+	kMsgGitStashPop				= 'gPop',
 		// From the Repository pop-up.
+	kMsgGitPasswordEntered		= 'gPwd'
+		// string "name" (the password, possibly empty), from the dialog
 };
 
 
@@ -239,6 +248,10 @@ SourceControlNavigatorView::SourceControlNavigatorView()
 	:
 	BGroupView("sourceControlNavigator", B_VERTICAL, 0),
 	fRunner(NULL),
+	fSshRemote(false),
+	fPasswordAsked(false),
+	fPasswordStored(false),
+	fPendingWhat(0),
 	fStep(kStepNone),
 	fGeneration(0),
 	fRunGeneration(0),
@@ -331,6 +344,8 @@ SourceControlNavigatorView::~SourceControlNavigatorView()
 {
 	delete fRunner;
 	_RemoveItems();
+	if (!fAskPassPath.empty())
+		unlink(fAskPassPath.c_str());
 }
 
 
@@ -376,7 +391,8 @@ SourceControlNavigatorView::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgGitCommit:
-			_StartCommit();
+			if (!_AskForPassword(message->what))
+				_StartCommit();
 			break;
 
 		case kMsgGitFileSelected:
@@ -422,11 +438,17 @@ SourceControlNavigatorView::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgGitPull:
-			_StartAction({ HiLo::GitPullCommand(fRoot) });
+			if (!_AskForPassword(message->what))
+				_StartAction({ HiLo::GitPullCommand(fRoot) });
 			break;
 
 		case kMsgGitPush:
-			_StartAction({ HiLo::GitPushCommand(fRoot) });
+			if (!_AskForPassword(message->what))
+				_StartAction({ HiLo::GitPushCommand(fRoot) });
+			break;
+
+		case kMsgGitPasswordEntered:
+			_PasswordEntered(message);
 			break;
 
 		case kMsgGitStash:
@@ -450,6 +472,8 @@ SourceControlNavigatorView::SetProject(const HiLo::Project& project)
 	fGeneration++;
 	fDirectory = project.directory;
 	fRoot.clear();
+	fSshRemote = false;
+	_ForgetPassword();
 	fGitMissingLogged = false;
 	_ShowState("");
 	Refresh();
@@ -463,6 +487,8 @@ SourceControlNavigatorView::Clear()
 	fGeneration++;
 	fDirectory.clear();
 	fRoot.clear();
+	fSshRemote = false;
+	_ForgetPassword();
 	fRefreshPending = false;
 	_ShowState(B_TRANSLATE("No project"));
 }
@@ -536,6 +562,9 @@ SourceControlNavigatorView::_StartStep(Step step)
 		case kStepRoot:
 			command = HiLo::GitRootCommand(fDirectory);
 			break;
+		case kStepRemote:
+			command = HiLo::GitRemoteUrlCommand(fRoot);
+			break;
 		case kStepStatus:
 			// At the root, so that the paths are relative to it even when
 			// the project lives in a subdirectory of the repository.
@@ -547,12 +576,15 @@ SourceControlNavigatorView::_StartStep(Step step)
 		case kStepCommit:
 			command = HiLo::GitCommitCommand(fRoot, fCommitMessage,
 				fCommitPaths);
+			// A signing key may have a passphrase.
+			_ApplyPassword(command);
 			break;
 		case kStepAction:
 		{
 			if (fActionCommands.empty())
 				return;
 			command = fActionCommands.front();
+			_ApplyPassword(command);
 			// Pull and push can take a while; the Console says what runs.
 			std::string line;
 			for (const std::string& argument : command.arguments)
@@ -599,6 +631,9 @@ SourceControlNavigatorView::_StepFinished(int32 exitCode)
 		case kStepRoot:
 			_RootFinished(exitCode);
 			break;
+		case kStepRemote:
+			_RemoteFinished(exitCode);
+			break;
 		case kStepStatus:
 			_StatusFinished(exitCode);
 			break;
@@ -623,7 +658,7 @@ SourceControlNavigatorView::_RootFinished(int32 exitCode)
 		root.Trim();
 		if (!root.IsEmpty()) {
 			fRoot = root.String();
-			_StartStep(kStepStatus);
+			_StartStep(kStepRemote);
 			return;
 		}
 	}
@@ -644,6 +679,26 @@ SourceControlNavigatorView::_RootFinished(int32 exitCode)
 		_LogExitCode(exitCode);
 	}
 	_SequenceEnded();
+}
+
+
+// Whether the remote is reached over SSH decides if Pull, Push and Commit
+// ask for a password. A failure only means that none is asked for.
+void
+SourceControlNavigatorView::_RemoteFinished(int32 exitCode)
+{
+	BString url;
+	if (exitCode == 0 && !fOutput.empty()
+		&& HiLo::IsSshRemoteUrl(fOutput[0])) {
+		url = fOutput[0].c_str();
+		url.Trim();
+	}
+	fSshRemote = !url.IsEmpty();
+	// Another remote has another password.
+	if (url != fRemoteUrl.c_str())
+		_ForgetPassword();
+	fRemoteUrl = url.String();
+	_StartStep(kStepStatus);
 }
 
 
@@ -681,8 +736,11 @@ void
 SourceControlNavigatorView::_CommitStepFinished(Step step, int32 exitCode)
 {
 	_LogOutput();
-	if (exitCode != 0)
+	if (exitCode != 0) {
+		if (HiLo::GitAuthenticationFailed(fOutput))
+			_PasswordRefused();
 		_LogExitCode(exitCode);
+	}
 	else if (step == kStepAdd) {
 		_StartStep(kStepCommit);
 		return;
@@ -718,6 +776,8 @@ SourceControlNavigatorView::_ActionStepFinished(int32 exitCode)
 	if (!fActionCommands.empty())
 		fActionCommands.erase(fActionCommands.begin());
 	if (exitCode != 0) {
+		if (HiLo::GitAuthenticationFailed(fOutput))
+			_PasswordRefused();
 		_LogExitCode(exitCode);
 		fActionCommands.clear();
 	} else if (!fActionCommands.empty()) {
@@ -725,6 +785,146 @@ SourceControlNavigatorView::_ActionStepFinished(int32 exitCode)
 		return;
 	}
 	_StartRefresh();
+}
+
+
+// Opens the password dialog when the action needs one that was not asked
+// for yet. The dialog sends the action's message again once it is answered;
+// Cancel drops the action.
+bool
+SourceControlNavigatorView::_AskForPassword(uint32 what)
+{
+	if (fStep != kStepNone || fRoot.empty() || !fSshRemote || fPasswordAsked
+		|| Window() == NULL) {
+		return false;
+	}
+	if (fPasswordPrompt.IsValid())
+		return true;
+
+	// A password stored earlier saves the dialog.
+	BString stored;
+	if (ApiKeyStore::LoadGitPassword(fRemoteUrl.c_str(), stored)) {
+		fPassword = stored.String();
+		fPasswordAsked = true;
+		fPasswordStored = true;
+		return false;
+	}
+
+	fPendingWhat = what;
+	NamePromptWindow* window = new (std::nothrow) NamePromptWindow(
+		B_TRANSLATE("Password for git over SSH"), B_TRANSLATE("Password:"),
+		BMessage(kMsgGitPasswordEntered), BMessenger(this), "", true, true,
+		B_TRANSLATE("Store password securely"));
+	if (window == NULL)
+		return false;
+	fPasswordPrompt = BMessenger(window);
+	window->Show();
+	return true;
+}
+
+
+void
+SourceControlNavigatorView::_PasswordEntered(BMessage* message)
+{
+	fPassword = message->GetString("name", "");
+	fPasswordAsked = true;
+	fPasswordStored = false;
+	if (message->GetBool("option", false) && !fPassword.empty()
+		&& !fRemoteUrl.empty()) {
+		if (ApiKeyStore::StoreGitPassword(fRemoteUrl.c_str(),
+				fPassword.c_str()) == B_OK) {
+			fPasswordStored = true;
+		} else {
+			_Log(B_TRANSLATE("Could not store the password in the key "
+				"store."));
+		}
+	}
+
+	const uint32 what = fPendingWhat;
+	fPendingWhat = 0;
+	if (what == 0 || Window() == NULL)
+		return;
+
+	if (fStep != kStepNone) {
+		// A refresh started while the dialog was open.
+		_Log(B_TRANSLATE("git was busy; choose the action again."));
+		return;
+	}
+	Window()->PostMessage(what, this);
+}
+
+
+// After a refused login the next action asks again.
+void
+SourceControlNavigatorView::_ForgetPassword()
+{
+	fPassword.clear();
+	fPasswordAsked = false;
+	fPasswordStored = false;
+}
+
+
+// A password that does not work must not come back from the key store at
+// the next try.
+void
+SourceControlNavigatorView::_PasswordRefused()
+{
+	if (fPasswordStored) {
+		ApiKeyStore::RemoveGitPassword(fRemoteUrl.c_str());
+		_Log(B_TRANSLATE("git refused the stored password; it was removed "
+			"from the key store."));
+	}
+	_ForgetPassword();
+}
+
+
+// The script ssh runs to ask for a password. It holds no secret, since the
+// password reaches it through the environment, so it is made once per
+// process in the temporary directory and removed with the view.
+bool
+SourceControlNavigatorView::_EnsureAskPassScript()
+{
+	if (!fAskPassPath.empty())
+		return true;
+
+	BPath path;
+	if (find_directory(B_SYSTEM_TEMP_DIRECTORY, &path) != B_OK)
+		path.SetTo("/tmp");
+	BString name("HiLo-askpass-");
+	name << (int32)getpid();
+	path.Append(name.String());
+
+	unlink(path.Path());
+	const int file = open(path.Path(), O_WRONLY | O_CREAT | O_EXCL, S_IRWXU);
+	if (file < 0)
+		return false;
+	const std::string script = HiLo::GitAskPassScript();
+	const bool written = write(file, script.data(), script.size())
+		== (ssize_t)script.size();
+	close(file);
+	if (!written) {
+		unlink(path.Path());
+		return false;
+	}
+
+	fAskPassPath = path.Path();
+	return true;
+}
+
+
+// Makes the command answer ssh's password prompts with the dialog's
+// answer; without one, or when the script cannot be made, it runs as it is.
+void
+SourceControlNavigatorView::_ApplyPassword(HiLo::Command& command)
+{
+	if (!fSshRemote || fPassword.empty())
+		return;
+	if (!_EnsureAskPassScript()) {
+		_Log(B_TRANSLATE("Could not make the script that gives the password "
+			"to ssh."));
+		return;
+	}
+	HiLo::AddGitPassword(command, fAskPassPath, fPassword);
 }
 
 

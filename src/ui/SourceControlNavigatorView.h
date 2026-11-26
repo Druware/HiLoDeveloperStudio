@@ -7,6 +7,7 @@
 
 
 #include <GroupView.h>
+#include <Messenger.h>
 
 #include <string>
 #include <vector>
@@ -32,6 +33,15 @@ class BuildRunner;
 // out as kMsgLogLine, and every status read as
 // kMsgSourceControlRefreshed. The list's selection chooses what Commit and
 // the file actions act on.
+//
+// When the repository's remote is reached over SSH, the first Pull, Push or
+// Commit asks for a password in a dialog (an empty one means none is
+// needed). It is kept in memory until the project changes or git reports a
+// refused login, and given to ssh through SSH_ASKPASS, so it is never
+// written to disk or into a command line. The dialog's Store password
+// securely option also keeps it in Haiku's key store, per remote URL, so
+// that the next session does not ask; a stored password that git reports
+// as refused is removed from the key store.
 class SourceControlNavigatorView : public BGroupView {
 public:
 								SourceControlNavigatorView();
@@ -55,6 +65,7 @@ private:
 			enum Step {
 				kStepNone,
 				kStepRoot,
+				kStepRemote,
 				kStepStatus,
 				kStepAdd,
 				kStepCommit,
@@ -66,12 +77,23 @@ private:
 			void				_StartStep(Step step);
 			void				_StepFinished(int32 exitCode);
 			void				_RootFinished(int32 exitCode);
+			void				_RemoteFinished(int32 exitCode);
 			void				_StatusFinished(int32 exitCode);
 			void				_CommitStepFinished(Step step,
 									int32 exitCode);
 			void				_StartAction(const std::vector<
 									HiLo::Command>& commands);
 			void				_ActionStepFinished(int32 exitCode);
+			bool				_AskForPassword(uint32 what);
+									// True when it opened the dialog, which
+									// sends what again once answered.
+			void				_PasswordEntered(BMessage* message);
+			void				_ForgetPassword();
+			void				_PasswordRefused();
+									// git refused the login: forgets the
+									// password, in the key store too.
+			bool				_EnsureAskPassScript();
+			void				_ApplyPassword(HiLo::Command& command);
 			void				_StageSelected();
 			void				_IgnoreSelected();
 			void				_AskDeleteSelected();
@@ -108,6 +130,20 @@ private:
 			std::vector<std::string> fAddPaths;
 			std::vector<std::string> fCommitPaths;
 			std::string			fCommitMessage;
+			bool				fSshRemote;
+				// The remote that pull and push use is reached over SSH.
+			std::string			fRemoteUrl;
+				// Its URL; empty unless fSshRemote.
+			bool				fPasswordAsked;
+			bool				fPasswordStored;
+				// The password is in the key store.
+			std::string			fPassword;
+				// Empty when the answer was that none is needed.
+			uint32				fPendingWhat;
+				// The action waiting for the password.
+			BMessenger			fPasswordPrompt;
+			std::string			fAskPassPath;
+				// The script that answers ssh; made when first needed.
 			std::vector<HiLo::Command> fActionCommands;
 				// The commands of the running action still to run, the
 				// running one first.

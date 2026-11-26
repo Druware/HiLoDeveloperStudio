@@ -8,6 +8,7 @@
 
 #include <Button.h>
 #include <Catalog.h>
+#include <CheckBox.h>
 #include <LayoutBuilder.h>
 #include <Looper.h>
 #include <MessageFilter.h>
@@ -51,11 +52,12 @@ FieldKeyFilter(BMessage* message, BHandler** target, BMessageFilter*)
 
 NamePromptWindow::NamePromptWindow(const char* title, const char* label,
 	const BMessage& message, BMessenger target, const char* text,
-	bool allowEmpty)
+	bool allowEmpty, bool secret, const char* optionLabel)
 	:
 	BWindow(BRect(200, 200, 560, 300), title, B_TITLED_WINDOW,
 		B_ASYNCHRONOUS_CONTROLS | B_AUTO_UPDATE_SIZE_LIMITS
 			| B_NOT_ZOOMABLE | B_NOT_RESIZABLE),
+	fOptionControl(NULL),
 	fMessage(message),
 	fTarget(target),
 	fAllowEmpty(allowEmpty)
@@ -65,20 +67,29 @@ NamePromptWindow::NamePromptWindow(const char* title, const char* label,
 	fNameControl->TextView()->AddFilter(new (std::nothrow) BMessageFilter(
 		B_KEY_DOWN, &FieldKeyFilter));
 	fNameControl->SetExplicitMinSize(BSize(300, B_SIZE_UNSET));
+	if (secret)
+		fNameControl->TextView()->HideTyping(true);
 
 	BButton* cancelButton = new (std::nothrow) BButton("cancel",
 		B_TRANSLATE("Cancel"), new (std::nothrow) BMessage(kMsgPromptCancel));
 	BButton* okButton = new (std::nothrow) BButton("ok", B_TRANSLATE("OK"),
 		new (std::nothrow) BMessage(kMsgPromptOK));
 
-	BLayoutBuilder::Group<>(this, B_VERTICAL)
-		.SetInsets(B_USE_WINDOW_INSETS)
-		.Add(fNameControl)
-		.AddGroup(B_HORIZONTAL)
-			.AddGlue()
-			.Add(cancelButton)
-			.Add(okButton)
-		.End();
+	if (optionLabel != NULL) {
+		fOptionControl = new (std::nothrow) BCheckBox("option", optionLabel,
+			NULL);
+	}
+
+	BLayoutBuilder::Group<> builder(this, B_VERTICAL);
+	builder.SetInsets(B_USE_WINDOW_INSETS);
+	builder.Add(fNameControl);
+	if (fOptionControl != NULL)
+		builder.Add(fOptionControl);
+	builder.AddGroup(B_HORIZONTAL)
+		.AddGlue()
+		.Add(cancelButton)
+		.Add(okButton)
+	.End();
 
 	SetDefaultButton(okButton);
 	CenterOnScreen();
@@ -97,6 +108,10 @@ NamePromptWindow::MessageReceived(BMessage* message)
 				break;
 			BMessage reply(fMessage);
 			reply.AddString("name", fNameControl->Text());
+			if (fOptionControl != NULL) {
+				reply.AddBool("option",
+					fOptionControl->Value() == B_CONTROL_ON);
+			}
 			fTarget.SendMessage(&reply);
 			Quit();
 			break;

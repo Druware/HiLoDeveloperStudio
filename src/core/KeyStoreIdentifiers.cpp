@@ -13,6 +13,7 @@ namespace HiLo {
 static const char* const kAnthropicIdentifier = "api.anthropic.com";
 static const char* const kSecondaryIdentifier = "HiLo";
 static const char* const kEndpointPrefix = "hilo-chat-endpoint:";
+static const char* const kGitPasswordPrefix = "hilo-git-remote:";
 static const char* const kLegacySecondaryIdentifier = "HaikuCode";
 static const char* const kLegacyEndpointPrefix = "haikucode-chat-endpoint:";
 
@@ -37,6 +38,18 @@ EndpointKeyIdentifiers(const std::string& endpointId)
 {
 	return KeyIdentifiers{kEndpointPrefix + endpointId,
 		kSecondaryIdentifier};
+}
+
+
+KeyIdentifiers
+GitPasswordKeyIdentifiers(const std::string& remoteUrl)
+{
+	std::string url = remoteUrl;
+	while (!url.empty() && (url.back() == '\n' || url.back() == '\r'
+			|| url.back() == ' ' || url.back() == '\t')) {
+		url.pop_back();
+	}
+	return KeyIdentifiers{kGitPasswordPrefix + url, kSecondaryIdentifier};
 }
 
 
