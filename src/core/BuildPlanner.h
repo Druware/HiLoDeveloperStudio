@@ -31,6 +31,18 @@ struct Command {
 };
 
 
+// One build of a plan: Prepare(), MakeCommand() and BuildDirectory() take
+// this scheme and action.
+struct BuildStep {
+	// The requested scheme for its own target; for a dependency, a copy
+	// that names the dependency and builds it in the requested action's
+	// configuration.
+	Scheme			scheme;
+	// The requested action for the scheme's own target, else Build.
+	SchemeAction	action;
+};
+
+
 // The configuration of each call is the scheme's for the given
 // SchemeAction (Scheme::ConfigurationName()): Run, Debug and Test build
 // their own configuration before they start the product, and Clean cleans
@@ -64,6 +76,17 @@ public:
 			// directory when it changed. False with the reason in error.
 			bool		Prepare(const Project& project,
 							const Scheme& scheme, SchemeAction action,
+							std::string& error,
+							BuildAction buildAction
+								= BuildAction::Build) const;
+			// The steps that build the scheme's target after the targets it
+			// depends on (DependencyOrder()), each Prepare()d before this
+			// returns, so that no step starts unless all can. Clean plans
+			// the scheme's own target only. False with the reason in error,
+			// such as "dependency cycle: A -> B -> A".
+			bool		Plan(const Project& project, const Scheme& scheme,
+							SchemeAction action,
+							std::vector<BuildStep>& steps,
 							std::string& error,
 							BuildAction buildAction
 								= BuildAction::Build) const;

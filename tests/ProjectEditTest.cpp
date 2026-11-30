@@ -392,10 +392,46 @@ ProjectEditTest::TestKnownBuildSettings()
 }
 
 
+void
+ProjectEditTest::TestSetDependencies()
+{
+	Project project = SampleProject();
+	std::string error;
+	CPPUNIT_ASSERT_EQUAL(1, project.formatVersion);
+	CPPUNIT_ASSERT_MESSAGE(error, SetDependencies(project, "App",
+		{ "Lib", "Lib" }, error));
+	CPPUNIT_ASSERT(project.targets.at(0).dependencies == Strings{ "Lib" });
+	CPPUNIT_ASSERT_EQUAL(4, project.formatVersion);
+	CPPUNIT_ASSERT(RoundTrips(project));
+
+	// Each rejected edit leaves the project as it was.
+	const Project before = project;
+	CPPUNIT_ASSERT(!SetDependencies(project, "App", { "Nope" }, error));
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("target 'App' depends on unknown target 'Nope'"), error);
+	CPPUNIT_ASSERT(!SetDependencies(project, "Lib", { "Lib" }, error));
+	CPPUNIT_ASSERT_EQUAL(std::string("target 'Lib' depends on itself"),
+		error);
+	CPPUNIT_ASSERT(!SetDependencies(project, "Lib", { "App" }, error));
+	CPPUNIT_ASSERT_EQUAL(std::string("dependency cycle: App -> Lib -> App"),
+		error);
+	CPPUNIT_ASSERT(!SetDependencies(project, "Gone", {}, error));
+	CPPUNIT_ASSERT(Contains(error, "unknown target 'Gone'"));
+	CPPUNIT_ASSERT(project == before);
+	CPPUNIT_ASSERT_EQUAL(4, project.formatVersion);
+
+	CPPUNIT_ASSERT(SetDependencies(project, "App", {}, error));
+	CPPUNIT_ASSERT(project.targets.at(0).dependencies.empty());
+	CPPUNIT_ASSERT_EQUAL(1, project.formatVersion);
+}
+
+
 CppUnit::Test*
 ProjectEditTest::suite()
 {
 	CppUnit::TestSuite* suite = new CppUnit::TestSuite("ProjectEditTest");
+	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>(
+		"SetDependencies", &ProjectEditTest::TestSetDependencies));
 	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("FileRoles",
 		&ProjectEditTest::TestFileRoles));
 	suite->addTest(new CppUnit::TestCaller<ProjectEditTest>("OpensInEditor",

@@ -22,6 +22,10 @@ public:
 			void				TestCommands();
 			void				TestActionCommands();
 			void				TestJamTarget();
+			void				TestPlanWithoutDependencies();
+			void				TestPlanChain();
+			void				TestPlanDiamond();
+			void				TestPlanCycle();
 
 	static	CppUnit::Test*		suite();
 };

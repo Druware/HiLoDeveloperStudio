@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	1938099639
+1	English	x-vnd.Druware-HiLo	796575713
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
@@ -310,6 +310,7 @@ No API key is configured. Set one in View > Settings… > Chat or export ANTHROP
 Project File Exists	MainWindow		Project File Exists
 Arguments, one per line:	SchemeEditorWindow		Arguments, one per line:
 Libraries:	ProjectEditorView		Libraries:
+Depends on:	ProjectEditorView		Depends on:
 Replaced %occurrences% in %files%.	MainWindow	Such as \"Replaced 3 occurrences in 2 files.\"	Replaced %occurrences% in %files%.
 The environment variable whose value is the key when none is stored	ChatEndpointWindow		The environment variable whose value is the key when none is stored
 Name:	SchemeEditorWindow		Name:

@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <cctype>
 
+#include "ProjectFile.h"
+
 
 namespace HiLo {
 
@@ -402,6 +404,31 @@ SetTargetMembership(Project& project, const std::string& relativePath,
 		AddUnique(target->*list, relativePath);
 	else
 		RemoveAll(target->*list, relativePath);
+	return true;
+}
+
+
+bool
+SetDependencies(Project& project, const std::string& targetName,
+	const std::vector<std::string>& names, std::string& error)
+{
+	Target* target = FindMutableTarget(project, targetName);
+	if (target == nullptr) {
+		error = "unknown target '" + targetName + "'";
+		return false;
+	}
+
+	std::vector<std::string> previous = target->dependencies;
+	target->dependencies.clear();
+	for (const std::string& name : names)
+		AddUnique(target->dependencies, name);
+
+	error = DependencyError(project);
+	if (!error.empty()) {
+		target->dependencies = previous;
+		return false;
+	}
+	project.formatVersion = RequiredFormatVersion(project);
 	return true;
 }
 

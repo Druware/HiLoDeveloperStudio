@@ -25,6 +25,7 @@ public:
 			void				TestAllFiles();
 			void				TestPlaceNewFile();
 			void				TestKnownBuildSettings();
+			void				TestSetDependencies();
 
 	static	CppUnit::Test*		suite();
 };

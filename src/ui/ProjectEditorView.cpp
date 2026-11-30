@@ -382,6 +382,7 @@ ProjectEditorView::_Rebuild()
 		} kGeneralFields[] = {
 			{ "signature", B_TRANSLATE("Signature:") },
 			{ "libraries", B_TRANSLATE("Libraries:") },
+			{ "dependencies", B_TRANSLATE("Depends on:") },
 			{ "includes", B_TRANSLATE("Include paths:") }
 		};
 		for (const auto& entry : kGeneralFields) {
@@ -493,6 +494,8 @@ ProjectEditorView::_UpdateValues()
 				value = JoinWords(target->libraries);
 			else if (field.setting == "includes")
 				value = JoinWords(target->includePaths);
+			else if (field.setting == "dependencies")
+				value = JoinWords(target->dependencies);
 			else
 				value = SettingValue(target->settings, field.setting);
 		} else if (field.scope.StartsWith("configuration:")) {

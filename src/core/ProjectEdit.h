@@ -76,6 +76,15 @@ bool			SetTargetMembership(Project& project,
 					const std::string& targetName, bool member,
 					std::string& error);
 
+// Replaces the target's dependencies with names, duplicates dropped, and
+// updates project.formatVersion. Fails, project unchanged, for an unknown
+// target, and with DependencyError()'s message for a name that is not a
+// target, the target itself or a cycle.
+bool			SetDependencies(Project& project,
+					const std::string& targetName,
+					const std::vector<std::string>& names,
+					std::string& error);
+
 // The names of the targets that list the file as a source, header or
 // resource, in target order.
 std::vector<std::string> TargetsContaining(const Project& project,

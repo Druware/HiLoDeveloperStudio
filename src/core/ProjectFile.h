@@ -49,11 +49,12 @@ const char* const kProjectFileSnifferRule
 	= "0.50 (\"# HiLo project file\" | \"# HaikuCode project file\")";
 
 // The newest format version the parser reads.
-const int kNewestFormatVersion = 3;
+const int kNewestFormatVersion = 4;
 
 
 // The lowest format version that can represent the project, which the
-// writer writes: 3 when a target is built by jam (jam-target), else 2 when
+// writer writes: 4 when a target has a dependency, else 3 when a target is
+// built by jam (jam-target), else 2 when
 // a scheme has a Run, Debug or Test configuration of its own, an
 // environment or a working directory, else 1, so that an older build keeps
 // reading every project that does not use the newer keys, and refuses one

@@ -6,6 +6,7 @@
 
 #include "ProjectFile.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstdlib>
@@ -37,6 +38,7 @@ static const TargetList kTargetLists[] = {
 	{ "header", &Target::headers },
 	{ "resource", &Target::resources },
 	{ "library", &Target::libraries },
+	{ "dependency", &Target::dependencies },
 	{ "include", &Target::includePaths }
 };
 
@@ -145,6 +147,8 @@ private:
 			std::vector<Group>	fOpenGroups;
 			std::vector<int>	fOpenGroupLines;
 			int					fSchemeTargetLine;
+			// The line of each dependency, by target and dependency index.
+			std::vector<std::vector<int> > fDependencyLines;
 			// By index in kSchemeConfigurationKeys.
 			int					fSchemeConfigurationLines[
 									kSchemeConfigurationKeyCount];
@@ -189,6 +193,17 @@ ProjectParser::Parse(const std::string& text, Project& project,
 	}
 
 	if (!CheckEndOfFile()) {
+		error = fError;
+		return false;
+	}
+
+	// A dependency may name a target declared later in the file.
+	size_t targetIndex = 0;
+	size_t dependencyIndex = 0;
+	std::string dependencyError = DependencyError(fProject, &targetIndex,
+		&dependencyIndex);
+	if (!dependencyError.empty()) {
+		Fail(fDependencyLines[targetIndex][dependencyIndex], dependencyError);
 		error = fError;
 		return false;
 	}
@@ -317,6 +332,22 @@ ProjectParser::ParseTargetKey(const std::string& key,
 	if (key == "setting")
 		return ParseTargetSetting(target, value);
 
+	if (key == "dependency") {
+		if (!RequireValue(key, value))
+			return false;
+		if (std::find(target.dependencies.begin(), target.dependencies.end(),
+				value) != target.dependencies.end()) {
+			if (fWarnings != nullptr) {
+				fWarnings->push_back("line " + std::to_string(fLine)
+					+ ": duplicate dependency '" + value + "' dropped");
+			}
+			return true;
+		}
+		target.dependencies.push_back(value);
+		fDependencyLines.back().push_back(fLine);
+		return true;
+	}
+
 	for (const TargetList& entry : kTargetLists) {
 		if (key == entry.key) {
 			if (!RequireValue(key, value))
@@ -443,6 +474,7 @@ ProjectParser::OpenBlock(const std::string& key, const std::string& name)
 		Target target;
 		target.name = name;
 		fProject.targets.push_back(target);
+		fDependencyLines.push_back(std::vector<int>());
 		fBlock = Block::Target;
 	} else {
 		if (fProject.FindScheme(name) != nullptr)
@@ -666,6 +698,10 @@ ReadFile(const std::string& path, std::string& text, std::string& error)
 int
 RequiredFormatVersion(const Project& project)
 {
+	for (const Target& target : project.targets) {
+		if (!target.dependencies.empty())
+			return 4;
+	}
 	for (const Target& target : project.targets) {
 		if (!target.jamTarget.empty())
 			return 3;

@@ -36,6 +36,9 @@ public:
 			void				TestFileType();
 			void				TestProjectFileNames();
 			void				TestLegacyProjectFile();
+			void				TestRoundTripsDependencies();
+			void				TestDependencyErrors();
+			void				TestOlderFormatUnchanged();
 
 	static	CppUnit::Test*		suite();
 };

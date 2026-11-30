@@ -1,4 +1,4 @@
-# HiLo project file format, version 3
+# HiLo project file format, version 4
 
 A HiLo Developer Studio project is described by a single UTF-8 text file named `<Name>.hiloproj` in the project directory. Files named `<Name>.hcproj`, written by HaikuCode (HiLo's name up to and including 1.0.4 alpha), have the same format and are still read; see "Older project files". This document is the specification implemented by `ProjectFile` in `src/core/`. The reference example is `examples/HelloHaiku/HelloHaiku.hiloproj`, which is also the parser test fixture and is still written as version 1 (see "Format versions"); a version 2 example is under "Example". Words in this document: MUST, MUST NOT and MAY have their usual normative meaning.
 
@@ -24,7 +24,7 @@ Blocks open with `configuration <name>`, `target <name>`, `scheme <name>` or `gr
 | Key | Value | Notes |
 |---|---|---|
 | `project <name>` | Project name | Required, once |
-| `format <n>` | Positive integer | The parser reads `format 1`, `format 2` and `format 3`. A non-numeric value, zero, or a value greater than 3 is an error (the message names 3 as the newest supported version). If absent, version 1 is assumed. The writer emits the lowest version that can represent the project, not the number that was read (see "Format versions") |
+| `format <n>` | Positive integer | The parser reads `format 1` to `format 4`. A non-numeric value, zero, or a value greater than 4 is an error (the message names 4 as the newest supported version). If absent, version 1 is assumed. The writer emits the lowest version that can represent the project, not the number that was read (see "Format versions") |
 | `configuration <name>` | Opens a block | Repeatable, names unique |
 | `target <name>` | Opens a block | Repeatable, names unique |
 | `scheme <name>` | Opens a block | Repeatable, names unique |
@@ -52,6 +52,7 @@ Configurations MUST precede targets in the file (see per-configuration settings)
 | `header` | yes | Header file path |
 | `resource` | yes | Resource file path, normally a `.rdef` |
 | `library` | yes | Library name, linked as `-l<library>` |
+| `dependency` | yes | Since version 4. The name of another target of this file that is built before this one (see below). Ordering only: nothing is linked |
 | `include` | yes | Include directory, passed as `-I$(SRCDIR)/<include>`, or as `-I<include>` when it begins with `/` |
 | `setting NAME value...` | yes | Setting that applies to all configurations |
 | `setting <ConfigurationName> NAME value...` | yes | Setting for one configuration |
@@ -91,6 +92,29 @@ end
 
 Disambiguating `setting`: the first word after `setting` is treated as a configuration selector if and only if it matches the name of a configuration declared earlier in the file. Otherwise it is the setting name. This is why configurations must precede targets. Consequence: a setting whose name equals a configuration name cannot be written as an all-configurations setting. Setting names are upper-case by convention, so this does not arise with `Debug` and `Release`.
 
+Dependencies (version 4). `dependency <target>` names a target of the same file that Build builds before this one. A scheme builds its target and the transitive closure of that target's dependencies, depth first, each target after the targets it depends on (in the order the `dependency` lines list them) and each once, so a target that two others depend on is built once; Run, Debug and Test build the same closure first, in the configuration of the action, and Clean cleans the scheme's own target only. Every step's Makefile is written before the first step starts, and the first step that fails stops the build. A dependency does not change the link line: a target that uses a library target still lists it with `library` and `LIBPATHS`. The named target may be declared later in the file, so the checks run once the whole file is read: an unknown target, the target itself and a cycle are errors on the line of the offending `dependency` (for a cycle, the line that closes it). A second `dependency` naming the same target in one block is a warning and is dropped. Example:
+
+```
+format 4
+
+configuration Debug
+end
+
+target Kit
+	type static-library
+	source kit/Kit.cpp
+end
+
+target Tool
+	type application
+	source main.cpp
+	library be
+	library Kit
+	dependency Kit
+	setting LIBPATHS build/Kit-Debug
+end
+```
+
 ## Inside `scheme`
 
 | Key | Repeatable | Since | Meaning |
@@ -121,8 +145,9 @@ Default schemes are a property of the IDE, not of the file (`AvailableSchemes` i
 | 1 | first release (1.0.1 alpha, 2026-11-02) | The format of this document without the five scheme keys of version 2 |
 | 2 | 2026-11-03 (the Scheme editor) | Inside `scheme`: `run-configuration`, `debug-configuration`, `test-configuration`, `environment` and `working-directory` |
 | 3 | 2026-11-05 (targets built by jam) | Inside `target`: `jam-target` |
+| 4 | 2026-11-30 (target dependencies) | Inside `target`: `dependency` |
 
-The parser reads versions 1, 2 and 3. The writer writes the lowest version that can represent the project (`RequiredFormatVersion` in `src/core/ProjectFile.h`): `format 3` when some target has a `jam-target`, else `format 2` when some scheme has a `run-configuration`, a `debug-configuration`, a `test-configuration`, an `environment` entry or a `working-directory`, else `format 1`. Version 3 is a version of its own, not an additive key, because a build that predates it would ignore `jam-target` as an unknown key, build the target with a generated Makefile, which fails for a kernel add-on, and drop the key on its next save. So a file written as version 2 whose last such scheme was edited or deleted is written back as `format 1`, and a `format 2` file that uses none of the keys is written as `format 1` at its next save. The parser sets the project's version to the one its content needs, whatever the file declares, so `Project::formatVersion` is never higher than needed. The reason is that a build that reads only version 1 (1.0.1 alpha refuses a `format` above 1, which its parser shows; this was not tried on Haiku) keeps opening every project that uses none of the new keys, including the IDE's own, and refuses a project that does use them instead of silently dropping the keys on its first save. A newer file than the parser knows, a `format 3`, is an error that names version 2 as the newest.
+The parser reads versions 1 to 4. The writer writes the lowest version that can represent the project (`RequiredFormatVersion` in `src/core/ProjectFile.h`): `format 4` when some target has a `dependency`, else `format 3` when some target has a `jam-target`, else `format 2` when some scheme has a `run-configuration`, a `debug-configuration`, a `test-configuration`, an `environment` entry or a `working-directory`, else `format 1`. Version 3 is a version of its own, not an additive key, because a build that predates it would ignore `jam-target` as an unknown key, build the target with a generated Makefile, which fails for a kernel add-on, and drop the key on its next save; version 4 likewise, because a build that predates it would build a target without its dependencies and drop the `dependency` lines on its next save. So a file written as version 2 whose last such scheme was edited or deleted is written back as `format 1`, and a `format 2` file that uses none of the keys is written as `format 1` at its next save. The parser sets the project's version to the one its content needs, whatever the file declares, so `Project::formatVersion` is never higher than needed. The reason is that a build that reads only version 1 (1.0.1 alpha refuses a `format` above 1, which its parser shows; this was not tried on Haiku) keeps opening every project that uses none of the new keys, including the IDE's own, and refuses a project that does use them instead of silently dropping the keys on its first save. A newer file than the parser knows, a `format 5`, is an error that names version 4 as the newest.
 
 Both round-trip guarantees of "Canonical writer order" hold for version 2 (parse, write, parse gives an equal project; write, parse, write gives the same text), which `ProjectFileTest` checks with a canonical version 2 file, with a `format 2` declaration with none of the keys, and with the keys under a `format 1` declaration.
 
@@ -161,11 +186,15 @@ Every diagnostic carries a line number.
 | Missing `end` at end of file | error (line of the unclosed block) |
 | Stray `end` | error |
 | Unknown target type (anything but the five types above) | error |
-| `format` not a positive integer, or greater than 3 | error |
+| `format` not a positive integer, or greater than 4 | error |
 | Duplicate configuration, target or scheme name | error |
-| Empty value for `project`, `signature`, `jam-target`, `source`, `header`, `resource`, `library`, `include`, `file`, `argument`, `run-configuration`, `debug-configuration`, `test-configuration`, `environment`, `working-directory` or any block name | error |
+| Empty value for `project`, `signature`, `jam-target`, `source`, `header`, `resource`, `library`, `dependency`, `include`, `file`, `argument`, `run-configuration`, `debug-configuration`, `test-configuration`, `environment`, `working-directory` or any block name | error |
 | Scheme referencing an unknown target or configuration | error, checked when the scheme's `end` is reached; the line is that of the scheme's `target` or `configuration` statement |
 | Scheme with an unknown `run-configuration`, `debug-configuration` or `test-configuration` (version 2) | error, checked when the scheme's `end` is reached; the line is that of that statement, and the message reads "scheme 'S' references unknown configuration 'X'" |
+| `dependency` naming a target that the file does not declare (version 4) | error, checked after the whole file is read; the line is that of the `dependency`, "target 'A' depends on unknown target 'B'" |
+| `dependency` naming its own target | error, at the statement, "target 'A' depends on itself" |
+| Dependencies that form a cycle | error, at the `dependency` that closes it, "dependency cycle: A -> B -> A" |
+| The same `dependency` twice in one target | warning; the second is dropped |
 | `environment` that is not `NAME=value` with a portable name (no `=`, an empty name, a name with a character other than a letter, a digit or `_`, or one that starts with a digit) | error, at the statement, "invalid environment variable '...'" |
 
 Notes:
@@ -202,7 +231,7 @@ A `.hcproj` file is a project file of this format with the header line `# HaikuC
 7. root-level `file` lines
 8. root groups
 
-Blocks are separated by one blank line. Within a scheme the writer emits `target`, `configuration`, `run-configuration`, `debug-configuration`, `test-configuration`, the `argument` lines, the `environment` lines in order and `working-directory`, leaving out what is empty. Within a target the writer emits `type`, `signature`, `jam-target`, `source`, `header`, `resource`, `library`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `LIBPATHS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved. The IDE rewrites the file in this canonical form after every edit it makes (New Project, New Group, New File, Add/Remove file, target membership, Build Settings changes and the Scheme editor's OK and Delete Scheme), so hand-written comments and any non-canonical ordering are lost the first time the IDE saves a project.
+Blocks are separated by one blank line. Within a scheme the writer emits `target`, `configuration`, `run-configuration`, `debug-configuration`, `test-configuration`, the `argument` lines, the `environment` lines in order and `working-directory`, leaving out what is empty. Within a target the writer emits `type`, `signature`, `jam-target`, `source`, `header`, `resource`, `library`, `dependency`, `include`, all-configuration `setting` lines, then per-configuration `setting` lines grouped by configuration name in alphabetical order. Within one group of settings the order is `OPTIMIZE`, `DEBUG`, `DEFINES`, `CFLAGS`, `CXXFLAGS`, `LDFLAGS`, `LIBPATHS`, `CC`, `CXX`, then any other names alphabetically. Inside a `group`, `file` lines come before nested groups. Parse followed by write followed by parse gives an equal project, and write followed by parse followed by write gives byte-identical text (round-trip stable). Comments other than the header are not preserved. The IDE rewrites the file in this canonical form after every edit it makes (New Project, New Group, New File, Add/Remove file, target membership, Build Settings changes and the Scheme editor's OK and Delete Scheme), so hand-written comments and any non-canonical ordering are lost the first time the IDE saves a project.
 
 ## Example
 

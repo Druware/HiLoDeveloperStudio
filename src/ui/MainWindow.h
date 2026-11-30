@@ -245,13 +245,16 @@ private:
 									HiLo::SchemeAction schemeAction,
 									HiLo::BuildAction buildAction,
 									Action action);
+			bool				_StartNextBuildStep(
+									HiLo::BuildAction buildAction,
+									std::string& error);
 			void				_StartRun();
 			bool				_CheckLaunchable(
 									const HiLo::Target& target);
 			void				_Stop();
 			void				_UpdateStopButton();
 			void				_BuildOutput(const char* line);
-			void				_BuildFinished(int32 exitCode);
+			bool				_BuildFinished(int32& exitCode);
 			void				_RunFinished(int32 exitCode);
 
 			std::string			_TestConfigurationName() const;
@@ -388,6 +391,9 @@ private:
 			bool				fDebugAfterBuild;
 			bool				fStopRequested;
 			BMessageRunner*		fStopTimer;
+			std::vector<HiLo::BuildStep> fBuildSteps;
+				// The steps of the build still to run after the current
+				// one: the scheme's target after its dependencies.
 			std::vector<TestRequest> fTestQueue;
 				// The targets still to test after the current one.
 			HiLo::Scheme		fTestScheme;

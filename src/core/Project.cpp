@@ -6,6 +6,8 @@
 
 #include "Project.h"
 
+#include <algorithm>
+
 
 namespace HiLo {
 
@@ -227,6 +229,97 @@ Project::FindScheme(const std::string& schemeName) const
 }
 
 
+// Appends target's dependency closure to order after a depth-first visit;
+// stack holds the targets being visited. On failure, failedTarget and
+// failedIndex name the innermost edge that failed.
+static bool
+VisitDependencies(const Project& project, const Target& target,
+	std::vector<const Target*>& stack, std::vector<const Target*>& order,
+	std::string& error, const Target*& failedTarget, size_t& failedIndex)
+{
+	if (std::find(order.begin(), order.end(), &target) != order.end())
+		return true;
+
+	std::vector<const Target*>::iterator onStack
+		= std::find(stack.begin(), stack.end(), &target);
+	if (onStack != stack.end()) {
+		error = "dependency cycle: ";
+		for (; onStack != stack.end(); onStack++)
+			error += (*onStack)->name + " -> ";
+		error += target.name;
+		return false;
+	}
+
+	stack.push_back(&target);
+	for (size_t i = 0; i < target.dependencies.size(); i++) {
+		const std::string& name = target.dependencies[i];
+		const Target* dependency = project.FindTarget(name);
+		if (dependency == &target)
+			error = "target '" + target.name + "' depends on itself";
+		else if (dependency == nullptr) {
+			error = "target '" + target.name + "' depends on unknown target '"
+				+ name + "'";
+		} else if (VisitDependencies(project, *dependency, stack, order,
+				error, failedTarget, failedIndex)) {
+			continue;
+		}
+
+		if (failedTarget == nullptr) {
+			failedTarget = &target;
+			failedIndex = i;
+		}
+		return false;
+	}
+	stack.pop_back();
+	order.push_back(&target);
+	return true;
+}
+
+
+bool
+DependencyOrder(const Project& project, const std::string& targetName,
+	std::vector<const Target*>& order, std::string& error)
+{
+	order.clear();
+	const Target* target = project.FindTarget(targetName);
+	if (target == nullptr) {
+		error = "unknown target '" + targetName + "'";
+		return false;
+	}
+
+	std::vector<const Target*> stack;
+	const Target* failedTarget = nullptr;
+	size_t failedIndex = 0;
+	return VisitDependencies(project, *target, stack, order, error,
+		failedTarget, failedIndex);
+}
+
+
+std::string
+DependencyError(const Project& project, size_t* targetIndex,
+	size_t* dependencyIndex)
+{
+	std::vector<const Target*> order;
+	for (const Target& target : project.targets) {
+		std::vector<const Target*> stack;
+		std::string error;
+		const Target* failedTarget = nullptr;
+		size_t failedIndex = 0;
+		if (VisitDependencies(project, target, stack, order, error,
+				failedTarget, failedIndex)) {
+			continue;
+		}
+
+		if (targetIndex != nullptr)
+			*targetIndex = failedTarget - project.targets.data();
+		if (dependencyIndex != nullptr)
+			*dependencyIndex = failedIndex;
+		return error;
+	}
+	return std::string();
+}
+
+
 bool
 operator==(const Configuration& a, const Configuration& b)
 {
@@ -241,7 +334,7 @@ operator==(const Target& a, const Target& b)
 		&& a.signature == b.signature && a.sources == b.sources
 		&& a.headers == b.headers && a.resources == b.resources
 		&& a.libraries == b.libraries && a.includePaths == b.includePaths
-		&& a.settings == b.settings
+		&& a.dependencies == b.dependencies && a.settings == b.settings
 		&& a.configurationSettings == b.configurationSettings
 		&& a.jamTarget == b.jamTarget;
 }

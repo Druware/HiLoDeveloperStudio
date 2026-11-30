@@ -4,7 +4,7 @@ All notable changes to HiLo Developer Studio (short HiLo; named HaikuCode up to 
 
 ## Unreleased
 
-Not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 605 tests with one failure, `CatkeysTest/EnglishMatchesSources`, which was already failing before these changes (seven strings of the SSH password prompt in `SourceControlNavigatorView` are not in the catalogs); `make -f Makefile.host syntax-check` was clean apart from the warnings it already had, run with `HAIKU_HEADERS` set to a local Haiku header tree.
+Not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 613 tests with one failure, `CatkeysTest/EnglishMatchesSources`, which was already failing before these changes (seven strings of the SSH password prompt in `SourceControlNavigatorView` are not in the catalogs); `make -f Makefile.host syntax-check` was clean apart from the warnings it already had, run with `HAIKU_HEADERS` set to a local Haiku header tree.
 
 ### Added
 
@@ -12,9 +12,11 @@ Not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 605 tests
 - PatchWork comparison editor plugin (`src/plugins/patchwork/CompareEditorView`), PatchWork's merge window in a tab: the left and right files with every difference shaded and linked across a gutter, an editable merge pane, Previous and Next Difference, the choice of each difference (Left, Right, Both either way, Neither), Save (writes the merge to the right file atomically) and Save Patch… (`diff -u` to a file of type `text/x-patch`). Opened from the new File > Compare Files… (the left file, then the right one) and from the Source Control navigator's new Compare with HEAD (the file's text in HEAD, written to a temporary file that goes with the tab, against the working file; its patch is labelled `a/<path>` and `b/<path>`). `EditorAreaView::ShowPluginView()` adds such a ready view in a tab. PatchWork's diff model and process runner are vendored in `third_party/patchwork` (MIT, see its `PROVENANCE.md`); its `DiffModelTest` and `RunProcessTest` are ported, and the new `CompareCommandsTest` checks the patch arguments and the HEAD file byte for byte.
 - File > Apply Patch… (PatchWork's): a patch, then the file to patch, `patch -N` without a shell, its output in the console; a file open with unsaved changes is refused and open files are reloaded afterwards.
 - `.issues` documents (I Have Issues) open in the I Have Issues editor plugin (`src/plugins/issues/IssuesEditorView`): the issues in Open and Resolved groups, Add, Edit and Delete, and the selected issue with its notes, resolution and Resolve As / Reopen edited in place; Save writes the document atomically. The kit and the issue views of I Have Issues are vendored in `third_party/ihaveissues` (see its `PROVENANCE.md`); new `IssuesKitTest` checks that `HaikuCode.issues` round-trips byte for byte. A `.issues` file that is not an issues document, or one opened read-only, opens as JSON text.
+- Target dependencies (phase 1 of `docs/dependencies-plan.md`): a target can depend on other targets of the project (`dependency <target>` in the project file, a "Depends on" field in the project editor). Build, Run, Debug and Test build the scheme's target after its dependencies, depth first and each once; every step's Makefile is written before the first starts, the first failure stops the build, and the Issues navigator is cleared once per build and opens a dependency's files from its own build directory. Clean cleans the scheme's target only. Dependencies only order the build: a library is still linked with `library` and `LIBPATHS`. The parser rejects an unknown target, a self-dependency and a cycle on the offending line; new `BuildPlanner::Plan`, `DependencyOrder`, `DependencyError` and `SetDependencies`.
 
 ### Changed
 
+- Project file format 4: written only when a target has a `dependency`, so projects without one keep their version and bytes; a build that knows only up to version 3 refuses a `format 4` file.
 - `.issues` files are JSON to the syntax highlighter and the JSON preview.
 
 ### Known limitations

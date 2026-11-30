@@ -20,8 +20,9 @@ class BTextControl;
 class ProjectEditorViewport;
 
 
-// The project editor tab: a target's type, signature, libraries, include
-// paths and build settings, and the configurations' default settings.
+// The project editor tab: a target's type, signature, libraries, the
+// targets it depends on, include paths and build settings, and the
+// configurations' default settings.
 // Committed fields are sent to the window as kMsgBuildSettingChanged.
 class ProjectEditorView : public BGroupView {
 public:

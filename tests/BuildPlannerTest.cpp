@@ -379,10 +379,158 @@ BuildPlannerTest::TestJamTarget()
 }
 
 
+// The fixture's target "App" plus static libraries named by libraries,
+// each a copy of it; dependencies are set by the caller.
+static Project
+DependencyFixtureIn(const std::string& directory,
+	const std::vector<std::string>& libraries)
+{
+	Project project = FixtureIn(directory);
+	Target application = project.targets.at(0);
+	for (const std::string& name : libraries) {
+		Target library = application;
+		library.name = name;
+		library.type = TargetType::StaticLibrary;
+		library.resources.clear();
+		project.targets.push_back(library);
+	}
+	return project;
+}
+
+
+static std::vector<std::string>
+StepTargets(const std::vector<BuildStep>& steps)
+{
+	std::vector<std::string> names;
+	for (const BuildStep& step : steps)
+		names.push_back(step.scheme.targetName);
+	return names;
+}
+
+
+// Without dependencies the plan is the one step Prepare() always made.
+void
+BuildPlannerTest::TestPlanWithoutDependencies()
+{
+	std::string directory = FreshDirectory("BuildPlannerPlanOne");
+	CPPUNIT_ASSERT(!directory.empty());
+	Project project = FixtureIn(directory);
+	const Scheme& scheme = project.schemes.at(0);
+
+	BuildPlanner planner;
+	std::vector<BuildStep> steps;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, planner.Plan(project, scheme,
+		SchemeAction::Run, steps, error));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), steps.size());
+	CPPUNIT_ASSERT(steps[0].scheme == scheme);
+	CPPUNIT_ASSERT(steps[0].action == SchemeAction::Run);
+	CPPUNIT_ASSERT(IsDirectory(directory + "/build/HelloHaiku-Debug"));
+}
+
+
+// A chain builds the deepest dependency first; every step is prepared, in
+// the requested action's configuration; Clean plans the target alone.
+void
+BuildPlannerTest::TestPlanChain()
+{
+	std::string directory = FreshDirectory("BuildPlannerPlanChain");
+	CPPUNIT_ASSERT(!directory.empty());
+	Project project = DependencyFixtureIn(directory, { "Kit", "Base" });
+	project.targets.at(0).dependencies = { "Kit" };
+	project.targets.at(1).dependencies = { "Base" };
+	Scheme scheme = project.schemes.at(0);
+	scheme.runConfigurationName = "Release";
+
+	BuildPlanner planner;
+	std::vector<BuildStep> steps;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, planner.Plan(project, scheme,
+		SchemeAction::Run, steps, error));
+	CPPUNIT_ASSERT(StepTargets(steps) == (std::vector<std::string>{ "Base",
+		"Kit", "HelloHaiku" }));
+	CPPUNIT_ASSERT(steps[0].action == SchemeAction::Build);
+	CPPUNIT_ASSERT_EQUAL(std::string("Release"),
+		steps[0].scheme.ConfigurationName(steps[0].action));
+	CPPUNIT_ASSERT(steps[2].action == SchemeAction::Run);
+	CPPUNIT_ASSERT(steps[2].scheme == scheme);
+	CPPUNIT_ASSERT(IsDirectory(directory + "/build/Base-Release"));
+	CPPUNIT_ASSERT(IsDirectory(directory + "/build/Kit-Release"));
+	CPPUNIT_ASSERT(IsDirectory(directory + "/build/HelloHaiku-Release"));
+	CPPUNIT_ASSERT_EQUAL(directory + "/build/Kit-Release",
+		planner.MakeCommand(project, steps[1].scheme, steps[1].action,
+			BuildAction::Build).workingDirectory);
+
+	CPPUNIT_ASSERT(planner.Plan(project, scheme, SchemeAction::Build, steps,
+		error, BuildAction::Clean));
+	CPPUNIT_ASSERT(StepTargets(steps)
+		== (std::vector<std::string>{ "HelloHaiku" }));
+
+	// A dependency that cannot be built fails the plan before any step.
+	project.targets.at(2).sources = { "base.pas" };
+	CPPUNIT_ASSERT(!planner.Plan(project, scheme, SchemeAction::Build, steps,
+		error));
+	CPPUNIT_ASSERT(steps.empty());
+	CPPUNIT_ASSERT_MESSAGE(error, Contains(error, "target 'Base'"));
+}
+
+
+// A shared dependency is built once, before both dependents, in file order.
+void
+BuildPlannerTest::TestPlanDiamond()
+{
+	std::string directory = FreshDirectory("BuildPlannerPlanDiamond");
+	CPPUNIT_ASSERT(!directory.empty());
+	Project project = DependencyFixtureIn(directory,
+		{ "Left", "Right", "Base" });
+	project.targets.at(0).dependencies = { "Left", "Right" };
+	project.targets.at(1).dependencies = { "Base" };
+	project.targets.at(2).dependencies = { "Base" };
+
+	BuildPlanner planner;
+	std::vector<BuildStep> steps;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, planner.Plan(project, project.schemes.at(0),
+		SchemeAction::Build, steps, error));
+	CPPUNIT_ASSERT(StepTargets(steps) == (std::vector<std::string>{ "Base",
+		"Left", "Right", "HelloHaiku" }));
+}
+
+
+void
+BuildPlannerTest::TestPlanCycle()
+{
+	std::string directory = FreshDirectory("BuildPlannerPlanCycle");
+	CPPUNIT_ASSERT(!directory.empty());
+	Project project = DependencyFixtureIn(directory, { "Kit" });
+	project.targets.at(0).dependencies = { "Kit" };
+	project.targets.at(1).dependencies = { "HelloHaiku" };
+
+	BuildPlanner planner;
+	std::vector<BuildStep> steps;
+	std::string error;
+	CPPUNIT_ASSERT(!planner.Plan(project, project.schemes.at(0),
+		SchemeAction::Build, steps, error));
+	CPPUNIT_ASSERT_EQUAL(std::string(
+		"dependency cycle: HelloHaiku -> Kit -> HelloHaiku"), error);
+	CPPUNIT_ASSERT(steps.empty());
+	CPPUNIT_ASSERT(!IsDirectory(directory + "/build"));
+}
+
+
 CppUnit::Test*
 BuildPlannerTest::suite()
 {
 	CppUnit::TestSuite* suite = new CppUnit::TestSuite("BuildPlannerTest");
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>(
+		"PlanWithoutDependencies",
+		&BuildPlannerTest::TestPlanWithoutDependencies));
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("PlanChain",
+		&BuildPlannerTest::TestPlanChain));
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("PlanDiamond",
+		&BuildPlannerTest::TestPlanDiamond));
+	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("PlanCycle",
+		&BuildPlannerTest::TestPlanCycle));
 	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>("Paths",
 		&BuildPlannerTest::TestPaths));
 	suite->addTest(new CppUnit::TestCaller<BuildPlannerTest>(

@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	1938099639
+1	German	x-vnd.Druware-HiLo	796575713
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -327,6 +327,7 @@ Find:	FindBar		Suche:
 No API key is configured. Set one in View > Settings… > Chat or export ANTHROPIC_API_KEY.	ChatNavigatorView		Es ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest oder exportieren Sie ANTHROPIC_API_KEY.
 Arguments, one per line:	SchemeEditorWindow		Argumente, eins pro Zeile:
 Libraries:	ProjectEditorView		Bibliotheken:
+Depends on:	ProjectEditorView		Hängt ab von:
 Replaced %occurrences% in %files%.	MainWindow	Such as \"Replaced 3 occurrences in 2 files.\"	%occurrences% in %files% ersetzt.
 The environment variable whose value is the key when none is stored	ChatEndpointWindow		Die Umgebungsvariable, deren Wert der Schlüssel ist, wenn keiner abgelegt ist
 Name:	SchemeEditorWindow		Name:

@@ -325,8 +325,8 @@ ProjectFileTest::TestErrorsReportLineNumbers()
 	ExpectParseError("project P\nend\n", "line 2");
 	ExpectParseError("project P\n\nwidget W\nend\n", "line 3");
 	ExpectParseError("target T\n\ttype gadget\nend\n", "line 2");
-	ExpectParseError("# header\nformat 4\n", "line 2");
-	ExpectParseError("format 4\n", "newest supported is 3");
+	ExpectParseError("# header\nformat 5\n", "line 2");
+	ExpectParseError("format 5\n", "newest supported is 4");
 	ExpectParseError("target T\n\tjam-target\nend\n", "line 2");
 	ExpectParseError("format 0\n", "line 1");
 	ExpectParseError("format one\n", "line 1");
@@ -873,10 +873,139 @@ ProjectFileTest::TestSchemeActionKeyErrors()
 }
 
 
+static const char* kDependencyProject =
+	"# HiLo project file\n"
+	"project P\n"
+	"format 4\n"
+	"\n"
+	"configuration Debug\n"
+	"end\n"
+	"\n"
+	"target Kit\n"
+	"\ttype static-library\n"
+	"\tsource kit.cpp\n"
+	"end\n"
+	"\n"
+	"target Tool\n"
+	"\ttype application\n"
+	"\tsource main.cpp\n"
+	"\tlibrary be\n"
+	"\tdependency Kit\n"
+	"\tdependency Late\n"
+	"\tinclude kit\n"
+	"end\n"
+	"\n"
+	"target Late\n"
+	"\ttype static-library\n"
+	"\tsource late.cpp\n"
+	"end\n"
+	"\n"
+	"scheme Tool\n"
+	"\ttarget Tool\n"
+	"\tconfiguration Debug\n"
+	"end\n";
+
+
+// dependency is written after library and before include, may name a
+// target declared later, and needs format 4.
+void
+ProjectFileTest::TestRoundTripsDependencies()
+{
+	Project project;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, ProjectFile::Parse(kDependencyProject,
+		project, error));
+	CPPUNIT_ASSERT_EQUAL(4, project.formatVersion);
+	CPPUNIT_ASSERT_EQUAL(size_t(2), project.targets.at(1).dependencies.size());
+	CPPUNIT_ASSERT_EQUAL(std::string("Kit"),
+		project.targets.at(1).dependencies.at(0));
+	CPPUNIT_ASSERT_EQUAL(std::string("Late"),
+		project.targets.at(1).dependencies.at(1));
+	CPPUNIT_ASSERT_EQUAL(std::string(kDependencyProject),
+		ProjectFile::Serialize(project));
+
+	Project reparsed;
+	CPPUNIT_ASSERT(ProjectFile::Parse(ProjectFile::Serialize(project),
+		reparsed, error));
+	CPPUNIT_ASSERT(reparsed == project);
+	reparsed.targets.at(1).dependencies.pop_back();
+	CPPUNIT_ASSERT(!(reparsed == project));
+
+	// Without dependencies the version is what the rest needs.
+	project.targets.at(1).dependencies.clear();
+	CPPUNIT_ASSERT_EQUAL(1, RequiredFormatVersion(project));
+	project.targets.at(0).jamTarget = "kit";
+	CPPUNIT_ASSERT_EQUAL(3, RequiredFormatVersion(project));
+	project.targets.at(2).dependencies = { "Kit" };
+	CPPUNIT_ASSERT_EQUAL(4, RequiredFormatVersion(project));
+
+	// A duplicate is a warning and dropped.
+	std::vector<std::string> warnings;
+	CPPUNIT_ASSERT(ProjectFile::Parse("target A\nend\ntarget B\n"
+		"\tdependency A\n\tdependency A\nend\n", project, error,
+		&warnings));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), project.targets.at(1).dependencies.size());
+	CPPUNIT_ASSERT_EQUAL(size_t(1), warnings.size());
+	CPPUNIT_ASSERT(Contains(warnings[0], "line 5"));
+}
+
+
+// An unknown target, the target itself and a cycle are errors on the line
+// of the dependency at fault.
+void
+ProjectFileTest::TestDependencyErrors()
+{
+	ExpectParseError("target A\n\tdependency B\nend\n",
+		"line 2: target 'A' depends on unknown target 'B'");
+	ExpectParseError("target A\n\ttype application\n\tdependency A\nend\n",
+		"line 3: target 'A' depends on itself");
+	ExpectParseError("target A\n\tdependency B\nend\n"
+		"target B\n\tdependency A\nend\n",
+		"line 5: dependency cycle: A -> B -> A");
+	ExpectParseError("target A\n\tdependency B\nend\n"
+		"target B\n\tdependency C\nend\n"
+		"target C\n\tdependency A\nend\n",
+		"line 8: dependency cycle: A -> B -> C -> A");
+	ExpectParseError("target A\n\tdependency\nend\n", "line 2");
+}
+
+
+// A format 3 file without dependencies loads and is written back byte for
+// byte, still as format 3; the same for the version 1 fixture.
+void
+ProjectFileTest::TestOlderFormatUnchanged()
+{
+	const std::string text = std::string(kProjectFileHeader) + "\n"
+		"project P\n"
+		"format 3\n"
+		"\n"
+		"configuration Debug\n"
+		"end\n"
+		"\n"
+		"target T\n"
+		"\ttype shared-library\n"
+		"\tjam-target t\n"
+		"\tsource t.c\n"
+		"end\n";
+	Project project;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, ProjectFile::Parse(text, project, error));
+	CPPUNIT_ASSERT_EQUAL(3, project.formatVersion);
+	CPPUNIT_ASSERT_EQUAL(text, ProjectFile::Serialize(project));
+}
+
+
 CppUnit::Test*
 ProjectFileTest::suite()
 {
 	CppUnit::TestSuite* suite = new CppUnit::TestSuite("ProjectFileTest");
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"RoundTripsDependencies",
+		&ProjectFileTest::TestRoundTripsDependencies));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"DependencyErrors", &ProjectFileTest::TestDependencyErrors));
+	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(
+		"OlderFormatUnchanged", &ProjectFileTest::TestOlderFormatUnchanged));
 	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>("LoadsFixture",
 		&ProjectFileTest::TestLoadsFixture));
 	suite->addTest(new CppUnit::TestCaller<ProjectFileTest>(

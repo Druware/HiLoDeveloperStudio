@@ -195,6 +195,42 @@ BuildPlanner::Prepare(const Project& project, const Scheme& scheme,
 }
 
 
+bool
+BuildPlanner::Plan(const Project& project, const Scheme& scheme,
+	SchemeAction action, std::vector<BuildStep>& steps, std::string& error,
+	BuildAction buildAction) const
+{
+	steps.clear();
+	std::vector<const Target*> order;
+	if (buildAction == BuildAction::Build) {
+		if (project.FindTarget(scheme.targetName) != nullptr
+			&& !DependencyOrder(project, scheme.targetName, order, error)) {
+			return false;
+		}
+		// The scheme's own target is the last; Prepare() reports it unknown.
+		if (!order.empty())
+			order.pop_back();
+	}
+
+	for (const Target* target : order) {
+		Scheme dependency;
+		dependency.name = scheme.name;
+		dependency.targetName = target->name;
+		dependency.configurationName = scheme.ConfigurationName(action);
+		steps.push_back(BuildStep{dependency, SchemeAction::Build});
+	}
+	steps.push_back(BuildStep{scheme, action});
+
+	for (const BuildStep& step : steps) {
+		if (!Prepare(project, step.scheme, step.action, error, buildAction)) {
+			steps.clear();
+			return false;
+		}
+	}
+	return true;
+}
+
+
 Command
 BuildPlanner::MakeCommand(const Project& project, const Scheme& scheme,
 	SchemeAction action, BuildAction buildAction) const

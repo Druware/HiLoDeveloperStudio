@@ -52,6 +52,9 @@ struct Target {
 	std::vector<std::string> resources;
 	std::vector<std::string> libraries;
 	std::vector<std::string> includePaths;
+	// Names of targets of the same project that are built before this one,
+	// in order. They only order the build; nothing is linked.
+	std::vector<std::string> dependencies;
 	Settings		settings;
 	std::map<std::string, Settings> configurationSettings;
 	// When set, Build runs "jam -q <jamTarget>" in the project directory
@@ -148,6 +151,25 @@ struct Project {
 						const std::string& configurationName) const;
 	const Scheme*	FindScheme(const std::string& schemeName) const;
 };
+
+
+// The targets to build for the named target, in order: depth first, each
+// after the targets it depends on (in the order they are listed), each once,
+// the named target last. False with the reason in error: "unknown target
+// 'A'", "target 'A' depends on itself", "target 'A' depends on unknown
+// target 'B'" or "dependency cycle: A -> B -> A".
+bool			DependencyOrder(const Project& project,
+					const std::string& targetName,
+					std::vector<const Target*>& order, std::string& error);
+
+// The first dependency error of the project's targets, taken in file order
+// (DependencyOrder()'s messages), or an empty string when there is none.
+// \param targetIndex, dependencyIndex When not nullptr and there is an
+//	error, the edge it is about: the dependency of project.targets that
+//	names an unknown target or itself, or that closes the cycle.
+std::string		DependencyError(const Project& project,
+					size_t* targetIndex = nullptr,
+					size_t* dependencyIndex = nullptr);
 
 
 bool operator==(const Configuration& a, const Configuration& b);

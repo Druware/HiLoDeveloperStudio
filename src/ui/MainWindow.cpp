@@ -942,10 +942,10 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgBuildFinished:
 		{
-			const int32 exitCode = message->GetInt32("exit_code", -1);
+			int32 exitCode = message->GetInt32("exit_code", -1);
 			const Action action = fAction;
-			_BuildFinished(exitCode);
-			_ChatActionFinished(action, exitCode);
+			if (!_BuildFinished(exitCode))
+				_ChatActionFinished(action, exitCode);
 			break;
 		}
 
@@ -3272,6 +3272,13 @@ MainWindow::_ApplyBuildSetting(BMessage* message)
 			target->libraries = SplitWords(value);
 		else if (strcmp(setting, "includes") == 0)
 			target->includePaths = SplitWords(value);
+		else if (strcmp(setting, "dependencies") == 0) {
+			std::string dependencyError;
+			if (!HiLo::SetDependencies(fProject, targetName,
+					SplitWords(value), dependencyError)) {
+				error = dependencyError.c_str();
+			}
+		}
 		else
 			StoreSetting(target->settings, setting, value);
 	} else
@@ -4525,35 +4532,23 @@ MainWindow::_StartSchemeBuild(const HiLo::Scheme& scheme,
 
 	HiLo::BuildPlanner planner;
 	std::string error;
-	status_t status = B_NO_MEMORY;
+	bool started = false;
 	if (fBuildRunner == NULL)
-		error = strerror(status);
-	else if (planner.Prepare(fProject, scheme, schemeAction, error,
-			buildAction))
-		status = B_OK;
-	else
-		status = B_ERROR;
-
-	const HiLo::Target* target = fProject.FindTarget(scheme.targetName);
-	const HiLo::Configuration* configuration
-		= fProject.FindConfiguration(scheme.ConfigurationName(schemeAction));
-	if (status == B_OK) {
-		// Prepare() has checked that both exist.
-		fBuildDirectory = HiLo::BuildPlanner::BuildDirectory(fProject,
-			*target, *configuration).c_str();
-
+		error = strerror(B_NO_MEMORY);
+	else if (planner.Plan(fProject, scheme, schemeAction, fBuildSteps, error,
+			buildAction)) {
+		// Once for the whole build, so that a dependency's issues stay.
 		if (build) {
 			fNavigator->IssuesNavigator()->Clear();
 			fEditor->ClearAnnotations();
 			fErrorCount = 0;
 			fWarningCount = 0;
 		}
-
-		status = fBuildRunner->Start(planner.MakeCommand(fProject, scheme,
-			schemeAction, buildAction), kMsgBuildFinished, error);
+		started = _StartNextBuildStep(buildAction, error);
 	}
 
-	if (status != B_OK) {
+	if (!started) {
+		fBuildSteps.clear();
 		BString line(failedLine);
 		line.ReplaceFirst("%error%", error.c_str());
 		_Log(line.String());
@@ -4567,9 +4562,35 @@ MainWindow::_StartSchemeBuild(const HiLo::Scheme& scheme,
 	fRunAfterBuild = false;
 	fDebugAfterBuild = false;
 	fStopRequested = false;
+	return true;
+}
+
+
+// Starts the first of fBuildSteps, which Plan() has prepared, and removes
+// it; false with the reason in error when it could not start.
+bool
+MainWindow::_StartNextBuildStep(HiLo::BuildAction buildAction,
+	std::string& error)
+{
+	const HiLo::BuildStep step = fBuildSteps.front();
+	fBuildSteps.erase(fBuildSteps.begin());
+
+	// Plan() has checked that both exist.
+	const HiLo::Target* target = fProject.FindTarget(step.scheme.targetName);
+	const HiLo::Configuration* configuration = fProject.FindConfiguration(
+		step.scheme.ConfigurationName(step.action));
+	// Compiler output names files relative to the step's own directory.
+	fBuildDirectory = HiLo::BuildPlanner::BuildDirectory(fProject, *target,
+		*configuration).c_str();
+
+	HiLo::BuildPlanner planner;
+	if (fBuildRunner->Start(planner.MakeCommand(fProject, step.scheme,
+			step.action, buildAction), kMsgBuildFinished, error) != B_OK) {
+		return false;
+	}
 
 	BString activity;
-	if (build) {
+	if (buildAction == HiLo::BuildAction::Build) {
 		BString line(B_TRANSLATE("Building %target% (%configuration%)"
 			B_UTF8_ELLIPSIS));
 		line.ReplaceFirst("%target%", target->name.c_str());
@@ -4651,6 +4672,7 @@ MainWindow::_Stop()
 	fStopRequested = true;
 	fRunAfterBuild = false;
 	fDebugAfterBuild = false;
+	fBuildSteps.clear();
 	fTestQueue.clear();
 	if (fAction == kTestAction && fTestsRunning)
 		fNavigator->TestsNavigator()->Stop();
@@ -4707,8 +4729,10 @@ MainWindow::_BuildOutput(const char* line)
 }
 
 
-void
-MainWindow::_BuildFinished(int32 exitCode)
+// Returns true when the next step of the build has started; exitCode
+// becomes -1 when it could not.
+bool
+MainWindow::_BuildFinished(int32& exitCode)
 {
 	delete fStopTimer;
 	fStopTimer = NULL;
@@ -4722,11 +4746,27 @@ MainWindow::_BuildFinished(int32 exitCode)
 	fNavigator->SourceControlNavigator()->Refresh();
 
 	if (fStopRequested) {
+		fBuildSteps.clear();
 		fTestQueue.clear();
 		_Log(B_TRANSLATE("Stopped."));
 		fToolBar->SetActivity(B_TRANSLATE("Stopped"));
-		return;
+		return false;
 	}
+
+	if (exitCode == 0 && !fBuildSteps.empty()) {
+		std::string error;
+		if (_StartNextBuildStep(HiLo::BuildAction::Build, error)) {
+			fAction = action;
+			_UpdateStopButton();
+			return true;
+		}
+		BString line(B_TRANSLATE("Build failed: %error%"));
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+		exitCode = -1;
+	}
+	// A failed step ends the build.
+	fBuildSteps.clear();
 
 	if (action == kCleanAction) {
 		if (exitCode == 0) {
@@ -4738,7 +4778,7 @@ MainWindow::_BuildFinished(int32 exitCode)
 			_Log(line.String());
 			fToolBar->SetActivity(B_TRANSLATE("Clean Failed"));
 		}
-		return;
+		return false;
 	}
 
 	if (exitCode == 0) {
@@ -4750,7 +4790,7 @@ MainWindow::_BuildFinished(int32 exitCode)
 			_StartRun();
 		else if (fDebugAfterBuild)
 			_StartDebugging();
-		return;
+		return false;
 	}
 
 	// The remaining targets are not tested after a failed build.
@@ -4774,10 +4814,11 @@ MainWindow::_BuildFinished(int32 exitCode)
 
 	// A build of the chat leaves the user in the conversation.
 	if (fChatActionPending)
-		return;
+		return false;
 	fMainSplit->SetItemCollapsed(kNavigatorPane, false);
 	_UpdatePaneButtons();
 	fNavigator->ShowNavigator(kIssuesNavigator);
+	return false;
 }
 
 
