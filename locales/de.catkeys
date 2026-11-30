@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	4214922564
+1	German	x-vnd.Druware-HiLo	1938099639
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -739,6 +739,7 @@ Compare Files: left file	MainWindow		Dateien vergleichen: linke Datei
 Compare Files: right file	MainWindow		Dateien vergleichen: rechte Datei
 Apply Patch: patch file	MainWindow		Patch anwenden: Patch-Datei
 Apply Patch: file to patch	MainWindow		Patch anwenden: zu ändernde Datei
+Save or close \"%path%\" before comparing it.	MainWindow		\"%path%\" vor dem Vergleichen sichern oder schließen.
 The files are identical.	MainWindow		Die Dateien sind gleich.
 Could not compare the files: %error%	MainWindow		Die Dateien konnten nicht verglichen werden: %error%
 Compare Files	MainWindow		Dateien vergleichen

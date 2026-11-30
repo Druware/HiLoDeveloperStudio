@@ -2051,6 +2051,19 @@ void
 MainWindow::_CompareFiles(const BPath& left, const BPath& right,
 	const char* headPath)
 {
+	// Save writes the merge to the right file, which an unsaved tab's next
+	// save would overwrite.
+	DocumentView* document = fEditor->DocumentForPath(right.Path());
+	if (document != NULL && document->IsModified()) {
+		if (headPath != NULL)
+			HiLo::RemoveGitHeadFile(left.Path());
+		BString line(B_TRANSLATE("Save or close \"%path%\" before "
+			"comparing it."));
+		line.ReplaceFirst("%path%", right.Path());
+		_Log(line.String());
+		return;
+	}
+
 	Comparison comparison;
 	std::string error;
 	const int status = CompareFiles(left.Path(), right.Path(), comparison,

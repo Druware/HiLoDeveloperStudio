@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	4214922564
+1	English	x-vnd.Druware-HiLo	1938099639
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
@@ -739,6 +739,7 @@ Compare Files: left file	MainWindow		Compare Files: left file
 Compare Files: right file	MainWindow		Compare Files: right file
 Apply Patch: patch file	MainWindow		Apply Patch: patch file
 Apply Patch: file to patch	MainWindow		Apply Patch: file to patch
+Save or close \"%path%\" before comparing it.	MainWindow		Save or close \"%path%\" before comparing it.
 The files are identical.	MainWindow		The files are identical.
 Could not compare the files: %error%	MainWindow		Could not compare the files: %error%
 Compare Files	MainWindow		Compare Files
