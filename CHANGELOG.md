@@ -4,11 +4,13 @@ All notable changes to HiLo Developer Studio (short HiLo; named HaikuCode up to 
 
 ## Unreleased
 
-Not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 596 tests with one failure, `CatkeysTest/EnglishMatchesSources`, which was already failing before these changes (seven strings of the SSH password prompt in `SourceControlNavigatorView` are not in the catalogs); `make -f Makefile.host syntax-check` was clean apart from the warnings it already had, run with `HAIKU_HEADERS` set to a local Haiku header tree.
+Not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 605 tests with one failure, `CatkeysTest/EnglishMatchesSources`, which was already failing before these changes (seven strings of the SSH password prompt in `SourceControlNavigatorView` are not in the catalogs); `make -f Makefile.host syntax-check` was clean apart from the warnings it already had, run with `HAIKU_HEADERS` set to a local Haiku header tree.
 
 ### Added
 
 - Editor plugins: a file can open in an editor tab with a view of its own instead of the text editor. A plugin subclasses `EditorPluginView` (`src/ui/EditorPlugin.h`: open a file, a tab label, and optionally a path, a dirty state and Save) and is listed in `src/plugins/EditorPlugins.cpp`; the editor area and the window open, label, save and close plugin tabs through that interface only (Save, Save All, Close File, the close box, closing the project, quitting). See `docs/editor-plugins.md`.
+- PatchWork comparison editor plugin (`src/plugins/patchwork/CompareEditorView`), PatchWork's merge window in a tab: the left and right files with every difference shaded and linked across a gutter, an editable merge pane, Previous and Next Difference, the choice of each difference (Left, Right, Both either way, Neither), Save (writes the merge to the right file atomically) and Save Patch… (`diff -u` to a file of type `text/x-patch`). Opened from the new File > Compare Files… (the left file, then the right one) and from the Source Control navigator's new Compare with HEAD (the file's text in HEAD, written to a temporary file that goes with the tab, against the working file; its patch is labelled `a/<path>` and `b/<path>`). `EditorAreaView::ShowPluginView()` adds such a ready view in a tab. PatchWork's diff model and process runner are vendored in `third_party/patchwork` (MIT, see its `PROVENANCE.md`); its `DiffModelTest` and `RunProcessTest` are ported, and the new `CompareCommandsTest` checks the patch arguments and the HEAD file byte for byte.
+- File > Apply Patch… (PatchWork's): a patch, then the file to patch, `patch -N` without a shell, its output in the console; a file open with unsaved changes is refused and open files are reloaded afterwards.
 - `.issues` documents (I Have Issues) open in the I Have Issues editor plugin (`src/plugins/issues/IssuesEditorView`): the issues in Open and Resolved groups, Add, Edit and Delete, and the selected issue with its notes, resolution and Resolve As / Reopen edited in place; Save writes the document atomically. The kit and the issue views of I Have Issues are vendored in `third_party/ihaveissues` (see its `PROVENANCE.md`); new `IssuesKitTest` checks that `HaikuCode.issues` round-trips byte for byte. A `.issues` file that is not an issues document, or one opened read-only, opens as JSON text.
 
 ### Changed
@@ -18,6 +20,7 @@ Not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 596 tests
 ### Known limitations
 
 - The I Have Issues plugin does not notice changes to its file on disk, and its Save overwrites them; the find bar, Go to Line and the chat's change proposals do not reach a plugin tab.
+- The PatchWork comparison reads both files once and does not notice changes on disk while it is open (Save then overwrites the right file); diff, git and patch run on the window's thread; the tab has no keyboard shortcuts for the differences, and Save always writes the right file (no Save Merge panel).
 - The vendored I Have Issues kit is GPLv3 or commercial, unlike the rest of the tree (MIT, and Markedly's MIT or commercial); see `third_party/ihaveissues/PROVENANCE.md`.
 
 ## 1.0.7-alpha - 2026-11-08

@@ -58,6 +58,7 @@ enum {
 	kMsgGitMessageModified		= 'gMsg',
 	kMsgGitOpenSelected			= 'gOpn',
 	kMsgGitShowChanges			= 'gShC',
+	kMsgGitCompareHead			= 'gCmH',
 	kMsgGitStageSelected		= 'gStg',
 	kMsgGitIgnoreSelected		= 'gIgn',
 	kMsgGitDeleteSelected		= 'gDel',
@@ -198,6 +199,9 @@ ChangeListView::_ShowContextMenu(BPoint where)
 	BMenuItem* changesItem = new (std::nothrow) BMenuItem(
 		B_TRANSLATE("Show Changes"),
 		new (std::nothrow) BMessage(kMsgGitShowChanges));
+	BMenuItem* compareItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE("Compare with HEAD"),
+		new (std::nothrow) BMessage(kMsgGitCompareHead));
 	BMenuItem* stageItem = new (std::nothrow) BMenuItem(
 		B_TRANSLATE_COMMENT("Stage",
 			"Context menu of the Source Control navigator: git add"),
@@ -224,6 +228,13 @@ ChangeListView::_ShowContextMenu(BPoint where)
 		openItem->SetEnabled(hasSelection);
 	if (changesItem != NULL)
 		changesItem->SetEnabled(hasSelection);
+	if (compareItem != NULL) {
+		// HEAD has the file under the same path.
+		ChangeItem* item = dynamic_cast<ChangeItem*>(
+			ItemAt(CurrentSelection()));
+		compareItem->SetEnabled(CurrentSelection(1) < 0 && item != NULL
+			&& item->File().kind == ChangeKind::Modified);
+	}
 	if (stageItem != NULL)
 		stageItem->SetEnabled(canStage);
 	if (ignoreItem != NULL)
@@ -232,6 +243,7 @@ ChangeListView::_ShowContextMenu(BPoint where)
 		deleteItem->SetEnabled(hasSelection);
 	menu->AddItem(openItem);
 	menu->AddItem(changesItem);
+	menu->AddItem(compareItem);
 	menu->AddSeparatorItem();
 	menu->AddItem(stageItem);
 	menu->AddItem(ignoreItem);
@@ -419,6 +431,19 @@ SourceControlNavigatorView::MessageReceived(BMessage* message)
 		case kMsgGitShowChanges:
 			_OpenItems(_SelectedIndexes(), true);
 			break;
+
+		case kMsgGitCompareHead:
+		{
+			ChangeItem* item = dynamic_cast<ChangeItem*>(
+				fListView->ItemAt(fListView->CurrentSelection()));
+			if (item != NULL && Window() != NULL && !fRoot.empty()) {
+				BMessage compare(kMsgCompareWithHead);
+				compare.AddString("root", fRoot.c_str());
+				compare.AddString("path", item->File().path.c_str());
+				Window()->PostMessage(&compare);
+			}
+			break;
+		}
 
 		case kMsgGitStageSelected:
 			_StageSelected();

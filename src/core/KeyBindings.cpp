@@ -24,6 +24,8 @@ static const std::vector<KeyCommand> kCommands = {
 	{ "file.newProject", "File > New Project" },
 	{ "file.open", "File > Open" },
 	{ "file.importBuildFile", "File > Import Makefile or Jamfile" },
+	{ "file.compareFiles", "File > Compare Files" },
+	{ "file.applyPatch", "File > Apply Patch" },
 	{ "file.closeProject", "File > Close Project" },
 	{ "file.newFile", "File > New File" },
 	{ "file.addFiles", "File > Add Files to Project" },

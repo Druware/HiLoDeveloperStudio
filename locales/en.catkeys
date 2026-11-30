@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	3717244276
+1	English	x-vnd.Druware-HiLo	4214922564
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
@@ -714,3 +714,37 @@ Cancel	IssuesEditorView		Cancel
 Delete Issue	IssuesEditorView		Delete Issue
 Edit failed	IssuesEditorView		Edit failed
 OK	IssuesEditorView		OK
+Left	CompareEditorView		Left
+Right	CompareEditorView		Right
+Both (Left First)	CompareEditorView		Both (Left First)
+Both (Right First)	CompareEditorView		Both (Right First)
+Neither	CompareEditorView		Neither
+Previous Difference	CompareEditorView		Previous Difference
+Next Difference	CompareEditorView		Next Difference
+Save Patch…	CompareEditorView		Save Patch…
+Actions:	CompareEditorView		Actions:
+Discard	CompareEditorView		Discard
+Discard your edits in the merge pane?	CompareEditorView		Discard your edits in the merge pane?
+Cancel	CompareEditorView		Cancel
+Difference %index% of %count%	CompareEditorView		Difference %index% of %count%
+Save Patch	CompareEditorView		Save Patch
+The files are now identical; there is no patch to save.	CompareEditorView		The files are now identical; there is no patch to save.
+diff failed	CompareEditorView		diff failed
+Could not run diff.	CompareEditorView		Could not run diff.
+Save failed	CompareEditorView		Save failed
+OK	CompareEditorView		OK
+Compare Files…	MainWindow		Compare Files…
+Apply Patch…	MainWindow		Apply Patch…
+Compare Files: left file	MainWindow		Compare Files: left file
+Compare Files: right file	MainWindow		Compare Files: right file
+Apply Patch: patch file	MainWindow		Apply Patch: patch file
+Apply Patch: file to patch	MainWindow		Apply Patch: file to patch
+The files are identical.	MainWindow		The files are identical.
+Could not compare the files: %error%	MainWindow		Could not compare the files: %error%
+Compare Files	MainWindow		Compare Files
+Could not read \"%path%\" from HEAD: %error%	MainWindow		Could not read \"%path%\" from HEAD: %error%
+Save or close \"%path%\" before patching it.	MainWindow		Save or close \"%path%\" before patching it.
+patch %patch% into %path%:	MainWindow		patch %patch% into %path%:
+patch succeeded.	MainWindow		patch succeeded.
+patch failed with code %code%.	MainWindow		patch failed with code %code%.
+Compare with HEAD	SourceControlNavigatorView		Compare with HEAD

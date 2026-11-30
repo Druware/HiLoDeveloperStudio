@@ -19,9 +19,11 @@
 #include "ChatSessionTest.h"
 #include "ChatToolsTest.h"
 #include "ChatTransportTest.h"
+#include "CompareCommandsTest.h"
 #include "DebugSessionTest.h"
 #include "DebuggerIntegrationTest.h"
 #include "DiagnosticParserTest.h"
+#include "DiffModelTest.h"
 #include "DogfoodProjectTest.h"
 #include "EditorPreferencesTest.h"
 #include "FileChangeTest.h"
@@ -53,6 +55,7 @@
 #include "ProjectTemplatesTest.h"
 #include "QuickReferenceTest.h"
 #include "RecentPathsTest.h"
+#include "RunProcessTest.h"
 #include "SchemeEditTest.h"
 #include "SettingsDirectoryTest.h"
 #include "SseParserTest.h"
@@ -81,9 +84,11 @@ addonTestFunc()
 	suite->addTest(ChatSessionTest::suite());
 	suite->addTest(ChatToolsTest::suite());
 	suite->addTest(ChatTransportTest::suite());
+	suite->addTest(CompareCommandsTest::suite());
 	suite->addTest(DebugSessionTest::suite());
 	suite->addTest(DebuggerIntegrationTest::suite());
 	suite->addTest(DiagnosticParserTest::suite());
+	suite->addTest(DiffModelTest::suite());
 	suite->addTest(DogfoodProjectTest::suite());
 	suite->addTest(EditorPreferencesTest::suite());
 	suite->addTest(FileChangeTest::suite());
@@ -115,6 +120,7 @@ addonTestFunc()
 	suite->addTest(ProjectTemplatesTest::suite());
 	suite->addTest(QuickReferenceTest::suite());
 	suite->addTest(RecentPathsTest::suite());
+	suite->addTest(RunProcessTest::suite());
 	suite->addTest(SchemeEditTest::suite());
 	suite->addTest(SettingsDirectoryTest::suite());
 	suite->addTest(SseParserTest::suite());

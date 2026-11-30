@@ -27,7 +27,8 @@ class BuildRunner;
 // The Source Control navigator: the git branch and the changed files of
 // the project's repository, with a commit field. Double-clicking a file
 // posts kMsgOpenFileAtLine to the window, and so do the context menu's
-// Open and Show Changes; the context menu also stages, ignores (in the
+// Open and Show Changes; its Compare with HEAD posts kMsgCompareWithHead
+// for a modified file. The context menu also stages, ignores (in the
 // root's .gitignore) and deletes the selected files, and the Repository
 // pop-up pulls, pushes, stashes and pops the latest stash. git output goes
 // out as kMsgLogLine, and every status read as

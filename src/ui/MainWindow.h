@@ -8,6 +8,7 @@
 
 #include <MessageFilter.h>
 #include <Messenger.h>
+#include <Path.h>
 #include <String.h>
 #include <Window.h>
 
@@ -127,6 +128,15 @@ private:
 			void				_ShowImportPanel();
 			void				_ImportBuildFile(const entry_ref& ref);
 			void				_ShowAlert(const char* text);
+			void				_ShowComparePanel(uint32 what);
+			void				_CompareFiles(const BPath& left,
+									const BPath& right,
+									const char* headPath = NULL);
+			void				_CompareWithHead(const char* root,
+									const char* path);
+			void				_ApplyPatch(const BPath& patch,
+									const BPath& target);
+			void				_CheckDiskChanges();
 			void				_TogglePane(BSplitView* splitView,
 									int32 index);
 			void				_UpdatePaneButtons();
@@ -349,6 +359,11 @@ private:
 			BRefFilter*			fImportFilter;
 				// Shows directories and build files; the panel does not
 				// own it.
+			BFilePanel*			fComparePanel;
+			BPath				fCompareLeft;
+				// The left file File > Compare Files was given.
+			BPath				fPatchFile;
+				// The patch File > Apply Patch was given.
 			BMessenger			fNewProjectWindow;
 			BMessenger			fSettingsWindow;
 			BMessenger			fSchemeEditorWindow;

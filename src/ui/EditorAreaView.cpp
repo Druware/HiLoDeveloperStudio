@@ -443,6 +443,21 @@ EditorAreaView::ClosePluginView(EditorPluginView* view)
 
 
 void
+EditorAreaView::ShowPluginView(EditorPluginView* view)
+{
+	BTab* tab = new (std::nothrow) DocumentTab(view);
+	if (tab == NULL) {
+		delete view;
+		return;
+	}
+	fTabView->AddTab(view, tab);
+	UpdateTabLabels();
+	fTabView->Select(fTabView->CountTabs() - 1);
+	_UpdateCard();
+}
+
+
+void
 EditorAreaView::_CloseTabOf(BView* view)
 {
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {

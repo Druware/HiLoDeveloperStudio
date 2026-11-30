@@ -48,6 +48,20 @@ enum {
 	kMsgImportBuildFile			= 'impB',
 	kMsgImportRefs				= 'impR',
 		// entry_ref "refs" (one Makefile or Jamfile)
+	kMsgCompareFiles			= 'cmpF',
+		// File > Compare Files: asks for the left file, then the right
+	kMsgCompareLeftRefs			= 'cmpL',
+	kMsgCompareRightRefs		= 'cmpR',
+		// entry_ref "refs": the file chosen for that side
+	kMsgCompareWithHead			= 'cmpH',
+		// From the Source Control navigator: strings "root" (the
+		// repository's) and "path" (relative to it); compares the file's
+		// text in HEAD with the file
+	kMsgApplyPatch				= 'aPch',
+		// File > Apply Patch: asks for the patch, then the file to patch
+	kMsgApplyPatchRefs			= 'aPcP',
+	kMsgApplyPatchTargetRefs	= 'aPcT',
+		// entry_ref "refs": the patch, the file to patch
 	kMsgCloseProject			= 'cPrj',
 	kMsgSave					= 'save',
 	kMsgSaveAll					= 'savA',

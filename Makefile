@@ -30,6 +30,7 @@ SRCS = \
 	src/core/ChatSession.cpp \
 	src/core/ChatTools.cpp \
 	src/core/ChatTransport.cpp \
+	src/core/CompareCommands.cpp \
 	src/core/DebugSession.cpp \
 	src/core/Diagnostic.cpp \
 	src/core/EditorPreferences.cpp \
@@ -71,6 +72,7 @@ SRCS = \
 	src/core/Version.cpp \
 	src/plugins/EditorPlugins.cpp \
 	src/plugins/issues/IssuesEditorView.cpp \
+	src/plugins/patchwork/CompareEditorView.cpp \
 	src/ui/BreakpointItem.cpp \
 	src/ui/BreakpointsNavigatorView.cpp \
 	src/ui/ChatEndpointWindow.cpp \
@@ -138,7 +140,9 @@ SRCS = \
 	third_party/markedly/kit/src/PreviewText.cpp \
 	third_party/markedly/kit/src/RenderTree.cpp \
 	third_party/markedly/kit/third_party/md4c/entity.c \
-	third_party/markedly/kit/third_party/md4c/md4c.c
+	third_party/markedly/kit/third_party/md4c/md4c.c \
+	third_party/patchwork/src/DiffModel.cpp \
+	third_party/patchwork/src/RunProcess.cpp
 
 RDEFS = resources/HiLo.rdef
 
@@ -156,10 +160,15 @@ LIBS = be localestub tracker $(STDCPPLIBS)
 # "PreviewView.h" and so need only LOCAL_INCLUDE_PATHS. The vendored I Have
 # Issues kit (third_party/ihaveissues, see its PROVENANCE.md) is included as
 # <issueskit/X.h> and its Haiku views as "IssueDetailPane.h", the same way.
+# The vendored PatchWork model (third_party/patchwork, see its
+# PROVENANCE.md) is included as "DiffModel.h"; PatchWork's AppMessages.h
+# is not vendored, so the only "AppMessages.h" on these paths is I Have
+# Issues'.
 LOCAL_INCLUDE_PATHS = src src/core src/app src/ui \
-	src/plugins src/plugins/issues \
+	src/plugins src/plugins/issues src/plugins/patchwork \
 	third_party/markedly/haiku/src third_party/markedly/kit/include \
-	third_party/ihaveissues/haiku/src/ui third_party/ihaveissues/kit/include
+	third_party/ihaveissues/haiku/src/ui third_party/ihaveissues/kit/include \
+	third_party/patchwork/src
 SYSTEM_INCLUDE_PATHS = third_party/markedly/kit/include \
 	third_party/ihaveissues/kit/include
 

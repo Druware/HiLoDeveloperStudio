@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	3717244276
+1	German	x-vnd.Druware-HiLo	4214922564
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -714,3 +714,37 @@ Cancel	IssuesEditorView		Abbrechen
 Delete Issue	IssuesEditorView		Problem löschen
 Edit failed	IssuesEditorView		Bearbeiten fehlgeschlagen
 OK	IssuesEditorView		OK
+Left	CompareEditorView		Links
+Right	CompareEditorView		Rechts
+Both (Left First)	CompareEditorView		Beide (links zuerst)
+Both (Right First)	CompareEditorView		Beide (rechts zuerst)
+Neither	CompareEditorView		Keine
+Previous Difference	CompareEditorView		Vorheriger Unterschied
+Next Difference	CompareEditorView		Nächster Unterschied
+Save Patch…	CompareEditorView		Patch sichern …
+Actions:	CompareEditorView		Aktionen:
+Discard	CompareEditorView		Verwerfen
+Discard your edits in the merge pane?	CompareEditorView		Die Änderungen im Zusammenführungsbereich verwerfen?
+Cancel	CompareEditorView		Abbrechen
+Difference %index% of %count%	CompareEditorView		Unterschied %index% von %count%
+Save Patch	CompareEditorView		Patch sichern
+The files are now identical; there is no patch to save.	CompareEditorView		Die Dateien sind jetzt gleich; es gibt keinen Patch zu sichern.
+diff failed	CompareEditorView		diff fehlgeschlagen
+Could not run diff.	CompareEditorView		diff konnte nicht ausgeführt werden.
+Save failed	CompareEditorView		Sichern fehlgeschlagen
+OK	CompareEditorView		OK
+Compare Files…	MainWindow		Dateien vergleichen …
+Apply Patch…	MainWindow		Patch anwenden …
+Compare Files: left file	MainWindow		Dateien vergleichen: linke Datei
+Compare Files: right file	MainWindow		Dateien vergleichen: rechte Datei
+Apply Patch: patch file	MainWindow		Patch anwenden: Patch-Datei
+Apply Patch: file to patch	MainWindow		Patch anwenden: zu ändernde Datei
+The files are identical.	MainWindow		Die Dateien sind gleich.
+Could not compare the files: %error%	MainWindow		Die Dateien konnten nicht verglichen werden: %error%
+Compare Files	MainWindow		Dateien vergleichen
+Could not read \"%path%\" from HEAD: %error%	MainWindow		\"%path%\" konnte nicht aus HEAD gelesen werden: %error%
+Save or close \"%path%\" before patching it.	MainWindow		\"%path%\" vor dem Patchen sichern oder schließen.
+patch %patch% into %path%:	MainWindow		patch %patch% in %path%:
+patch succeeded.	MainWindow		patch erfolgreich.
+patch failed with code %code%.	MainWindow		patch fehlgeschlagen mit Code %code%.
+Compare with HEAD	SourceControlNavigatorView		Mit HEAD vergleichen

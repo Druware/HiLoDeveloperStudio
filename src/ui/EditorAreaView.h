@@ -59,6 +59,11 @@ public:
 									// Among the plugin views only.
 			void				ClosePluginView(EditorPluginView* view);
 									// Closes without saving.
+			void				ShowPluginView(EditorPluginView* view);
+									// Adds a ready view, such as a
+									// comparison that no single file
+									// opens, in a new tab and selects it;
+									// the tab owns it from then on.
 			void				SelectAdjacentDocument(int32 direction);
 									// +1 is the next tab, -1 the previous
 									// one; wraps around.

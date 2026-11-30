@@ -39,6 +39,8 @@
 #include "BreakpointItem.h"
 #include "BreakpointsNavigatorView.h"
 #include "BuildRunner.h"
+#include "CompareCommands.h"
+#include "CompareEditorView.h"
 #include "DebugAreaView.h"
 #include "DebugNavigatorView.h"
 #include "Diagnostic.h"
@@ -343,6 +345,7 @@ MainWindow::MainWindow(Settings* settings, int32 windowIndex)
 	fAddFilesPanel(NULL),
 	fImportPanel(NULL),
 	fImportFilter(NULL),
+	fComparePanel(NULL),
 	fHasProject(false),
 	fAction(kNoAction),
 	fRunAfterBuild(false),
@@ -445,6 +448,7 @@ MainWindow::~MainWindow()
 	delete fAddFilesPanel;
 	delete fImportPanel;
 	delete fImportFilter;
+	delete fComparePanel;
 }
 
 
@@ -469,6 +473,64 @@ MainWindow::MessageReceived(BMessage* message)
 			entry_ref ref;
 			if (message->FindRef("refs", &ref) == B_OK)
 				_ImportBuildFile(ref);
+			break;
+		}
+
+		case kMsgCompareFiles:
+			_ShowComparePanel(kMsgCompareLeftRefs);
+			break;
+
+		case kMsgCompareLeftRefs:
+		{
+			entry_ref ref;
+			if (message->FindRef("refs", &ref) == B_OK
+				&& fCompareLeft.SetTo(&ref) == B_OK)
+				_ShowComparePanel(kMsgCompareRightRefs);
+			break;
+		}
+
+		case kMsgCompareRightRefs:
+		{
+			entry_ref ref;
+			BPath right;
+			if (message->FindRef("refs", &ref) == B_OK
+				&& right.SetTo(&ref) == B_OK
+				&& fCompareLeft.InitCheck() == B_OK)
+				_CompareFiles(fCompareLeft, right);
+			break;
+		}
+
+		case kMsgCompareWithHead:
+		{
+			const char* root;
+			const char* path;
+			if (message->FindString("root", &root) == B_OK
+				&& message->FindString("path", &path) == B_OK)
+				_CompareWithHead(root, path);
+			break;
+		}
+
+		case kMsgApplyPatch:
+			_ShowComparePanel(kMsgApplyPatchRefs);
+			break;
+
+		case kMsgApplyPatchRefs:
+		{
+			entry_ref ref;
+			if (message->FindRef("refs", &ref) == B_OK
+				&& fPatchFile.SetTo(&ref) == B_OK)
+				_ShowComparePanel(kMsgApplyPatchTargetRefs);
+			break;
+		}
+
+		case kMsgApplyPatchTargetRefs:
+		{
+			entry_ref ref;
+			BPath target;
+			if (message->FindRef("refs", &ref) == B_OK
+				&& target.SetTo(&ref) == B_OK
+				&& fPatchFile.InitCheck() == B_OK)
+				_ApplyPatch(fPatchFile, target);
 			break;
 		}
 
@@ -1313,6 +1375,10 @@ MainWindow::_BuildMenuBar()
 	AddCommandItem(menu, "file.importBuildFile",
 		B_TRANSLATE("Import Makefile or Jamfile" B_UTF8_ELLIPSIS),
 		kMsgImportBuildFile);
+	AddCommandItem(menu, "file.compareFiles",
+		B_TRANSLATE("Compare Files" B_UTF8_ELLIPSIS), kMsgCompareFiles);
+	AddCommandItem(menu, "file.applyPatch",
+		B_TRANSLATE("Apply Patch" B_UTF8_ELLIPSIS), kMsgApplyPatch);
 	fRecentMenu = new (std::nothrow) BMenu(B_TRANSLATE("Open Recent"));
 	AddDisabledSubmenu(menu, fRecentMenu);
 	_UpdateRecentMenu();
@@ -1641,6 +1707,8 @@ MainWindow::_SavePluginView(EditorPluginView* view)
 	fEditor->UpdateTabLabels();
 	if (status == B_OK) {
 		fNavigator->SourceControlNavigator()->Refresh();
+		// Such as the right file of a comparison, open in a document.
+		_CheckDiskChanges();
 		return B_OK;
 	}
 	if (status == B_CANCELED)
@@ -1941,6 +2009,153 @@ MainWindow::_ImportBuildFile(const entry_ref& ref)
 		return;
 	}
 	_HandleRef(projectRef);
+}
+
+
+// One panel for both steps of File > Compare Files (the left file, then
+// the right one) and of File > Apply Patch (the patch, then the file).
+void
+MainWindow::_ShowComparePanel(uint32 what)
+{
+	if (fComparePanel == NULL) {
+		BMessenger target(this);
+		fComparePanel = new (std::nothrow) BFilePanel(B_OPEN_PANEL, &target,
+			NULL, B_FILE_NODE, false);
+		if (fComparePanel == NULL) {
+			_Log(B_TRANSLATE("Could not create the file panel."));
+			return;
+		}
+	}
+	BMessage message(what);
+	fComparePanel->SetMessage(&message);
+	const char* title = B_TRANSLATE("Compare Files: left file");
+	if (what == kMsgCompareRightRefs)
+		title = B_TRANSLATE("Compare Files: right file");
+	else if (what == kMsgApplyPatchRefs)
+		title = B_TRANSLATE("Apply Patch: patch file");
+	else if (what == kMsgApplyPatchTargetRefs)
+		title = B_TRANSLATE("Apply Patch: file to patch");
+	BWindow* window = fComparePanel->Window();
+	if (window != NULL && window->Lock()) {
+		window->SetTitle(title);
+		window->Unlock();
+	}
+	fComparePanel->Show();
+}
+
+
+// Opens the PatchWork comparison in a tab, as PatchWork opens a merge
+// window: identical files and diff's errors are only reported. A left file
+// made by WriteGitHeadFile() goes with the tab, or is removed here.
+void
+MainWindow::_CompareFiles(const BPath& left, const BPath& right,
+	const char* headPath)
+{
+	Comparison comparison;
+	std::string error;
+	const int status = CompareFiles(left.Path(), right.Path(), comparison,
+		error);
+	if (status == 1) {
+		CompareEditorView* view = new (std::nothrow) CompareEditorView(left,
+			right, comparison, headPath);
+		if (view != NULL) {
+			fEditor->ShowPluginView(view);
+			return;
+		}
+		error = strerror(B_NO_MEMORY);
+	}
+	if (headPath != NULL)
+		HiLo::RemoveGitHeadFile(left.Path());
+
+	BString text;
+	if (status == 0)
+		text = B_TRANSLATE("The files are identical.");
+	else {
+		text = B_TRANSLATE("Could not compare the files: %error%");
+		text.ReplaceFirst("%error%", error.c_str());
+	}
+	BAlert* alert = new (std::nothrow) BAlert(B_TRANSLATE("Compare Files"),
+		text.String(), B_TRANSLATE("OK"), NULL, NULL, B_WIDTH_AS_USUAL,
+		status == 0 ? B_INFO_ALERT : B_WARNING_ALERT);
+	if (alert != NULL)
+		alert->Go(NULL);
+}
+
+
+// The file's text in HEAD goes to a temporary file, the read-only left
+// side; the working file is the right side, which Save writes.
+void
+MainWindow::_CompareWithHead(const char* root, const char* path)
+{
+	std::string error;
+	const std::string headFile = HiLo::WriteGitHeadFile(root, path,
+		ChatRequestDirectory().String(), error);
+	if (headFile.empty()) {
+		BString line(B_TRANSLATE("Could not read \"%path%\" from HEAD: "
+			"%error%"));
+		line.ReplaceFirst("%path%", path);
+		line.ReplaceFirst("%error%", error.c_str());
+		_Log(line.String());
+		return;
+	}
+	_CompareFiles(BPath(headFile.c_str()),
+		BPath((std::string(root) + "/" + path).c_str()), path);
+}
+
+
+// PatchWork's Apply Patch, with patch's output in the console. A file open
+// with unsaved changes is refused, as patch would write under them; an
+// open one is reloaded afterwards.
+void
+MainWindow::_ApplyPatch(const BPath& patch, const BPath& target)
+{
+	DocumentView* document = fEditor->DocumentForPath(target.Path());
+	if (document != NULL && document->IsModified()) {
+		BString line(B_TRANSLATE("Save or close \"%path%\" before "
+			"patching it."));
+		line.ReplaceFirst("%path%", target.Path());
+		_Log(line.String());
+		return;
+	}
+
+	std::string out;
+	std::string err;
+	const int status = HiLo::RunArguments(
+		HiLo::ApplyPatchArguments(target.Path(), patch.Path()), out, err);
+	BString line(B_TRANSLATE("patch %patch% into %path%:"));
+	line.ReplaceFirst("%patch%", patch.Path());
+	line.ReplaceFirst("%path%", target.Path());
+	_Log(line.String());
+	for (const std::string& text : {out, err}) {
+		size_t start = 0;
+		while (start < text.size()) {
+			size_t end = text.find('\n', start);
+			if (end == std::string::npos)
+				end = text.size();
+			_Log(text.substr(start, end - start).c_str());
+			start = end + 1;
+		}
+	}
+	line = status == 0 ? B_TRANSLATE("patch succeeded.")
+		: B_TRANSLATE("patch failed with code %code%.");
+	BString code;
+	code << status;
+	line.ReplaceFirst("%code%", code.String());
+	_Log(line.String());
+
+	_CheckDiskChanges();
+	fNavigator->SourceControlNavigator()->Refresh();
+}
+
+
+// Reloads the open documents whose files changed on disk, as activating
+// the window does.
+void
+MainWindow::_CheckDiskChanges()
+{
+	BMessage check(kMsgCheckDiskChanges);
+	check.AddBool("all", true);
+	PostMessage(&check, fEditor);
 }
 
 

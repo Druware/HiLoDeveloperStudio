@@ -33,6 +33,7 @@ target HiLo
 	source src/core/ChatSession.cpp
 	source src/core/ChatTools.cpp
 	source src/core/ChatTransport.cpp
+	source src/core/CompareCommands.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
 	source src/core/EditorPreferences.cpp
@@ -74,6 +75,7 @@ target HiLo
 	source src/core/Version.cpp
 	source src/plugins/EditorPlugins.cpp
 	source src/plugins/issues/IssuesEditorView.cpp
+	source src/plugins/patchwork/CompareEditorView.cpp
 	source src/ui/BreakpointItem.cpp
 	source src/ui/BreakpointsNavigatorView.cpp
 	source src/ui/ChatEndpointWindow.cpp
@@ -142,6 +144,8 @@ target HiLo
 	source third_party/markedly/kit/src/RenderTree.cpp
 	source third_party/markedly/kit/third_party/md4c/entity.c
 	source third_party/markedly/kit/third_party/md4c/md4c.c
+	source third_party/patchwork/src/DiffModel.cpp
+	source third_party/patchwork/src/RunProcess.cpp
 	header src/app/ApiKeyStore.h
 	header src/app/App.h
 	header src/app/AtomicFile.h
@@ -160,6 +164,7 @@ target HiLo
 	header src/core/ChatSession.h
 	header src/core/ChatTools.h
 	header src/core/ChatTransport.h
+	header src/core/CompareCommands.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
 	header src/core/EditorPreferences.h
@@ -201,6 +206,7 @@ target HiLo
 	header src/core/Version.h
 	header src/plugins/EditorPlugins.h
 	header src/plugins/issues/IssuesEditorView.h
+	header src/plugins/patchwork/CompareEditorView.h
 	header src/ui/BreakpointItem.h
 	header src/ui/BreakpointsNavigatorView.h
 	header src/ui/ChatEndpointWindow.h
@@ -271,6 +277,8 @@ target HiLo
 	header third_party/markedly/kit/include/markedlykit/RenderTree.h
 	header third_party/markedly/kit/third_party/md4c/entity.h
 	header third_party/markedly/kit/third_party/md4c/md4c.h
+	header third_party/patchwork/src/DiffModel.h
+	header third_party/patchwork/src/RunProcess.h
 	resource resources/HiLo.rdef
 	library be
 	library localestub
@@ -281,10 +289,12 @@ target HiLo
 	include src/ui
 	include src/plugins
 	include src/plugins/issues
+	include src/plugins/patchwork
 	include third_party/markedly/haiku/src
 	include third_party/markedly/kit/include
 	include third_party/ihaveissues/haiku/src/ui
 	include third_party/ihaveissues/kit/include
+	include third_party/patchwork/src
 	setting CXXFLAGS -Wall -Wno-multichar
 end
 
@@ -301,6 +311,7 @@ target CoreTests
 	source src/core/ChatSession.cpp
 	source src/core/ChatTools.cpp
 	source src/core/ChatTransport.cpp
+	source src/core/CompareCommands.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
 	source src/core/EditorPreferences.cpp
@@ -351,9 +362,11 @@ target CoreTests
 	source tests/ChatSessionTest.cpp
 	source tests/ChatToolsTest.cpp
 	source tests/ChatTransportTest.cpp
+	source tests/CompareCommandsTest.cpp
 	source tests/DebugSessionTest.cpp
 	source tests/DebuggerIntegrationTest.cpp
 	source tests/DiagnosticParserTest.cpp
+	source tests/DiffModelTest.cpp
 	source tests/DogfoodProjectTest.cpp
 	source tests/EditorPreferencesTest.cpp
 	source tests/FileChangeTest.cpp
@@ -386,6 +399,7 @@ target CoreTests
 	source tests/ProjectTemplatesTest.cpp
 	source tests/QuickReferenceTest.cpp
 	source tests/RecentPathsTest.cpp
+	source tests/RunProcessTest.cpp
 	source tests/SchemeEditTest.cpp
 	source tests/SettingsDirectoryTest.cpp
 	source tests/SseParserTest.cpp
@@ -415,6 +429,8 @@ target CoreTests
 	source third_party/markedly/kit/src/RenderTree.cpp
 	source third_party/markedly/kit/third_party/md4c/entity.c
 	source third_party/markedly/kit/third_party/md4c/md4c.c
+	source third_party/patchwork/src/DiffModel.cpp
+	source third_party/patchwork/src/RunProcess.cpp
 	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
 	header src/core/ChatCompletions.h
@@ -426,6 +442,7 @@ target CoreTests
 	header src/core/ChatSession.h
 	header src/core/ChatTools.h
 	header src/core/ChatTransport.h
+	header src/core/CompareCommands.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
 	header src/core/EditorPreferences.h
@@ -477,9 +494,11 @@ target CoreTests
 	header tests/ChatSessionTest.h
 	header tests/ChatToolsTest.h
 	header tests/ChatTransportTest.h
+	header tests/CompareCommandsTest.h
 	header tests/DebugSessionTest.h
 	header tests/DebuggerIntegrationTest.h
 	header tests/DiagnosticParserTest.h
+	header tests/DiffModelTest.h
 	header tests/DogfoodProjectTest.h
 	header tests/EditorPreferencesTest.h
 	header tests/FileChangeTest.h
@@ -514,6 +533,7 @@ target CoreTests
 	header tests/ProjectTemplatesTest.h
 	header tests/QuickReferenceTest.h
 	header tests/RecentPathsTest.h
+	header tests/RunProcessTest.h
 	header tests/SchemeEditTest.h
 	header tests/SettingsDirectoryTest.h
 	header tests/SseParserTest.h
@@ -544,10 +564,13 @@ target CoreTests
 	header third_party/markedly/kit/include/markedlykit/RenderTree.h
 	header third_party/markedly/kit/third_party/md4c/entity.h
 	header third_party/markedly/kit/third_party/md4c/md4c.h
+	header third_party/patchwork/src/DiffModel.h
+	header third_party/patchwork/src/RunProcess.h
 	library cppunit
 	include src/core
 	include third_party/markedly/kit/include
 	include third_party/ihaveissues/kit/include
+	include third_party/patchwork/src
 end
 
 scheme HiLo
@@ -599,6 +622,8 @@ group Core
 	file src/core/ChatTools.h
 	file src/core/ChatTransport.cpp
 	file src/core/ChatTransport.h
+	file src/core/CompareCommands.cpp
+	file src/core/CompareCommands.h
 	file src/core/DebugSession.cpp
 	file src/core/DebugSession.h
 	file src/core/Diagnostic.cpp
@@ -685,6 +710,10 @@ group Plugins
 	group issues
 		file src/plugins/issues/IssuesEditorView.cpp
 		file src/plugins/issues/IssuesEditorView.h
+	end
+	group patchwork
+		file src/plugins/patchwork/CompareEditorView.cpp
+		file src/plugins/patchwork/CompareEditorView.h
 	end
 end
 
@@ -807,12 +836,16 @@ group Tests
 	file tests/ChatToolsTest.h
 	file tests/ChatTransportTest.cpp
 	file tests/ChatTransportTest.h
+	file tests/CompareCommandsTest.cpp
+	file tests/CompareCommandsTest.h
 	file tests/DebugSessionTest.cpp
 	file tests/DebugSessionTest.h
 	file tests/DebuggerIntegrationTest.cpp
 	file tests/DebuggerIntegrationTest.h
 	file tests/DiagnosticParserTest.cpp
 	file tests/DiagnosticParserTest.h
+	file tests/DiffModelTest.cpp
+	file tests/DiffModelTest.h
 	file tests/DogfoodProjectTest.cpp
 	file tests/DogfoodProjectTest.h
 	file tests/EditorPreferencesTest.cpp
@@ -879,6 +912,8 @@ group Tests
 	file tests/QuickReferenceTest.h
 	file tests/RecentPathsTest.cpp
 	file tests/RecentPathsTest.h
+	file tests/RunProcessTest.cpp
+	file tests/RunProcessTest.h
 	file tests/SchemeEditTest.cpp
 	file tests/SchemeEditTest.h
 	file tests/SettingsDirectoryTest.cpp
@@ -1045,6 +1080,16 @@ group Third Party
 					file third_party/markedly/kit/third_party/md4c/md4c.h
 				end
 			end
+		end
+	end
+	group patchwork
+		file third_party/patchwork/LICENSE
+		file third_party/patchwork/PROVENANCE.md
+		group src
+			file third_party/patchwork/src/DiffModel.cpp
+			file third_party/patchwork/src/DiffModel.h
+			file third_party/patchwork/src/RunProcess.cpp
+			file third_party/patchwork/src/RunProcess.h
 		end
 	end
 end

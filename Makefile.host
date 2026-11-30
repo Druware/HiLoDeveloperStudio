@@ -21,7 +21,8 @@
 #		kit and preview (third_party/markedly/kit/src,
 #		third_party/markedly/haiku/src) and in the vendored I Have Issues
 #		kit and views (third_party/ihaveissues/kit/src,
-#		third_party/ihaveissues/haiku/src/ui)
+#		third_party/ihaveissues/haiku/src/ui) and in the vendored
+#		PatchWork model (third_party/patchwork/src)
 #		against the Haiku headers in $(HAIKU_HEADERS). Nothing is compiled
 #		into objects or linked.
 #
@@ -95,10 +96,11 @@ SYNTAX_CXXFLAGS := -std=c++17 -fsyntax-only -Wall -Wextra \
 SYNTAX_CPPFLAGS := -I$(SHIM_DIR) -include $(PRELUDE) \
 	$(addprefix -idirafter ,$(HAIKU_INCLUDE_DIRS)) \
 	-Isrc -Isrc/core -Isrc/app -Isrc/ui -Isrc/plugins \
-	-Isrc/plugins/issues \
+	-Isrc/plugins/issues -Isrc/plugins/patchwork \
 	-Ithird_party/markedly/haiku/src -Ithird_party/markedly/kit/include \
 	-Ithird_party/ihaveissues/haiku/src/ui \
-	-Ithird_party/ihaveissues/kit/include
+	-Ithird_party/ihaveissues/kit/include \
+	-Ithird_party/patchwork/src
 
 UI_FILES := $(sort $(wildcard src/app/*.h src/app/*.cpp src/ui/*.h \
 	src/ui/*.cpp src/plugins/*.h src/plugins/*.cpp src/plugins/*/*.h \
@@ -111,7 +113,8 @@ SYNTAX_SOURCES := $(sort $(wildcard src/app/*.cpp src/ui/*.cpp \
 	src/core/*.cpp third_party/markedly/kit/src/*.cpp \
 	third_party/markedly/haiku/src/*.cpp \
 	third_party/ihaveissues/kit/src/*.cpp \
-	third_party/ihaveissues/haiku/src/ui/*.cpp))
+	third_party/ihaveissues/haiku/src/ui/*.cpp \
+	third_party/patchwork/src/*.cpp))
 
 ICON_TOOL := build/host/make-icon
 ICON_RDEF := build/host/HiLo-icon.rdef

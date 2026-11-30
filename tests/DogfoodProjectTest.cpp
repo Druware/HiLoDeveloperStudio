@@ -36,12 +36,14 @@ static const std::vector<const char*> kSourceDirectories = {
 	"src/core",
 	"src/plugins",
 	"src/plugins/issues",
+	"src/plugins/patchwork",
 	"src/ui",
 	"third_party/ihaveissues/haiku/src/ui",
 	"third_party/ihaveissues/kit/src",
 	"third_party/markedly/haiku/src",
 	"third_party/markedly/kit/src",
-	"third_party/markedly/kit/third_party/md4c"
+	"third_party/markedly/kit/third_party/md4c",
+	"third_party/patchwork/src"
 };
 // The sources of the CoreTests target: the tests and what tests/Makefile
 // builds them with.
@@ -50,7 +52,8 @@ static const std::vector<const char*> kTestsSourceDirectories = {
 	"tests",
 	"third_party/ihaveissues/kit/src",
 	"third_party/markedly/kit/src",
-	"third_party/markedly/kit/third_party/md4c"
+	"third_party/markedly/kit/third_party/md4c",
+	"third_party/patchwork/src"
 };
 
 

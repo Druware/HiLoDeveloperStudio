@@ -42,9 +42,14 @@ MD4C_CFLAGS := -std=c11 -Wall -Wextra -g
 # PROVENANCE.md).
 ISSUESKIT_DIR := $(ROOT)/third_party/ihaveissues/kit
 
+# The vendored PatchWork model (third_party/patchwork; see its
+# PROVENANCE.md).
+PATCHWORK_DIR := $(ROOT)/third_party/patchwork/src
+
 TEST_CPPFLAGS := -I$(ROOT)/src/core \
 	-I$(KIT_DIR)/include \
 	-I$(ISSUESKIT_DIR)/include \
+	-I$(PATCHWORK_DIR) \
 	$(CPPUNIT_CPPFLAGS) \
 	-DHILO_SOURCE_DIR=\"$(abspath $(ROOT))\" \
 	-DHILO_TEST_DIR=\"$(SCRATCHDIR)\"
@@ -54,11 +59,12 @@ CORE_SOURCES := $(wildcard $(ROOT)/src/core/*.cpp)
 KIT_SOURCES := $(wildcard $(KIT_DIR)/src/*.cpp)
 MD4C_SOURCES := $(wildcard $(MD4C_DIR)/*.c)
 ISSUESKIT_SOURCES := $(wildcard $(ISSUESKIT_DIR)/src/*.cpp)
+PATCHWORK_SOURCES := $(wildcard $(PATCHWORK_DIR)/*.cpp)
 TEST_SOURCES := $(wildcard *.cpp)
 OBJECTS := $(addprefix $(OBJDIR)/, \
 	$(notdir $(CORE_SOURCES:.cpp=.o) $(KIT_SOURCES:.cpp=.o) \
 		$(MD4C_SOURCES:.c=.o) $(ISSUESKIT_SOURCES:.cpp=.o) \
-		$(TEST_SOURCES:.cpp=.o)))
+		$(PATCHWORK_SOURCES:.cpp=.o) $(TEST_SOURCES:.cpp=.o)))
 
 .PHONY: all check clean
 
@@ -78,6 +84,9 @@ $(OBJDIR)/%.o: $(KIT_DIR)/src/%.cpp | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) $(TEST_CPPFLAGS) -MMD -MP -c -o $@ $<
 
 $(OBJDIR)/%.o: $(ISSUESKIT_DIR)/src/%.cpp | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) $(TEST_CPPFLAGS) -MMD -MP -c -o $@ $<
+
+$(OBJDIR)/%.o: $(PATCHWORK_DIR)/%.cpp | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) $(TEST_CPPFLAGS) -MMD -MP -c -o $@ $<
 
 $(OBJDIR)/%.o: $(MD4C_DIR)/%.c | $(OBJDIR)
