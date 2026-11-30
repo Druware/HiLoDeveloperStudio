@@ -1424,6 +1424,8 @@ SyntaxHighlighterTest::TestSourceLanguageForPathJson()
 	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Json,
 		SourceLanguageForPath("config/SETTINGS.JSON"));
 	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Json, SourceLanguageForPath("a.Json"));
+	CPPUNIT_ASSERT_EQUAL(SourceLanguage::Json,
+		SourceLanguageForPath("HaikuCode.issues"));
 	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None,
 		SourceLanguageForPath("a.jsonc"));
 	CPPUNIT_ASSERT_EQUAL(SourceLanguage::None,

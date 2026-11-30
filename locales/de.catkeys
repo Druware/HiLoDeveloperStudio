@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	3184676710
+1	German	x-vnd.Druware-HiLo	3717244276
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -701,3 +701,16 @@ The bindings of %preset%.	KeyBindingsView		Die Tastenkürzel von %preset%.
 Toggle Breakpoint	MainWindow		Haltepunkt umschalten
 Type a shortcut…	KeyBindingsView		Kürzel drücken …
 Use Command with a key, or a function key.	KeyBindingsView		Die Befehlstaste mit einer Taste oder eine Funktionstaste verwenden.
+Add	IssuesEditorView		Hinzufügen
+Edit	IssuesEditorView		Bearbeiten
+Delete	IssuesEditorView		Löschen
+Open	IssuesEditorView		Offen
+No open issues	IssuesEditorView		Keine offenen Probleme
+Resolved	IssuesEditorView		Erledigt
+No resolved issues	IssuesEditorView		Keine erledigten Probleme
+Delete %issue%?	IssuesEditorView		%issue% löschen?
+This removes the issue from the document.	IssuesEditorView		Damit wird das Problem aus dem Dokument entfernt.
+Cancel	IssuesEditorView		Abbrechen
+Delete Issue	IssuesEditorView		Problem löschen
+Edit failed	IssuesEditorView		Bearbeiten fehlgeschlagen
+OK	IssuesEditorView		OK

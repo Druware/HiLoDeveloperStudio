@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	3184676710
+1	English	x-vnd.Druware-HiLo	3717244276
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
@@ -701,3 +701,16 @@ The bindings of %preset%.	KeyBindingsView		The bindings of %preset%.
 Toggle Breakpoint	MainWindow		Toggle Breakpoint
 Type a shortcut…	KeyBindingsView		Type a shortcut…
 Use Command with a key, or a function key.	KeyBindingsView		Use Command with a key, or a function key.
+Add	IssuesEditorView		Add
+Edit	IssuesEditorView		Edit
+Delete	IssuesEditorView		Delete
+Open	IssuesEditorView		Open
+No open issues	IssuesEditorView		No open issues
+Resolved	IssuesEditorView		Resolved
+No resolved issues	IssuesEditorView		No resolved issues
+Delete %issue%?	IssuesEditorView		Delete %issue%?
+This removes the issue from the document.	IssuesEditorView		This removes the issue from the document.
+Cancel	IssuesEditorView		Cancel
+Delete Issue	IssuesEditorView		Delete Issue
+Edit failed	IssuesEditorView		Edit failed
+OK	IssuesEditorView		OK

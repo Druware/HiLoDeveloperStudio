@@ -72,6 +72,8 @@ target HiLo
 	source src/core/ToolBarIcons.cpp
 	source src/core/VariableTree.cpp
 	source src/core/Version.cpp
+	source src/plugins/EditorPlugins.cpp
+	source src/plugins/issues/IssuesEditorView.cpp
 	source src/ui/BreakpointItem.cpp
 	source src/ui/BreakpointsNavigatorView.cpp
 	source src/ui/ChatEndpointWindow.cpp
@@ -82,6 +84,7 @@ target HiLo
 	source src/ui/DiffView.cpp
 	source src/ui/DocumentView.cpp
 	source src/ui/EditorAreaView.cpp
+	source src/ui/EditorPlugin.cpp
 	source src/ui/EditorSettingsView.cpp
 	source src/ui/FileIcons.cpp
 	source src/ui/FindBar.cpp
@@ -113,6 +116,20 @@ target HiLo
 	source src/ui/SyntaxTheme.cpp
 	source src/ui/TestsNavigatorView.cpp
 	source src/ui/ToolBarView.cpp
+	source third_party/ihaveissues/haiku/src/ui/IssueDetailPane.cpp
+	source third_party/ihaveissues/haiku/src/ui/IssueDetailView.cpp
+	source third_party/ihaveissues/haiku/src/ui/IssueEditWindow.cpp
+	source third_party/ihaveissues/haiku/src/ui/IssueListItem.cpp
+	source third_party/ihaveissues/haiku/src/ui/IssuePresentation.cpp
+	source third_party/ihaveissues/kit/src/IssueDate.cpp
+	source third_party/ihaveissues/kit/src/IssueEnums.cpp
+	source third_party/ihaveissues/kit/src/IssueModel.cpp
+	source third_party/ihaveissues/kit/src/IssuesError.cpp
+	source third_party/ihaveissues/kit/src/IssuesJsonCoder.cpp
+	source third_party/ihaveissues/kit/src/JsonParser.cpp
+	source third_party/ihaveissues/kit/src/JsonValue.cpp
+	source third_party/ihaveissues/kit/src/StringUtils.cpp
+	source third_party/ihaveissues/kit/src/Uuid.cpp
 	source third_party/markedly/haiku/src/LinkOpener.cpp
 	source third_party/markedly/haiku/src/PreviewRenderer.cpp
 	source third_party/markedly/haiku/src/PreviewView.cpp
@@ -182,6 +199,8 @@ target HiLo
 	header src/core/ToolBarIcons.h
 	header src/core/VariableTree.h
 	header src/core/Version.h
+	header src/plugins/EditorPlugins.h
+	header src/plugins/issues/IssuesEditorView.h
 	header src/ui/BreakpointItem.h
 	header src/ui/BreakpointsNavigatorView.h
 	header src/ui/ChatEndpointWindow.h
@@ -192,6 +211,7 @@ target HiLo
 	header src/ui/DiffView.h
 	header src/ui/DocumentView.h
 	header src/ui/EditorAreaView.h
+	header src/ui/EditorPlugin.h
 	header src/ui/EditorSettingsView.h
 	header src/ui/FileIcons.h
 	header src/ui/FindBar.h
@@ -224,6 +244,21 @@ target HiLo
 	header src/ui/SyntaxTheme.h
 	header src/ui/TestsNavigatorView.h
 	header src/ui/ToolBarView.h
+	header third_party/ihaveissues/haiku/src/ui/AppMessages.h
+	header third_party/ihaveissues/haiku/src/ui/IssueDetailPane.h
+	header third_party/ihaveissues/haiku/src/ui/IssueDetailView.h
+	header third_party/ihaveissues/haiku/src/ui/IssueEditWindow.h
+	header third_party/ihaveissues/haiku/src/ui/IssueListItem.h
+	header third_party/ihaveissues/haiku/src/ui/IssuePresentation.h
+	header third_party/ihaveissues/kit/include/issueskit/IssueDate.h
+	header third_party/ihaveissues/kit/include/issueskit/IssueEnums.h
+	header third_party/ihaveissues/kit/include/issueskit/IssueModel.h
+	header third_party/ihaveissues/kit/include/issueskit/IssuesError.h
+	header third_party/ihaveissues/kit/include/issueskit/IssuesJsonCoder.h
+	header third_party/ihaveissues/kit/include/issueskit/JsonParser.h
+	header third_party/ihaveissues/kit/include/issueskit/JsonValue.h
+	header third_party/ihaveissues/kit/include/issueskit/StringUtils.h
+	header third_party/ihaveissues/kit/include/issueskit/Uuid.h
 	header third_party/markedly/haiku/src/LinkOpener.h
 	header third_party/markedly/haiku/src/PreviewRenderer.h
 	header third_party/markedly/haiku/src/PreviewView.h
@@ -244,8 +279,12 @@ target HiLo
 	include src/core
 	include src/app
 	include src/ui
+	include src/plugins
+	include src/plugins/issues
 	include third_party/markedly/haiku/src
 	include third_party/markedly/kit/include
+	include third_party/ihaveissues/haiku/src/ui
+	include third_party/ihaveissues/kit/include
 	setting CXXFLAGS -Wall -Wno-multichar
 end
 
@@ -325,6 +364,7 @@ target CoreTests
 	source tests/HiLoTests.cpp
 	source tests/HvifSvgTest.cpp
 	source tests/HvifWriterTest.cpp
+	source tests/IssuesKitTest.cpp
 	source tests/JsonOutlineTest.cpp
 	source tests/JsonTest.cpp
 	source tests/KeyBindingsTest.cpp
@@ -358,6 +398,15 @@ target CoreTests
 	source tests/ToolBarIconsTest.cpp
 	source tests/VariableTreeTest.cpp
 	source tests/VersionTest.cpp
+	source third_party/ihaveissues/kit/src/IssueDate.cpp
+	source third_party/ihaveissues/kit/src/IssueEnums.cpp
+	source third_party/ihaveissues/kit/src/IssueModel.cpp
+	source third_party/ihaveissues/kit/src/IssuesError.cpp
+	source third_party/ihaveissues/kit/src/IssuesJsonCoder.cpp
+	source third_party/ihaveissues/kit/src/JsonParser.cpp
+	source third_party/ihaveissues/kit/src/JsonValue.cpp
+	source third_party/ihaveissues/kit/src/StringUtils.cpp
+	source third_party/ihaveissues/kit/src/Uuid.cpp
 	source third_party/markedly/kit/src/CanonicalText.cpp
 	source third_party/markedly/kit/src/LinkSafety.cpp
 	source third_party/markedly/kit/src/Margins.cpp
@@ -442,6 +491,7 @@ target CoreTests
 	header tests/HvifDecoder.h
 	header tests/HvifSvgTest.h
 	header tests/HvifWriterTest.h
+	header tests/IssuesKitTest.h
 	header tests/JsonOutlineTest.h
 	header tests/JsonTest.h
 	header tests/KeyBindingsTest.h
@@ -477,6 +527,15 @@ target CoreTests
 	header tests/ToolBarIconsTest.h
 	header tests/VariableTreeTest.h
 	header tests/VersionTest.h
+	header third_party/ihaveissues/kit/include/issueskit/IssueDate.h
+	header third_party/ihaveissues/kit/include/issueskit/IssueEnums.h
+	header third_party/ihaveissues/kit/include/issueskit/IssueModel.h
+	header third_party/ihaveissues/kit/include/issueskit/IssuesError.h
+	header third_party/ihaveissues/kit/include/issueskit/IssuesJsonCoder.h
+	header third_party/ihaveissues/kit/include/issueskit/JsonParser.h
+	header third_party/ihaveissues/kit/include/issueskit/JsonValue.h
+	header third_party/ihaveissues/kit/include/issueskit/StringUtils.h
+	header third_party/ihaveissues/kit/include/issueskit/Uuid.h
 	header third_party/markedly/kit/include/markedlykit/CanonicalText.h
 	header third_party/markedly/kit/include/markedlykit/LinkSafety.h
 	header third_party/markedly/kit/include/markedlykit/Margins.h
@@ -488,6 +547,7 @@ target CoreTests
 	library cppunit
 	include src/core
 	include third_party/markedly/kit/include
+	include third_party/ihaveissues/kit/include
 end
 
 scheme HiLo
@@ -619,6 +679,15 @@ group Core
 	file src/core/Version.h
 end
 
+group Plugins
+	file src/plugins/EditorPlugins.cpp
+	file src/plugins/EditorPlugins.h
+	group issues
+		file src/plugins/issues/IssuesEditorView.cpp
+		file src/plugins/issues/IssuesEditorView.h
+	end
+end
+
 group UI
 	file src/ui/BreakpointItem.cpp
 	file src/ui/BreakpointItem.h
@@ -640,6 +709,8 @@ group UI
 	file src/ui/DocumentView.h
 	file src/ui/EditorAreaView.cpp
 	file src/ui/EditorAreaView.h
+	file src/ui/EditorPlugin.cpp
+	file src/ui/EditorPlugin.h
 	file src/ui/EditorSettingsView.cpp
 	file src/ui/EditorSettingsView.h
 	file src/ui/FileIcons.cpp
@@ -763,6 +834,8 @@ group Tests
 	file tests/HvifSvgTest.h
 	file tests/HvifWriterTest.cpp
 	file tests/HvifWriterTest.h
+	file tests/IssuesKitTest.cpp
+	file tests/IssuesKitTest.h
 	file tests/JsonOutlineTest.cpp
 	file tests/JsonOutlineTest.h
 	file tests/JsonTest.cpp
@@ -835,12 +908,62 @@ end
 
 group Documentation
 	file docs/architecture.md
+	file docs/editor-plugins.md
 	file docs/project-file-format.md
 	file docs/roadmap.md
 	file LICENSE
 end
 
 group Third Party
+	group ihaveissues
+		file third_party/ihaveissues/COPYING
+		file third_party/ihaveissues/LICENSE
+		file third_party/ihaveissues/PROVENANCE.md
+		group haiku
+			file third_party/ihaveissues/haiku/LICENSE
+			group src
+				group ui
+					file third_party/ihaveissues/haiku/src/ui/AppMessages.h
+					file third_party/ihaveissues/haiku/src/ui/IssueDetailPane.cpp
+					file third_party/ihaveissues/haiku/src/ui/IssueDetailPane.h
+					file third_party/ihaveissues/haiku/src/ui/IssueDetailView.cpp
+					file third_party/ihaveissues/haiku/src/ui/IssueDetailView.h
+					file third_party/ihaveissues/haiku/src/ui/IssueEditWindow.cpp
+					file third_party/ihaveissues/haiku/src/ui/IssueEditWindow.h
+					file third_party/ihaveissues/haiku/src/ui/IssueListItem.cpp
+					file third_party/ihaveissues/haiku/src/ui/IssueListItem.h
+					file third_party/ihaveissues/haiku/src/ui/IssuePresentation.cpp
+					file third_party/ihaveissues/haiku/src/ui/IssuePresentation.h
+				end
+			end
+		end
+		group kit
+			group include
+				group issueskit
+					file third_party/ihaveissues/kit/include/issueskit/IssueDate.h
+					file third_party/ihaveissues/kit/include/issueskit/IssueEnums.h
+					file third_party/ihaveissues/kit/include/issueskit/IssueModel.h
+					file third_party/ihaveissues/kit/include/issueskit/IssuesError.h
+					file third_party/ihaveissues/kit/include/issueskit/IssuesJsonCoder.h
+					file third_party/ihaveissues/kit/include/issueskit/JsonParser.h
+					file third_party/ihaveissues/kit/include/issueskit/JsonValue.h
+					file third_party/ihaveissues/kit/include/issueskit/StringUtils.h
+					file third_party/ihaveissues/kit/include/issueskit/Uuid.h
+				end
+			end
+			group src
+				file third_party/ihaveissues/kit/src/IssueDate.cpp
+				file third_party/ihaveissues/kit/src/IssueEnums.cpp
+				file third_party/ihaveissues/kit/src/IssueModel.cpp
+				file third_party/ihaveissues/kit/src/IssuesError.cpp
+				file third_party/ihaveissues/kit/src/IssuesJsonCoder.cpp
+				file third_party/ihaveissues/kit/src/JsonParser.cpp
+				file third_party/ihaveissues/kit/src/JsonValue.cpp
+				file third_party/ihaveissues/kit/src/StringUtils.cpp
+				file third_party/ihaveissues/kit/src/Uuid.cpp
+			end
+		end
+	end
 	group markedly
 		file third_party/markedly/COPYING
 		file third_party/markedly/LICENSE

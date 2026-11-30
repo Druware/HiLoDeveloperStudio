@@ -2,6 +2,24 @@
 
 All notable changes to HiLo Developer Studio (short HiLo; named HaikuCode up to and including 1.0.4-alpha) are listed here, newest first. The dated sections below are the record of their releases and keep the names of that time. Version numbers follow the `VERSION` file at the repository root (`MAJOR.MIDDLE.MINOR[-VARIETY[.INTERNAL]]`, see `docs/releasing.md`); `tools/bump-version` starts a new section.
 
+## Unreleased
+
+Not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 596 tests with one failure, `CatkeysTest/EnglishMatchesSources`, which was already failing before these changes (seven strings of the SSH password prompt in `SourceControlNavigatorView` are not in the catalogs); `make -f Makefile.host syntax-check` was clean apart from the warnings it already had, run with `HAIKU_HEADERS` set to a local Haiku header tree.
+
+### Added
+
+- Editor plugins: a file can open in an editor tab with a view of its own instead of the text editor. A plugin subclasses `EditorPluginView` (`src/ui/EditorPlugin.h`: open a file, a tab label, and optionally a path, a dirty state and Save) and is listed in `src/plugins/EditorPlugins.cpp`; the editor area and the window open, label, save and close plugin tabs through that interface only (Save, Save All, Close File, the close box, closing the project, quitting). See `docs/editor-plugins.md`.
+- `.issues` documents (I Have Issues) open in the I Have Issues editor plugin (`src/plugins/issues/IssuesEditorView`): the issues in Open and Resolved groups, Add, Edit and Delete, and the selected issue with its notes, resolution and Resolve As / Reopen edited in place; Save writes the document atomically. The kit and the issue views of I Have Issues are vendored in `third_party/ihaveissues` (see its `PROVENANCE.md`); new `IssuesKitTest` checks that `HaikuCode.issues` round-trips byte for byte. A `.issues` file that is not an issues document, or one opened read-only, opens as JSON text.
+
+### Changed
+
+- `.issues` files are JSON to the syntax highlighter and the JSON preview.
+
+### Known limitations
+
+- The I Have Issues plugin does not notice changes to its file on disk, and its Save overwrites them; the find bar, Go to Line and the chat's change proposals do not reach a plugin tab.
+- The vendored I Have Issues kit is GPLv3 or commercial, unlike the rest of the tree (MIT, and Markedly's MIT or commercial); see `third_party/ihaveissues/PROVENANCE.md`.
+
 ## 1.0.7-alpha - 2026-11-08
 
 The work of 2026-11-07 and 2026-11-08, in a chat session inside the IDE on a Haiku machine (R1/beta6, x86_64, gcc 13.3.0, gdb 17.2): its own Debug build finished with 0 errors and 0 warnings after each change, and its `CoreTests` target went from 565 to 589 test cases, all passing (`DebuggerIntegrationTest/ProgramSeesSchemeSettings` timed out once in gdb and passed four times on its own afterwards, as before 1.0.6-alpha). The gdb commands that are new were tried against gdb 17.2 on this machine outside the IDE. None of the changes below was tried by hand in the running IDE. Not run: `make -f Makefile.host test` and `syntax-check` on the Mac, and the package smoke test. What is left is in the new `TODO.md`.

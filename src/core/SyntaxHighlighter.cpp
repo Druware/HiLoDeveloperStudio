@@ -710,7 +710,8 @@ SourceLanguageForPath(const std::string& path)
 	}
 	if (extension == ".md" || extension == ".markdown")
 		return SourceLanguage::Markdown;
-	if (extension == ".json")
+	// A .issues document (I Have Issues) is JSON.
+	if (extension == ".json" || extension == ".issues")
 		return SourceLanguage::Json;
 	return SourceLanguage::None;
 }

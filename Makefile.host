@@ -11,12 +11,17 @@
 #		(Homebrew's on macOS; see tests/Makefile).
 #
 #	make -f Makefile.host syntax-check
-#		Checks that every #include <X.h> in src/app, src/ui and the
-#		vendored Markedly Haiku preview (third_party/markedly/haiku/src)
-#		names an existing Haiku header with the exact case, then runs
+#		Checks that every #include <X.h> in src/app, src/ui, src/plugins,
+#		the vendored Markedly Haiku preview (third_party/markedly/haiku/src)
+#		and the vendored I Have Issues views
+#		(third_party/ihaveissues/haiku/src/ui) names an existing Haiku
+#		header with the exact case, then runs
 #		"$(CXX) -std=c++17 -fsyntax-only -Wall -Wextra" on every .cpp in
-#		src/app, src/ui and src/core and in the vendored Markedly kit and
-#		preview (third_party/markedly/kit/src, third_party/markedly/haiku/src)
+#		src/app, src/ui, src/plugins and src/core, in the vendored Markedly
+#		kit and preview (third_party/markedly/kit/src,
+#		third_party/markedly/haiku/src) and in the vendored I Have Issues
+#		kit and views (third_party/ihaveissues/kit/src,
+#		third_party/ihaveissues/haiku/src/ui)
 #		against the Haiku headers in $(HAIKU_HEADERS). Nothing is compiled
 #		into objects or linked.
 #
@@ -89,15 +94,24 @@ SYNTAX_CXXFLAGS := -std=c++17 -fsyntax-only -Wall -Wextra \
 
 SYNTAX_CPPFLAGS := -I$(SHIM_DIR) -include $(PRELUDE) \
 	$(addprefix -idirafter ,$(HAIKU_INCLUDE_DIRS)) \
-	-Isrc -Isrc/core -Isrc/app -Isrc/ui \
-	-Ithird_party/markedly/haiku/src -Ithird_party/markedly/kit/include
+	-Isrc -Isrc/core -Isrc/app -Isrc/ui -Isrc/plugins \
+	-Isrc/plugins/issues \
+	-Ithird_party/markedly/haiku/src -Ithird_party/markedly/kit/include \
+	-Ithird_party/ihaveissues/haiku/src/ui \
+	-Ithird_party/ihaveissues/kit/include
 
 UI_FILES := $(sort $(wildcard src/app/*.h src/app/*.cpp src/ui/*.h \
-	src/ui/*.cpp third_party/markedly/haiku/src/*.h \
-	third_party/markedly/haiku/src/*.cpp))
+	src/ui/*.cpp src/plugins/*.h src/plugins/*.cpp src/plugins/*/*.h \
+	src/plugins/*/*.cpp third_party/markedly/haiku/src/*.h \
+	third_party/markedly/haiku/src/*.cpp \
+	third_party/ihaveissues/haiku/src/ui/*.h \
+	third_party/ihaveissues/haiku/src/ui/*.cpp))
 SYNTAX_SOURCES := $(sort $(wildcard src/app/*.cpp src/ui/*.cpp \
+	src/plugins/*.cpp src/plugins/*/*.cpp \
 	src/core/*.cpp third_party/markedly/kit/src/*.cpp \
-	third_party/markedly/haiku/src/*.cpp))
+	third_party/markedly/haiku/src/*.cpp \
+	third_party/ihaveissues/kit/src/*.cpp \
+	third_party/ihaveissues/haiku/src/ui/*.cpp))
 
 ICON_TOOL := build/host/make-icon
 ICON_RDEF := build/host/HiLo-icon.rdef

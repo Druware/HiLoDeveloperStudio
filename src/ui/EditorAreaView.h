@@ -15,13 +15,14 @@ struct entry_ref;
 class BCardView;
 class BTabView;
 class DocumentView;
+class EditorPluginView;
 class FindBar;
 class ProjectEditorView;
 
 
-// The editor area: one tab per open document, at most one project editor
-// tab, the shared find bar above them, and a placeholder while nothing is
-// open.
+// The editor area: one tab per open document or editor plugin view (see
+// EditorPlugin.h), at most one project editor tab, the shared find bar
+// above them, and a placeholder while nothing is open.
 class EditorAreaView : public BGroupView {
 public:
 								EditorAreaView();
@@ -35,7 +36,10 @@ public:
 									bool readOnly = false);
 									// Selects the tab of the file, opening
 									// it in a new tab if needed; a tab that
-									// is open already keeps its mode.
+									// is open already keeps its mode. A
+									// file an editor plugin handles opens
+									// in the plugin's view unless it is
+									// read-only or the plugin fails.
 			DocumentView*		CurrentDocument() const;
 									// NULL while the project editor is
 									// selected.
@@ -45,7 +49,16 @@ public:
 			void				CloseDocument(DocumentView* document);
 									// Closes without saving.
 			bool				AnyModified() const;
-									// A document has unsaved changes.
+									// A document or a plugin view has
+									// unsaved changes.
+			EditorPluginView*	CurrentPluginView() const;
+									// NULL unless a plugin view is
+									// selected.
+			int32				CountPluginViews() const;
+			EditorPluginView*	PluginViewAt(int32 index) const;
+									// Among the plugin views only.
+			void				ClosePluginView(EditorPluginView* view);
+									// Closes without saving.
 			void				SelectAdjacentDocument(int32 direction);
 									// +1 is the next tab, -1 the previous
 									// one; wraps around.
@@ -54,7 +67,8 @@ public:
 									// when there is no such tab.
 			void				UpdateTabLabels();
 									// Each document tab shows its file's
-									// name, after a bullet when modified.
+									// name, a plugin's tab its label,
+									// after a bullet when modified.
 			void				SetMarkdownPaneLayout(MarkdownLayout layout);
 									// The layout of the Markdown documents
 									// opened from now on.
@@ -118,7 +132,9 @@ public:
 
 private:
 			int32				_IndexOf(const char* path) const;
-									// The tab index of the document.
+									// The tab index of the document or
+									// plugin view.
+			void				_CloseTabOf(BView* view);
 			void				_UpdateCard();
 			void				_CheckDiskChanges(bool all);
 			void				_Find(bool forward);

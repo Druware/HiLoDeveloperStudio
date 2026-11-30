@@ -1,0 +1,84 @@
+I Have Issues for Haiku -- Dual License
+=======================================
+
+Copyright (c) 2026 Druware Software Designs. All rights reserved.
+
+This directory (apps/Haiku of the I Have Issues repository) is offered under
+two licenses. Which one applies depends on what you received:
+
+  1. SOURCE CODE -- the files in this directory, as obtained from the
+     source repository -- is licensed under the MIT License (Part A).
+
+  2. OFFICIAL BINARY DISTRIBUTIONS -- the compiled application, the
+     ihaveissues .hpkg packages and any other binary form built, signed or
+     published by Druware Software Designs ("Druware") -- are licensed under
+     the Druware Commercial Binary License (Part B). Druware retains all
+     rights to those distributions.
+
+The names "I Have Issues" and "Druware", the application icon and the
+application signature application/x-vnd.Druware-IHaveIssues are not licensed
+under either part, except as needed to describe the origin of the software.
+
+
+Part A -- MIT License (source code)
+-----------------------------------
+
+Copyright (c) 2026 Druware Software Designs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Part B -- Druware Commercial Binary License (official binaries)
+---------------------------------------------------------------
+
+Copyright (c) 2026 Druware Software Designs. All rights reserved.
+
+1. Grant. Druware grants you a non-exclusive, non-transferable license to
+   install and use the official binary distribution of I Have Issues on
+   any number of computers you own or control.
+
+2. Restrictions. Except as Druware permits in writing, you may not
+   redistribute, sell, rent, lease, sublicense or publish the official
+   binary distribution, in whole or in part, including through package
+   repositories, download sites or bundles with other software.
+
+3. Ownership. Druware retains all right, title and interest in the official
+   binary distributions, including the exclusive right to distribute them.
+   This license does not transfer ownership of any copy.
+
+4. Source code. Nothing in this Part limits the rights Part A grants to the
+   source code. Binaries you build yourself from that source are governed
+   by Part A, not by this Part, but may not be presented as an official
+   Druware distribution.
+
+5. Termination. This license ends automatically if you breach it. On
+   termination you must stop using and delete the official binary
+   distribution.
+
+6. No warranty. THE OFFICIAL BINARY DISTRIBUTION IS PROVIDED "AS IS",
+   WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+   LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE AND NONINFRINGEMENT.
+
+7. Limitation of liability. IN NO EVENT SHALL DRUWARE BE LIABLE FOR ANY
+   CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM OR IN CONNECTION WITH THE
+   OFFICIAL BINARY DISTRIBUTION OR ITS USE, TO THE EXTENT PERMITTED BY LAW.
+
+For redistribution or other commercial licensing, contact
+support@druware.com.

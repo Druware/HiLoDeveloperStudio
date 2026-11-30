@@ -38,8 +38,13 @@ KIT_DIR := $(ROOT)/third_party/markedly/kit
 MD4C_DIR := $(KIT_DIR)/third_party/md4c
 MD4C_CFLAGS := -std=c11 -Wall -Wextra -g
 
+# The vendored I Have Issues kit (third_party/ihaveissues; see its
+# PROVENANCE.md).
+ISSUESKIT_DIR := $(ROOT)/third_party/ihaveissues/kit
+
 TEST_CPPFLAGS := -I$(ROOT)/src/core \
 	-I$(KIT_DIR)/include \
+	-I$(ISSUESKIT_DIR)/include \
 	$(CPPUNIT_CPPFLAGS) \
 	-DHILO_SOURCE_DIR=\"$(abspath $(ROOT))\" \
 	-DHILO_TEST_DIR=\"$(SCRATCHDIR)\"
@@ -48,10 +53,12 @@ TEST_FILE_FLAGS := -fmacro-prefix-map=$(abspath $(ROOT))/=
 CORE_SOURCES := $(wildcard $(ROOT)/src/core/*.cpp)
 KIT_SOURCES := $(wildcard $(KIT_DIR)/src/*.cpp)
 MD4C_SOURCES := $(wildcard $(MD4C_DIR)/*.c)
+ISSUESKIT_SOURCES := $(wildcard $(ISSUESKIT_DIR)/src/*.cpp)
 TEST_SOURCES := $(wildcard *.cpp)
 OBJECTS := $(addprefix $(OBJDIR)/, \
 	$(notdir $(CORE_SOURCES:.cpp=.o) $(KIT_SOURCES:.cpp=.o) \
-		$(MD4C_SOURCES:.c=.o) $(TEST_SOURCES:.cpp=.o)))
+		$(MD4C_SOURCES:.c=.o) $(ISSUESKIT_SOURCES:.cpp=.o) \
+		$(TEST_SOURCES:.cpp=.o)))
 
 .PHONY: all check clean
 
@@ -68,6 +75,9 @@ $(OBJDIR)/%.o: $(ROOT)/src/core/%.cpp | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) $(TEST_CPPFLAGS) -MMD -MP -c -o $@ $<
 
 $(OBJDIR)/%.o: $(KIT_DIR)/src/%.cpp | $(OBJDIR)
+	$(CXX) $(CXXFLAGS) $(TEST_CPPFLAGS) -MMD -MP -c -o $@ $<
+
+$(OBJDIR)/%.o: $(ISSUESKIT_DIR)/src/%.cpp | $(OBJDIR)
 	$(CXX) $(CXXFLAGS) $(TEST_CPPFLAGS) -MMD -MP -c -o $@ $<
 
 $(OBJDIR)/%.o: $(MD4C_DIR)/%.c | $(OBJDIR)

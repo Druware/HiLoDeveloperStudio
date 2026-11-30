@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "DocumentView.h"
+#include "EditorPlugin.h"
 #include "FindBar.h"
 #include "Messages.h"
 #include "ProjectEditorView.h"
@@ -287,6 +288,27 @@ EditorAreaView::OpenFile(const entry_ref& ref, bool readOnly)
 		return B_OK;
 	}
 
+	// Read-only tabs, such as the user guide, are text.
+	const EditorPlugin* plugin = readOnly ? NULL : EditorPluginFor(ref);
+	EditorPluginView* pluginView = plugin != NULL ? plugin->create() : NULL;
+	BTab* pluginTab = pluginView != NULL
+		? new (std::nothrow) DocumentTab(pluginView) : NULL;
+	if (pluginTab != NULL) {
+		// Added first, so that the view is attached while it loads.
+		fTabView->AddTab(pluginView, pluginTab);
+		const int32 tabIndex = fTabView->CountTabs() - 1;
+		if (pluginView->OpenFile(ref) == B_OK) {
+			UpdateTabLabels();
+			fTabView->Select(tabIndex);
+			_UpdateCard();
+			return B_OK;
+		}
+		// Such as a .issues file that is not an issues document: the text
+		// can still be read and repaired.
+		delete fTabView->RemoveTab(tabIndex);
+	} else
+		delete pluginView;
+
 	const HiLo::SourceLanguage language
 		= HiLo::SourceLanguageForPath(path.Path());
 	DocumentView* document = new (std::nothrow) DocumentView(language,
@@ -332,7 +354,12 @@ EditorAreaView::CurrentDocument() const
 int32
 EditorAreaView::CountDocuments() const
 {
-	return fTabView->CountTabs() - (fProjectEditor != NULL ? 1 : 0);
+	int32 count = 0;
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		if (dynamic_cast<DocumentView*>(fTabView->TabAt(i)->View()) != NULL)
+			count++;
+	}
+	return count;
 }
 
 
@@ -352,16 +379,7 @@ EditorAreaView::DocumentAt(int32 index) const
 void
 EditorAreaView::CloseDocument(DocumentView* document)
 {
-	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
-		if (fTabView->TabAt(i)->View() == document) {
-			// The tab owns its view, so this deletes the document.
-			delete fTabView->RemoveTab(i);
-			break;
-		}
-	}
-	_UpdateCard();
-	if (Window() != NULL)
-		Window()->PostMessage(kMsgDocumentSelected);
+	_CloseTabOf(document);
 }
 
 
@@ -372,7 +390,71 @@ EditorAreaView::AnyModified() const
 		if (DocumentAt(i)->IsModified())
 			return true;
 	}
+	for (int32 i = 0; i < CountPluginViews(); i++) {
+		if (PluginViewAt(i)->IsDirty())
+			return true;
+	}
 	return false;
+}
+
+
+EditorPluginView*
+EditorAreaView::CurrentPluginView() const
+{
+	if (fTabView->CountTabs() == 0)
+		return NULL;
+	BTab* tab = fTabView->TabAt(fTabView->Selection());
+	return tab != NULL ? dynamic_cast<EditorPluginView*>(tab->View()) : NULL;
+}
+
+
+int32
+EditorAreaView::CountPluginViews() const
+{
+	int32 count = 0;
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		if (dynamic_cast<EditorPluginView*>(fTabView->TabAt(i)->View())
+				!= NULL) {
+			count++;
+		}
+	}
+	return count;
+}
+
+
+EditorPluginView*
+EditorAreaView::PluginViewAt(int32 index) const
+{
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		EditorPluginView* view
+			= dynamic_cast<EditorPluginView*>(fTabView->TabAt(i)->View());
+		if (view != NULL && index-- == 0)
+			return view;
+	}
+	return NULL;
+}
+
+
+void
+EditorAreaView::ClosePluginView(EditorPluginView* view)
+{
+	_CloseTabOf(view);
+}
+
+
+void
+EditorAreaView::_CloseTabOf(BView* view)
+{
+	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
+		if (fTabView->TabAt(i)->View() == view) {
+			// The tab owns its view, so this deletes it.
+			delete fTabView->RemoveTab(i);
+			break;
+		}
+	}
+	_UpdateCard();
+	if (Window() != NULL)
+		Window()->PostMessage(kMsgDocumentSelected);
 }
 
 
@@ -402,14 +484,18 @@ void
 EditorAreaView::UpdateTabLabels()
 {
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
-		DocumentView* document
-			= dynamic_cast<DocumentView*>(fTabView->TabAt(i)->View());
-		if (document == NULL)
+		BView* view = fTabView->TabAt(i)->View();
+		DocumentView* document = dynamic_cast<DocumentView*>(view);
+		EditorPluginView* pluginView = dynamic_cast<EditorPluginView*>(view);
+		if (document == NULL && pluginView == NULL)
 			continue;
 		BString label;
-		if (document->IsModified())
+		if (document != NULL ? document->IsModified() : pluginView->IsDirty())
 			label = "\xE2\x80\xA2 ";
-		label << document->Ref().name;
+		if (document != NULL)
+			label << document->Ref().name;
+		else
+			label << pluginView->Label();
 		BTab* tab = fTabView->TabAt(i);
 		if (strcmp(tab->Label(), label.String()) != 0)
 			tab->SetLabel(label.String());
@@ -634,10 +720,11 @@ int32
 EditorAreaView::_IndexOf(const char* path) const
 {
 	for (int32 i = 0; i < fTabView->CountTabs(); i++) {
-		DocumentView* document
-			= dynamic_cast<DocumentView*>(fTabView->TabAt(i)->View());
-		const char* documentPath
-			= document != NULL ? document->CurrentPath() : NULL;
+		BView* view = fTabView->TabAt(i)->View();
+		DocumentView* document = dynamic_cast<DocumentView*>(view);
+		EditorPluginView* pluginView = dynamic_cast<EditorPluginView*>(view);
+		const char* documentPath = document != NULL ? document->CurrentPath()
+			: pluginView != NULL ? pluginView->Path() : NULL;
 		if (documentPath != NULL && strcmp(documentPath, path) == 0)
 			return i;
 	}

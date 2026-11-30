@@ -69,6 +69,8 @@ SRCS = \
 	src/core/ToolBarIcons.cpp \
 	src/core/VariableTree.cpp \
 	src/core/Version.cpp \
+	src/plugins/EditorPlugins.cpp \
+	src/plugins/issues/IssuesEditorView.cpp \
 	src/ui/BreakpointItem.cpp \
 	src/ui/BreakpointsNavigatorView.cpp \
 	src/ui/ChatEndpointWindow.cpp \
@@ -79,6 +81,7 @@ SRCS = \
 	src/ui/DiffView.cpp \
 	src/ui/DocumentView.cpp \
 	src/ui/EditorAreaView.cpp \
+	src/ui/EditorPlugin.cpp \
 	src/ui/EditorSettingsView.cpp \
 	src/ui/FileIcons.cpp \
 	src/ui/FindBar.cpp \
@@ -110,6 +113,20 @@ SRCS = \
 	src/ui/SyntaxTheme.cpp \
 	src/ui/TestsNavigatorView.cpp \
 	src/ui/ToolBarView.cpp \
+	third_party/ihaveissues/haiku/src/ui/IssueDetailPane.cpp \
+	third_party/ihaveissues/haiku/src/ui/IssueDetailView.cpp \
+	third_party/ihaveissues/haiku/src/ui/IssueEditWindow.cpp \
+	third_party/ihaveissues/haiku/src/ui/IssueListItem.cpp \
+	third_party/ihaveissues/haiku/src/ui/IssuePresentation.cpp \
+	third_party/ihaveissues/kit/src/IssueDate.cpp \
+	third_party/ihaveissues/kit/src/IssueEnums.cpp \
+	third_party/ihaveissues/kit/src/IssueModel.cpp \
+	third_party/ihaveissues/kit/src/IssuesError.cpp \
+	third_party/ihaveissues/kit/src/IssuesJsonCoder.cpp \
+	third_party/ihaveissues/kit/src/JsonParser.cpp \
+	third_party/ihaveissues/kit/src/JsonValue.cpp \
+	third_party/ihaveissues/kit/src/StringUtils.cpp \
+	third_party/ihaveissues/kit/src/Uuid.cpp \
 	third_party/markedly/haiku/src/LinkOpener.cpp \
 	third_party/markedly/haiku/src/PreviewRenderer.cpp \
 	third_party/markedly/haiku/src/PreviewView.cpp \
@@ -136,10 +153,15 @@ LIBS = be localestub tracker $(STDCPPLIBS)
 # SYSTEM_INCLUDE_PATHS as -isystem, which it does; its mkdepend step sees
 # only LOCAL_INCLUDE_PATHS (as -I), so the directory is in both. Markedly's
 # Haiku preview sources (third_party/markedly/haiku/src) are included as
-# "PreviewView.h" and so need only LOCAL_INCLUDE_PATHS.
+# "PreviewView.h" and so need only LOCAL_INCLUDE_PATHS. The vendored I Have
+# Issues kit (third_party/ihaveissues, see its PROVENANCE.md) is included as
+# <issueskit/X.h> and its Haiku views as "IssueDetailPane.h", the same way.
 LOCAL_INCLUDE_PATHS = src src/core src/app src/ui \
-	third_party/markedly/haiku/src third_party/markedly/kit/include
-SYSTEM_INCLUDE_PATHS = third_party/markedly/kit/include
+	src/plugins src/plugins/issues \
+	third_party/markedly/haiku/src third_party/markedly/kit/include \
+	third_party/ihaveissues/haiku/src/ui third_party/ihaveissues/kit/include
+SYSTEM_INCLUDE_PATHS = third_party/markedly/kit/include \
+	third_party/ihaveissues/kit/include
 
 LOCALES = en de
 

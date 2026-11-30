@@ -34,7 +34,11 @@ static const char* kTestsTargetName = "CoreTests";
 static const std::vector<const char*> kSourceDirectories = {
 	"src/app",
 	"src/core",
+	"src/plugins",
+	"src/plugins/issues",
 	"src/ui",
+	"third_party/ihaveissues/haiku/src/ui",
+	"third_party/ihaveissues/kit/src",
 	"third_party/markedly/haiku/src",
 	"third_party/markedly/kit/src",
 	"third_party/markedly/kit/third_party/md4c"
@@ -44,6 +48,7 @@ static const std::vector<const char*> kSourceDirectories = {
 static const std::vector<const char*> kTestsSourceDirectories = {
 	"src/core",
 	"tests",
+	"third_party/ihaveissues/kit/src",
 	"third_party/markedly/kit/src",
 	"third_party/markedly/kit/third_party/md4c"
 };

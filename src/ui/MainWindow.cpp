@@ -43,6 +43,7 @@
 #include "DebugNavigatorView.h"
 #include "Diagnostic.h"
 #include "DocumentView.h"
+#include "EditorPlugin.h"
 #include "EditorAreaView.h"
 #include "FindNavigatorView.h"
 #include "HelpPaths.h"
@@ -569,7 +570,10 @@ MainWindow::MessageReceived(BMessage* message)
 			break;
 
 		case kMsgSave:
-			_SaveDocument(fEditor->CurrentDocument());
+			if (fEditor->CurrentPluginView() != NULL)
+				_SavePluginView(fEditor->CurrentPluginView());
+			else
+				_SaveDocument(fEditor->CurrentDocument());
 			break;
 
 		case kMsgSaveAll:
@@ -1155,10 +1159,12 @@ MainWindow::MenusBeginning()
 
 	fEditor->UpdateTabLabels();
 	DocumentView* document = fEditor->CurrentDocument();
-	fSaveItem->SetEnabled(document != NULL && document->IsModified());
+	EditorPluginView* pluginView = fEditor->CurrentPluginView();
+	fSaveItem->SetEnabled((document != NULL && document->IsModified())
+		|| (pluginView != NULL && pluginView->IsDirty()));
 	fSaveAllItem->SetEnabled(fEditor->AnyModified());
 
-	const bool hasFile = document != NULL;
+	const bool hasFile = document != NULL || pluginView != NULL;
 	fCloseFileItem->SetEnabled(hasFile || fEditor->IsProjectEditorSelected());
 	fNextTabItem->SetEnabled(fEditor->HasTabs());
 	fPreviousTabItem->SetEnabled(fEditor->HasTabs());
@@ -1614,7 +1620,38 @@ MainWindow::_SaveAllModified()
 		if (document->IsModified() && _SaveDocument(document) != B_OK)
 			saved = false;
 	}
+	for (int32 i = 0; i < fEditor->CountPluginViews(); i++) {
+		EditorPluginView* view = fEditor->PluginViewAt(i);
+		if (view->IsDirty() && _SavePluginView(view) != B_OK)
+			saved = false;
+	}
 	return saved;
+}
+
+
+// As _SaveDocument() does for a document. The plugin has nothing to save
+// unless it is dirty.
+status_t
+MainWindow::_SavePluginView(EditorPluginView* view)
+{
+	if (view == NULL || !view->IsDirty())
+		return B_OK;
+
+	const status_t status = view->Save();
+	fEditor->UpdateTabLabels();
+	if (status == B_OK) {
+		fNavigator->SourceControlNavigator()->Refresh();
+		return B_OK;
+	}
+	if (status == B_CANCELED)
+		return status;
+
+	BString line(B_TRANSLATE("Could not save \"%path%\": %error%"));
+	const char* path = view->Path();
+	line.ReplaceFirst("%path%", path != NULL ? path : view->Label().String());
+	line.ReplaceFirst("%error%", strerror(status));
+	_Log(line.String());
+	return status;
 }
 
 
@@ -1624,7 +1661,12 @@ MainWindow::_CloseCurrentFile()
 {
 	DocumentView* document = fEditor->CurrentDocument();
 	if (document == NULL) {
-		if (fEditor->IsProjectEditorSelected())
+		EditorPluginView* view = fEditor->CurrentPluginView();
+		if (view != NULL) {
+			if (view->IsDirty() && _SavePluginView(view) != B_OK)
+				return;
+			fEditor->ClosePluginView(view);
+		} else if (fEditor->IsProjectEditorSelected())
 			fEditor->CloseProjectEditor();
 		return;
 	}
@@ -2227,6 +2269,11 @@ MainWindow::_CloseProject()
 		DocumentView* document = fEditor->DocumentAt(i);
 		if (!document->IsModified() || _SaveDocument(document) == B_OK)
 			fEditor->CloseDocument(document);
+	}
+	for (int32 i = fEditor->CountPluginViews() - 1; i >= 0; i--) {
+		EditorPluginView* view = fEditor->PluginViewAt(i);
+		if (!view->IsDirty() || _SavePluginView(view) == B_OK)
+			fEditor->ClosePluginView(view);
 	}
 	if (fEditor->CurrentDocument() == NULL) {
 		fInspectorPath = "";

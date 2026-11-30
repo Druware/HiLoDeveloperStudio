@@ -31,6 +31,7 @@
 #include "HelpPathsTest.h"
 #include "HvifSvgTest.h"
 #include "HvifWriterTest.h"
+#include "IssuesKitTest.h"
 #include "JsonOutlineTest.h"
 #include "JsonTest.h"
 #include "KeyBindingsTest.h"
@@ -92,6 +93,7 @@ addonTestFunc()
 	suite->addTest(HelpPathsTest::suite());
 	suite->addTest(HvifSvgTest::suite());
 	suite->addTest(HvifWriterTest::suite());
+	suite->addTest(IssuesKitTest::suite());
 	suite->addTest(JsonOutlineTest::suite());
 	suite->addTest(JsonTest::suite());
 	suite->addTest(KeyBindingsTest::suite());

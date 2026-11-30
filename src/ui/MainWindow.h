@@ -39,6 +39,7 @@ class BuildRunner;
 class DebugAreaView;
 class DocumentView;
 class EditorAreaView;
+class EditorPluginView;
 class InspectorView;
 class NavigatorView;
 class Settings;
@@ -114,6 +115,7 @@ private:
 			status_t			_OpenRef(const entry_ref& ref,
 									bool readOnly = false);
 			status_t			_SaveDocument(DocumentView* document);
+			status_t			_SavePluginView(EditorPluginView* view);
 			bool				_SaveAllModified();
 			void				_CloseCurrentFile();
 			void				_CloseTab(int32 index);
