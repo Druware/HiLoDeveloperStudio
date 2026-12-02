@@ -87,3 +87,4 @@ unit tests and, for the debugger, the gdb integration test cover them.
   `docs/releasing.md`).
 - The recipe and the docs still name the repository `Druware/HaikuCode`;
   it is `Druware/HiLoDeveloperStudio` now.
+

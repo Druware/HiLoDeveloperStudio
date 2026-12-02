@@ -270,6 +270,7 @@
       "assignees" : [
 
       ],
+      "closedAt" : "2026-11-30T18:54:46Z",
       "comments" : [
 
       ],
@@ -291,13 +292,14 @@
       "reported" : "2026-11-05T00:00:00Z",
       "reportedBy" : "",
       "resolution" : "",
-      "status" : "open",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
       "stepsToReproduce" : [
 
       ],
       "title" : "Still missing a Watch list",
       "type" : "task",
-      "updatedAt" : "2026-11-05T14:10:31Z",
+      "updatedAt" : "2026-11-30T18:54:46Z",
       "uuid" : "9D1EB08B-64E9-4362-914E-173E42EE2AF8"
     },
     {
@@ -388,7 +390,7 @@
       "labels" : [
 
       ],
-      "notes" : "",
+      "notes" : "also .hiloprojects.  Suggets ttwo pronged approach with a command line 'hilo-build' tool, as well as the Makefile generator.",
       "number" : 11,
       "priority" : "medium",
       "relations" : [
@@ -406,7 +408,7 @@
       ],
       "title" : "A .hcproject should be able to generate an equivalent Makefile for command line builds.",
       "type" : "task",
-      "updatedAt" : "2026-11-05T17:26:54Z",
+      "updatedAt" : "2026-11-30T18:54:40Z",
       "uuid" : "C682983C-4A14-445E-AEB8-48493A53F6D5"
     },
     {
@@ -423,7 +425,7 @@
       "labels" : [
 
       ],
-      "notes" : "",
+      "notes" : "with the added support for the issues and patchwork, this should adopt the same workflow and model as those\n",
       "number" : 12,
       "priority" : "medium",
       "relations" : [
@@ -441,7 +443,7 @@
       ],
       "title" : "Move Markedly out of the main code and into an 'addon' that works the same, but it loads dynamically, and can be swapped out with a different handler for a markdown file (use the same model for additional currently unsupported file types )",
       "type" : "task",
-      "updatedAt" : "2026-11-05T18:17:52Z",
+      "updatedAt" : "2026-11-30T18:53:39Z",
       "uuid" : "1C350DD5-0087-4803-9884-E48A69362BBB"
     },
     {
@@ -458,7 +460,7 @@
       "labels" : [
 
       ],
-      "notes" : "",
+      "notes" : "Works when selecting via Find in Files, not within the document level find\n",
       "number" : 13,
       "priority" : "medium",
       "relations" : [
@@ -476,8 +478,323 @@
       ],
       "title" : "Find in a file should highlight the found text",
       "type" : "task",
-      "updatedAt" : "2026-11-08T02:59:41Z",
+      "updatedAt" : "2026-11-30T18:52:53Z",
       "uuid" : "2B0CA7CD-16E2-41CC-A621-CB8BBBE7FCDC"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-30T18:55:01Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 14,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-30T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "the hiloprojct file needs a mimetype to open projects from Tracker.",
+      "type" : "task",
+      "updatedAt" : "2026-11-30T18:55:31Z",
+      "uuid" : "204D3BFA-7ABC-4761-9502-88A8091E6514"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-30T18:57:41Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 15,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-30T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Editor needs to be able to open additional editor views either side by side, or vertically, and ideally also in standalone windows.",
+      "type" : "task",
+      "updatedAt" : "2026-11-30T18:58:18Z",
+      "uuid" : "3B8D05D7-F337-4CCB-BCBD-879E487BB96E"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-30T18:58:46Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "while running in Debug.   While running, this should eventually add a profiler section ( probably a version 2 feature )\n",
+      "number" : 16,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-30T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "The Debug tab should only be visible while running.",
+      "type" : "task",
+      "updatedAt" : "2026-11-30T18:59:50Z",
+      "uuid" : "D1D4E853-EAD8-4D57-A967-CACED7441D14"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-30T18:59:54Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 17,
+      "priority" : "low",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-30T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Add the Swift Toolchain ( if installed ) to the existing C++ toolchain.",
+      "type" : "feature",
+      "updatedAt" : "2026-11-30T19:00:28Z",
+      "uuid" : "297A671F-878F-4D9C-99F7-15B1FDDDD404"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-30T19:00:31Z",
+      "description" : "The definitions for the Package should be another Editor plugin to edit the hpkg recipe ( and optionally enable the creation and commit to REnkuPorts / HaikuPorts )",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 18,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-30T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Add another project target style that defines and when run creates hpck ",
+      "type" : "task",
+      "updatedAt" : "2026-11-30T19:02:33Z",
+      "uuid" : "011416FA-4B0E-49B9-91BD-8E5E523AE033"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-30T19:10:45Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 19,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-30T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Add the LSP engine to the environment per the additional languages doc.",
+      "type" : "task",
+      "updatedAt" : "2026-11-30T19:11:13Z",
+      "uuid" : "3F5F7464-4086-40BA-AE12-3006495C16A1"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-30T19:11:21Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 20,
+      "priority" : "low",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-30T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Add the Editor Theming engine per TODO.md",
+      "type" : "task",
+      "updatedAt" : "2026-11-30T19:11:38Z",
+      "uuid" : "6811FD6C-EC9E-4B56-A4FE-FF22F39E1B16"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-30T19:11:44Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 21,
+      "priority" : "low",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-30T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Add the Code Folding per the TODO.md",
+      "type" : "feature",
+      "updatedAt" : "2026-11-30T19:12:04Z",
+      "uuid" : "405B9A03-C630-40D7-96FE-B65BB395FCB5"
+    },
+    {
+      "area" : "",
+      "assignees" : [
+
+      ],
+      "comments" : [
+
+      ],
+      "createdAt" : "2026-11-30T19:13:05Z",
+      "description" : "",
+      "environment" : "",
+      "labels" : [
+
+      ],
+      "notes" : "",
+      "number" : 22,
+      "priority" : "medium",
+      "relations" : [
+
+      ],
+      "remoteLinks" : [
+
+      ],
+      "reported" : "2026-11-30T00:00:00Z",
+      "reportedBy" : "",
+      "resolution" : "",
+      "status" : "open",
+      "stepsToReproduce" : [
+
+      ],
+      "title" : "Add bookmarks to the Code editor windows",
+      "type" : "task",
+      "updatedAt" : "2026-11-30T19:13:22Z",
+      "uuid" : "B2F80856-0C81-48D5-B85C-4C982BF84E07"
     }
   ],
   "labels" : [
