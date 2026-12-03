@@ -22,6 +22,11 @@ public:
 
 			void				Clear();
 									// Removes and deletes every issue.
+			void				RemoveIssues(bool fromLanguageServer,
+									const char* path = NULL);
+									// Only the build's or only the
+									// language servers' issues, of every
+									// file or of the one at path.
 			status_t			AddIssue(IssueItem* item);
 									// Takes ownership of the item.
 			IssueItem*			IssueAt(int32 index) const;

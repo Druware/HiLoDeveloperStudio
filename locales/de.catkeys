@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	796575713
+1	German	x-vnd.Druware-HiLo	3984695751
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -277,7 +277,7 @@ Quit	MainWindow		Beenden
 The test runner of %target% has not been built.	TestsNavigatorView		Der Test-Runner von %target% wurde noch nicht erstellt.
 Project Settings	MainWindow		Projekteinstellungen
 %assistant% wants to build the project	ChatNavigatorView		%assistant% möchte das Projekt erstellen
-HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, die Mitwirkenden an HiLo Developer Studio.\nDer eigene Code von HiLo Developer Studio wird unter den Bedingungen der MIT-Lizenz verbreitet. Die Markdown-Vorschau enthält Code aus Markedly, der unter einer eigenen Lizenz steht (MIT oder kommerziell); die von Druware Software Designs verbreiteten Programmdateien enthalten ihn unter der kommerziellen Lizenz. Siehe docs/licensing.md.
+HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio is distributed under the terms of the MIT License, as is the Markedly and I Have Issues code it includes. See docs/licensing.md.	App		HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, die Mitwirkenden an HiLo Developer Studio.\nHiLo Developer Studio wird unter den Bedingungen der MIT-Lizenz verbreitet, ebenso der enthaltene Code von Markedly und I Have Issues. Siehe docs/licensing.md.
 Delete Scheme	SchemeMenu		Schema löschen
 Issues	NavigatorView	Navigator tab tooltip	Probleme
 Chat: could not open the conversation: %error%	ChatNavigatorView		Chat: Die Unterhaltung konnte nicht geöffnet werden: %error%
@@ -750,3 +750,32 @@ patch %patch% into %path%:	MainWindow		patch %patch% in %path%:
 patch succeeded.	MainWindow		patch erfolgreich.
 patch failed with code %code%.	MainWindow		patch fehlgeschlagen mit Code %code%.
 Compare with HEAD	SourceControlNavigatorView		Mit HEAD vergleichen
+Chat: %problem%	ChatNavigatorView		Chat: %problem%
+Used the skill %name%	ChatNavigatorView		Skill %name% verwendet
+There is no skill %name%	ChatNavigatorView		Es gibt keinen Skill %name%
+Compacting the conversation…	ChatNavigatorView		Die Unterhaltung wird verdichtet…
+Compacted the earlier conversation into a summary to save context.	ChatNavigatorView		Der bisherige Verlauf wurde zu einer Zusammenfassung verdichtet, um Kontext zu sparen.
+Could not compact the conversation: %error%	ChatNavigatorView		Die Unterhaltung konnte nicht verdichtet werden: %error%
+Compact Conversation	ChatNavigatorView		Unterhaltung verdichten
+Context window:	ChatEndpointWindow		Kontextfenster:
+The most tokens the models take in a request with its reply, as their documentation gives it; a conversation is compacted well before. Empty when not known	ChatEndpointWindow		Die meisten Tokens, die die Modelle in einer Anfrage samt Antwort annehmen, laut ihrer Dokumentation; eine Unterhaltung wird lange vorher verdichtet. Leer, wenn unbekannt
+Language server: %message%	MainWindow		Sprachserver: %message%
+The language server %server% is running.	MainWindow		Der Sprachserver %server% läuft.
+The language server %server% stopped: %reason%	MainWindow		Der Sprachserver %server% wurde beendet: %reason%
+Complete	MainWindow		Vervollständigen
+No language server completes this file.	MainWindow		Kein Sprachserver vervollständigt diese Datei.
+No definition of %name% was found.	MainWindow		Keine Definition von %name% gefunden.
+No completions.	MainWindow		Keine Vervollständigungen.
+Language Servers	SettingsWindow		Sprachserver
+C and C++:	SettingsWindow		C und C++:
+Python:	SettingsWindow		Python:
+JavaScript and TypeScript:	SettingsWindow		JavaScript und TypeScript:
+Swift:	SettingsWindow		Swift:
+The command that starts each language's server; empty for the one HiLo finds.	SettingsWindow		Der Befehl, der den Server der Sprache startet; leer für den, den HiLo findet.
+Could not make the script that gives the password to ssh.	SourceControlNavigatorView		Das Skript, das ssh das Passwort gibt, konnte nicht angelegt werden.
+git was busy; choose the action again.	SourceControlNavigatorView		git war beschäftigt; wählen Sie die Aktion erneut.
+Could not store the password in the key store.	SourceControlNavigatorView		Das Passwort konnte nicht im Schlüsselspeicher abgelegt werden.
+Store password securely	SourceControlNavigatorView		Passwort sicher speichern
+Password for git over SSH	SourceControlNavigatorView		Passwort für git über SSH
+Password:	SourceControlNavigatorView		Passwort:
+git refused the stored password; it was removed from the key store.	SourceControlNavigatorView		git hat das gespeicherte Passwort abgelehnt; es wurde aus dem Schlüsselspeicher entfernt.

@@ -85,6 +85,4 @@ unit tests and, for the debugger, the gdb integration test cover them.
   on the Mac, and the package smoke test (step 10 of `docs/releasing.md`).
 - The recipe's `CHECKSUM_SHA256` for the tag's source archive (step 12 of
   `docs/releasing.md`).
-- The recipe and the docs still name the repository `Druware/HaikuCode`;
-  it is `Druware/HiLoDeveloperStudio` now.
 

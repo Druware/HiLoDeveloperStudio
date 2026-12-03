@@ -135,6 +135,12 @@ public:
 									// from it (HiLo::KeyMapToText()), so
 									// that new commands get the preset's
 									// bindings; HiLo's preset unless set.
+			BString				LanguageServers() const;
+			void				SetLanguageServers(const char* commands);
+									// The chosen server commands as
+									// HiLo::LanguageServerCommandsText()
+									// writes them; empty for the known
+									// servers.
 
 	static	BRect				DefaultWindowFrame();
 									// The frame of a window without saved
@@ -179,6 +185,7 @@ private:
 			HiLo::ChatMode		fChatMode;
 			HiLo::EditorPreferences fEditorPreferences;
 			BString				fKeyBindings;
+			BString				fLanguageServers;
 };
 
 

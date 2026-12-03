@@ -15,6 +15,8 @@ Scope decision (user input needed)
 
 Phase 1 — LSP client in the core
 
+   Status (2026-12-03): implemented, see docs/roadmap.md (M9) and docs/architecture.md (LspFraming, LspClient, LspProtocol, LspSession, LanguageServerCatalog, CompilationDatabase). Decisions taken: ProcessRunner got a raw mode (separate stderr pipe, WaitData() over poll(), Write()) rather than a second process layer; LspClient writes through a queue on a writer thread so that a server busy writing its log can never deadlock a sender; compile_commands.json goes to <project>/build/, where clangd looks; the catalog already lists the servers of plan 02 (pylsp, pyright, typescript-language-server, sourcekit-lsp), dormant until installed. clangd verified on Haiku the same day: llvm17_clang provides clangd 17.0.6, which negotiates UTF-8 positions; LspSessionTest/WithClangd runs it when installed.
+
 New portable modules (no Haiku headers, like everything else in src/core):
 
    • LspFraming / LspClient: JSON-RPC 2.0 over the server's stdio with Content-Length framing. ProcessRunner is not directly usable (it merges stderr into stdout and calls back per line, which breaks framing); either add a raw-byte read mode to ProcessRunner or give LspClient its own fork/exec + pipes reusing its signal/kill helpers.
@@ -26,6 +28,8 @@ New portable modules (no Haiku headers, like everything else in src/core):
 
 Phase 2 — token mapping and editor integration
 
+   Status (2026-12-03): implemented (docs/roadmap.md, M9). Changed from the plan: no provider interface — the built-in scanner always runs and the server's tokens are laid over its runs (OverlayTokens), which keeps the editor responsive without a switch; variable is left to the built-in colours (colouring every variable was noisy), and Function, Member and Parameter are the new kinds; stale batches are dropped by comparing the document version and the text sent with the editor's text; a LanguageServerPool runs one session per server for the project directory.
+
    • SemanticTokensDecoder: LSP data array (delta encoding) + the server's tokenTypes/tokenModifiers → a span list in the existing Token shape. Extend TokenKind (or add a small SemanticTokenKind) with the stable LSP subset (function, class, type, namespace, variable, parameter, property, enum, interface, macro, string, keyword, comment, number) and map each to a SyntaxTheme colour in both palettes.
    • Keep both engines alive during transition: introduce a thin provider interface in SourceTextView — BuiltInHighlighter (today's code, unchanged) and LspHighlightProvider. Selection rule: if the file's language has a live LSP session, use it; otherwise built-in.
    • Flow:
@@ -35,10 +39,16 @@ Phase 2 — token mapping and editor integration
 
 Phase 3 — diagnostics (the big win)
 
+   Status (2026-12-03): implemented. Diagnostics are Issues navigator rows of their own (IssueItem::IsFromLanguageServer()) and editor badges; builds clear only their own rows; a reload is sent as a load, a save as didSave. Verified on Haiku with a test program around the real DocumentView and clangd 17.0.6, then checked by the author in the running IDE (2026-12-03).
+
+   Milestone 5 (2026-12-03): done; docs/architecture.md, docs/roadmap.md (M9), CHANGELOG.md, README.md and the user guide (clangd in the Install table, "The text", "The Issues navigator") updated.
+
    • publishDiagnostics → the existing annotation pipeline: DocumentView::SetAnnotations / gutter badges / Issues navigator, tagged by source so build diagnostics and LSP diagnostics coexist (per-open-file, merged with DiagnosticParser's build output).
    • didSave and external reload (CheckDiskChange) must resync the server's copy of the document.
 
 Phase 4 (later, optional)
+
+   Status (2026-12-03): implemented, see docs/roadmap.md (M9): Jump to Definition (with the Symbols index as fallback), Edit > Complete as a menu at the caret, the server's hover in the Inspector's Quick Reference, and Settings > Language Servers for the command per language. Left out: documentSymbol (the jump bar and SymbolScanner keep the highlighter's tokens), the per-file built-in override; the other languages were already in the catalog.
 
    • Hover, go-to definition, completion, documentSymbol (which would also let the jump bar and SymbolScanner stop depending on the highlighter's tokens).
    • More languages; a setting to pick/customize the server command per language; per-file "use built-in highlighter" override.

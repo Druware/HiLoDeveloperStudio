@@ -45,7 +45,11 @@ enum class TokenKind {
 	Code,
 	Link,
 	Marker,
-	Key
+	Key,
+	// Only from a language server's semantic tokens (LspSemanticTokens.h).
+	Function,
+	Member,
+	Parameter
 };
 
 

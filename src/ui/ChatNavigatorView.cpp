@@ -82,8 +82,9 @@ enum {
 	kMsgChatOpenConversation = 'chOc',
 		// string "path"
 	kMsgChatDeleteConversation = 'chDc',
-	kMsgChatDeleteConfirmed	= 'chDC'
+	kMsgChatDeleteConfirmed	= 'chDC',
 		// int32 "which" (1: Delete), string "path"
+	kMsgChatCompact			= 'chCz'
 };
 
 
@@ -506,6 +507,7 @@ ChatNavigatorView::ChatNavigatorView()
 	fRequestGeneration(0),
 	fRequestRunning(false),
 	fRequestDeferred(false),
+	fCompacting(false),
 	fCompletions(false),
 	fHttpStatus(0),
 	fProposalShown(false),
@@ -731,6 +733,10 @@ ChatNavigatorView::ChatNavigatorView()
 		HiLo::ToolBarIconData(HiLo::ToolBarIcon::History),
 		B_TRANSLATE("Saved Conversations"), kMsgChatHistory,
 		fIconButtonHeight);
+	fCompactButton = NewIconButton("compact",
+		HiLo::ToolBarIconData(HiLo::ToolBarIcon::Compact),
+		B_TRANSLATE("Compact Conversation"), kMsgChatCompact,
+		fIconButtonHeight);
 
 	fStatusView = new (std::nothrow) BStringView("chatStatus", "");
 	// Neither the text width nor its maximum may size the navigator pane.
@@ -760,6 +766,7 @@ ChatNavigatorView::ChatNavigatorView()
 				.AddGlue()
 				.Add(fNewButton)
 				.Add(fHistoryButton)
+				.Add(fCompactButton)
 			.End()
 		.End()
 		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING, 0.0f)
@@ -806,6 +813,7 @@ ChatNavigatorView::AttachedToWindow()
 	fSendStopButton->SetTarget(this);
 	fNewButton->SetTarget(this);
 	fHistoryButton->SetTarget(this);
+	fCompactButton->SetTarget(this);
 
 	// A messenger to a view needs the view's looper.
 	if (fRunner == NULL)
@@ -883,6 +891,11 @@ ChatNavigatorView::MessageReceived(BMessage* message)
 
 		case kMsgChatNew:
 			_ResetConversation();
+			break;
+
+		case kMsgChatCompact:
+			if (fState == kIdle && fHasProject && fHost != NULL)
+				_StartCompaction(true);
 			break;
 
 		case kMsgChatApply:
@@ -1000,7 +1013,6 @@ ChatNavigatorView::SetProject(const HiLo::Project& project)
 		_ResetConversation();
 	fHasProject = true;
 	fProject = project;
-	fSession.SetTools(HiLo::ChatToolDefinitions());
 	if (fHost != NULL) {
 		fSession.SetModel(fHost->ChatModel().String());
 		fSession.SetEndpoint(fHost->ChatEndpointId());
@@ -1112,6 +1124,9 @@ ChatNavigatorView::IsBusy() const
 void
 ChatNavigatorView::ChatSettingsChanged()
 {
+	// An endpoint's context window may have changed; the limit is not
+	// part of the requests, so the conversation takes it at once.
+	_ApplyCompactionLimit();
 	_UpdateModelLine();
 }
 
@@ -1132,6 +1147,7 @@ ChatNavigatorView::_ResetConversation()
 
 	fState = kIdle;
 	fStopRequested = false;
+	fCompacting = false;
 	fActionCallId.clear();
 	fAction.clear();
 	_HideProposal();
@@ -1238,16 +1254,77 @@ ChatNavigatorView::_Stop()
 
 
 // The system prompt for the conversation's endpoint: only the Anthropic
-// API's model is told it is Claude. It is set before a conversation's first
-// request and is not changed during it.
+// API's model is told it is Claude. With the skills, which are loaded
+// again here, and the tools, it is set before a conversation's first
+// request and is not changed during it, so that the prompt cache stays
+// valid.
 void
 ChatNavigatorView::_ApplyEndpoint()
 {
 	if (!fHasProject)
 		return;
+	_LoadSkills();
+	_ApplyCompactionLimit();
+	fSession.SetTools(HiLo::ChatToolDefinitions(!fSkills.empty()));
 	fSession.SetSystemPrompt(HiLo::ChatSystemPrompt(fProject.name,
 		fProject.directory, fSession.Endpoint().empty()
-			? "Claude" : "an AI assistant"));
+			? "Claude" : "an AI assistant")
+		+ HiLo::ChatInstructionsPrompt(fInstructions)
+		+ HiLo::ChatSkillsPrompt(fSkills));
+}
+
+
+// The size from which the conversation is compacted, from the context
+// window and the reply limit of its model: one of ChatModels() for the
+// Anthropic API, the endpoint's for an endpoint; kCompactionTokens when the
+// window is not known.
+void
+ChatNavigatorView::_ApplyCompactionLimit()
+{
+	int64 window = 0;
+	int64 replyLimit = 0;
+	const std::string endpointId = fSession.Endpoint();
+	HiLo::ChatEndpoint endpoint;
+	if (endpointId.empty()) {
+		window = HiLo::ChatModelContextTokens(fSession.Model());
+		replyLimit = HiLo::ChatRequestOptions().maxTokens;
+	} else if (fHost != NULL
+		&& fHost->FindChatEndpoint(endpointId, endpoint)) {
+		window = endpoint.contextTokens;
+		replyLimit = endpoint.maxTokens;
+	}
+	fSession.SetCompactionLimit(HiLo::ChatCompactionLimit(window,
+		replyLimit));
+}
+
+
+// The AGENTS.md of B_USER_SETTINGS_DIRECTORY/HiLo and of the project
+// directory, and the skills of B_USER_SETTINGS_DIRECTORY/HiLo/Skills,
+// created when needed so that the user finds it, and of the project's
+// skill directories; a file that cannot be read is logged.
+void
+ChatNavigatorView::_LoadSkills()
+{
+	std::vector<std::string> problems;
+	BPath path;
+	fInstructions = HiLo::LoadChatInstructions(
+		Settings::Directory(path, NULL, true) == B_OK
+			? path.Path() : "", fProject.directory, problems);
+
+	std::vector<HiLo::SkillRoot> roots;
+	if (Settings::Directory(path, HiLo::kSkillsDirectoryName, true) == B_OK)
+		roots.push_back({ path.Path(), "user" });
+	for (const HiLo::SkillRoot& root
+			: HiLo::ProjectSkillRoots(fProject.directory)) {
+		roots.push_back(root);
+	}
+
+	fSkills = HiLo::LoadSkills(roots, problems);
+	for (const std::string& problem : problems) {
+		BString line(B_TRANSLATE("Chat: %problem%"));
+		line.ReplaceFirst("%problem%", problem.c_str());
+		_Log(line.String());
+	}
 }
 
 
@@ -1297,6 +1374,8 @@ ChatNavigatorView::_StartRequest()
 	_UpdateControls();
 	BString waiting(B_TRANSLATE("Waiting for %assistant%" B_UTF8_ELLIPSIS));
 	waiting.ReplaceFirst("%assistant%", _AssistantName().String());
+	if (fCompacting)
+		waiting = B_TRANSLATE("Compacting the conversation" B_UTF8_ELLIPSIS);
 	if (fRequestRunning) {
 		// A request of a cleared conversation is still ending; this one
 		// starts when it has.
@@ -1391,12 +1470,15 @@ ChatNavigatorView::_StartRequest()
 	bool written;
 	if (completions) {
 		written = HiLo::WriteCompletionsRequestFiles(directory,
-			endpoint, key.String(), fSession.BuildCompletionsRequest(endpoint),
+			endpoint, key.String(), fCompacting
+				? fSession.BuildCompactionCompletionsRequest(endpoint)
+				: fSession.BuildCompletionsRequest(endpoint),
 			files, error);
 	} else {
 		written = HiLo::WriteChatRequestFiles(directory, key.String(),
 			url, HiLo::ChatModelSupportsFallbacks(fSession.Model()),
-			fSession.BuildRequest(), files, error);
+			fCompacting ? fSession.BuildCompactionRequest()
+				: fSession.BuildRequest(), files, error);
 	}
 	if (!written) {
 		BString text(B_TRANSLATE("Could not write the request: %error%"));
@@ -1467,7 +1549,16 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 	_DrainEvents();
 	_Assembler().Finish();
 
+	if (fCompacting) {
+		_CompactionFinished(exitCode);
+		return;
+	}
+
 	if (_Assembler().IsComplete()) {
+		if (fCompletions)
+			fSession.SetUsage(fCompletionsAssembler.Usage(), true);
+		else
+			fSession.SetUsage(fAssembler.Usage(), false);
 		fSession.AddAssistantMessage(_Assembler().Message());
 		_ResetAssemblers();
 		if (fStopRequested) {
@@ -1506,6 +1597,70 @@ ChatNavigatorView::_RequestFinished(int32 exitCode)
 }
 
 
+// Starts the request for the summary and returns whether it did: at the
+// end of a turn when the conversation has grown to its compaction limit,
+// or, with now, between turns when it can be compacted at all (the Compact
+// Conversation button). Until the summary came the turn goes on, so that
+// nothing is sent meanwhile.
+bool
+ChatNavigatorView::_StartCompaction(bool now)
+{
+	if (now ? !fSession.CanCompact() : !fSession.ShouldCompact())
+		return false;
+	fStopRequested = false;
+	fCompacting = true;
+	_StartRequest();
+	return true;
+}
+
+
+// The summary came, or did not: the conversation goes on from it, or as it
+// was, and the turn ends either way, as its reply is complete.
+void
+ChatNavigatorView::_CompactionFinished(int32 exitCode)
+{
+	fCompacting = false;
+	if (fStopRequested) {
+		_ResetAssemblers();
+		_EndTurn(StoppedText());
+		return;
+	}
+
+	std::string error;
+	if (_Assembler().IsComplete()) {
+		if (fSession.Compact(_Assembler().Message(), error)) {
+			_ResetAssemblers();
+			const char* note = B_TRANSLATE("Compacted the earlier conversation "
+				"into a summary to save context.");
+			fSession.AddNote(note);
+			BString line(B_TRANSLATE("Chat: %error%"));
+			line.ReplaceFirst("%error%", note);
+			_Log(line.String());
+			_EndTurn(ReadyText());
+			_Render();
+			return;
+		}
+	} else if (_Assembler().IsFailed())
+		error = _Assembler().Error();
+	else if (exitCode == kExitNotExecutable) {
+		error = B_TRANSLATE("curl could not be run. Install it with "
+			"\"pkgman install curl\".");
+	} else
+		error = HiLo::ChatErrorText(fHttpStatus, fParser.StrayLines());
+	_ResetAssemblers();
+
+	BString note(B_TRANSLATE("Could not compact the conversation: "
+		"%error%"));
+	note.ReplaceFirst("%error%", error.c_str());
+	fSession.AddNote(note.String());
+	BString line(B_TRANSLATE("Chat: %error%"));
+	line.ReplaceFirst("%error%", note.String());
+	_Log(line.String());
+	_EndTurn(ReadyText());
+	_Render();
+}
+
+
 void
 ChatNavigatorView::_DrainEvents()
 {
@@ -1513,6 +1668,9 @@ ChatNavigatorView::_DrainEvents()
 	HiLo::ChatReplyAssembler& assembler = _Assembler();
 	while (fParser.NextEvent(event)) {
 		assembler.HandleEvent(event);
+		// The summary streams unseen, under the Compacting status.
+		if (fCompacting)
+			continue;
 		switch (assembler.LastChange()) {
 			case HiLo::ChatReplyAssembler::Change::Started:
 			{
@@ -1569,7 +1727,7 @@ ChatNavigatorView::_RunPendingTools()
 	_Render();
 	if (fSession.NeedsRequest())
 		_StartRequest();
-	else
+	else if (!_StartCompaction(false))
 		_EndTurn(ReadyText());
 }
 
@@ -1659,6 +1817,23 @@ ChatNavigatorView::_RunTool(const HiLo::ChatToolCall& call)
 		case HiLo::ChatTool::ProposeChange:
 			return _ProposeChange(call,
 				action == HiLo::ChatCallAction::Apply);
+
+		case HiLo::ChatTool::UseSkill:
+		{
+			const std::string name = call.input.StringAt("name");
+			const HiLo::ChatSkill* skill = HiLo::FindSkill(fSkills, name);
+			BString note(skill != nullptr
+				? B_TRANSLATE("Used the skill %name%")
+				: B_TRANSLATE("There is no skill %name%"));
+			note.ReplaceFirst("%name%", MarkdownEscaped(name).String());
+			if (skill != nullptr)
+				_Answer(call.id, HiLo::UseSkillResult(*skill), false, note);
+			else {
+				_Answer(call.id, HiLo::UnknownSkillResult(name, fSkills),
+					true, note);
+			}
+			return true;
+		}
 
 		case HiLo::ChatTool::Unknown:
 			// ValidateToolInput() refuses an unknown tool.
@@ -2305,6 +2480,7 @@ ChatNavigatorView::_EndTurn(const char* status)
 {
 	fState = kIdle;
 	fStopRequested = false;
+	fCompacting = false;
 	fRequestDeferred = false;
 	fActionCallId.clear();
 	fAction.clear();
@@ -2677,7 +2853,7 @@ std::string
 ChatNavigatorView::_StreamingText() const
 {
 	if (fState != kRequesting || !fRequestRunning
-		|| fRequestGeneration != fGeneration) {
+		|| fRequestGeneration != fGeneration || fCompacting) {
 		return std::string();
 	}
 
@@ -2864,6 +3040,8 @@ ChatNavigatorView::_UpdateControls()
 	fNewButton->SetEnabled(!fSession.Messages().empty());
 	_UpdateModelLine();
 	fHistoryButton->SetEnabled(fHasProject);
+	fCompactButton->SetEnabled(idle && fHasProject
+		&& fSession.CanCompact());
 	fInputView->MakeEditable(fHasProject);
 	fApplyButton->SetEnabled(fState == kAwaitingDecision);
 	fRejectButton->SetEnabled(fState == kAwaitingDecision);

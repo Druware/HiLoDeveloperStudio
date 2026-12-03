@@ -125,12 +125,23 @@ const std::vector<ChatModelInfo>&
 ChatModels()
 {
 	static const std::vector<ChatModelInfo> sModels = {
-		{ "claude-opus-5-5", "Claude Opus 5.5", true },
-		{ "claude-sonnet-5-5", "Claude Sonnet 5.5", true },
-		{ "claude-haiku-5-5", "Claude Haiku 5.5", false },
-		{ "claude-fable-5-1", "Claude Fable 5.1", true }
+		{ "claude-opus-5-5", "Claude Opus 5.5", true, 1000000 },
+		{ "claude-sonnet-5-5", "Claude Sonnet 5.5", true, 1000000 },
+		{ "claude-haiku-5-5", "Claude Haiku 5.5", false, 200000 },
+		{ "claude-fable-5-1", "Claude Fable 5.1", true, 200000 }
 	};
 	return sModels;
+}
+
+
+int64_t
+ChatModelContextTokens(const std::string& model)
+{
+	for (const ChatModelInfo& info : ChatModels()) {
+		if (model == info.id)
+			return info.contextTokens;
+	}
+	return 0;
 }
 
 

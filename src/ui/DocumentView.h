@@ -170,6 +170,8 @@ private:
 			void				_ChangesFailed(const char* error);
 			void				_ChangesSequenceEnded();
 			void				_ScheduleChangesUpdate();
+			void				_TellWindow(uint32 what);
+									// With the path, when there is one.
 			void				_UpdateChanges();
 			void				_RecomputeChanges();
 
@@ -192,6 +194,9 @@ private:
 									// Pending while a preview sync waits.
 			BMessageRunner*		fJsonUpdateRunner;
 									// Pending while a JSON update waits.
+			BMessageRunner*		fEditedRunner;
+									// Pending until typing pauses, then the
+									// window hears kMsgDocumentEdited.
 			bool				fHasParseError;
 			SourceTextView::Annotation fParseAnnotation;
 									// Of the last JSON parse, when it

@@ -6,6 +6,7 @@
 
 #include "ChatSession.h"
 
+#include <algorithm>
 #include <set>
 
 #include "ChatCompletions.h"
@@ -23,6 +24,22 @@ static const char* const kNotAskedReason = "The reply ended without asking "
 	"for the tool to be run; the tool was not run.";
 static const char* const kInterruptedReason = "The user sent a new message "
 	"instead; the tool was not run.";
+
+// The request for a summary, and what goes before the summary in later
+// requests.
+static const char* const kCompactionInstruction = "[HiLo] This "
+	"conversation has grown long and is being compacted: the messages so "
+	"far will be replaced by the summary you write now, and the "
+	"conversation goes on from it. Do not call any tools. Write a summary "
+	"that lets you continue the work without the earlier messages: the "
+	"user's requests and goals, the decisions made and why, the files read "
+	"or changed and what matters about them (paths, names, line numbers "
+	"where useful), the changes proposed and whether they were applied, "
+	"build and test results, open problems and the next steps. Keep what "
+	"an earlier summary says that still matters. Write only the summary.";
+static const char* const kSummaryIntroduction = "[HiLo] The earlier part of "
+	"this conversation was compacted to save context. This is the summary "
+	"you wrote of it:\n\n";
 
 
 static std::string
@@ -95,11 +112,25 @@ AppendAssistantHeading(std::string& markdown, bool& assistantSection,
 }
 
 
+int64_t
+ChatCompactionLimit(int64_t contextTokens, int64_t maxReplyTokens)
+{
+	if (contextTokens <= 0)
+		return kCompactionTokens;
+	int64_t room = contextTokens - std::max(maxReplyTokens, (int64_t)0);
+	room = std::max(room, contextTokens / 2);
+	return std::min(room / 4 * 3, kCompactionTokens);
+}
+
+
 ChatSession::ChatSession()
 	:
 	fModel(kDefaultChatModel),
 	fTools(JsonValue::Array()),
-	fNeedsRequest(false)
+	fNeedsRequest(false),
+	fContextTokens(0),
+	fCompactionLimit(kCompactionTokens),
+	fCompactedCount(0)
 {
 }
 
@@ -191,7 +222,7 @@ ChatSession::BuildRequest() const
 	options.model = fModel;
 	options.systemPrompt = fSystemPrompt;
 	options.fallbacks = ChatModelSupportsFallbacks(fModel);
-	return BuildMessagesRequest(options, fTools, fMessages);
+	return BuildMessagesRequest(options, fTools, _WireMessages());
 }
 
 
@@ -199,7 +230,130 @@ std::string
 ChatSession::BuildCompletionsRequest(const ChatEndpoint& endpoint) const
 {
 	return BuildChatCompletionsRequest(endpoint, fModel, fSystemPrompt,
-		fTools, fMessages);
+		fTools, _WireMessages());
+}
+
+
+void
+ChatSession::SetUsage(const ChatUsage& usage, bool completions)
+{
+	fContextTokens = usage.inputTokens + usage.outputTokens;
+	if (!completions) {
+		fContextTokens += usage.cacheReadInputTokens
+			+ usage.cacheCreationInputTokens;
+	}
+}
+
+
+int64_t
+ChatSession::ContextTokens() const
+{
+	if (fContextTokens > 0)
+		return fContextTokens;
+	return (int64_t)(BuildRequest().size() / 4);
+}
+
+
+bool
+ChatSession::CanCompact() const
+{
+	return !fNeedsRequest && !HasPendingToolCalls()
+		&& fMessages.size() > fCompactedCount
+		&& fMessages.back().role == "assistant";
+}
+
+
+void
+ChatSession::SetCompactionLimit(int64_t tokens)
+{
+	fCompactionLimit = tokens > 0 ? tokens : kCompactionTokens;
+}
+
+
+int64_t
+ChatSession::CompactionLimit() const
+{
+	return fCompactionLimit;
+}
+
+
+bool
+ChatSession::ShouldCompact() const
+{
+	return CanCompact() && ContextTokens() >= fCompactionLimit;
+}
+
+
+std::string
+ChatSession::BuildCompactionRequest() const
+{
+	ChatRequestOptions options;
+	options.model = fModel;
+	options.systemPrompt = fSystemPrompt;
+	options.fallbacks = ChatModelSupportsFallbacks(fModel);
+	return BuildMessagesRequest(options, fTools, _CompactionMessages());
+}
+
+
+std::string
+ChatSession::BuildCompactionCompletionsRequest(
+	const ChatEndpoint& endpoint) const
+{
+	return BuildChatCompletionsRequest(endpoint, fModel, fSystemPrompt,
+		fTools, _CompactionMessages());
+}
+
+
+bool
+ChatSession::Compact(const ChatMessage& reply, std::string& error)
+{
+	if (!CanCompact()) {
+		error = "the conversation cannot be compacted now";
+		return false;
+	}
+	if (reply.stopReason == "max_tokens") {
+		error = "the summary was cut off at the token limit";
+		return false;
+	}
+	if (reply.stopReason == "refusal") {
+		error = "the summary was declined";
+		return false;
+	}
+
+	std::string summary;
+	for (const ChatContentBlock& block : reply.blocks) {
+		if (block.type != "text")
+			continue;
+		if (!summary.empty())
+			summary += "\n\n";
+		summary += block.text;
+	}
+	size_t first = summary.find_first_not_of(" \t\r\n");
+	if (first == std::string::npos) {
+		error = "the reply held no summary";
+		return false;
+	}
+	size_t last = summary.find_last_not_of(" \t\r\n");
+
+	fSummary = summary.substr(first, last - first + 1);
+	fCompactedCount = fMessages.size();
+	fContextTokens = 0;
+	fLastContext.clear();
+	return true;
+}
+
+
+size_t
+ChatSession::CompactedCount() const
+{
+	return fCompactedCount;
+}
+
+
+const std::string&
+ChatSession::Summary() const
+{
+	return fSummary;
 }
 
 
@@ -350,6 +504,9 @@ ChatSession::Clear()
 	fNotes.clear();
 	fLastContext.clear();
 	fNeedsRequest = false;
+	fContextTokens = 0;
+	fCompactedCount = 0;
+	fSummary.clear();
 }
 
 
@@ -439,6 +596,10 @@ ChatSession::ToJson() const
 	if (!fEndpoint.empty())
 		json.Set("endpoint", JsonValue::String(fEndpoint));
 	json.Set("last_context", JsonValue::String(fLastContext));
+	if (fCompactedCount > 0) {
+		json.Set("compacted", JsonValue::Number((double)fCompactedCount));
+		json.Set("summary", JsonValue::String(fSummary));
+	}
 	json.Set("messages", messages);
 	json.Set("notes", notes);
 	json.Set("tool_notes", toolNotes);
@@ -498,6 +659,13 @@ ChatSession::FromJson(const JsonValue& json, std::string& error)
 		}
 	}
 
+	const double compacted = json.NumberAt("compacted");
+	if (compacted < 0 || compacted > (double)messages.size()
+		|| (compacted > 0 && json.StringAt("summary").empty())) {
+		error = "the compaction does not fit the messages";
+		return false;
+	}
+
 	std::map<std::string, std::string> toolNotes;
 	if (const JsonValue* noteValues = json.Find("tool_notes")) {
 		for (const JsonMember& member : noteValues->Members())
@@ -512,6 +680,9 @@ ChatSession::FromJson(const JsonValue& json, std::string& error)
 	fNotes = notes;
 	fToolNotes = toolNotes;
 	fLastContext = json.StringAt("last_context");
+	fCompactedCount = (size_t)compacted;
+	if (fCompactedCount > 0)
+		fSummary = json.StringAt("summary");
 	return true;
 }
 
@@ -579,6 +750,52 @@ ChatSession::_AddNote(NoteKind kind, const std::string& text)
 {
 	size_t blockCount = fMessages.empty() ? 0 : fMessages.back().blocks.size();
 	fNotes.push_back({ fMessages.size(), blockCount, kind, text });
+}
+
+
+// The messages a request sends: those after the compacted ones, with the
+// summary as a context block at the start of the first one, or as a user
+// message of its own before an assistant message.
+std::vector<ChatMessage>
+ChatSession::_WireMessages() const
+{
+	std::vector<ChatMessage> messages(fMessages.begin() + fCompactedCount,
+		fMessages.end());
+	if (fSummary.empty())
+		return messages;
+
+	ChatContentBlock summary;
+	summary.type = "text";
+	summary.text = kSummaryIntroduction + fSummary;
+	summary.context = true;
+	if (!messages.empty() && messages.front().role == "user") {
+		messages.front().blocks.insert(messages.front().blocks.begin(),
+			summary);
+	} else {
+		ChatMessage message;
+		message.role = "user";
+		message.blocks.push_back(summary);
+		messages.insert(messages.begin(), message);
+	}
+	return messages;
+}
+
+
+// The messages of the compaction request: the next request's and a user
+// message that asks for the summary.
+std::vector<ChatMessage>
+ChatSession::_CompactionMessages() const
+{
+	std::vector<ChatMessage> messages = _WireMessages();
+	ChatContentBlock instruction;
+	instruction.type = "text";
+	instruction.text = kCompactionInstruction;
+	instruction.context = true;
+	ChatMessage message;
+	message.role = "user";
+	message.blocks.push_back(instruction);
+	messages.push_back(message);
+	return messages;
 }
 
 

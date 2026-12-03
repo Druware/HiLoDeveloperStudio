@@ -13,6 +13,7 @@
 #include <cppunit/TestCaller.h>
 #include <cppunit/TestSuite.h>
 
+#include "ChatEndpoint.h"
 #include "ChatFixtures.h"
 #include "ChatHistory.h"
 #include "ChatProtocol.h"
@@ -125,6 +126,22 @@ CheckConversation(const std::string& body)
 				answers->At(j).StringAt("tool_use_id"));
 		}
 	}
+}
+
+
+// An assistant message of one text block.
+static ChatMessage
+TextReply(const std::string& text,
+	const std::string& stopReason = "end_turn")
+{
+	ChatMessage message;
+	message.role = "assistant";
+	message.stopReason = stopReason;
+	ChatContentBlock block;
+	block.type = "text";
+	block.text = text;
+	message.blocks.push_back(block);
+	return message;
 }
 
 
@@ -897,6 +914,201 @@ ChatSessionTest::TestHistoryFiles()
 }
 
 
+void
+ChatSessionTest::TestContextTokens()
+{
+	ChatSession session;
+	session.AddUserMessage("Hello");
+	session.AddAssistantMessage(TextReply("Hi."));
+
+	// Without a usage, a byte in four of the next request.
+	CPPUNIT_ASSERT_EQUAL((int64_t)(session.BuildRequest().size() / 4),
+		session.ContextTokens());
+	CPPUNIT_ASSERT(session.CanCompact());
+	CPPUNIT_ASSERT(!session.ShouldCompact());
+
+	// The Messages API counts the cached tokens apart.
+	ChatUsage usage;
+	usage.inputTokens = 100;
+	usage.outputTokens = 50;
+	usage.cacheReadInputTokens = 300000;
+	usage.cacheCreationInputTokens = 99850;
+	session.SetUsage(usage, false);
+	CPPUNIT_ASSERT_EQUAL(kCompactionTokens, session.ContextTokens());
+	CPPUNIT_ASSERT(session.ShouldCompact());
+
+	// Chat Completions counts them in the prompt tokens.
+	session.SetUsage(usage, true);
+	CPPUNIT_ASSERT_EQUAL((int64_t)150, session.ContextTokens());
+	CPPUNIT_ASSERT(!session.ShouldCompact());
+
+	// Not while a request is due.
+	session.SetUsage(usage, false);
+	session.AddUserMessage("More");
+	CPPUNIT_ASSERT(!session.CanCompact());
+	CPPUNIT_ASSERT(!session.ShouldCompact());
+
+	session.Clear();
+	CPPUNIT_ASSERT_EQUAL((int64_t)(session.BuildRequest().size() / 4),
+		session.ContextTokens());
+}
+
+
+void
+ChatSessionTest::TestCompaction()
+{
+	const std::string mode = "[HiLo] Allow mode.";
+	ChatSession session;
+	session.SetSystemPrompt("You help.");
+	session.SetTools(Parsed(kTools));
+	session.AddUserMessage("Fix the build.", mode);
+	CPPUNIT_ASSERT(!session.CanCompact());
+	std::string error;
+	CPPUNIT_ASSERT(!session.Compact(TextReply("Too early."), error));
+	session.AddAssistantMessage(TextReply("Fixed it."));
+	CPPUNIT_ASSERT(session.CanCompact());
+
+	// The request: the conversation, then a user message that asks for
+	// the summary.
+	const std::string body = session.BuildCompactionRequest();
+	CheckConversation(body);
+	JsonValue request = Parsed(body);
+	CPPUNIT_ASSERT_EQUAL((size_t)1, request.Find("tools")->Size());
+	const JsonValue& messages = *request.Find("messages");
+	CPPUNIT_ASSERT_EQUAL((size_t)3, messages.Size());
+	CPPUNIT_ASSERT(Contains(messages.At(2).Find("content")->At(0)
+		.StringAt("text"), "Do not call any tools"));
+
+	// A reply that is cut off, declined or without text changes nothing.
+	CPPUNIT_ASSERT(!session.Compact(TextReply("Part", "max_tokens"),
+		error));
+	CPPUNIT_ASSERT(Contains(error, "cut off"));
+	CPPUNIT_ASSERT(!session.Compact(TextReply("No", "refusal"), error));
+	ChatMessage toolOnly = TextReply("");
+	toolOnly.blocks[0].type = "tool_use";
+	CPPUNIT_ASSERT(!session.Compact(toolOnly, error));
+	CPPUNIT_ASSERT(!session.Compact(TextReply(" \n "), error));
+	CPPUNIT_ASSERT_EQUAL((size_t)0, session.CompactedCount());
+	CPPUNIT_ASSERT(session.Summary().empty());
+
+	ChatUsage usage;
+	usage.inputTokens = kCompactionTokens;
+	session.SetUsage(usage, false);
+	CPPUNIT_ASSERT(session.Compact(TextReply("\n The build is fixed. \n"),
+		error));
+	CPPUNIT_ASSERT_EQUAL((size_t)2, session.CompactedCount());
+	CPPUNIT_ASSERT_EQUAL(std::string("The build is fixed."),
+		session.Summary());
+	CPPUNIT_ASSERT(!session.CanCompact());
+	CPPUNIT_ASSERT(session.ContextTokens() < kCompactionTokens);
+
+	// The transcript keeps every message.
+	CPPUNIT_ASSERT_EQUAL((size_t)2, session.Messages().size());
+	CPPUNIT_ASSERT(Contains(session.TranscriptMarkdown("", Labels()),
+		"Fixed it."));
+
+	// The next request sends the summary, the mode again and the new text.
+	session.AddUserMessage("Now run the tests.", mode);
+	CheckConversation(session.BuildRequest());
+	request = Parsed(session.BuildRequest());
+	CPPUNIT_ASSERT_EQUAL((size_t)1, request.Find("messages")->Size());
+	const JsonValue& content = *request.Find("messages")->At(0)
+		.Find("content");
+	CPPUNIT_ASSERT_EQUAL((size_t)3, content.Size());
+	CPPUNIT_ASSERT(Contains(content.At(0).StringAt("text"),
+		"was compacted"));
+	CPPUNIT_ASSERT(Contains(content.At(0).StringAt("text"),
+		"The build is fixed."));
+	CPPUNIT_ASSERT_EQUAL(mode, content.At(1).StringAt("text"));
+	CPPUNIT_ASSERT_EQUAL(std::string("Now run the tests."),
+		content.At(2).StringAt("text"));
+	CPPUNIT_ASSERT(!Contains(session.TranscriptMarkdown("", Labels()),
+		"was compacted"));
+
+	// A second compaction asks with the first summary.
+	session.AddAssistantMessage(TextReply("They pass."));
+	CPPUNIT_ASSERT(session.CanCompact());
+	CheckConversation(session.BuildCompactionRequest());
+	CPPUNIT_ASSERT(Contains(session.BuildCompactionRequest(),
+		"The build is fixed."));
+
+	// The compaction is saved and restored.
+	ChatSession restored;
+	restored.SetSystemPrompt("You help.");
+	restored.SetTools(Parsed(kTools));
+	CPPUNIT_ASSERT_MESSAGE(error, restored.FromJson(session.ToJson(), error));
+	CPPUNIT_ASSERT_EQUAL((size_t)2, restored.CompactedCount());
+	CPPUNIT_ASSERT_EQUAL(session.Summary(), restored.Summary());
+	CPPUNIT_ASSERT_EQUAL(session.BuildRequest(), restored.BuildRequest());
+
+	JsonValue broken = session.ToJson();
+	broken.Set("compacted", JsonValue::Number(9));
+	CPPUNIT_ASSERT(!restored.FromJson(broken, error));
+	CPPUNIT_ASSERT_EQUAL((size_t)2, restored.CompactedCount());
+
+	session.Clear();
+	CPPUNIT_ASSERT_EQUAL((size_t)0, session.CompactedCount());
+	CPPUNIT_ASSERT(session.Summary().empty());
+}
+
+
+void
+ChatSessionTest::TestCompactionLimit()
+{
+	// An unknown window, and a large one, give the cap.
+	CPPUNIT_ASSERT_EQUAL(kCompactionTokens, ChatCompactionLimit(0, 64000));
+	CPPUNIT_ASSERT_EQUAL(kCompactionTokens,
+		ChatCompactionLimit(1000000, 64000));
+	// Three quarters of what a reply leaves of the window.
+	CPPUNIT_ASSERT_EQUAL((int64_t)102000, ChatCompactionLimit(200000, 64000));
+	CPPUNIT_ASSERT_EQUAL((int64_t)24576, ChatCompactionLimit(32768, 0));
+	// The room is at least half the window.
+	CPPUNIT_ASSERT_EQUAL((int64_t)3072, ChatCompactionLimit(8192, 8000));
+
+	for (const ChatModelInfo& model : ChatModels()) {
+		CPPUNIT_ASSERT(model.contextTokens > 0);
+		CPPUNIT_ASSERT_EQUAL(model.contextTokens,
+			ChatModelContextTokens(model.id));
+	}
+	CPPUNIT_ASSERT_EQUAL((int64_t)0, ChatModelContextTokens("gpt-local"));
+
+	ChatSession session;
+	CPPUNIT_ASSERT_EQUAL(kCompactionTokens, session.CompactionLimit());
+	session.SetCompactionLimit(1000);
+	session.AddUserMessage(std::string(8000, 'x'));
+	session.AddAssistantMessage(TextReply("Hi."));
+	CPPUNIT_ASSERT(session.ShouldCompact());
+	session.SetCompactionLimit(kCompactionTokens);
+	CPPUNIT_ASSERT(!session.ShouldCompact());
+	CPPUNIT_ASSERT(session.CanCompact());
+	session.SetCompactionLimit(1000);
+	session.Clear();
+	CPPUNIT_ASSERT_EQUAL((int64_t)1000, session.CompactionLimit());
+	session.SetCompactionLimit(0);
+	CPPUNIT_ASSERT_EQUAL(kCompactionTokens, session.CompactionLimit());
+
+	// An endpoint keeps its context window, and leaves it out unknown.
+	ChatEndpoint endpoint;
+	endpoint.id = "local";
+	endpoint.name = "Local";
+	endpoint.baseUrl = "http://localhost:11434/v1";
+	endpoint.auth = ChatEndpointAuth::None;
+	endpoint.models = { "qwen" };
+	CPPUNIT_ASSERT(!Contains(ChatEndpointsToJson({ endpoint }),
+		"context_tokens"));
+	endpoint.contextTokens = 32768;
+	std::vector<ChatEndpoint> endpoints;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error, ChatEndpointsFromJson(
+		ChatEndpointsToJson({ endpoint }), endpoints, error));
+	CPPUNIT_ASSERT_EQUAL((size_t)1, endpoints.size());
+	CPPUNIT_ASSERT_EQUAL((int64_t)32768, endpoints[0].contextTokens);
+	endpoint.contextTokens = -1;
+	CPPUNIT_ASSERT(!ValidateChatEndpoint(endpoint, error));
+	CPPUNIT_ASSERT(Contains(error, "context window"));
+}
+
+
 CppUnit::Test*
 ChatSessionTest::suite()
 {
@@ -937,5 +1149,11 @@ ChatSessionTest::suite()
 		"SaveAndRestore", &ChatSessionTest::TestSaveAndRestore));
 	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("HistoryFiles",
 		&ChatSessionTest::TestHistoryFiles));
+	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>(
+		"ContextTokens", &ChatSessionTest::TestContextTokens));
+	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>("Compaction",
+		&ChatSessionTest::TestCompaction));
+	suite->addTest(new CppUnit::TestCaller<ChatSessionTest>(
+		"CompactionLimit", &ChatSessionTest::TestCompactionLimit));
 	return suite;
 }

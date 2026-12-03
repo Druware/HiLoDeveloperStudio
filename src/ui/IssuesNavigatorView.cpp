@@ -11,6 +11,7 @@
 #include <ScrollView.h>
 #include <Window.h>
 #include <new>
+#include <string.h>
 
 #include "IssueItem.h"
 #include "Messages.h"
@@ -51,6 +52,20 @@ IssuesNavigatorView::Clear()
 {
 	for (int32 i = fListView->CountItems() - 1; i >= 0; i--)
 		delete fListView->RemoveItem(i);
+}
+
+
+void
+IssuesNavigatorView::RemoveIssues(bool fromLanguageServer, const char* path)
+{
+	for (int32 i = fListView->CountItems() - 1; i >= 0; i--) {
+		IssueItem* item = IssueAt(i);
+		if (item != NULL
+			&& item->IsFromLanguageServer() == fromLanguageServer
+			&& (path == NULL || strcmp(item->Path(), path) == 0)) {
+			delete fListView->RemoveItem(i);
+		}
+	}
 }
 
 

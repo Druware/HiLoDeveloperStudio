@@ -60,6 +60,8 @@ static const bigtime_t kJsonUpdateDelay = 100000;
 
 // Typing that pauses this long diffs the text against HEAD again.
 static const bigtime_t kChangesDelay = 400000;
+// Typing that pauses this long sends the text to the language server.
+static const bigtime_t kEditedDelay = 250000;
 
 // The items of a Markdown or a JSON document's split.
 enum {
@@ -78,7 +80,8 @@ enum {
 		// string "line"
 	kMsgChangesFinished			= 'dcFn',
 		// int32 "exit_code"
-	kMsgUpdateChanges			= 'dcUp'
+	kMsgUpdateChanges			= 'dcUp',
+	kMsgEditedTimer				= 'dcEd'
 };
 
 
@@ -129,6 +132,7 @@ DocumentView::DocumentView(HiLo::SourceLanguage language,
 	fRescanRunner(NULL),
 	fPreviewSyncRunner(NULL),
 	fJsonUpdateRunner(NULL),
+	fEditedRunner(NULL),
 	fHasParseError(false),
 	fParseAnnotation(),
 	fReadOnly(readOnly),
@@ -277,6 +281,7 @@ DocumentView::~DocumentView()
 	delete fRescanRunner;
 	delete fPreviewSyncRunner;
 	delete fJsonUpdateRunner;
+	delete fEditedRunner;
 	delete fChangesRunner;
 	// Waits for a git process that still runs.
 	delete fGitRunner;
@@ -351,6 +356,12 @@ DocumentView::MessageReceived(BMessage* message)
 			_UpdateChanges();
 			break;
 
+		case kMsgEditedTimer:
+			delete fEditedRunner;
+			fEditedRunner = NULL;
+			_TellWindow(kMsgDocumentEdited);
+			break;
+
 		default:
 			BGroupView::MessageReceived(message);
 			break;
@@ -422,6 +433,9 @@ DocumentView::OpenFile(const entry_ref& ref)
 	fRescanRunner = NULL;
 	delete fJsonUpdateRunner;
 	fJsonUpdateRunner = NULL;
+	delete fEditedRunner;
+	fEditedRunner = NULL;
+	_TellWindow(kMsgDocumentLoaded);
 	_RescanSymbols();
 
 	// Another file, or this one reloaded: HEAD is read again, and a run
@@ -467,6 +481,7 @@ DocumentView::Save()
 	fReportedDeleted = false;
 	// A save often follows a commit or a checkout made elsewhere.
 	RefreshChanges();
+	_TellWindow(kMsgDocumentSaved);
 	return B_OK;
 }
 
@@ -930,6 +945,13 @@ DocumentView::TextChanged()
 
 	_ScheduleChangesUpdate();
 
+	if (!fReadOnly && Window() != NULL) {
+		delete fEditedRunner;
+		BMessage edited(kMsgEditedTimer);
+		fEditedRunner = new (std::nothrow) BMessageRunner(BMessenger(this),
+			&edited, kEditedDelay, 1);
+	}
+
 	if (fLanguage == HiLo::SourceLanguage::None || Window() == NULL)
 		return;
 
@@ -983,6 +1005,17 @@ DocumentView::BreakpointsMoved(int32 firstLine, int32 lineDelta)
 	message.AddInt32("delta", lineDelta);
 	for (int32 line : fTextView->BreakpointLines())
 		message.AddInt32("line", line);
+	Window()->PostMessage(&message);
+}
+
+
+void
+DocumentView::_TellWindow(uint32 what)
+{
+	if (Window() == NULL || CurrentPath() == NULL)
+		return;
+	BMessage message(what);
+	message.AddString("path", CurrentPath());
 	Window()->PostMessage(&message);
 }
 

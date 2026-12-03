@@ -355,6 +355,7 @@ App::MessageReceived(BMessage* message)
 		case kMsgChatSettingsApplied:
 		case kMsgEditorSettingsApplied:
 		case kMsgKeyBindingsApplied:
+		case kMsgLanguageServerSettingsApplied:
 		{
 			BMessenger sender;
 			message->FindMessenger("window", &sender);
@@ -379,11 +380,9 @@ App::AboutRequested()
 		"Applications.\n\n"
 		"%version%\n\n"
 		"Copyright 2026, HiLo Developer Studio contributors.\n"
-		"HiLo Developer Studio's own code is distributed under the terms of "
-		"the MIT License. The Markdown preview includes code from Markedly, "
-		"which is under its own licence (MIT or commercial); the binaries Druware "
-		"Software Designs distributes include it under the commercial "
-		"licence. See docs/licensing.md."));
+		"HiLo Developer Studio is distributed under the terms of the MIT "
+		"License, as is the Markedly and I Have Issues code it includes. See "
+		"docs/licensing.md."));
 	const BString version = ResourceVersion();
 	if (version.IsEmpty())
 		text.ReplaceFirst("%version%\n\n", "");

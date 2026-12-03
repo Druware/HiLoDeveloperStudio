@@ -58,6 +58,10 @@ struct ChatEndpoint {
 	// The limit is sent as "max_completion_tokens", which OpenAI's
 	// reasoning models require, rather than "max_tokens".
 	bool			maxCompletionTokens = false;
+	// The context window of the endpoint's models, the most tokens a
+	// request may hold with its reply, which tells when a conversation is
+	// compacted; 0 when it is not known.
+	int64_t			contextTokens = 0;
 };
 
 
@@ -73,7 +77,8 @@ const std::vector<ChatEndpoint>& ChatEndpointPresets();
 // (IsLocalChatUrl()), as the key goes to it, without credentials, a query
 // or a fragment; the auth header, the key variable, the headers (none of them
 // "Content-Type" or the header that carries the key) and the query must be
-// well-formed; there must be at least one model, and no text may hold a
+// well-formed; the token limit and the context window must be from 0 to
+// their maximums; there must be at least one model, and no text may hold a
 // control character, which could add options to curl's config. The id is
 // not checked.
 bool			ValidateChatEndpoint(const ChatEndpoint& endpoint,
@@ -108,7 +113,8 @@ std::string		ChatModelsUrl(const ChatEndpoint& endpoint);
 // The endpoints as the settings keep them: a JSON array of objects with
 // "id", "name", "base_url", "auth" ("bearer", "header" or "none"),
 // "auth_header", "key_variable", "models", "headers", "query",
-// "max_tokens" and "max_completion_tokens".
+// "max_tokens", "max_completion_tokens" and, when it is known,
+// "context_tokens".
 std::string		ChatEndpointsToJson(const std::vector<ChatEndpoint>& endpoints);
 // Reads what ChatEndpointsToJson() wrote. An entry without an id, a name
 // or a base URL, or with an id used before, is dropped; so is one that

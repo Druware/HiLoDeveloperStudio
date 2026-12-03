@@ -9,6 +9,7 @@
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
+#include <poll.h>
 #include <pthread.h>
 #include <signal.h>
 #include <sys/stat.h>
@@ -89,6 +90,7 @@ ProcessRunner::ProcessRunner()
 	:
 	fPid(-1),
 	fReadFd(-1),
+	fErrorFd(-1),
 	fStdinFd(-1)
 {
 }
@@ -105,7 +107,7 @@ ProcessRunner::~ProcessRunner()
 
 bool
 ProcessRunner::Start(const Command& command, std::string& error,
-	bool openStdin)
+	bool openStdin, bool separateStderr)
 {
 	if (IsRunning()) {
 		error = "a process is already running";
@@ -170,6 +172,21 @@ ProcessRunner::Start(const Command& command, std::string& error,
 		fcntl(stdinFds[1], F_SETFD, FD_CLOEXEC);
 	}
 
+	int errorFds[2] = { -1, -1 };
+	if (separateStderr) {
+		if (pipe(errorFds) != 0) {
+			error = std::string("cannot create a pipe: ") + strerror(errno);
+			close(fds[0]);
+			close(fds[1]);
+			if (openStdin) {
+				close(stdinFds[0]);
+				close(stdinFds[1]);
+			}
+			return false;
+		}
+		fcntl(errorFds[0], F_SETFD, FD_CLOEXEC);
+	}
+
 	pid_t pid = fork();
 	if (pid < 0) {
 		error = std::string("cannot start a process: ") + strerror(errno);
@@ -178,6 +195,10 @@ ProcessRunner::Start(const Command& command, std::string& error,
 		if (openStdin) {
 			close(stdinFds[0]);
 			close(stdinFds[1]);
+		}
+		if (separateStderr) {
+			close(errorFds[0]);
+			close(errorFds[1]);
 		}
 		return false;
 	}
@@ -202,7 +223,13 @@ ProcessRunner::Start(const Command& command, std::string& error,
 
 		close(fds[0]);
 		dup2(fds[1], STDOUT_FILENO);
-		dup2(fds[1], STDERR_FILENO);
+		if (separateStderr) {
+			close(errorFds[0]);
+			dup2(errorFds[1], STDERR_FILENO);
+			if (errorFds[1] > STDERR_FILENO)
+				close(errorFds[1]);
+		} else
+			dup2(fds[1], STDERR_FILENO);
 		if (fds[1] > STDERR_FILENO)
 			close(fds[1]);
 
@@ -235,6 +262,10 @@ ProcessRunner::Start(const Command& command, std::string& error,
 	setpgid(pid, pid);
 	close(fds[1]);
 	fReadFd = fds[0];
+	if (separateStderr) {
+		close(errorFds[1]);
+		fErrorFd = errorFds[0];
+	}
 	if (openStdin) {
 		close(stdinFds[0]);
 		std::lock_guard<std::mutex> lock(fStdinLock);
@@ -245,36 +276,99 @@ ProcessRunner::Start(const Command& command, std::string& error,
 }
 
 
+// Appends data to pending and calls onLine for each complete line in it,
+// without its '\n', leaving the incomplete rest in pending.
+static void
+SplitLines(std::string& pending, const char* data, size_t length,
+	const std::function<void(const std::string& line)>& onLine)
+{
+	pending.append(data, length);
+	size_t start = 0;
+	size_t newline;
+	while ((newline = pending.find('\n', start)) != std::string::npos) {
+		onLine(pending.substr(start, newline - start));
+		start = newline + 1;
+	}
+	pending.erase(0, start);
+}
+
+
 int
 ProcessRunner::Wait(
 	const std::function<void(const std::string& line)>& onLine)
 {
+	std::string pending;
+	int status = WaitData([&pending, &onLine](const char* data,
+			size_t length) {
+		SplitLines(pending, data, length, onLine);
+	}, onLine);
+	if (!pending.empty())
+		onLine(pending);
+	return status;
+}
+
+
+int
+ProcessRunner::WaitData(
+	const std::function<void(const char* data, size_t length)>& onOutput,
+	const std::function<void(const std::string& line)>& onErrorLine)
+{
 	if (fPid <= 0)
 		return -1;
 
-	std::string pending;
+	std::string pendingError;
 	char buffer[4096];
-	while (true) {
-		ssize_t bytesRead = read(fReadFd, buffer, sizeof(buffer));
-		if (bytesRead < 0 && errno == EINTR)
-			continue;
-		if (bytesRead <= 0)
-			break;
-
-		pending.append(buffer, bytesRead);
-		size_t start = 0;
-		size_t newline;
-		while ((newline = pending.find('\n', start)) != std::string::npos) {
-			onLine(pending.substr(start, newline - start));
-			start = newline + 1;
+	bool outputOpen = true;
+	bool errorOpen = fErrorFd >= 0;
+	while (outputOpen || errorOpen) {
+		struct pollfd fds[2];
+		nfds_t count = 0;
+		if (outputOpen) {
+			fds[count].fd = fReadFd;
+			fds[count].events = POLLIN;
+			fds[count].revents = 0;
+			count++;
 		}
-		pending.erase(0, start);
+		if (errorOpen) {
+			fds[count].fd = fErrorFd;
+			fds[count].events = POLLIN;
+			fds[count].revents = 0;
+			count++;
+		}
+		if (poll(fds, count, -1) < 0) {
+			if (errno == EINTR)
+				continue;
+			break;
+		}
+
+		for (nfds_t index = 0; index < count; index++) {
+			if (fds[index].revents == 0)
+				continue;
+			ssize_t bytesRead = read(fds[index].fd, buffer, sizeof(buffer));
+			if (bytesRead < 0 && errno == EINTR)
+				continue;
+
+			bool isOutput = fds[index].fd == fReadFd;
+			if (bytesRead <= 0) {
+				if (isOutput)
+					outputOpen = false;
+				else
+					errorOpen = false;
+			} else if (isOutput)
+				onOutput(buffer, bytesRead);
+			else
+				SplitLines(pendingError, buffer, bytesRead, onErrorLine);
+		}
 	}
-	if (!pending.empty())
-		onLine(pending);
+	if (!pendingError.empty())
+		onErrorLine(pendingError);
 
 	close(fReadFd);
 	fReadFd = -1;
+	if (fErrorFd >= 0) {
+		close(fErrorFd);
+		fErrorFd = -1;
+	}
 	CloseStdin();
 
 	int status;
@@ -340,6 +434,13 @@ ProcessRunner::Pid() const
 bool
 ProcessRunner::WriteLine(const std::string& line)
 {
+	return Write(line + "\n");
+}
+
+
+bool
+ProcessRunner::Write(const std::string& data)
+{
 	std::lock_guard<std::mutex> lock(fStdinLock);
 	if (fStdinFd < 0)
 		return false;
@@ -352,7 +453,6 @@ ProcessRunner::WriteLine(const std::string& line)
 	sigaddset(&pipeSignal, SIGPIPE);
 	pthread_sigmask(SIG_BLOCK, &pipeSignal, &previousMask);
 
-	std::string data = line + "\n";
 	size_t written = 0;
 	bool failed = false;
 	while (written < data.size()) {

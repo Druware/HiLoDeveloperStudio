@@ -27,13 +27,16 @@ target HiLo
 	source src/core/ChatCompletions.cpp
 	source src/core/ChatEndpoint.cpp
 	source src/core/ChatHistory.cpp
+	source src/core/ChatInstructions.cpp
 	source src/core/ChatMode.cpp
 	source src/core/ChatProtocol.cpp
 	source src/core/ChatReadAccess.cpp
 	source src/core/ChatSession.cpp
+	source src/core/ChatSkills.cpp
 	source src/core/ChatTools.cpp
 	source src/core/ChatTransport.cpp
 	source src/core/CompareCommands.cpp
+	source src/core/CompilationDatabase.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
 	source src/core/EditorPreferences.cpp
@@ -49,7 +52,14 @@ target HiLo
 	source src/core/JsonOutline.cpp
 	source src/core/KeyBindings.cpp
 	source src/core/KeyStoreIdentifiers.cpp
+	source src/core/LanguageServerCatalog.cpp
+	source src/core/LanguageServerPool.cpp
 	source src/core/LineDiff.cpp
+	source src/core/LspClient.cpp
+	source src/core/LspFraming.cpp
+	source src/core/LspProtocol.cpp
+	source src/core/LspSemanticTokens.cpp
+	source src/core/LspSession.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
 	source src/core/PreviewSync.cpp
@@ -99,6 +109,7 @@ target HiLo
 	source src/ui/IssuesNavigatorView.cpp
 	source src/ui/JsonPreviewView.cpp
 	source src/ui/KeyBindingsView.cpp
+	source src/ui/LanguageServers.cpp
 	source src/ui/MainWindow.cpp
 	source src/ui/MarkdownPreviewView.cpp
 	source src/ui/NamePromptWindow.cpp
@@ -165,6 +176,7 @@ target HiLo
 	header src/core/ChatTools.h
 	header src/core/ChatTransport.h
 	header src/core/CompareCommands.h
+	header src/core/CompilationDatabase.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
 	header src/core/EditorPreferences.h
@@ -180,7 +192,14 @@ target HiLo
 	header src/core/JsonOutline.h
 	header src/core/KeyBindings.h
 	header src/core/KeyStoreIdentifiers.h
+	header src/core/LanguageServerCatalog.h
+	header src/core/LanguageServerPool.h
 	header src/core/LineDiff.h
+	header src/core/LspClient.h
+	header src/core/LspFraming.h
+	header src/core/LspProtocol.h
+	header src/core/LspSemanticTokens.h
+	header src/core/LspSession.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
 	header src/core/PreviewSync.h
@@ -230,6 +249,7 @@ target HiLo
 	header src/ui/IssuesNavigatorView.h
 	header src/ui/JsonPreviewView.h
 	header src/ui/KeyBindingsView.h
+	header src/ui/LanguageServers.h
 	header src/ui/MainWindow.h
 	header src/ui/MarkdownLayout.h
 	header src/ui/MarkdownPreviewView.h
@@ -279,6 +299,8 @@ target HiLo
 	header third_party/markedly/kit/third_party/md4c/md4c.h
 	header third_party/patchwork/src/DiffModel.h
 	header third_party/patchwork/src/RunProcess.h
+	header src/core/ChatSkills.h
+	header src/core/ChatInstructions.h
 	resource resources/HiLo.rdef
 	library be
 	library localestub
@@ -312,6 +334,7 @@ target CoreTests
 	source src/core/ChatTools.cpp
 	source src/core/ChatTransport.cpp
 	source src/core/CompareCommands.cpp
+	source src/core/CompilationDatabase.cpp
 	source src/core/DebugSession.cpp
 	source src/core/Diagnostic.cpp
 	source src/core/EditorPreferences.cpp
@@ -327,7 +350,14 @@ target CoreTests
 	source src/core/JsonOutline.cpp
 	source src/core/KeyBindings.cpp
 	source src/core/KeyStoreIdentifiers.cpp
+	source src/core/LanguageServerCatalog.cpp
+	source src/core/LanguageServerPool.cpp
 	source src/core/LineDiff.cpp
+	source src/core/LspClient.cpp
+	source src/core/LspFraming.cpp
+	source src/core/LspProtocol.cpp
+	source src/core/LspSemanticTokens.cpp
+	source src/core/LspSession.cpp
 	source src/core/MakefileGenerator.cpp
 	source src/core/NavigatorIcons.cpp
 	source src/core/PreviewSync.cpp
@@ -363,6 +393,7 @@ target CoreTests
 	source tests/ChatToolsTest.cpp
 	source tests/ChatTransportTest.cpp
 	source tests/CompareCommandsTest.cpp
+	source tests/CompilationDatabaseTest.cpp
 	source tests/DebugSessionTest.cpp
 	source tests/DebuggerIntegrationTest.cpp
 	source tests/DiagnosticParserTest.cpp
@@ -382,7 +413,14 @@ target CoreTests
 	source tests/JsonTest.cpp
 	source tests/KeyBindingsTest.cpp
 	source tests/KeyStoreIdentifiersTest.cpp
+	source tests/LanguageServerCatalogTest.cpp
+	source tests/LanguageServerPoolTest.cpp
 	source tests/LineDiffTest.cpp
+	source tests/LspClientTest.cpp
+	source tests/LspFramingTest.cpp
+	source tests/LspProtocolTest.cpp
+	source tests/LspSemanticTokensTest.cpp
+	source tests/LspSessionTest.cpp
 	source tests/MakefileGeneratorTest.cpp
 	source tests/MarkedlyAdapterTest.cpp
 	source tests/MarkedlyCanonicalTextTest.cpp
@@ -431,6 +469,10 @@ target CoreTests
 	source third_party/markedly/kit/third_party/md4c/md4c.c
 	source third_party/patchwork/src/DiffModel.cpp
 	source third_party/patchwork/src/RunProcess.cpp
+	source src/core/ChatSkills.cpp
+	source tests/ChatSkillsTest.cpp
+	source src/core/ChatInstructions.cpp
+	source tests/ChatInstructionsTest.cpp
 	header src/core/BreakpointTable.h
 	header src/core/BuildPlanner.h
 	header src/core/ChatCompletions.h
@@ -443,6 +485,7 @@ target CoreTests
 	header src/core/ChatTools.h
 	header src/core/ChatTransport.h
 	header src/core/CompareCommands.h
+	header src/core/CompilationDatabase.h
 	header src/core/DebugSession.h
 	header src/core/Diagnostic.h
 	header src/core/EditorPreferences.h
@@ -458,7 +501,14 @@ target CoreTests
 	header src/core/JsonOutline.h
 	header src/core/KeyBindings.h
 	header src/core/KeyStoreIdentifiers.h
+	header src/core/LanguageServerCatalog.h
+	header src/core/LanguageServerPool.h
 	header src/core/LineDiff.h
+	header src/core/LspClient.h
+	header src/core/LspFraming.h
+	header src/core/LspProtocol.h
+	header src/core/LspSemanticTokens.h
+	header src/core/LspSession.h
 	header src/core/MakefileGenerator.h
 	header src/core/NavigatorIcons.h
 	header src/core/PreviewSync.h
@@ -495,6 +545,7 @@ target CoreTests
 	header tests/ChatToolsTest.h
 	header tests/ChatTransportTest.h
 	header tests/CompareCommandsTest.h
+	header tests/CompilationDatabaseTest.h
 	header tests/DebugSessionTest.h
 	header tests/DebuggerIntegrationTest.h
 	header tests/DiagnosticParserTest.h
@@ -515,7 +566,15 @@ target CoreTests
 	header tests/JsonTest.h
 	header tests/KeyBindingsTest.h
 	header tests/KeyStoreIdentifiersTest.h
+	header tests/LanguageServerCatalogTest.h
+	header tests/LanguageServerPoolTest.h
 	header tests/LineDiffTest.h
+	header tests/LspClientTest.h
+	header tests/LspFramingTest.h
+	header tests/LspProtocolTest.h
+	header tests/LspSemanticTokensTest.h
+	header tests/LspSessionTest.h
+	header tests/LspTestSupport.h
 	header tests/MakefileGeneratorTest.h
 	header tests/MarkedlyAdapterTest.h
 	header tests/MarkedlyCanonicalTextTest.h
@@ -566,6 +625,10 @@ target CoreTests
 	header third_party/markedly/kit/third_party/md4c/md4c.h
 	header third_party/patchwork/src/DiffModel.h
 	header third_party/patchwork/src/RunProcess.h
+	header src/core/ChatSkills.h
+	header src/core/ChatInstructions.h
+	header tests/ChatInstructionsTest.h
+	header tests/ChatSkillsTest.h
 	library cppunit
 	include src/core
 	include third_party/markedly/kit/include
@@ -581,6 +644,8 @@ end
 file HaikuCode.issues
 file TODO.md
 file 02 - Additional Language Support.md
+file tools/mock-lsp-server.py
+file build/uicheck/check2.cpp
 
 group App
 	file src/app/ApiKeyStore.cpp
@@ -624,6 +689,8 @@ group Core
 	file src/core/ChatTransport.h
 	file src/core/CompareCommands.cpp
 	file src/core/CompareCommands.h
+	file src/core/CompilationDatabase.cpp
+	file src/core/CompilationDatabase.h
 	file src/core/DebugSession.cpp
 	file src/core/DebugSession.h
 	file src/core/Diagnostic.cpp
@@ -654,8 +721,22 @@ group Core
 	file src/core/KeyBindings.h
 	file src/core/KeyStoreIdentifiers.cpp
 	file src/core/KeyStoreIdentifiers.h
+	file src/core/LanguageServerCatalog.cpp
+	file src/core/LanguageServerCatalog.h
+	file src/core/LanguageServerPool.cpp
+	file src/core/LanguageServerPool.h
 	file src/core/LineDiff.cpp
 	file src/core/LineDiff.h
+	file src/core/LspClient.cpp
+	file src/core/LspClient.h
+	file src/core/LspFraming.cpp
+	file src/core/LspFraming.h
+	file src/core/LspProtocol.cpp
+	file src/core/LspProtocol.h
+	file src/core/LspSemanticTokens.cpp
+	file src/core/LspSemanticTokens.h
+	file src/core/LspSession.cpp
+	file src/core/LspSession.h
 	file src/core/MakefileGenerator.cpp
 	file src/core/MakefileGenerator.h
 	file src/core/NavigatorIcons.cpp
@@ -702,6 +783,10 @@ group Core
 	file src/core/VariableTree.h
 	file src/core/Version.cpp
 	file src/core/Version.h
+	file src/core/ChatSkills.h
+	file src/core/ChatSkills.cpp
+	file src/core/ChatInstructions.h
+	file src/core/ChatInstructions.cpp
 end
 
 group Plugins
@@ -764,6 +849,8 @@ group UI
 	file src/ui/JsonPreviewView.h
 	file src/ui/KeyBindingsView.cpp
 	file src/ui/KeyBindingsView.h
+	file src/ui/LanguageServers.cpp
+	file src/ui/LanguageServers.h
 	file src/ui/MainWindow.cpp
 	file src/ui/MainWindow.h
 	file src/ui/MarkdownLayout.h
@@ -838,6 +925,8 @@ group Tests
 	file tests/ChatTransportTest.h
 	file tests/CompareCommandsTest.cpp
 	file tests/CompareCommandsTest.h
+	file tests/CompilationDatabaseTest.cpp
+	file tests/CompilationDatabaseTest.h
 	file tests/DebugSessionTest.cpp
 	file tests/DebugSessionTest.h
 	file tests/DebuggerIntegrationTest.cpp
@@ -877,8 +966,23 @@ group Tests
 	file tests/KeyBindingsTest.h
 	file tests/KeyStoreIdentifiersTest.cpp
 	file tests/KeyStoreIdentifiersTest.h
+	file tests/LanguageServerCatalogTest.cpp
+	file tests/LanguageServerCatalogTest.h
+	file tests/LanguageServerPoolTest.cpp
+	file tests/LanguageServerPoolTest.h
 	file tests/LineDiffTest.cpp
 	file tests/LineDiffTest.h
+	file tests/LspClientTest.cpp
+	file tests/LspClientTest.h
+	file tests/LspFramingTest.cpp
+	file tests/LspFramingTest.h
+	file tests/LspProtocolTest.cpp
+	file tests/LspProtocolTest.h
+	file tests/LspSemanticTokensTest.cpp
+	file tests/LspSemanticTokensTest.h
+	file tests/LspSessionTest.cpp
+	file tests/LspSessionTest.h
+	file tests/LspTestSupport.h
 	file tests/MakefileGeneratorTest.cpp
 	file tests/MakefileGeneratorTest.h
 	file tests/MarkedlyAdapterTest.cpp
@@ -939,6 +1043,10 @@ group Tests
 	file tests/VariableTreeTest.h
 	file tests/VersionTest.cpp
 	file tests/VersionTest.h
+	file tests/ChatSkillsTest.cpp
+	file tests/ChatSkillsTest.h
+	file tests/ChatInstructionsTest.h
+	file tests/ChatInstructionsTest.cpp
 end
 
 group Documentation

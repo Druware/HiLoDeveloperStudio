@@ -16,6 +16,7 @@
 #include <string>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <thread>
 #include <unistd.h>
 #include <vector>
 
@@ -443,6 +444,108 @@ ProcessRunnerTest::TestChildResetsIgnoredSignals()
 }
 
 
+// With separateStderr, WaitData() hands out stdout as it is and stderr
+// line by line; Wait() gets both as lines.
+void
+ProcessRunnerTest::TestSeparatesStderr()
+{
+	ProcessRunner runner;
+	std::string error;
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c",
+		"printf 'out\\r\\n1'; echo err1 1>&2; printf 'out2'; "
+		"printf 'err2' 1>&2; exit 4" }), error, false, true));
+	std::string output;
+	std::vector<std::string> errorLines;
+	CPPUNIT_ASSERT_EQUAL(4, runner.WaitData(
+		[&output](const char* data, size_t length) {
+			output.append(data, length);
+		},
+		[&errorLines](const std::string& line) {
+			errorLines.push_back(line);
+		}));
+	CPPUNIT_ASSERT_EQUAL(std::string("out\r\n1out2"), output);
+	CPPUNIT_ASSERT(errorLines
+		== (std::vector<std::string>{ "err1", "err2" }));
+
+	// A lot on both pipes at once does not block the child.
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c",
+		"i=0; while [ $i -lt 3000 ]; do "
+		"echo \"stderr line $i ................................\" 1>&2; "
+		"echo \"stdout line $i ................................\"; "
+		"i=$((i+1)); done" }), error, false, true));
+	size_t outputBytes = 0;
+	size_t errorCount = 0;
+	CPPUNIT_ASSERT_EQUAL(0, runner.WaitData(
+		[&outputBytes](const char*, size_t length) {
+			outputBytes += length;
+		},
+		[&errorCount](const std::string&) {
+			errorCount++;
+		}));
+	CPPUNIT_ASSERT_EQUAL((size_t)3000, errorCount);
+	CPPUNIT_ASSERT(outputBytes > 3000 * 40);
+
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c",
+		"echo out; echo err 1>&2" }), error, false, true));
+	std::vector<std::string> lines;
+	CPPUNIT_ASSERT_EQUAL(0, RunAndCollect(runner, lines));
+	CPPUNIT_ASSERT_EQUAL((size_t)2, lines.size());
+
+	// Merged, the error callback is never called.
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "/bin/sh", "-c",
+		"echo out; echo err 1>&2" }), error));
+	output.clear();
+	errorLines.clear();
+	CPPUNIT_ASSERT_EQUAL(0, runner.WaitData(
+		[&output](const char* data, size_t length) {
+			output.append(data, length);
+		},
+		[&errorLines](const std::string& line) {
+			errorLines.push_back(line);
+		}));
+	CPPUNIT_ASSERT_EQUAL(std::string("out\nerr\n"), output);
+	CPPUNIT_ASSERT(errorLines.empty());
+}
+
+
+// Write() sends bytes as they are, without a line end.
+void
+ProcessRunnerTest::TestRawOutputAndInput()
+{
+	ProcessRunner runner;
+	std::string error;
+	CPPUNIT_ASSERT(runner.Start(MakeCommand({ "cat" }), error, true, true));
+	std::string data = "Content-Length: 2\r\n\r\n{}";
+	data += std::string("\0\x01\xff", 3);
+	data += std::string(200000, 'z');
+
+	// Read meanwhile, or cat would block on its full stdout and so this
+	// thread on cat's full stdin.
+	std::string output;
+	int status = -1;
+	std::thread reader([&runner, &output, &status] {
+		status = runner.WaitData(
+			[&output](const char* bytes, size_t length) {
+				output.append(bytes, length);
+			},
+			[](const std::string&) {});
+	});
+	bool wroteStart = runner.Write(data.substr(0, 10));
+	bool wroteRest = runner.Write(data.substr(10));
+	bool wroteNothing = runner.Write("");
+	runner.CloseStdin();
+	bool wroteAfterClose = runner.Write("after");
+	reader.join();
+
+	CPPUNIT_ASSERT(wroteStart);
+	CPPUNIT_ASSERT(wroteRest);
+	CPPUNIT_ASSERT(wroteNothing);
+	CPPUNIT_ASSERT(!wroteAfterClose);
+	CPPUNIT_ASSERT_EQUAL(0, status);
+	CPPUNIT_ASSERT(output == data);
+}
+
+
 CppUnit::Test*
 ProcessRunnerTest::suite()
 {
@@ -484,5 +587,9 @@ ProcessRunnerTest::suite()
 	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
 		"ChildResetsIgnoredSignals",
 		&ProcessRunnerTest::TestChildResetsIgnoredSignals));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"SeparatesStderr", &ProcessRunnerTest::TestSeparatesStderr));
+	suite->addTest(new CppUnit::TestCaller<ProcessRunnerTest>(
+		"RawOutputAndInput", &ProcessRunnerTest::TestRawOutputAndInput));
 	return suite;
 }

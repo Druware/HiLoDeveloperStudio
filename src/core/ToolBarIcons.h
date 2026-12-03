@@ -35,10 +35,11 @@ enum class ToolBarIcon {
 	Send,
 	NewConversation,
 	History,
+	Compact,
 	Restart
 };
 
-static const int kToolBarIconCount = 17;
+static const int kToolBarIconCount = 18;
 
 
 // The icon as an HvifIcon description, for previews and tests.

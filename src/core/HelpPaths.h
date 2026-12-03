@@ -19,6 +19,8 @@ namespace HiLo {
 //	<userNonPackagedDocumentationDirectory>/hilo/user-guide.md
 //	<executableDirectory>/../docs/user-guide.md (a source checkout, whose
 //		binary is in objects.<arch>-<compiler>-<mode>/)
+//	<executableDirectory>/../../docs/user-guide.md (HiLo building itself:
+//		build/<target>-<configuration>/)
 //	<executableDirectory>/docs/user-guide.md
 // An empty directory skips its entries, a directory that ends with a slash
 // gets no second one, and each path is listed once.

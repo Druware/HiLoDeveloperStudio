@@ -25,6 +25,7 @@
 #include "KeyBindings.h"
 #include "MarkdownLayout.h"
 #include "Project.h"
+#include "QuickReference.h"
 #include "SchemeEdit.h"
 
 
@@ -42,6 +43,7 @@ class DocumentView;
 class EditorAreaView;
 class EditorPluginView;
 class InspectorView;
+class LanguageServers;
 class NavigatorView;
 class Settings;
 class ToolBarView;
@@ -234,6 +236,16 @@ private:
 			void				_OpenFileAtLine(BMessage* message);
 			void				_ReplaceAll(BMessage* message);
 			void				_UpdateAnnotations();
+			void				_UpdateLanguageServers(bool resend = false);
+			void				_ApplyLanguageServerSettings();
+			void				_LanguageServerMessage(BMessage* message);
+			void				_LogLanguageServer(const std::string& message);
+			void				_AskLanguageServer(uint32 what);
+			void				_ShowDefinition(const BMessage* message);
+			void				_JumpToSymbol(
+									const HiLo::SymbolReference& reference);
+			void				_ShowCompletions(const BMessage* message);
+			void				_InsertCompletion(const BMessage* message);
 
 			bool				_CanStartAction(BString& reason) const;
 			bool				_CheckIdle();
@@ -343,6 +355,8 @@ private:
 			BMenuItem*			fDebugStepOutItem;
 			BMenuItem*			fDebugStopItem;
 			BMenuItem*			fToggleBreakpointItem;
+			BMenuItem*			fCompleteItem;
+			BMenuItem*			fJumpToDefinitionItem;
 			HiLo::KeyMap		fKeyMap;
 			std::map<std::string, BMenuItem*> fCommandItems;
 				// The menu items of the bindable commands, by id.
@@ -405,6 +419,7 @@ private:
 			BreakpointStore		fBreakpoints;
 			std::vector<std::string> fWatches;
 				// The open project's watch expressions, in order.
+			LanguageServers*	fLanguageServers;
 
 			BuildRunner*		fDebugRunner;
 			HiLo::DebugSession fDebugSession;

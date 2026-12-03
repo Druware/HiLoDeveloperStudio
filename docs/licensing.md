@@ -4,7 +4,7 @@ This document says which licence covers which part of the tree and what follows 
 
 ## Summary
 
-HiLo's own sources are MIT. Since the Markdown work of 2026-11-02 the tree also contains a vendored part of Markedly, the author's Markdown editor, which has its own licence. When it was copied that licence was GPLv3 or commercial; since 2026-11-03 the vendored Markedly code is offered under MIT or a commercial licence, at the licensee's choice. The owner of Markedly (Druware Software Designs) made that change in this tree ahead of the Markedly mainline, as a recorded local edit of `third_party/markedly/LICENSE` and `COPYING` (see "The change of 2026-11-03: MIT or commercial" below); the mainline will follow. A binary built from this tree is therefore MIT code plus MIT-or-commercial code, and anyone who builds from the tree can distribute the result under MIT alone by taking Markedly's MIT option. The binaries Druware Software Designs itself distributes keep taking the Markedly code under the commercial option, which was decided on 2026-11-03 ("commercial for now") and is not changed by the relicensing. On 2026-11-06 the owner decided how that is to be described: the binaries are released now under a Commercial support licence, and once the project is stable the source itself will be published under the MIT licence (see "The decision of 2026-11-06" below). The terms of the Commercial support licence are not written yet, and until they are, Druware's binaries are provided only to people who have been given access to the private repository. Releases up to and including 1.0.2-alpha carry the earlier wording ("GPLv3 or commercial") in the About box and in the package's statement file; the new terms apply from 1.0.3-alpha on.
+HiLo is fully MIT. Since 2026-12-03 every part of the tree is under the MIT License: HiLo's own sources (Copyright 2026 HiLo Developer Studio contributors), the vendored Markedly, I Have Issues and PatchWork code (Copyright 2026 Druware Software Designs, in each case with the MIT text in the directory's `LICENSE`) and md4c. Anyone may build, use, change and distribute HiLo, source or binary, under MIT terms. Druware Software Designs, which owns Markedly, I Have Issues and PatchWork and holds the rights to its own contributions, keeps the right to license that code commercially as well (`COPYING` in `third_party/markedly` and `third_party/ihaveissues` names the commercial option, negotiated with dru@druware.com); MIT, once granted for a version, stays granted for that version. The decisions of 2026-11-03 ("commercial for now") and 2026-11-06 (a Commercial support licence, source under MIT once stable) are superseded by the decision of 2026-12-03 below and are kept as the record. Releases up to and including 1.0.8-alpha carry the earlier wording in the About box and the package.
 
 ## What is under which licence
 
@@ -15,6 +15,7 @@ HiLo's own sources are MIT. Since the Markdown work of 2026-11-02 the tree also 
 | `third_party/markedly/kit/third_party/md4c/`: md4c 0.6.0, the Markdown parser, vendored by Markedly unmodified from upstream | MIT, Copyright 2016-2026 Martin Mitáš | `third_party/markedly/kit/third_party/md4c/LICENSE.md` |
 | The ported Markedly tests: `tests/MarkedlyTestSupport.h` and `tests/MarkedlyAdapterTest.{h,cpp}`, `MarkedlyCanonicalTextTest.{h,cpp}`, `MarkedlyFixturesTest.{h,cpp}`, `MarkedlyLinkSafetyTest.{h,cpp}`, `MarkedlyPreviewTextTest.{h,cpp}` | Markedly's licence (derivative of Markedly's tests): MIT or commercial, at the licensee's choice, like the code they test | A provenance comment at the top of each file instead of HiLo's MIT header; the mapping to the original test files is in `third_party/markedly/PROVENANCE.md` |
 | `src/ui/MarkdownPreviewView.{h,cpp}` | MIT. HiLo's own wrapper: it subclasses `markedly::PreviewView` and calls the kit without changing either | `LICENSE`, the MIT header in the files |
+| `third_party/ihaveissues/` (the I Have Issues kit and issue views) and `third_party/patchwork/` (PatchWork's diff model and process runner) | MIT, Copyright 2026 Druware Software Designs (the kit was GPLv3 or commercial until 2026-12-03; its `COPYING` now offers MIT or commercial) | `third_party/ihaveissues/COPYING`, `LICENSE` and `haiku/LICENSE`, `third_party/patchwork/LICENSE`, and each directory's `PROVENANCE.md` |
 
 Everything else the project uses at run time or build time (the Haiku API, `make`, gcc, cppunit, which HiLo's own tests and the unit-test targets of projects opened in HiLo link, gdb, ctags, git) is not part of this tree and is not distributed with it.
 
@@ -28,7 +29,7 @@ Markedly's `COPYING` (as rewritten on 2026-11-03) offers two options and the lic
 HiLo links the vendored kit and preview into its executable (`MarkdownPreviewView` calls them directly), so a built HiLo binary is a combined work of HiLo's MIT code, md4c's MIT code and Markedly's MIT-or-commercial code. In practice that means:
 
 - Anyone who builds from the tree can distribute the binary under MIT alone, by taking Markedly's MIT option: every part is then MIT, with the notices of HiLo (`LICENSE`), Markedly (`third_party/markedly/LICENSE`) and md4c (`LICENSE.md`) kept with the copies. The MIT terms do not require disclosing source. The other choice a licensee has is to negotiate Markedly's commercial option.
-- Druware's own binaries are the exception by decision, not by necessity: they take the Markedly code under the commercial option (next section).
+- Druware's own binaries are MIT as well since 2026-12-03 (next section); before that they took the Markedly code under the commercial option.
 - The MIT licence of HiLo's own files is not changed by any of this, and the source tree keeps the per-directory licences listed above.
 - md4c's MIT licence asks that its copyright and permission notice accompany copies; its `LICENSE.md` is kept in the tree and a distribution that includes md4c should carry it (the package does, see below). Markedly's `COPYING` also points at a `NOTICE` file for third-party notices; that file was not copied (see `PROVENANCE.md`, "Not copied"), so md4c's own `LICENSE.md` is the notice that is present here.
 
@@ -36,7 +37,21 @@ History: until 2026-11-03 the vendored Markedly code was GPLv3 or commercial, an
 
 Why the Markedly code was not relabelled as MIT when it was copied on 2026-11-02: both HaikuCode (as HiLo was then named) and Markedly are Druware projects whose long-term licensing was undecided, so the copied code kept Markedly's licence. The change of 2026-11-03 below is the owner's decision for the Markedly code in this tree; how Druware's own binaries are licensed was decided separately, earlier the same day, and is recorded under "Open decisions" in `docs/roadmap.md`.
 
-## The decision of 2026-11-03: commercial for now
+## The decision of 2026-12-03: fully MIT, Druware keeps the commercial rights
+
+On 2026-12-03 Druware Software Designs decided, ahead of making the repository public, that HiLo goes fully MIT. It replaces the two decisions below.
+
+- Everything in the tree is MIT. For the vendored code of Druware's own projects this is a recorded local edit, as for Markedly on 2026-11-03: `third_party/ihaveissues/LICENSE` is the MIT text and its `COPYING` offers MIT or a commercial licence (it offered the GPLv3 or a commercial licence); see its `PROVENANCE.md`, "Local edits". `third_party/markedly` already was MIT or commercial. `third_party/patchwork` and the `haiku/` views of I Have Issues were MIT already. The I Have Issues and PatchWork repositories have to carry the same licence files; until they do, this tree is ahead of them on purpose.
+- Druware's binaries are MIT too. There is no "Commercial support licence" and no "Markedly Commercial Licence" statement any more: the package names the licence `MIT` only, `packaging/Markedly-Commercial-Licence.txt` is gone, and About HiLo says that HiLo and the Markedly and I Have Issues code it includes are MIT.
+- Druware retains its commercial rights: as the copyright holder it may still sell commercial licences, support, warranty or indemnity terms for HiLo and for its other projects, and the Markedly and I Have Issues `COPYING` files say so. Contributions to HiLo itself are MIT like the rest; contributions to the vendored directories are subject to the "Contributions" rule of their `COPYING`.
+- The repository (`Druware/HiLoDeveloperStudio` on GitHub) is to be made public. That unblocks the HaikuPorts recipe, which is still unverified in haikuporter and needs the checksum of the tag's archive (`docs/releasing.md`, step 12).
+- Not changed: the licences of other people's code stay theirs (md4c, MIT, Martin Mitáš), and the names "HiLo", "I Have Issues" and "Druware" and the icons are not licensed by the MIT text.
+
+## Superseded: the decision of 2026-11-03 and 2026-11-06
+
+The two sections that follow are the record of the earlier decisions, written when they were made; the decision above replaces them.
+
+### The decision of 2026-11-03: commercial for now
 
 On 2026-11-03 Druware Software Designs, the owner of HiLo (then named HaikuCode) and of Markedly, decided that the licence of a distributed binary is "commercial for now". This settles M6 decision D1 (`docs/m6-plan.md`), which had been open since 2026-11-02. Precisely:
 
@@ -63,7 +78,7 @@ Later on 2026-11-03 the owner of Markedly, Druware Software Designs, changed the
 - Run on Haiku (2026-11-04, with 1.0.3-alpha): the tree with this change was built (`make -j4`, 0 warnings) and tested (`make test` 501 of 501), `locales/en.catkeys` regenerated with `make catkeys` was identical to the merged one, and the About text of a scratch build was read by script: "HaikuCode 1.0.3 alpha" and "(MIT or commercial)" (as text, no screenshot). Then the 1.0.3-alpha package was built from the tag (2026-11-04, 08:54 to 08:56 EST) and extracted, and `cmp` showed that its `data/licenses/Markedly Commercial Licence` equals `packaging/Markedly-Commercial-Licence.txt` (the reworded statement) and that its `COPYING-markedly` and `LICENSE-markedly` equal `third_party/markedly/COPYING` and `LICENSE`; `package list` shows the licences `MIT` and `Markedly Commercial Licence`. Not done: that package was not installed (its installation waits for a reboot of the Haiku machine), so the statement file was not seen at its installed place, and the German About text was not looked at (see `docs/releasing.md`, "Where 1.0.3-alpha stands").
 - When the Markedly mainline makes the same change, `third_party/markedly/` can be synced with it and the two entries in "Local edits" of `PROVENANCE.md` removed.
 
-## The decision of 2026-11-06: Commercial support licence now, MIT source once stable
+### The decision of 2026-11-06: Commercial support licence now, MIT source once stable
 
 On 2026-11-06 Druware Software Designs decided how HiLo is licensed and sold, which refines "commercial for now" above. This is the wording the druware.com product page uses (`docs/web/hlds-product.md`). Precisely:
 
@@ -74,13 +89,10 @@ On 2026-11-06 Druware Software Designs decided how HiLo is licensed and sold, wh
 
 ## What the About box and the package say
 
-Nothing HiLo ships claims that the binary is MIT alone or that it is a GPLv3 work:
-
-- About HiLo says that HiLo's own code is distributed under the terms of the MIT License, that the Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial), that the binaries Druware Software Designs distributes include it under the commercial licence, and points at this document. (Up to and including 1.0.2-alpha it says "GPLv3 or commercial" in that place.)
-- The package that `tools/make-package` builds (`packaging/PackageInfo.in`) names the licences `MIT` and `Markedly Commercial Licence` and the copyrights of HiLo's contributors, Druware Software Designs and Martin Mitáš. It installs the statement file at `data/licenses/Markedly Commercial Licence`, and `LICENSE` (HiLo's MIT text), `COPYING-markedly` and `LICENSE-markedly` (Markedly's `COPYING` and its licence text, which are the MIT-or-commercial `COPYING` and the MIT text since the change of 2026-11-03, and the old `COPYING` and the GPLv3 text in the 1.0.2-alpha package and earlier) and `LICENSE-md4c.md` (md4c's notice) under `documentation/packages/hilo` (`documentation/packages/haikucode` for the `haikucode` packages up to 1.0.4 alpha). `package create` checks the licence names: on Haiku on 2026-11-03 a probe package (not one built by `tools/make-package`) was refused with "License 'X' isn't contained in package!" for a name that was neither a licence in `/boot/system/data/licenses` nor a file at `data/licenses/<name>` inside the package, and was accepted once that file was there. That is why the statement file is part of the package. On the same day `tools/make-package --no-build` then produced a package with the statement file in place (see the previous section).
-- The HaikuPorts recipe names `MIT` only. It describes a build from source by someone else, who is bound by the tree's licences, and these are MIT throughout since the change of 2026-11-03 (HiLo, md4c, Markedly's MIT option). It has not been run in haikuporter and is not submitted; it is parked for the reasons above.
-- The repository (`Druware/HaikuCode` on GitHub) is private. The recipe's source archive is the tag's archive on GitHub, so haikuporter cannot fetch it.
-- A package or a GitHub release with the `.hpkg` attached is a distribution of the combined binary. Building and installing a package on your own machine is not distribution; handing it to anyone else is. Druware's own packages stay inside the private repository until the terms of the commercial licence are published. `docs/releasing.md` lists where this falls in a release.
+- About HiLo says that HiLo is distributed under the terms of the MIT License, as is the Markedly and I Have Issues code it includes, and points at this document. (Up to and including 1.0.8-alpha it also said that Druware's binaries include Markedly under a commercial licence; up to 1.0.2-alpha it said "GPLv3 or commercial".)
+- The package that `tools/make-package` builds (`packaging/PackageInfo.in`) names the licence `MIT` and the copyrights of HiLo's contributors, Druware Software Designs and Martin Mitáš. It installs `LICENSE` (HiLo's MIT text), `COPYING-markedly` and `LICENSE-markedly`, `LICENSE-md4c.md`, `LICENSE-ihaveissues` and `LICENSE-patchwork` in the documentation directory, so that the notices travel with the binary.
+- The HaikuPorts recipe names `MIT`. It has not been run in haikuporter; its source is the tag's archive on the public repository.
+- A package or a GitHub release with the `.hpkg` attached may be distributed by anyone under the MIT terms, with the notices kept. `docs/releasing.md` lists where this falls in a release.
 
 ## Provenance and keeping it honest
 

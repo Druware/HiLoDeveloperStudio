@@ -13,13 +13,16 @@
 #include "CatkeysTest.h"
 #include "ChatCompletionsTest.h"
 #include "ChatEndpointTest.h"
+#include "ChatInstructionsTest.h"
 #include "ChatModeTest.h"
 #include "ChatProtocolTest.h"
 #include "ChatReadAccessTest.h"
 #include "ChatSessionTest.h"
+#include "ChatSkillsTest.h"
 #include "ChatToolsTest.h"
 #include "ChatTransportTest.h"
 #include "CompareCommandsTest.h"
+#include "CompilationDatabaseTest.h"
 #include "DebugSessionTest.h"
 #include "DebuggerIntegrationTest.h"
 #include "DiagnosticParserTest.h"
@@ -38,7 +41,14 @@
 #include "JsonTest.h"
 #include "KeyBindingsTest.h"
 #include "KeyStoreIdentifiersTest.h"
+#include "LanguageServerCatalogTest.h"
+#include "LanguageServerPoolTest.h"
 #include "LineDiffTest.h"
+#include "LspClientTest.h"
+#include "LspFramingTest.h"
+#include "LspProtocolTest.h"
+#include "LspSemanticTokensTest.h"
+#include "LspSessionTest.h"
 #include "MakefileGeneratorTest.h"
 #include "MarkedlyAdapterTest.h"
 #include "MarkedlyCanonicalTextTest.h"
@@ -78,13 +88,16 @@ addonTestFunc()
 	suite->addTest(CatkeysTest::suite());
 	suite->addTest(ChatCompletionsTest::suite());
 	suite->addTest(ChatEndpointTest::suite());
+	suite->addTest(ChatInstructionsTest::suite());
 	suite->addTest(ChatModeTest::suite());
 	suite->addTest(ChatProtocolTest::suite());
 	suite->addTest(ChatReadAccessTest::suite());
 	suite->addTest(ChatSessionTest::suite());
+	suite->addTest(ChatSkillsTest::suite());
 	suite->addTest(ChatToolsTest::suite());
 	suite->addTest(ChatTransportTest::suite());
 	suite->addTest(CompareCommandsTest::suite());
+	suite->addTest(CompilationDatabaseTest::suite());
 	suite->addTest(DebugSessionTest::suite());
 	suite->addTest(DebuggerIntegrationTest::suite());
 	suite->addTest(DiagnosticParserTest::suite());
@@ -103,7 +116,14 @@ addonTestFunc()
 	suite->addTest(JsonTest::suite());
 	suite->addTest(KeyBindingsTest::suite());
 	suite->addTest(KeyStoreIdentifiersTest::suite());
+	suite->addTest(LanguageServerCatalogTest::suite());
+	suite->addTest(LanguageServerPoolTest::suite());
 	suite->addTest(LineDiffTest::suite());
+	suite->addTest(LspClientTest::suite());
+	suite->addTest(LspFramingTest::suite());
+	suite->addTest(LspProtocolTest::suite());
+	suite->addTest(LspSemanticTokensTest::suite());
+	suite->addTest(LspSessionTest::suite());
 	suite->addTest(MakefileGeneratorTest::suite());
 	suite->addTest(MarkedlyAdapterTest::suite());
 	suite->addTest(MarkedlyCanonicalTextTest::suite());

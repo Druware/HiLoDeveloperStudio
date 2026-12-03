@@ -31,7 +31,8 @@ static const ToolName kToolNames[] = {
 	{ ChatTool::Build, "build" },
 	{ ChatTool::RunTests, "run_tests" },
 	{ ChatTool::ProposeChange, "propose_change" },
-	{ ChatTool::RunCommand, "run_command" }
+	{ ChatTool::RunCommand, "run_command" },
+	{ ChatTool::UseSkill, "use_skill" }
 };
 
 
@@ -124,6 +125,14 @@ static const char* kRunCommandDescription =
 	"says when the user denied it. Prefer read_file, search_project, build "
 	"and run_tests where they do the job, and do not run commands that "
 	"wait for input or run for ever.";
+
+static const char* kUseSkillDescription =
+	"Returns the instructions of one of the skills the user gave you, "
+	"which the system prompt lists with their descriptions, and the files "
+	"of the skill's directory. Call it before you start on a request that "
+	"fits a skill's description, then follow the instructions; read the "
+	"files they refer to with read_file when you need them. It changes "
+	"nothing and runs in every mode.";
 
 
 static JsonValue
@@ -240,6 +249,16 @@ RunCommandSchema()
 
 
 static JsonValue
+UseSkillSchema()
+{
+	JsonValue properties = JsonValue::Object();
+	properties.Set("name", Property("string",
+		"The skill's name, as the system prompt lists it."));
+	return ObjectSchema(properties, { "name" });
+}
+
+
+static JsonValue
 ProposeChangeSchema()
 {
 	JsonValue editProperties = JsonValue::Object();
@@ -290,7 +309,7 @@ ChatToolName(ChatTool tool)
 
 
 JsonValue
-ChatToolDefinitions()
+ChatToolDefinitions(bool skills)
 {
 	JsonValue tools = JsonValue::Array();
 	tools.Append(ToolDefinition(ChatTool::ListFiles, kListFilesDescription,
@@ -311,6 +330,10 @@ ChatToolDefinitions()
 		kProposeChangeDescription, ProposeChangeSchema()));
 	tools.Append(ToolDefinition(ChatTool::RunCommand,
 		kRunCommandDescription, RunCommandSchema()));
+	if (skills) {
+		tools.Append(ToolDefinition(ChatTool::UseSkill,
+			kUseSkillDescription, UseSkillSchema()));
+	}
 	return tools;
 }
 
@@ -391,6 +414,8 @@ MemberRules(ChatTool tool)
 				{ "command", MemberKind::Strings, true },
 				{ "timeout_seconds", MemberKind::Integer, false }
 			};
+		case ChatTool::UseSkill:
+			return { { "name", MemberKind::String, true } };
 		default:
 			return {};
 	}

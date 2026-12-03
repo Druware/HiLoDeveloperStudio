@@ -64,6 +64,8 @@ static const char* const kFieldEditorHighlightCurrentLine
 	= "editor_highlight_current_line";
 static const char* const kFieldKeyBindings = "key_bindings";
 	// HiLo::KeyMapToText() with only the changes.
+static const char* const kFieldLanguageServers = "language_servers";
+	// HiLo::LanguageServerCommandsText().
 
 
 // The int32 field when it holds a known layout.
@@ -234,6 +236,7 @@ Settings::Load()
 		fChatMode);
 	fEditorPreferences = EditorPreferencesFrom(archive);
 	fKeyBindings = archive.GetString(kFieldKeyBindings, "");
+	fLanguageServers = archive.GetString(kFieldLanguageServers, "");
 	return B_OK;
 }
 
@@ -325,6 +328,8 @@ Settings::Save() const
 		status = AddEditorPreferences(archive, fEditorPreferences);
 	if (status == B_OK)
 		status = archive.AddString(kFieldKeyBindings, fKeyBindings);
+	if (status == B_OK)
+		status = archive.AddString(kFieldLanguageServers, fLanguageServers);
 	if (status != B_OK)
 		return status;
 
@@ -647,6 +652,22 @@ Settings::SetKeyBindings(const HiLo::KeyMap& map)
 {
 	BAutolock lock(fLock);
 	fKeyBindings = HiLo::KeyMapToText(map, true).c_str();
+}
+
+
+BString
+Settings::LanguageServers() const
+{
+	BAutolock lock(fLock);
+	return fLanguageServers;
+}
+
+
+void
+Settings::SetLanguageServers(const char* commands)
+{
+	BAutolock lock(fLock);
+	fLanguageServers = commands != NULL ? commands : "";
 }
 
 

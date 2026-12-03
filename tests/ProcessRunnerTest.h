@@ -30,6 +30,8 @@ public:
 			void				TestInterrupt();
 			void				TestInterruptChild();
 			void				TestChildResetsIgnoredSignals();
+			void				TestSeparatesStderr();
+			void				TestRawOutputAndInput();
 
 	static	CppUnit::Test*		suite();
 };

@@ -379,6 +379,12 @@ EditorAreaView::DocumentAt(int32 index) const
 void
 EditorAreaView::CloseDocument(DocumentView* document)
 {
+	if (document != NULL && document->CurrentPath() != NULL
+		&& Window() != NULL) {
+		BMessage closed(kMsgDocumentClosed);
+		closed.AddString("path", document->CurrentPath());
+		Window()->PostMessage(&closed);
+	}
 	_CloseTabOf(document);
 }
 

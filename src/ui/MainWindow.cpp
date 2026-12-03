@@ -24,6 +24,7 @@
 #include <MenuItem.h>
 #include <MessageRunner.h>
 #include <MimeType.h>
+#include <PopUpMenu.h>
 #include <Node.h>
 #include <NodeInfo.h>
 #include <Path.h>
@@ -31,6 +32,7 @@
 #include <Screen.h>
 #include <SplitView.h>
 #include <new>
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -52,6 +54,7 @@
 #include "InspectorView.h"
 #include "IssueItem.h"
 #include "IssuesNavigatorView.h"
+#include "LanguageServers.h"
 #include "Messages.h"
 #include "NamePromptWindow.h"
 #include "NavigatorView.h"
@@ -185,15 +188,6 @@ CollectCommandLabels(BMenu* menu, const BString& group,
 		label.label = item->Label();
 		labels.push_back(label);
 	}
-}
-
-
-static void
-AddDisabledItem(BMenu* menu, const char* label, char shortcut = 0)
-{
-	BMenuItem* item = new (std::nothrow) BMenuItem(label, NULL, shortcut);
-	item->SetEnabled(false);
-	menu->AddItem(item);
 }
 
 
@@ -353,6 +347,7 @@ MainWindow::MainWindow(Settings* settings, int32 windowIndex)
 	fStopRequested(false),
 	fStopTimer(NULL),
 	fTestsRunning(false),
+	fLanguageServers(NULL),
 	fDebugRunner(NULL),
 	fDebugging(false),
 	fDebugStoppedOnce(false),
@@ -430,6 +425,9 @@ MainWindow::MainWindow(Settings* settings, int32 windowIndex)
 
 	fBuildRunner = new (std::nothrow) BuildRunner(BMessenger(this));
 	fDebugRunner = new (std::nothrow) BuildRunner(BMessenger(this));
+	fLanguageServers = new LanguageServers(BMessenger(this), "");
+	fLanguageServers->SetCommands(HiLo::ParseLanguageServerCommands(
+		fSettings->LanguageServers().String()));
 
 	if (fBreakpoints.Load(fSettings->Breakpoints()) != B_OK)
 		_Log(B_TRANSLATE("Could not read the saved breakpoints."));
@@ -439,6 +437,9 @@ MainWindow::MainWindow(Settings* settings, int32 windowIndex)
 
 MainWindow::~MainWindow()
 {
+	// Shuts the servers down while their messages can still reach the
+	// window.
+	delete fLanguageServers;
 	delete fStopTimer;
 	delete fDebugStopTimer;
 	delete fQuickReferenceTimer;
@@ -682,6 +683,55 @@ MainWindow::MessageReceived(BMessage* message)
 
 		case kMsgDocumentModified:
 			fEditor->UpdateTabLabels();
+			break;
+
+		case kMsgDocumentLoaded:
+		case kMsgDocumentEdited:
+		case kMsgDocumentSaved:
+		case kMsgDocumentClosed:
+		case kMsgLanguageServerState:
+		case kMsgLanguageServerDiagnostics:
+		case kMsgLanguageServerTokens:
+			_LanguageServerMessage(message);
+			break;
+
+		case kMsgJumpToDefinition:
+			_AskLanguageServer(kMsgLanguageServerDefinition);
+			break;
+
+		case kMsgComplete:
+			_AskLanguageServer(kMsgLanguageServerCompletion);
+			break;
+
+		case kMsgLanguageServerHover:
+		{
+			// Only for the name the caret is still on.
+			DocumentView* document = fEditor->CurrentDocument();
+			int32 start;
+			int32 end;
+			if (document == NULL || document->CurrentPath() == NULL
+				|| strcmp(document->CurrentPath(),
+					message->GetString("path", "")) != 0) {
+				break;
+			}
+			document->TextView()->GetSelection(&start, &end);
+			if (start == message->GetInt32("offset", -1)) {
+				fInspector->SetServerReference(
+					message->GetString("markdown", ""));
+			}
+			break;
+		}
+
+		case kMsgLanguageServerDefinition:
+			_ShowDefinition(message);
+			break;
+
+		case kMsgLanguageServerCompletion:
+			_ShowCompletions(message);
+			break;
+
+		case kMsgInsertCompletion:
+			_InsertCompletion(message);
 			break;
 
 		case kMsgJumpToSymbol:
@@ -1151,6 +1201,23 @@ MainWindow::MessageReceived(BMessage* message)
 			_ApplyKeyBindings();
 			break;
 
+		case kMsgLanguageServerSettingsChanged:
+		{
+			const char* commands = message->GetString("commands", "");
+			if (fSettings->LanguageServers() == commands)
+				break;
+			fSettings->SetLanguageServers(commands);
+			_ApplyLanguageServerSettings();
+			BMessage applied(kMsgLanguageServerSettingsApplied);
+			applied.AddMessenger("window", BMessenger(this));
+			be_app_messenger.SendMessage(&applied);
+			break;
+		}
+
+		case kMsgLanguageServerSettingsApplied:
+			_ApplyLanguageServerSettings();
+			break;
+
 		case kMsgChatSettingsChanged:
 			_ChatSettingsChanged(message);
 			_AnnounceChatSettings();
@@ -1264,6 +1331,10 @@ MainWindow::MenusBeginning()
 	fDebugStopItem->SetEnabled(fDebugging);
 	fToggleBreakpointItem->SetEnabled(document != NULL
 		&& document->CurrentPath() != NULL && !document->IsReadOnly());
+	fCompleteItem->SetEnabled(document != NULL
+		&& document->CurrentPath() != NULL && !document->IsReadOnly());
+	fJumpToDefinitionItem->SetEnabled(document != NULL
+		&& document->CurrentPath() != NULL);
 
 	const int32 visibleNavigator = fNavigator->VisibleNavigator();
 	for (int32 i = 0; i < fNavigatorsMenu->CountItems(); i++)
@@ -1426,6 +1497,10 @@ MainWindow::_BuildMenuBar()
 	// A NULL handler targets the window's preferred handler, which is the
 	// focus view.
 	menu->SetTargetForItems(BMessenger(NULL, this));
+	menu->AddSeparatorItem();
+	// For the window, which asks the document's language server.
+	fCompleteItem = AddCommandItem(menu, "edit.complete",
+		B_TRANSLATE("Complete"), kMsgComplete);
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("View"));
@@ -1503,7 +1578,8 @@ MainWindow::_BuildMenuBar()
 	menuBar->AddItem(fFindMenu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Navigate"));
-	AddDisabledItem(menu, B_TRANSLATE("Jump to Definition"));
+	fJumpToDefinitionItem = AddCommandItem(menu, "navigate.jumpToDefinition",
+		B_TRANSLATE("Jump to Definition"), kMsgJumpToDefinition);
 	menuBar->AddItem(menu);
 
 	menu = new (std::nothrow) BMenu(B_TRANSLATE("Product"));
@@ -1838,6 +1914,8 @@ MainWindow::_UpdateQuickReference()
 	fInspector->SetQuickReference(reference,
 		fNavigator->SymbolsNavigator()->Symbols(),
 		fHasProject ? fProject.directory : std::string(), documents);
+	if (!reference.name.empty())
+		_AskLanguageServer(kMsgLanguageServerHover);
 }
 
 
@@ -2478,6 +2556,7 @@ MainWindow::_CloseProject()
 	fProjectFilePath = "";
 	fProjectStamp = HiLo::FileStamp();
 	fActiveScheme = "";
+	_UpdateLanguageServers();
 	fBreakpoints.SetProject("");
 	if (fBreakpoints.Load(fSettings->Breakpoints()) != B_OK)
 		_Log(B_TRANSLATE("Could not read the saved breakpoints."));
@@ -4044,6 +4123,8 @@ MainWindow::_SelectScheme(const char* name)
 	fToolBar->SetActiveScheme(fActiveScheme.String(), stored);
 	MarkActiveScheme(fSchemeMenu, fActiveScheme.String(), stored);
 	fSettings->SetLastScheme(fActiveScheme.String());
+	// Opening, reloading or saving the project comes here too.
+	_UpdateLanguageServers();
 }
 
 
@@ -4454,6 +4535,303 @@ MainWindow::_UpdateAnnotations()
 }
 
 
+// The language servers follow the project and the active scheme's build
+// configuration (for compile_commands.json); the documents open before the
+// project was are sent once it is, and with resend again to servers that
+// were just restarted.
+void
+MainWindow::_UpdateLanguageServers(bool resend)
+{
+	HiLo::Scheme scheme;
+	const std::string configuration = fHasProject && _ActiveScheme(scheme)
+		? scheme.ConfigurationName(HiLo::SchemeAction::Build)
+		: std::string();
+	std::string error;
+	const bool changed = fLanguageServers->SetProject(
+		fHasProject ? &fProject : NULL, configuration, error);
+	_LogLanguageServer(error);
+	if ((!changed && !resend) || !fHasProject)
+		return;
+
+	for (int32 i = 0; i < fEditor->CountDocuments(); i++) {
+		std::string message;
+		fLanguageServers->DocumentLoaded(fEditor->DocumentAt(i), message);
+		_LogLanguageServer(message);
+	}
+}
+
+
+// The documents' loads, edits, saves and closes go to the language servers;
+// what they find becomes issues of their own and colours in the editor.
+void
+MainWindow::_LanguageServerMessage(BMessage* message)
+{
+	const char* path = message->GetString("path", "");
+	DocumentView* document = path[0] != '\0'
+		? fEditor->DocumentForPath(path) : NULL;
+	std::string text;
+	switch (message->what) {
+		case kMsgDocumentLoaded:
+			fLanguageServers->DocumentLoaded(document, text);
+			break;
+
+		case kMsgDocumentEdited:
+			fLanguageServers->DocumentEdited(document, text);
+			break;
+
+		case kMsgDocumentSaved:
+			fLanguageServers->DocumentSaved(document);
+			break;
+
+		case kMsgDocumentClosed:
+			fLanguageServers->DocumentClosed(path);
+			fNavigator->IssuesNavigator()->RemoveIssues(true, path);
+			break;
+
+		case kMsgLanguageServerState:
+		{
+			const char* server = message->GetString("server", "");
+			const HiLo::LspSession::State state = (HiLo::LspSession::State)
+				message->GetInt32("state", 0);
+			if (state == HiLo::LspSession::State::Ready) {
+				BString line(B_TRANSLATE(
+					"The language server %server% is running."));
+				line.ReplaceFirst("%server%", server);
+				_Log(line.String());
+				fLanguageServers->ServerReady(server);
+			} else if (state == HiLo::LspSession::State::Failed) {
+				BString line(B_TRANSLATE(
+					"The language server %server% stopped: %reason%"));
+				line.ReplaceFirst("%server%", server);
+				line.ReplaceFirst("%reason%",
+					message->GetString("reason", ""));
+				_Log(line.String());
+			}
+			break;
+		}
+
+		case kMsgLanguageServerDiagnostics:
+		{
+			BString file;
+			std::vector<HiLo::Diagnostic> diagnostics;
+			if (!fLanguageServers->ReadDiagnostics(message, file, diagnostics))
+				break;
+			IssuesNavigatorView* issues = fNavigator->IssuesNavigator();
+			issues->RemoveIssues(true, file.String());
+			for (const HiLo::Diagnostic& diagnostic : diagnostics) {
+				issues->AddIssue(new (std::nothrow) IssueItem(
+					diagnostic.file.c_str(), diagnostic.line, diagnostic.column,
+					diagnostic.severity, diagnostic.message.c_str(), true));
+			}
+			_UpdateAnnotations();
+			break;
+		}
+
+		case kMsgLanguageServerTokens:
+		{
+			std::vector<HiLo::Token> tokens;
+			if (fLanguageServers->ReadTokens(message, document, tokens))
+				document->TextView()->SetSemanticTokens(tokens);
+			break;
+		}
+	}
+	_LogLanguageServer(text);
+}
+
+
+void
+MainWindow::_LogLanguageServer(const std::string& message)
+{
+	if (message.empty())
+		return;
+	BString line(B_TRANSLATE("Language server: %message%"));
+	line.ReplaceFirst("%message%", message.c_str());
+	_Log(line.String());
+}
+
+
+// The servers chosen in the settings; a change stops the running ones and
+// sends the open documents to the new ones.
+void
+MainWindow::_ApplyLanguageServerSettings()
+{
+	if (fLanguageServers->SetCommands(HiLo::ParseLanguageServerCommands(
+			fSettings->LanguageServers().String()))) {
+		_UpdateLanguageServers(true);
+	}
+}
+
+
+// Asks the current document's language server about the caret (what as
+// for LanguageServers::Ask()). Without a server that answers, Jump to
+// Definition looks the name up in the Symbols navigator's index.
+void
+MainWindow::_AskLanguageServer(uint32 what)
+{
+	DocumentView* document = fEditor->CurrentDocument();
+	if (document == NULL || document->CurrentPath() == NULL)
+		return;
+	const SourceTextView* view = document->TextView();
+	int32 start;
+	int32 end;
+	view->GetSelection(&start, &end);
+	std::string message;
+	const bool asked = fLanguageServers->Ask(document, start, what, message);
+	_LogLanguageServer(message);
+	if (asked)
+		return;
+
+	if (what == kMsgLanguageServerDefinition) {
+		_JumpToSymbol(HiLo::ReferenceAt(
+			std::string(view->Text(), view->TextLength()), start));
+	} else if (what == kMsgLanguageServerCompletion)
+		_Log(B_TRANSLATE("No language server completes this file."));
+}
+
+
+// The first place the server gave, its name selected; else the Symbols
+// navigator's.
+void
+MainWindow::_ShowDefinition(const BMessage* message)
+{
+	const char* file;
+	if (message->FindString("file", &file) != B_OK) {
+		DocumentView* document
+			= fEditor->DocumentForPath(message->GetString("path", ""));
+		if (document == NULL)
+			return;
+		const SourceTextView* view = document->TextView();
+		_JumpToSymbol(HiLo::ReferenceAt(
+			std::string(view->Text(), view->TextLength()),
+			message->GetInt32("offset", 0)));
+		return;
+	}
+
+	const HiLo::LspPosition position = { message->GetInt32("line", 0),
+		message->GetInt32("character", 0) };
+	BMessage open(kMsgOpenFileAtLine);
+	open.AddString("path", file);
+	open.AddInt32("line", position.line + 1);
+	_OpenFileAtLine(&open);
+
+	DocumentView* document = fEditor->DocumentForPath(file);
+	if (document == NULL)
+		return;
+	const SourceTextView* view = document->TextView();
+	const std::string text(view->Text(), view->TextLength());
+	const int32 offset = HiLo::LspOffsetFromPosition(text, position,
+		(HiLo::LspPositionEncoding)message->GetInt32("encoding",
+			(int32)HiLo::LspPositionEncoding::Utf16));
+	int32 length = 0;
+	while (offset + length < (int32)text.size()
+		&& (isalnum((unsigned char)text[offset + length])
+			|| text[offset + length] == '_')) {
+		length++;
+	}
+	document->SelectRange(position.line + 1,
+		offset - view->OffsetOfLine(position.line + 1), length);
+}
+
+
+// The project's symbol of that name, preferably in the scope written
+// before it; the Console says when there is none.
+void
+MainWindow::_JumpToSymbol(const HiLo::SymbolReference& reference)
+{
+	if (reference.name.empty())
+		return;
+	const std::vector<HiLo::IndexedSymbol>& symbols
+		= fNavigator->SymbolsNavigator()->Symbols();
+	const HiLo::IndexedSymbol* found = NULL;
+	for (const HiLo::IndexedSymbol& symbol : symbols) {
+		if (symbol.name == reference.name && (found == NULL
+				|| (symbol.scope == reference.qualifier
+					&& found->scope != reference.qualifier))) {
+			found = &symbol;
+		}
+	}
+	if (found == NULL || !fHasProject) {
+		BString line(B_TRANSLATE("No definition of %name% was found."));
+		line.ReplaceFirst("%name%", reference.name.c_str());
+		_Log(line.String());
+		return;
+	}
+
+	BMessage open(kMsgOpenFileAtLine);
+	open.AddString("path", (fProject.directory + "/" + found->path).c_str());
+	open.AddInt32("line", found->line);
+	_OpenFileAtLine(&open);
+}
+
+
+// The server's completions in a menu under the caret; the one chosen
+// comes back as kMsgInsertCompletion.
+void
+MainWindow::_ShowCompletions(const BMessage* message)
+{
+	DocumentView* document = fEditor->CurrentDocument();
+	std::vector<LanguageServers::Completion> completions;
+	if (!fLanguageServers->ReadCompletions(message, document, completions))
+		return;
+	if (completions.empty()) {
+		_Log(B_TRANSLATE("No completions."));
+		return;
+	}
+
+	BPopUpMenu* menu = new (std::nothrow) BPopUpMenu("completions", false,
+		false);
+	if (menu == NULL)
+		return;
+	// shortcut: the first 50 in the server's order and no filtering while
+	// the menu is open; a list that narrows as you type would replace it.
+	const size_t kMaxCompletions = 50;
+	for (size_t i = 0; i < completions.size() && i < kMaxCompletions; i++) {
+		BMessage* insert = new (std::nothrow) BMessage(kMsgInsertCompletion);
+		insert->AddString("path", document->CurrentPath());
+		insert->AddInt32("start", completions[i].start);
+		insert->AddInt32("end", completions[i].end);
+		insert->AddString("text", completions[i].text);
+		menu->AddItem(new (std::nothrow) BMenuItem(
+			completions[i].label.String(), insert));
+	}
+	menu->SetTargetForItems(this);
+	menu->SetAsyncAutoDestruct(true);
+
+	SourceTextView* view = document->TextView();
+	int32 start;
+	int32 end;
+	view->GetSelection(&start, &end);
+	float height;
+	BPoint where = view->PointAt(start, &height);
+	where.y += height;
+	menu->Go(view->ConvertToScreen(where), true, false, true);
+}
+
+
+// Replaces the range with the completion, if the document still has it.
+void
+MainWindow::_InsertCompletion(const BMessage* message)
+{
+	DocumentView* document
+		= fEditor->DocumentForPath(message->GetString("path", ""));
+	if (document == NULL || document->IsReadOnly())
+		return;
+	SourceTextView* view = document->TextView();
+	const int32 start = message->GetInt32("start", -1);
+	const int32 end = message->GetInt32("end", -1);
+	const char* text = message->GetString("text", "");
+	if (start < 0 || end < start || end > view->TextLength())
+		return;
+
+	// shortcut: not undoable, as Replace All is not; an undoable edit would
+	// need BTextView's undo buffer, which only typing, cut and paste fill.
+	view->Delete(start, end);
+	view->Insert(start, text, strlen(text));
+	view->Select(start + strlen(text), start + strlen(text));
+	view->ScrollToSelection();
+}
+
+
 // Whether a build, run or test can start now; reason says why not.
 bool
 MainWindow::_CanStartAction(BString& reason) const
@@ -4537,10 +4915,11 @@ MainWindow::_StartSchemeBuild(const HiLo::Scheme& scheme,
 		error = strerror(B_NO_MEMORY);
 	else if (planner.Plan(fProject, scheme, schemeAction, fBuildSteps, error,
 			buildAction)) {
-		// Once for the whole build, so that a dependency's issues stay.
+		// Once for the whole build, so that a dependency's issues stay. The
+		// language servers' issues are about the open files and stay.
 		if (build) {
-			fNavigator->IssuesNavigator()->Clear();
-			fEditor->ClearAnnotations();
+			fNavigator->IssuesNavigator()->RemoveIssues(false);
+			_UpdateAnnotations();
 			fErrorCount = 0;
 			fWarningCount = 0;
 		}
@@ -5117,7 +5496,7 @@ MainWindow::BuildIssues()
 	IssuesNavigatorView* issues = fNavigator->IssuesNavigator();
 	for (int32 i = 0; i < issues->CountIssues(); i++) {
 		IssueItem* issue = issues->IssueAt(i);
-		if (issue == NULL)
+		if (issue == NULL || issue->IsFromLanguageServer())
 			continue;
 
 		HiLo::Diagnostic diagnostic;
@@ -5659,7 +6038,7 @@ MainWindow::_ShowSettingsWindow()
 		BMessenger(this), Frame(), fSettings->EditorPreferences(), fKeyMap,
 		commands, fSettings->ChatModel().String(),
 		fSettings->ChatEndpointId().String(), fSettings->ChatEndpoints(),
-		source, environmentKey);
+		source, environmentKey, fSettings->LanguageServers().String());
 	if (window == NULL) {
 		_Log(B_TRANSLATE("Could not create the Settings window."));
 		return;

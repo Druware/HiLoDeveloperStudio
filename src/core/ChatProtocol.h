@@ -79,11 +79,13 @@ struct ChatMessage {
 // A model the chat offers. The label is the product name, which is not
 // translated. fallbacks says whether the model takes the server-side
 // "fallbacks" parameter, with which the API answers a declined request
-// with another model.
+// with another model. contextTokens is the model's context window, the
+// most tokens a request may hold with its reply.
 struct ChatModelInfo {
 	const char*		id;
 	const char*		label;
 	bool			fallbacks;
+	int64_t			contextTokens;
 };
 
 
@@ -92,6 +94,8 @@ const std::vector<ChatModelInfo>& ChatModels();
 extern const char* const kDefaultChatModel;
 // False for a model that is not in ChatModels().
 bool			ChatModelSupportsFallbacks(const std::string& model);
+// The context window of a model of ChatModels(); 0 for another model.
+int64_t			ChatModelContextTokens(const std::string& model);
 
 
 struct ChatRequestOptions {

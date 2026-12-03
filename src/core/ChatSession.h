@@ -7,6 +7,7 @@
 
 
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <string>
 #include <vector>
@@ -17,6 +18,23 @@
 
 
 namespace HiLo {
+
+
+// The largest size of the conversation, in tokens, from which it is
+// compacted at the end of a turn, and the limit when the model's context
+// window is not known.
+static const int64_t kCompactionTokens = 400000;
+
+
+// The size from which a conversation with a model of that context window
+// is compacted, when its replies may take up to maxReplyTokens (0 when
+// that is not known): three quarters of what the window leaves for the
+// conversation besides a reply, so that a turn's tool calls have room to
+// grow, but at most kCompactionTokens. The room is at least half the
+// window, for a reply limit that would leave less. kCompactionTokens for a
+// window of 0.
+int64_t			ChatCompactionLimit(int64_t contextTokens,
+					int64_t maxReplyTokens);
 
 
 // A tool_use block of the last assistant message that waits for its
@@ -157,6 +175,59 @@ public:
 			// sent.
 			bool				NeedsRequest() const;
 
+			// Notes the usage of the last completed reply, which tells how
+			// large the conversation is: for the Messages API the input,
+			// cache read, cache creation and output tokens, for Chat
+			// Completions (completions true, where the prompt tokens hold
+			// the cached ones) the prompt and completion tokens.
+			void				SetUsage(const ChatUsage& usage,
+									bool completions);
+			// The size of the conversation in tokens: the last usage, or,
+			// when there is none (no reply since the conversation started,
+			// was opened or compacted, or a server that sends no usage), an
+			// estimate of a byte in four of the next request.
+			int64_t				ContextTokens() const;
+
+			// Compaction replaces the messages sent so far by a summary the
+			// model writes of them: later requests send the summary, as a
+			// context block before the first message after it, and the
+			// messages that came since. The transcript and the saved
+			// conversation keep every message.
+			//
+			// Whether the conversation can be compacted now: between turns,
+			// with nothing waiting, when it ends with an assistant message
+			// that came after the last compaction.
+			bool				CanCompact() const;
+			// The size from which ShouldCompact() is true;
+			// kCompactionTokens until set (ChatCompactionLimit()). Like the
+			// model it stays for the conversation, Clear() included.
+			void				SetCompactionLimit(int64_t tokens);
+			int64_t				CompactionLimit() const;
+			// CanCompact() and ContextTokens() reached CompactionLimit().
+			bool				ShouldCompact() const;
+			// The body of the request that asks for the summary: the next
+			// request's, with a user message after the messages that asks
+			// for a summary of the conversation, including an earlier
+			// summary, and for no tool call. The tools stay, so that the
+			// prompt cache holds.
+			std::string			BuildCompactionRequest() const;
+			std::string			BuildCompactionCompletionsRequest(
+									const ChatEndpoint& endpoint) const;
+			// Compacts the conversation with the reply to the compaction
+			// request, whose text blocks are the summary; its tool calls
+			// are ignored. Every message so far is compacted, the usage is
+			// forgotten and the next context is added again, as the one
+			// sent before is compacted. False, with the conversation
+			// unchanged and the reason in error, when CanCompact() is false
+			// or the reply was cut off, declined or holds no text.
+			bool				Compact(const ChatMessage& reply,
+									std::string& error);
+			// The number of leading messages that are no longer sent, and
+			// the summary sent in their place; 0 and empty before the
+			// first compaction.
+			size_t				CompactedCount() const;
+			const std::string&	Summary() const;
+
 			// What the host did for a tool call, shown in the transcript in
 			// place of the "Calling …" line.
 			void				SetToolNote(const std::string& id,
@@ -170,8 +241,9 @@ public:
 			// The conversation for saving: the model, the endpoint when it
 			// is not the Anthropic one, the messages (with the
 			// stop reasons and the context blocks, which the wire form leaves
-			// out), the transcript's notes and tool notes and the last
-			// context. Calls that still wait are left out, so it is meant
+			// out), the transcript's notes and tool notes, the last
+			// context and, once it was compacted, the number of compacted
+			// messages and the summary (not the usage). Calls that still wait are left out, so it is meant
 			// for the time between turns.
 			JsonValue			ToJson() const;
 			// Restores a conversation that ToJson() made, in place of the
@@ -241,6 +313,8 @@ private:
 
 			void				_AddNote(NoteKind kind,
 									const std::string& text);
+			std::vector<ChatMessage> _WireMessages() const;
+			std::vector<ChatMessage> _CompactionMessages() const;
 			void				_AnswerPendingCalls(
 									const std::string& reason);
 			void				_AppendMessage(std::string& markdown,
@@ -265,6 +339,11 @@ private:
 			std::vector<TranscriptNote> fNotes;
 			std::string			fLastContext;
 			bool				fNeedsRequest;
+			int64_t				fContextTokens;
+				// Of the last usage; 0 when there is none.
+			int64_t				fCompactionLimit;
+			size_t				fCompactedCount;
+			std::string			fSummary;
 };
 
 

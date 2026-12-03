@@ -7,12 +7,8 @@
 # Grammar: docs/develop/packages/BuildingPackages.rst in Haiku's sources.
 #
 # The licence names must be those of /boot/system/data/licenses or of a
-# file under data/licenses in the package; package create checks them. MIT
-# is HiLo Developer Studio's own code and md4c. Markedly Commercial Licence is
-# packaging/Markedly-Commercial-Licence.txt, which tools/make-package
-# installs at data/licenses/Markedly Commercial Licence, because the
-# binaries Druware distributes include the vendored Markedly code under its
-# commercial option (decided 2026-11-03, see docs/licensing.md).
+# file under data/licenses in the package; package create checks them. The
+# whole tree is MIT (decided 2026-12-03, see docs/licensing.md).
 name			hilo
 version			@VERSION@-@REVISION@
 architecture	x86_64
@@ -40,7 +36,6 @@ copyrights {
 }
 licenses {
 	"MIT"
-	"Markedly Commercial Licence"
 }
 provides {
 	hilo = @VERSION@

@@ -56,14 +56,15 @@ IssueLabel(const char* path, int32 line, HiLo::Severity severity,
 
 
 IssueItem::IssueItem(const char* path, int32 line, int32 column,
-	HiLo::Severity severity, const char* message)
+	HiLo::Severity severity, const char* message, bool fromLanguageServer)
 	:
 	BStringItem(IssueLabel(path, line, severity, message).String()),
 	fPath(path),
 	fLine(line),
 	fColumn(column),
 	fSeverity(severity),
-	fMessage(message)
+	fMessage(message),
+	fFromLanguageServer(fromLanguageServer)
 {
 }
 
@@ -100,4 +101,11 @@ const char*
 IssueItem::Message() const
 {
 	return fMessage.String();
+}
+
+
+bool
+IssueItem::IsFromLanguageServer() const
+{
+	return fFromLanguageServer;
 }

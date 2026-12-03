@@ -29,6 +29,7 @@ HiLo itself needs nothing else at run time. The tasks below use other programs, 
 | Build, Run | gcc, g++, make, and for static libraries ar; for applications with resources rc, xres, mimeset | the development tools of Haiku |
 | Debug | gdb | `pkgman install gdb` |
 | Symbols navigator (complete index) | ctags | `pkgman install ctags` |
+| C and C++ colours by meaning, errors as you type | clangd | `pkgman install llvm17_clang` |
 | Source Control navigator | git | `pkgman install git` |
 | Unit-test targets | cppunit | `pkgman install cppunit_devel` |
 | Chat | curl, a network connection and an Anthropic API key (the chat can be tried without a key against a mock server, which needs Python 3.7 or later) | `pkgman install curl` |
@@ -94,6 +95,8 @@ These are HiLo's own bindings, the HiLo preset; View > Settings > Key Bindings c
 | Find in Project | Find | Shift+Cmd+F |
 | Find Next, Find Previous | Find | Cmd+G, Shift+Cmd+G |
 | Use Selection for Find | Find | Cmd+E |
+| Complete the word at the caret | Edit > Complete | Ctrl+Cmd+Space |
+| Jump to Definition | Navigate | Ctrl+Cmd+J |
 | Build (also the toolbar's hammer button) | Product | Cmd+B |
 | Run | Product | Cmd+R |
 | Debug | Product | Opt+Cmd+R |
@@ -109,7 +112,7 @@ These are HiLo's own bindings, the HiLo preset; View > Settings > Key Bindings c
 | Next Tab, Previous Tab | Window | Shift+Cmd+], Shift+Cmd+[ |
 | Minimize | Window | Cmd+M |
 
-The shortcuts Cmd+1 to Cmd+9, Cmd+U, Shift+Cmd+F, Shift+Cmd+P and Opt+Shift+Cmd+P are not yet verified as keystrokes on Haiku; the menu items and the messages they send were exercised, except those of the Chat navigator (Cmd+9, Enter and Shift+Enter in its message field), which were not exercised as keystrokes on Haiku either: the chat was driven there with scripted messages (see "Chat"). Show Changes was exercised on Haiku through its message, but the Opt+Cmd+Return keystroke itself and the label and enabled state of the menu item were not (see "Changes" under Source control). Editor Only, Stop Debugging, Delete All Breakpoints, Project Settings, Close Project, Import Makefile or Jamfile, HiLo Help and the other menu items not listed here have no shortcut. Opening the Find menu with the mouse is not yet verified on Haiku. One menu entry is a placeholder that is disabled in this release: Navigate > Jump to Definition (File > Open Recent was one too, and lists your recent projects and files now; see "Open a project").
+The shortcuts Cmd+1 to Cmd+9, Cmd+U, Shift+Cmd+F, Shift+Cmd+P and Opt+Shift+Cmd+P are not yet verified as keystrokes on Haiku; the menu items and the messages they send were exercised, except those of the Chat navigator (Cmd+9, Enter and Shift+Enter in its message field), which were not exercised as keystrokes on Haiku either: the chat was driven there with scripted messages (see "Chat"). Show Changes was exercised on Haiku through its message, but the Opt+Cmd+Return keystroke itself and the label and enabled state of the menu item were not (see "Changes" under Source control). Editor Only, Stop Debugging, Delete All Breakpoints, Project Settings, Close Project, Import Makefile or Jamfile, HiLo Help and the other menu items not listed here have no shortcut. Opening the Find menu with the mouse is not yet verified on Haiku. Ctrl+Cmd+Space and Ctrl+Cmd+J have not been tried as keystrokes on Haiku.
 
 ### Key bindings
 
@@ -222,6 +225,16 @@ C and C++ files (`.c`, `.cpp`, `.cc`, `.cxx`, `.h`, `.hpp`, `.hh`) have a gutter
 
 Syntax highlighting covers C, C++, `.rdef` resource files (C++ rules plus the resource compiler's keywords), Markdown and JSON. In the light colour scheme comments are grey, `#include` lines brown with the header name red, keywords purple, types teal, strings red and numbers blue. Highlighting follows your edits as you type. A dark palette is chosen when the document background is dark; the editor's dark palette was seen on Haiku once, with the document colours set dark by a test tool, and the rest of a dark desktop (panels, icons) not yet. Other file types are shown without colour.
 
+When clangd is installed (`pkgman install llvm17_clang`), HiLo starts it for the open project's C and C++ files and lays its colours over the built-in ones: function, member and parameter names get colours of their own, and a name is coloured by what it is rather than by how it looks. While you type, the built-in colours fill in; clangd's follow about a quarter of a second after you pause. clangd reads the compiler flags of each file from `build/compile_commands.json`, which HiLo writes from the active scheme's Build configuration. Without clangd the editor looks as before, and the Console gives the install hint once. If clangd stops, HiLo restarts it up to three times and then says why in the Console. Files over 2 MB and read-only files are not sent to it.
+
+With a server running for the file:
+
+- Navigate > Jump to Definition (Ctrl+Cmd+J) opens the place where the name at the caret is defined, or declared when the definition is not in the project, and selects the name. Without a server, or when it knows none, HiLo takes the first symbol of that name in the Symbols navigator; when there is none either, the Console says "No definition of ... was found."
+- Edit > Complete (Ctrl+Cmd+Space) shows the server's completions for the word before the caret in a menu under it, at most 50; choose one with the mouse or the arrow keys and Enter, or Escape to close the menu. The choice replaces the word. It cannot be undone with Edit > Undo.
+- The Quick Reference shows what the server says about the name at the caret under its title (see "The Inspector").
+
+View > Settings > Language Servers sets the command that starts the server of C and C++, Python, JavaScript and TypeScript, or Swift, such as `/opt/llvm/bin/clangd --log=error`. The words are split at spaces; quotes are not understood. An empty field means the server HiLo finds itself. A server you set is used even when it is not installed, and the Console then says it was not found. OK restarts the servers of every window with the new commands.
+
 ![The Find navigator after a search for SetToolTip. The Find field holds SetToolTip, the Replace field is empty, the Match case box is unchecked, and the Find and Replace All buttons are below them. The results are grouped by file, each match as a line number and an excerpt: src/ui/IconButtons.cpp (1) with its match on line 99 selected, src/ui/NavigatorView.cpp (1), src/ui/ProjectEditorView.cpp (2) and third_party/markedly/haiku/src/PreviewView.cpp (3). The status line under the list reads 7 matches in 4 files. The Editor area has four tabs, main.cpp, BuildPlannerTest.cpp, App.h and IconButtons.cpp, and IconButtons.cpp is selected, showing SetToolTip selected on line 99.](screenshots/project-find.png)
 
 ### Editor settings
@@ -279,6 +292,7 @@ Quick Reference shows what HiLo can find out about the name at the editor's care
 - A class member declared `private` or `protected` is flagged as such in bold beside its kind, in the project and in the Haiku headers alike, and comes after the public declarations of the same name, so that the six shown are the public ones when there are that many.
 - A function's parameters are listed as written, with their default values. For a parameter whose type is an enum, the values it takes are listed too (for example the `window_type` of BWindow's constructor).
 - At the end, the lines of the project's Markdown and text files that mention the name as a whole word, with their file and line.
+- With a language server running for the file (see "The text" under Edit), what the server says about the name comes first, under the title: clangd gives its kind, type, value or signature, and its declaration. It shows a moment after the rest.
 
 At most six declarations and eight document lines are shown; the tab says how many more there are. The Quick Reference only reads what is on disk, so a declaration you are still typing shows up once the file is saved and the Symbols navigator has scanned it again. Without ctags the Haiku headers are not indexed.
 
@@ -379,6 +393,8 @@ You do not write a Makefile. HiLo writes one for each target and configuration a
 HiLo reads the compiler, linker and `make` output as it comes. Errors, warnings and notes go to the Issues navigator (Cmd+5). A failed build shows the Issues navigator for you and logs "Build failed (N errors, M warnings)." Selecting an issue opens its file and selects the offending line.
 
 Errors of make's own count too. When a source file of the target is missing, make stops with "No rule to make target '...', needed by '...'.  Stop.", which names no file of yours, so the Issues navigator lists it as "error: No rule to make target ..." and selecting it opens nothing; an error that names a makefile and a line, such as "Makefile:12: *** missing separator.  Stop.", is listed with them. The line that make adds after a failed command, such as `make: *** [Makefile:20: objects/main.o] Error 1`, is not counted, because the command's own error is listed already; nor is "Waiting for unfinished jobs". On Haiku, a project whose `main.cpp` was missing read "Build Failed (1 error)" with the "No rule to make target" error listed, and selecting that issue did nothing (seen again on the merged tree on 2026-11-03: "Build Failed (1 error)" in the activity text, "Build failed (1 error, 0 warnings)." in the Console after make's "No rule to make target" line, and one item "error: No rule to make target ..." that opened nothing and logged nothing when selected). The chat's `build_issues` tool lists such an error without a file as "error: message" too. The linker's "cannot find" line, such as `ld: cannot find -lhelper: No such file or directory` (also for an object or library named by path), counts as one error and is listed the same way, as "error: cannot find -lhelper: No such file or directory", with no file to open; `collect2: error: ld returned 1 exit status` is not counted, on purpose, because it only repeats that the link failed. This is unit test only, on the Mac; it has not been seen on Haiku. A command that fails without a compiler, linker or make error that HiLo recognises (for example a failing `rc` or `xres`) still leaves the activity text at "Build Failed (0 errors)": its output is in the Console.
+
+With clangd installed (see "The text" under Edit), the errors and warnings it finds in an open file show in the Issues navigator and as badges in the editor as you type, without a build; their messages end in `[clangd]`. They are replaced each time clangd checks the file again, removed when you close its tab, and kept when a build starts, which clears only its own issues. The chat's `build_issues` tool lists only the build's issues.
 
 In the editor, a failed build marks each offending line with a red badge holding the message at the end of the line and a red marker in the gutter. The badges stay attached to their lines as you edit, and they are cleared when the next build starts. Warnings are drawn the same way in yellow, as the figure shows, and notes in blue (a note has not been seen on Haiku).
 
@@ -833,8 +849,8 @@ HiLo is translated into English and German. It follows the system language: choo
 
 ### Report a problem
 
-Report problems and suggestions at `https://github.com/Druware/HaikuCode/issues` (the repository keeps the name HaikuCode until it is renamed at the next release). The project is not yet public: the repository is private today, so that page can be opened only by people who have been given access. Say which Haiku version you use and what you did, and include the Console text if there is any.
+Report problems and suggestions at `https://github.com/Druware/HiLoDeveloperStudio/issues`. Say which Haiku version you use and what you did, and include the Console text if there is any.
 
 ### Version and licence
 
-Help > About HiLo shows the version you have. HiLo's own code is MIT (`LICENSE`). The Markdown preview uses code from Markedly, a Markdown editor by the same author, which has a licence of its own: MIT or commercial, at the licensee's choice (it was GPLv3 or commercial until 2026-11-03, when the owner changed it in this tree; the About box of the releases up to and including 1.0.2 alpha says "GPLv3 or commercial", and 1.0.3 alpha and later say "MIT or commercial"). Its Markdown parser, md4c, is MIT. A build from the source tree can therefore be distributed under MIT terms alone, by taking Markedly's MIT option. The binaries Druware Software Designs itself distributes include the Markedly code under Markedly's commercial licence (decided on 2026-11-03, for now; its terms are not yet published). `docs/licensing.md` has the details and lists which licence covers which part of the tree and what follows from that. Nothing in this guide is legal advice.
+Help > About HiLo shows the version you have. HiLo is MIT (`LICENSE`), and so is the code it includes from Markedly, I Have Issues and PatchWork (all by Druware Software Designs, who keep the right to license that code commercially as well) and md4c, the Markdown parser. You may build, use, change and distribute it under those terms with the notices kept. `docs/licensing.md` lists which licence covers which part of the tree. Nothing in this guide is legal advice.

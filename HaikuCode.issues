@@ -416,6 +416,7 @@
       "assignees" : [
 
       ],
+      "closedAt" : "2026-12-03T21:13:14Z",
       "comments" : [
 
       ],
@@ -437,13 +438,14 @@
       "reported" : "2026-11-05T00:00:00Z",
       "reportedBy" : "",
       "resolution" : "",
-      "status" : "open",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
       "stepsToReproduce" : [
 
       ],
       "title" : "Move Markedly out of the main code and into an 'addon' that works the same, but it loads dynamically, and can be swapped out with a different handler for a markdown file (use the same model for additional currently unsupported file types )",
       "type" : "task",
-      "updatedAt" : "2026-11-30T18:53:39Z",
+      "updatedAt" : "2026-12-03T21:13:14Z",
       "uuid" : "1C350DD5-0087-4803-9884-E48A69362BBB"
     },
     {
@@ -478,7 +480,7 @@
       ],
       "title" : "Find in a file should highlight the found text",
       "type" : "task",
-      "updatedAt" : "2026-11-30T18:52:53Z",
+      "updatedAt" : "2026-12-03T21:19:26Z",
       "uuid" : "2B0CA7CD-16E2-41CC-A621-CB8BBBE7FCDC"
     },
     {
@@ -661,6 +663,7 @@
       "assignees" : [
 
       ],
+      "closedAt" : "2026-12-03T20:59:56Z",
       "comments" : [
 
       ],
@@ -682,13 +685,14 @@
       "reported" : "2026-11-30T00:00:00Z",
       "reportedBy" : "",
       "resolution" : "",
-      "status" : "open",
+      "resolutionKind" : "fixed",
+      "status" : "resolved",
       "stepsToReproduce" : [
 
       ],
       "title" : "Add the LSP engine to the environment per the additional languages doc.",
       "type" : "task",
-      "updatedAt" : "2026-11-30T19:11:13Z",
+      "updatedAt" : "2026-12-03T20:59:56Z",
       "uuid" : "3F5F7464-4086-40BA-AE12-3006495C16A1"
     },
     {

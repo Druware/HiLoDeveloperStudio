@@ -54,6 +54,12 @@ KindName(TokenKind kind)
 			return "Marker";
 		case TokenKind::Key:
 			return "Key";
+		case TokenKind::Function:
+			return "Function";
+		case TokenKind::Member:
+			return "Member";
+		case TokenKind::Parameter:
+			return "Parameter";
 	}
 	return "?";
 }

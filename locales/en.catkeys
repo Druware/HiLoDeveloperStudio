@@ -1,16 +1,17 @@
-1	English	x-vnd.Druware-HiLo	796575713
+1	English	x-vnd.Druware-HiLo	3984695751
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
-No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
+Python:	SettingsWindow		Python:
 Not built yet	TestsNavigatorView		Not built yet
 More headers, one \"Name: value\" per line:	ChatEndpointWindow		More headers, one \"Name: value\" per line:
 Apply	ChatNavigatorView	Button: apply the proposed change	Apply
 Detached HEAD	SourceControlNavigatorView		Detached HEAD
 No project	ChatNavigatorView		No project
 Step Into	MainWindow		Step Into
+Edit Condition…	GutterView		Edit Condition…
 Hide Changes	MainWindow		Hide Changes
-Open a file to see its history.	InspectorView		Open a file to see its history.
 Editor and Preview	MainWindow		Editor and Preview
+Open a file to see its history.	InspectorView		Open a file to see its history.
 Could not fetch the models: %error%	ChatEndpointWindow		Could not fetch the models: %error%
 Stash Changes	SourceControlNavigatorView	git stash push --include-untracked	Stash Changes
 Saved the scheme %name%.	MainWindow		Saved the scheme %name%.
@@ -22,8 +23,11 @@ Stop Debugging	MainWindow		Stop Debugging
 Scanning…	SymbolsNavigatorView		Scanning…
 Working directory:	SchemeEditorWindow		Working directory:
 Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.	ChatNavigatorView		Plan: Claude reads and searches the project and answers with a plan; it cannot build, run the tests or propose changes.
+Language server: %message%	MainWindow		Language server: %message%
 {0, plural, one{# symbol} other{# symbols}}	SymbolsNavigatorView		{0, plural, one{# symbol} other{# symbols}}
+Compare Files: left file	MainWindow		Compare Files: left file
 Delete Scheme	MainWindow		Delete Scheme
+Add Conditional Breakpoint…	GutterView		Add Conditional Breakpoint…
 Change to %path% (+%added% −%removed%): applied automatically	ChatNavigatorView		Change to %path% (+%added% −%removed%): applied automatically
 Could not write \"%path%\": %error%	MainWindow		Could not write \"%path%\": %error%
 This scheme is made automatically for its target; OK saves it to the project file.	SchemeEditorWindow		This scheme is made automatically for its target; OK saves it to the project file.
@@ -36,18 +40,24 @@ Build Succeeded	MainWindow		Build Succeeded
 Paused at %file%:%line%	MainWindow		Paused at %file%:%line%
 Type	ProjectEditorView		Type
 Previous	FindBar		Previous
+No open issues	IssuesEditorView		No open issues
+Import Key Bindings	KeyBindingsView		Import Key Bindings
 Find:	FindNavigatorView		Find:
-Keep Mine	DocumentView		Keep Mine
 Reload	MainWindow		Reload
+Keep Mine	DocumentView		Keep Mine
 Base URL:	ChatEndpointWindow		Base URL:
 Untitled conversation	ChatNavigatorView		Untitled conversation
 Model: %model%	ChatNavigatorView	Chat: the line above the transcript; %model% is the model and its provider, such as \"Claude Opus 5.5 — Anthropic\"	Model: %model%
 Navigate	MainWindow		Navigate
 {0, plural, one{# warning} other{# warnings}}	MainWindow		{0, plural, one{# warning} other{# warnings}}
+Could not compare the files: %error%	MainWindow		Could not compare the files: %error%
+Chosen in View > Settings… > Chat; a conversation keeps the model it started with.	ChatNavigatorView		Chosen in View > Settings… > Chat; a conversation keeps the model it started with.
 Variables	DebugAreaView		Variables
 OK	NamePromptWindow		OK
 Could not run \"%path%\": %error%	MainWindow		Could not run \"%path%\": %error%
 Filter:	SymbolsNavigatorView		Filter:
+Cancel	CompareEditorView		Cancel
+Taken from %commands%.	KeyBindingsView		Taken from %commands%.
 No project	FindNavigatorView		No project
 %test%: ERROR: %message%	TestsNavigatorView		%test%: ERROR: %message%
 Waiting for your approval	ChatNavigatorView		Waiting for your approval
@@ -62,10 +72,13 @@ Commit %hash% – %file%	InspectorView		Commit %hash% – %file%
 Debugging %target%	MainWindow		Debugging %target%
 Cancel	NamePromptWindow		Cancel
 Zoom	MainWindow		Zoom
+Save or close \"%path%\" before comparing it.	MainWindow		Save or close \"%path%\" before comparing it.
 No scheme is selected.	MainWindow		No scheme is selected.
 Type:	ProjectEditorView		Type:
+Could not make the script that gives the password to ssh.	SourceControlNavigatorView		Could not make the script that gives the password to ssh.
 New Group…	ProjectNavigatorView		New Group…
 The unsaved changes could not be saved, so the change was not applied.	MainWindow		The unsaved changes could not be saved, so the change was not applied.
+HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio is distributed under the terms of the MIT License, as is the Markedly and I Have Issues code it includes. See docs/licensing.md.	App		HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio is distributed under the terms of the MIT License, as is the Markedly and I Have Issues code it includes. See docs/licensing.md.
 Delete Group	MainWindow		Delete Group
 New Group…	MainWindow		New Group…
 %command% was stopped	ChatNavigatorView		%command% was stopped
@@ -77,23 +90,26 @@ Open Recent	MainWindow		Open Recent
 Replace:	FindNavigatorView		Replace:
 %target% (not built yet)	TestsNavigatorView		%target% (not built yet)
 No changes	DiffView		No changes
+git was busy; choose the action again.	SourceControlNavigatorView		git was busy; choose the action again.
 Issues	MainWindow	View > Navigators item	Issues
 The scheme could not be saved to the project file; the Console says why.	MainWindow		The scheme could not be saved to the project file; the Console says why.
 New Project	NewProjectWindow		New Project
 Scheme	MainWindow		Scheme
 Could not write \"%path%\".	SourceControlNavigatorView		Could not write \"%path%\".
+Delete	IssuesEditorView		Delete
 Pause	MainWindow		Pause
+Save Patch	CompareEditorView		Save Patch
 Preview disabled for large files	MarkdownPreviewView		Preview disabled for large files
 Add Endpoint	ChatEndpointWindow		Add Endpoint
 Token limit:	ChatEndpointWindow		Token limit:
 Default:	ProjectEditorView		Default:
 Delete Conversation	ChatNavigatorView		Delete Conversation
 The API key of %endpoint% was stored in the key store.	MainWindow		The API key of %endpoint% was stored in the key store.
-Step Out	DebugAreaView		Step Out
 The project file %path% was deleted on disk; the next change to the project writes it again.	MainWindow		The project file %path% was deleted on disk; the next change to the project writes it again.
+diff failed	CompareEditorView		diff failed
+Step Out	DebugAreaView		Step Out
 There is no key to ask the endpoint with.	ChatEndpointWindow		There is no key to ask the endpoint with.
 Reject	ChatNavigatorView	Button: reject the proposed change	Reject
-Chosen in View > Settings… > Chat; a conversation keeps the model it started with.	ChatNavigatorView		Chosen in View > Settings… > Chat; a conversation keeps the model it started with.
 Ask: Claude asks before each build and test run; you review each proposed change.	ChatNavigatorView		Ask: Claude asks before each build and test run; you review each proposed change.
 Building %target% (%configuration%)…	MainWindow		Building %target% (%configuration%)…
 OpenAI-compatible endpoints:	ChatSettingsWindow		OpenAI-compatible endpoints:
@@ -108,23 +124,27 @@ The project has no unit-test target.	MainWindow		The project has no unit-test ta
 File Changed on Disk	DocumentView		File Changed on Disk
 Navigator	ToolBarView		Navigator
 Delete All Breakpoints	MainWindow		Delete All Breakpoints
+System fixed font (%family%)	EditorSettingsView		System fixed font (%family%)
 {0, plural, one{# match} other{# matches}}	ChatNavigatorView		{0, plural, one{# match} other{# matches}}
 HiLo Developer Studio project file	App		HiLo Developer Studio project file
 Anthropic API key:	ChatSettingsWindow		Anthropic API key:
 Threads	DebugAreaView		Threads
 When not 0, adds -g for debugging information.	ProjectEditorView		When not 0, adds -g for debugging information.
 Allow: builds and test runs start without asking; you review each proposed change.	ChatNavigatorView		Allow: builds and test runs start without asking; you review each proposed change.
+Chat	SettingsWindow		Chat
 You denied reading %path%	ChatNavigatorView		You denied reading %path%
 Use Auto	ChatNavigatorView		Use Auto
 note	IssueItem		note
 Send	ChatNavigatorView	Button: send the message to Claude	Send
-Models, one per line:	ChatEndpointWindow		Models, one per line:
 View	MainWindow		View
-Could not read the saved breakpoints.	MainWindow		Could not read the saved breakpoints.
+Models, one per line:	ChatEndpointWindow		Models, one per line:
 Find Next	MainWindow		Find Next
+Could not read the saved breakpoints.	MainWindow		Could not read the saved breakpoints.
+Discard your edits in the merge pane?	CompareEditorView		Discard your edits in the merge pane?
 %passed% passed, %failed% failed, %errors% errors	TestsNavigatorView		%passed% passed, %failed% failed, %errors% errors
 %name% was changed on disk since HiLo read it. Reload it and drop the change you just made, or overwrite it with HiLo's version?	MainWindow		%name% was changed on disk since HiLo read it. Reload it and drop the change you just made, or overwrite it with HiLo's version?
 Could not change %setting%: %error%	MainWindow		Could not change %setting%: %error%
+C and C++:	SettingsWindow		C and C++:
 Unsaved Changes	MainWindow		Unsaved Changes
 Could not save the breakpoints: %error%	MainWindow		Could not save the breakpoints: %error%
 There is no unit-test target named %target%.	TestsNavigatorView		There is no unit-test target named %target%.
@@ -132,6 +152,8 @@ Commit	SourceControlNavigatorView	Button: commit the checked files	Commit
 Navigators	MainWindow		Navigators
 Chat: requests go to %url% (%endpoint%).	ChatNavigatorView		Chat: requests go to %url% (%endpoint%).
 Ready	ToolBarView	Activity status: nothing is running	Ready
+Compare Files…	MainWindow		Compare Files…
+Apply Patch: file to patch	MainWindow		Apply Patch: file to patch
 Stopped.	ChatNavigatorView	Chat transcript: the user stopped the turn	Stopped.
 The project was not saved.	MainWindow		The project was not saved.
 Breakpoints	MainWindow		Breakpoints
@@ -143,23 +165,30 @@ Not found	EditorAreaView		Not found
 Loading…	DebugAreaView		Loading…
 Repository	SourceControlNavigatorView	Pop-up of the Source Control navigator: pull, push, stash	Repository
 warning	IssueItem		warning
+Context window:	ChatEndpointWindow		Context window:
 Target:	SchemeEditorWindow		Target:
 Optimization level, passed as -O<value>.	ProjectEditorView		Optimization level, passed as -O<value>.
 Stop	ChatNavigatorView	Button: stop Claude's turn	Stop
 {0, plural, one{# file} other{# files}}	MainWindow		{0, plural, one{# file} other{# files}}
+The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Settings… > Chat, or start a new conversation.	ChatNavigatorView		The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Settings… > Chat, or start a new conversation.
 Listed the project's files	ChatNavigatorView		Listed the project's files
 Previous Tab	MainWindow		Previous Tab
+Toggle Breakpoint	MainWindow		Toggle Breakpoint
 You	ChatNavigatorView	Chat transcript: heading of the user's messages	You
 Running %target%	MainWindow		Running %target%
 {0, plural, one{# member} other{# members}}	JsonPreviewView		{0, plural, one{# member} other{# members}}
 Tests Failed	MainWindow		Tests Failed
+Previous Difference	CompareEditorView		Previous Difference
+Used the skill %name%	ChatNavigatorView		Used the skill %name%
 New Scheme	SchemeEditorWindow		New Scheme
 {0, plural, one{# file} other{# files}}	FindNavigatorView		{0, plural, one{# file} other{# files}}
-The most tokens of a reply; empty for the server's own limit	ChatEndpointWindow		The most tokens of a reply; empty for the server's own limit
 Could not reload the project \"%path%\": %error%	MainWindow		Could not reload the project \"%path%\": %error%
+The most tokens of a reply; empty for the server's own limit	ChatEndpointWindow		The most tokens of a reply; empty for the server's own limit
 Same as Build	SchemeEditorWindow		Same as Build
 The test run ended without a summary (exit code %code%)	ChatNavigatorView		The test run ended without a summary (exit code %code%)
 {0, plural, one{# match} other{# matches}}	FindNavigatorView		{0, plural, one{# match} other{# matches}}
+No API key is configured for %endpoint%. Set one in View > Settings… > Chat or export %variable%.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat or export %variable%.
+The command that starts each language's server; empty for the one HiLo finds.	SettingsWindow		The command that starts each language's server; empty for the one HiLo finds.
 Redo	MainWindow		Redo
 Could not add group \"%name%\": %error%	MainWindow		Could not add group \"%name%\": %error%
 Could not open \"%path%\": %error%	MainWindow		Could not open \"%path%\": %error%
@@ -168,14 +197,14 @@ Could not store the API key: %error%	MainWindow		Could not store the API key: %e
 The Terminal could not be started.	DebugAreaView		The Terminal could not be started.
 gdb not found. Install it with: pkgman install gdb	MainWindow		gdb not found. Install it with: pkgman install gdb
 unknown configuration	MainWindow		unknown configuration
-Chat: could not save the conversation: %error%	ChatNavigatorView		Chat: could not save the conversation: %error%
 Step Over	MainWindow		Step Over
+Chat: could not save the conversation: %error%	ChatNavigatorView		Chat: could not save the conversation: %error%
 Delete This Conversation…	ChatNavigatorView		Delete This Conversation…
 %assistant% declined this request.	ChatNavigatorView		%assistant% declined this request.
 Could not change the membership of \"%path%\": %error%	MainWindow		Could not change the membership of \"%path%\": %error%
-No API key is configured for %endpoint%. Set one in View > Settings… > Chat or export %variable%.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat or export %variable%.
 HiLo Developer Studio project	App		HiLo Developer Studio project
 Paused	MainWindow		Paused
+Delete %issue%?	IssuesEditorView		Delete %issue%?
 Close Window	MainWindow		Close Window
 ctags is not installed; built-in outline	SymbolsNavigatorView		ctags is not installed; built-in outline
 Could not remove the API key: %error%	MainWindow		Could not remove the API key: %error%
@@ -183,6 +212,7 @@ The Haiku headers are still being indexed.	InspectorView		The Haiku headers are 
 %severity%: %message%	IssueItem		%severity%: %message%
 Nothing was read.	DebugAreaView		Nothing was read.
 Cancel	ChatNavigatorView		Cancel
+The most tokens the models take in a request with its reply, as their documentation gives it; a conversation is compacted well before. Empty when not known	ChatEndpointWindow		The most tokens the models take in a request with its reply, as their documentation gives it; a conversation is compacted well before. Empty when not known
 A key is stored in the key store.	ChatEndpointWindow		A key is stored in the key store.
 The Haiku headers could not be indexed; that needs ctags.	InspectorView		The Haiku headers could not be indexed; that needs ctags.
 %product% exited with code %code%.	MainWindow		%product% exited with code %code%.
@@ -191,33 +221,42 @@ Additional flags for the linker.	ProjectEditorView		Additional flags for the lin
 Could not start the debugger: %error%	MainWindow		Could not start the debugger: %error%
 No unit-test target	TestsNavigatorView		No unit-test target
 The scheme cannot be deleted: %error%	MainWindow		The scheme cannot be deleted: %error%
-Save	MainWindow		Save
 Symbols	MainWindow	View > Navigators item	Symbols
+Save	MainWindow		Save
 Inspector	ToolBarView		Inspector
 Running	MainWindow		Running
 Could not create the project editor.	MainWindow		Could not create the project editor.
 Breakpoints	NavigatorView		Breakpoints
 Cancel	SourceControlNavigatorView		Cancel
 You denied the build	ChatNavigatorView		You denied the build
+Save failed	CompareEditorView		Save failed
 HiLo Help	MainWindow		HiLo Help
 Clean failed: %error%	MainWindow		Clean failed: %error%
 Could not add unit-test target \"%name%\": %error%	MainWindow		Could not add unit-test target \"%name%\": %error%
 Branch: %branch%, %upstream% is gone	SourceControlNavigatorView		Branch: %branch%, %upstream% is gone
 Name:	ChatEndpointWindow		Name:
-HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.	App		HiLo Developer Studio. Ideas to Applications.\n\n%version%\n\nCopyright 2026, HiLo Developer Studio contributors.\nHiLo Developer Studio's own code is distributed under the terms of the MIT License. The Markdown preview includes code from Markedly, which is under its own licence (MIT or commercial); the binaries Druware Software Designs distributes include it under the commercial licence. See docs/licensing.md.
+Imported %name%.	KeyBindingsView		Imported %name%.
+Compacted the earlier conversation into a summary to save context.	ChatNavigatorView		Compacted the earlier conversation into a summary to save context.
+Left	CompareEditorView		Left
+Could not store the password in the key store.	SourceControlNavigatorView		Could not store the password in the key store.
 Query:	ChatEndpointWindow		Query:
 The build could not start; the Console says why.	MainWindow		The build could not start; the Console says why.
+Complete	MainWindow		Complete
 Step Over	DebugAreaView		Step Over
+Store password securely	SourceControlNavigatorView		Store password securely
 Saved the project as %new%; %old% was left as it was.	MainWindow		Saved the project as %new%; %old% was left as it was.
 %command% was stopped after %seconds% seconds, its time limit	ChatNavigatorView		%command% was stopped after %seconds% seconds, its time limit
 Build	MainWindow	Product menu item: build the product	Build
 git exited with code %code%	SourceControlNavigatorView		git exited with code %code%
+Compare Files: right file	MainWindow		Compare Files: right file
+Neither	CompareEditorView		Neither
 {0, plural, one{# error} other{# errors}}	MainWindow		{0, plural, one{# error} other{# errors}}
 Build	SchemeEditorWindow	Scheme action	Build
 Match case	FindBar		Match case
 Stopped	ChatNavigatorView	Chat status: the user stopped the turn	Stopped
 Import Makefile or Jamfile	MainWindow		Import Makefile or Jamfile
 Testing %target%…	TestsNavigatorView		Testing %target%…
+Open	IssuesEditorView		Open
 Step Into	DebugAreaView		Step Into
 OK	NewProjectWindow		OK
 No key is configured.	ChatEndpointWindow		No key is configured.
@@ -228,13 +267,16 @@ Header of its own	ChatEndpointWindow	Endpoint key: sent in the header named belo
 Test	SchemeEditorWindow	Scheme action	Test
 Build failed: %error%	MainWindow		Build failed: %error%
 Waiting for your permission	ChatNavigatorView		Waiting for your permission
+Next Difference	CompareEditorView		Next Difference
 Pop Latest Stash	SourceControlNavigatorView	git stash pop	Pop Latest Stash
 Read %path%	ChatNavigatorView		Read %path%
 Searched for “%query%”: %matches%	ChatNavigatorView		Searched for “%query%”: %matches%
 Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Tests are already running; the tests of %target% were not run.
 Change to %path%: stopped	ChatNavigatorView		Change to %path%: stopped
+Could not read %name%: %error%	KeyBindingsView		Could not read %name%: %error%
 It also builds the project, runs its tests and every command it asks for, and applies every change it proposes at once, to files outside the project too, without showing you a diff.	ChatNavigatorView		It also builds the project, runs its tests and every command it asks for, and applies every change it proposes at once, to files outside the project too, without showing you a diff.
 Remove from Project	MainWindow		Remove from Project
+Language Servers	SettingsWindow		Language Servers
 %matches% in %files%	FindNavigatorView	Find navigator status, such as \"3 matches in 2 files\"	%matches% in %files%
 {0, plural, one{# more declaration is not shown.} other{# more declarations are not shown.}}	InspectorView		{0, plural, one{# more declaration is not shown.} other{# more declarations are not shown.}}
 The scheme could not be deleted from the project file; the Console says why.	MainWindow		The scheme could not be deleted from the project file; the Console says why.
@@ -246,26 +288,34 @@ Product > Test builds every unit-test target with this configuration.	SchemeEdit
 No project	SourceControlNavigatorView		No project
 Debug	ToolBarView	Tool bar button: run the program in the debugger	Debug
 No Selection	DocumentView		No Selection
+Compare Files	MainWindow		Compare Files
 Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.	MainWindow		Added unit-test target %name%; install cppunit from HaikuPorts (pkgman install cppunit_devel) before building it.
 Full Path	InspectorView		Full Path
 Proposed change to %path% (+%added% −%removed%)	ChatNavigatorView		Proposed change to %path% (+%added% −%removed%)
 No project	SymbolsNavigatorView		No project
 Import Makefile or Jamfile…	MainWindow		Import Makefile or Jamfile…
+The files are identical.	MainWindow		The files are identical.
+Add	DebugAreaView	Watches tab: add the expression typed	Add
 Quit	MainWindow		Quit
 %assistant% wants to clean the project	ChatNavigatorView		%assistant% wants to clean the project
 The test runner of %target% has not been built.	TestsNavigatorView		The test runner of %target% has not been built.
-Could not run git: %error%	InspectorView		Could not run git: %error%
 Project Settings	MainWindow		Project Settings
+Could not run git: %error%	InspectorView		Could not run git: %error%
 %assistant% wants to build the project	ChatNavigatorView		%assistant% wants to build the project
 Delete Scheme	SchemeMenu		Delete Scheme
 Issues	NavigatorView	Navigator tab tooltip	Issues
 Chat: could not open the conversation: %error%	ChatNavigatorView		Chat: could not open the conversation: %error%
 Stopped.	MainWindow		Stopped.
 Hide Find Bar	MainWindow		Hide Find Bar
+Edit Condition…	BreakpointsNavigatorView		Edit Condition…
 File	MainWindow		File
 Next Tab	MainWindow		Next Tab
+Choosing one replaces all the bindings by its own	KeyBindingsView		Choosing one replaces all the bindings by its own
 {0, plural, one{# commit} other{# commits}}	InspectorView		{0, plural, one{# commit} other{# commits}}
+The files are now identical; there is no patch to save.	CompareEditorView		The files are now identical; there is no patch to save.
+Exported %name%.	KeyBindingsView		Exported %name%.
 %title% (%date%)	ChatNavigatorView		%title% (%date%)
+Export…	KeyBindingsView		Export…
 Ran %command% (exit code %code%)	ChatNavigatorView		Ran %command% (exit code %code%)
 %path% was deleted on disk; Save recreates it.	DocumentView		%path% was deleted on disk; Save recreates it.
 Find Previous	MainWindow		Find Previous
@@ -282,68 +332,88 @@ Pause	DebugAreaView		Pause
 Add Files to Project	MainWindow		Add Files to Project
 New Conversation	ChatNavigatorView		New Conversation
 Branch: %branch%, %ahead% ahead and %behind% behind %upstream%	SourceControlNavigatorView		Branch: %branch%, %ahead% ahead and %behind% behind %upstream%
-Send the limit as max_completion_tokens	ChatEndpointWindow		Send the limit as max_completion_tokens
+The language server %server% is running.	MainWindow		The language server %server% is running.
 Chat: requests go to %url% (ANTHROPIC_BASE_URL).	ChatNavigatorView		Chat: requests go to %url% (ANTHROPIC_BASE_URL).
+Send the limit as max_completion_tokens	ChatEndpointWindow		Send the limit as max_completion_tokens
 Save All	MainWindow		Save All
 The scheme cannot be saved: %error%	MainWindow		The scheme cannot be saved: %error%
-Added to every URL after '?', such as api-version=2024-10-21	ChatEndpointWindow		Added to every URL after '?', such as api-version=2024-10-21
 Select All	MainWindow		Select All
+Added to every URL after '?', such as api-version=2024-10-21	ChatEndpointWindow		Added to every URL after '?', such as api-version=2024-10-21
+Delete Breakpoint	GutterView		Delete Breakpoint
 Window	MainWindow		Window
+No resolved issues	IssuesEditorView		No resolved issues
 Debug	NavigatorView	Navigator tab tooltip: the call stack while debugging	Debug
 Name:	MainWindow		Name:
+The bindings of %preset%.	KeyBindingsView		The bindings of %preset%.
 Library directories, each word passed as -L<word>, relative to the project directory unless absolute.	ProjectEditorView		Library directories, each word passed as -L<word>, relative to the project directory unless absolute.
 Building…	ChatNavigatorView		Building…
-File Inspector	InspectorView		File Inspector
 Find	MainWindow	View > Navigators item: find in project	Find
+Edit failed	IssuesEditorView		Edit failed
+File Inspector	InspectorView		File Inspector
+Default	KeyBindingsView	Key Bindings: the preset's binding	Default
 Could not run the tests: out of memory.	TestsNavigatorView		Could not run the tests: out of memory.
 Could not create the scheme editor.	MainWindow		Could not create the scheme editor.
+%location% when %condition%	BreakpointItem	A conditional breakpoint: \"src/main.cpp:8 when count > 3\"	%location% when %condition%
 Project	NavigatorView	Navigator tab tooltip	Project
 Read	DebugAreaView	Memory tab: read the memory at the address	Read
 Tests: %passed% passed, %failed% failed, %errors% errors	MainWindow		Tests: %passed% passed, %failed% failed, %errors% errors
 Find	FindNavigatorView	Button: search the project	Find
 The request failed: %error%	ChatNavigatorView		The request failed: %error%
+Compare with HEAD	SourceControlNavigatorView		Compare with HEAD
 {0, plural, one{# item} other{# items}}	JsonPreviewView		{0, plural, one{# item} other{# items}}
 Reading the history…	InspectorView		Reading the history…
 %assistant% declined this request (%category%).	ChatNavigatorView		%assistant% declined this request (%category%).
+Compacting the conversation…	ChatNavigatorView		Compacting the conversation…
 Find:	FindBar		Find:
-No API key is configured. Set one in View > Settings… > Chat or export ANTHROPIC_API_KEY.	ChatNavigatorView		No API key is configured. Set one in View > Settings… > Chat or export ANTHROPIC_API_KEY.
 Project File Exists	MainWindow		Project File Exists
 Arguments, one per line:	SchemeEditorWindow		Arguments, one per line:
+cannot be evaluated here	DebugAreaView	Watches tab: gdb cannot evaluate the expression at this stop	cannot be evaluated here
 Libraries:	ProjectEditorView		Libraries:
-Depends on:	ProjectEditorView		Depends on:
+Compact Conversation	ChatNavigatorView		Compact Conversation
 Replaced %occurrences% in %files%.	MainWindow	Such as \"Replaced 3 occurrences in 2 files.\"	Replaced %occurrences% in %files%.
 The environment variable whose value is the key when none is stored	ChatEndpointWindow		The environment variable whose value is the key when none is stored
 Name:	SchemeEditorWindow		Name:
+patch failed with code %code%.	MainWindow		patch failed with code %code%.
+Delete Issue	IssuesEditorView		Delete Issue
+Watches	DebugAreaView		Watches
 Could not reload \"%path%\": %error%	DocumentView		Could not reload \"%path%\": %error%
 %severity%: %file%:%line%: %message%	IssueItem		%severity%: %file%:%line%: %message%
 Build failed (%errors%, %warnings%).	MainWindow	Such as \"Build failed (2 errors, 1 warning).\"	Build failed (%errors%, %warnings%).
 Find in Project…	MainWindow		Find in Project…
 Could not send a command to gdb.	MainWindow		Could not send a command to gdb.
+Type a shortcut…	KeyBindingsView		Type a shortcut…
 You denied running %command%	ChatNavigatorView		You denied running %command%
-Run	ChatNavigatorView	Button: run the build or tests Claude asked for	Run
 Could not find the HiLo user guide. Tried:	MainWindow		Could not find the HiLo user guide. Tried:
+Run	ChatNavigatorView	Button: run the build or tests Claude asked for	Run
 No project	TestsNavigatorView		No project
+There is no skill %name%	ChatNavigatorView		There is no skill %name%
+Highlight the current line	EditorSettingsView		Highlight the current line
 HiLo saves %old% as %new% from now on, and %new% exists already. Replace it? %old% stays as it is.	MainWindow		HiLo saves %old% as %new% from now on, and %new% exists already. Replace it? %old% stays as it is.
 Signature:	NewProjectWindow		Signature:
-Any code generated by the LLM cannot be committed to the Haiku core project under current rules.	ChatNavigatorView		Any code generated by the LLM cannot be committed to the Haiku core project under current rules.
 Start from:	ChatEndpointWindow		Start from:
+Any code generated by the LLM cannot be committed to the Haiku core project under current rules.	ChatNavigatorView		Any code generated by the LLM cannot be committed to the Haiku core project under current rules.
 the key store	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	the key store
 Invalid regular expression: %error%	FindNavigatorView		Invalid regular expression: %error%
+Condition for %location%	MainWindow		Condition for %location%
 Endpoint	ChatEndpointWindow		Endpoint
 Running {0, plural, one{# test} other{# tests}}…	TestsNavigatorView		Running {0, plural, one{# test} other{# tests}}…
 The user kept the unsaved changes of %path%, so the change was not applied.	MainWindow		The user kept the unsaved changes of %path%, so the change was not applied.
+Show a column marker after column:	EditorSettingsView		Show a column marker after column:
 Add Files to Project…	MainWindow		Add Files to Project…
 The API key was stored in the key store.	MainWindow		The API key was stored in the key store.
 Chat: %assistant% runs %command%	ChatNavigatorView		Chat: %assistant% runs %command%
 Build Failed	MainWindow		Build Failed
 %name%: %warning%	MainWindow		%name%: %warning%
 Saved Conversations	ChatNavigatorView		Saved Conversations
+Right	CompareEditorView		Right
+Apply Patch…	MainWindow		Apply Patch…
 Edit Endpoint	ChatEndpointWindow		Edit Endpoint
 Listing the tests of %target% failed with exit code %code%.	TestsNavigatorView		Listing the tests of %target% failed with exit code %code%.
 Cancel	ChatEndpointWindow		Cancel
 Deny	ChatNavigatorView	Button: do not run the build or tests Claude asked for	Deny
 Debug	SchemeEditorWindow	Scheme action	Debug
 Program exited with code %code%.	MainWindow		Program exited with code %code%.
+Depends on:	ProjectEditorView		Depends on:
 New File	MainWindow		New File
 Edit	MainWindow		Edit
 No Scheme	ToolBarView		No Scheme
@@ -351,6 +421,7 @@ Chat: the API key of %endpoint% comes from %source%.	ChatNavigatorView		Chat: th
 Console	DebugAreaView		Console
 Deleted the scheme %name%.	MainWindow		Deleted the scheme %name%.
 Ran the tests: %passed% passed, %failed% failed, %errors% errors	ChatNavigatorView		Ran the tests: %passed% passed, %failed% failed, %errors% errors
+Edit	IssuesEditorView		Edit
 %assistant% wants to read a file outside the project (%tool%)	ChatNavigatorView		%assistant% wants to read a file outside the project (%tool%)
 \"%path%\" is not in the project.	MainWindow		\"%path%\" is not in the project.
 Pull	SourceControlNavigatorView	git pull	Pull
@@ -366,7 +437,6 @@ git is not installed	SourceControlNavigatorView		git is not installed
 Add Files to Project…	ProjectNavigatorView		Add Files to Project…
 Change to %path%: applied	ChatNavigatorView		Change to %path%: applied
 Read %path% (outside the project)	ChatNavigatorView		Read %path% (outside the project)
-The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Settings… > Chat, or start a new conversation.	ChatNavigatorView		The endpoint \"%endpoint%\" of this conversation is no longer configured. Add it again in View > Settings… > Chat, or start a new conversation.
 In the project's documents	InspectorView		In the project's documents
 Add…	ChatSettingsWindow		Add…
 Unknown	InspectorView		Unknown
@@ -382,31 +452,39 @@ Overwrite	DocumentView		Overwrite
 Auto: nothing asks; files outside the project are read freely, each proposed change is applied at once, and Undo reverts it in an open tab.	ChatNavigatorView		Auto: nothing asks; files outside the project are read freely, each proposed change is applied at once, and Undo reverts it in an open tab.
 Include paths:	ProjectEditorView		Include paths:
 Additional flags for the C++ compiler.	ProjectEditorView		Additional flags for the C++ compiler.
+Show %count% more (%shown% of %total%)…	DebugAreaView	Variables and Watches tabs: the row after the elements shown of a large array	Show %count% more (%shown% of %total%)…
 Show Debug Area	MainWindow		Show Debug Area
+Export Key Bindings	KeyBindingsView		Export Key Bindings
 Target	ProjectEditorView		Target
+Stop only when:	MainWindow		Stop only when:
 Branch: %branch%	SourceControlNavigatorView		Branch: %branch%
 Help	MainWindow		Help
+OK	SettingsWindow		OK
 About HiLo	App		About HiLo
 Branch: %branch%, up to date with %upstream%	SourceControlNavigatorView		Branch: %branch%, up to date with %upstream%
+Resolved	IssuesEditorView		Resolved
 %name% was changed on disk. Reload it and discard your edits?	DocumentView		%name% was changed on disk. Reload it and discard your edits?
 OpenAI's reasoning models need this; most other servers take max_tokens	ChatEndpointWindow		OpenAI's reasoning models need this; most other servers take max_tokens
 Stop	ToolBarView	Tool bar button: stop the program, build or tests	Stop
 Show Changes	SourceControlNavigatorView		Show Changes
 In %location%	InspectorView	Quick Reference: the file and line of a declaration	In %location%
-Fetching the models…	ChatEndpointWindow		Fetching the models…
+Discard	CompareEditorView		Discard
 Key variable:	ChatEndpointWindow		Key variable:
+Fetching the models…	ChatEndpointWindow		Fetching the models…
 Scheme	SchemeEditorWindow		Scheme
 No matches	FindNavigatorView		No matches
 Could not run the tests of %target%: %error%	TestsNavigatorView		Could not run the tests of %target%: %error%
-No key is configured.	ChatSettingsWindow		No key is configured.
 Source Control	MainWindow		Source Control
+No key is configured.	ChatSettingsWindow		No key is configured.
 Be Book	InspectorView		Be Book
 Chat: could not delete the conversation: %error%	ChatNavigatorView		Chat: could not delete the conversation: %error%
+Password for git over SSH	SourceControlNavigatorView		Password for git over SSH
+Font:	EditorSettingsView		Font:
 Done	FindBar		Done
 Test	MainWindow	Product menu item: run the unit tests	Test
 %name% was changed on disk since you opened it. Overwrite it?	DocumentView		%name% was changed on disk since you opened it. Overwrite it?
-Auto	ChatNavigatorView	Chat mode: nothing asks	Auto
 Chat	MainWindow	View > Navigators item	Chat
+Auto	ChatNavigatorView	Chat mode: nothing asks	Auto
 Calling %tool%…	ChatNavigatorView		Calling %tool%…
 The file changed after the change was proposed; it was not applied.	MainWindow		The file changed after the change was proposed; it was not applied.
 Delete	ChatNavigatorView		Delete
@@ -417,6 +495,7 @@ gdb did not exit; killed.	MainWindow		gdb did not exit; killed.
 Product	MainWindow		Product
 No Editor	EditorAreaView		No Editor
 the environment variable ANTHROPIC_API_KEY	MainWindow	Fills %source% in \"Chat: the API key comes from %source%.\"	the environment variable ANTHROPIC_API_KEY
+OK	IssuesEditorView		OK
 Parameters	InspectorView		Parameters
 Scheme	ToolBarView		Scheme
 Open	SourceControlNavigatorView	Context menu of the Source Control navigator	Open
@@ -424,6 +503,7 @@ An address or an expression, such as &buffer or $sp	DebugAreaView		An address or
 Running %path%…	MainWindow		Running %path%…
 %target% (could not list the tests)	TestsNavigatorView		%target% (could not list the tests)
 Message:	SourceControlNavigatorView		Message:
+Password:	SourceControlNavigatorView		Password:
 Preview Only	MainWindow		Preview Only
 Haiku Book	InspectorView		Haiku Book
 Could not store the API key of %endpoint%: %error%	MainWindow		Could not store the API key of %endpoint%: %error%
@@ -431,16 +511,22 @@ Change to %path%: rejected	ChatNavigatorView		Change to %path%: rejected
 Delete the %count% selected files from the disk? Their changes that are not committed are lost; this cannot be undone.	SourceControlNavigatorView		Delete the %count% selected files from the disk? Their changes that are not committed are lost; this cannot be undone.
 Delete files	SourceControlNavigatorView		Delete files
 The tests could not start; the Console says why.	MainWindow		The tests could not start; the Console says why.
-Continue	DebugAreaView		Continue
 %tool% was called with an invalid input	ChatNavigatorView		%tool% was called with an invalid input
+Continue	DebugAreaView		Continue
 New Unit Test Target	MainWindow		New Unit Test Target
+System size (%size%)	EditorSettingsView		System size (%size%)
 cannot start the build thread: %error%	BuildRunner		cannot start the build thread: %error%
 Cancel	MainWindow		Cancel
 Imported %name% as %project%	MainWindow		Imported %name% as %project%
 Values:	InspectorView	Quick Reference: before the values an enum parameter takes	Values:
+Click, then press the keys: Command with a key, or a function key with any modifiers	KeyBindingsView		Click, then press the keys: Command with a key, or a function key with any modifiers
 %file%:%line%: %message%	TestsNavigatorView		%file%:%line%: %message%
+Cancel	IssuesEditorView		Cancel
+Watch:	DebugAreaView		Watch:
+Shortcut:	KeyBindingsView		Shortcut:
 Signature:	ProjectEditorView		Signature:
 Add to .gitignore	SourceControlNavigatorView		Add to .gitignore
+Both (Left First)	CompareEditorView		Both (Left First)
 The tests could not start: %error%	ChatNavigatorView		The tests could not start: %error%
 Hide Navigator	MainWindow		Hide Navigator
 Discard	MainWindow		Discard
@@ -448,15 +534,18 @@ Running a command…	ChatNavigatorView		Running a command…
 Edit Scheme…	SchemeMenu		Edit Scheme…
 Debug Area	ToolBarView		Debug Area
 Remove Key	ChatEndpointWindow		Remove Key
+Could not write %name%: %error%	KeyBindingsView		Could not write %name%: %error%
+JavaScript and TypeScript:	SettingsWindow		JavaScript and TypeScript:
 Run	ToolBarView	Tool bar button: run the program	Run
 Read the Console	ChatNavigatorView		Read the Console
 Delete	MainWindow		Delete
 No key	ChatEndpointWindow	Endpoint key: none, as for a local server	No key
 Not a git repository	SourceControlNavigatorView		Not a git repository
 Tests	NavigatorView	Navigator tab tooltip	Tests
+Imported %name%; skipped what could not be used, such as %warning%.	KeyBindingsView		Imported %name%; skipped what could not be used, such as %warning%.
 Continue	MainWindow		Continue
-Fetch Models	ChatEndpointWindow		Fetch Models
 {0, plural, one{# error} other{# errors}}	ChatNavigatorView		{0, plural, one{# error} other{# errors}}
+Fetch Models	ChatEndpointWindow		Fetch Models
 Header:	ChatEndpointWindow		Header:
 Name	InspectorView		Name
 git failed	SourceControlNavigatorView		git failed
@@ -467,35 +556,43 @@ Remove	ChatSettingsWindow		Remove
 %assistant% is replying…	ChatNavigatorView		%assistant% is replying…
 Symbols	DocumentView	Pop-up menu of the symbols in the file	Symbols
 Chat	NavigatorView	Navigator tab tooltip	Chat
-The key you typed is stored when you click OK in Settings.	ChatEndpointWindow		The key you typed is stored when you click OK in Settings.
 git is not installed; install it with \"pkgman install git\".	SourceControlNavigatorView		git is not installed; install it with \"pkgman install git\".
 Type	InspectorView		Type
 Cut	MainWindow		Cut
 Choose Project Location	NewProjectWindow		Choose Project Location
-Match case	FindNavigatorView		Match case
 Clean	MainWindow		Clean
+Match case	FindNavigatorView		Match case
 unknown target type	MainWindow		unknown target type
 Project Changed on Disk	MainWindow		Project Changed on Disk
 Claude	ChatNavigatorView	Chat transcript: heading of the replies; the name of the model	Claude
 The endpoint cannot be saved: %error%.	ChatEndpointWindow		The endpoint cannot be saved: %error%.
+The language server %server% stopped: %reason%	MainWindow		The language server %server% stopped: %reason%
 Cancel	SchemeEditorWindow		Cancel
+Delete Breakpoint	BreakpointsNavigatorView		Delete Breakpoint
 gdb: %message%	MainWindow		gdb: %message%
 %tool% was not run: the turn was stopped	ChatNavigatorView		%tool% was not run: the turn was stopped
+Save or close \"%path%\" before patching it.	MainWindow		Save or close \"%path%\" before patching it.
 Cleaned the project	ChatNavigatorView		Cleaned the project
 Copy	MainWindow		Copy
+Could not create the Settings window.	MainWindow		Could not create the Settings window.
 Clean failed with exit code %code%.	MainWindow		Clean failed with exit code %code%.
 Debug	DebugAreaView	Debug area tab: the debugger's buttons, variables and console	Debug
+Import…	KeyBindingsView		Import…
 Could not add \"%path%\" to the project: %error%	MainWindow		Could not add \"%path%\" to the project: %error%
 The project file %path% changed on disk and was reloaded.	MainWindow		The project file %path% changed on disk and was reloaded.
+Difference %index% of %count%	CompareEditorView		Difference %index% of %count%
 Delete…	SourceControlNavigatorView		Delete…
 The API key was removed from the key store.	MainWindow		The API key was removed from the key store.
 OK	ChatEndpointWindow		OK
+patch succeeded.	MainWindow		patch succeeded.
+No completions.	MainWindow		No completions.
 Delete	SourceControlNavigatorView		Delete
 New File…	MainWindow		New File…
 Run	TestsNavigatorView	Button: run the selected tests	Run
-OK	App		OK
 Could not run curl: %error%	ChatNavigatorView		Could not run curl: %error%
+OK	App		OK
 Build succeeded.	MainWindow		Build succeeded.
+No API key is configured. Set one in View > Settings… > Chat or export ANTHROPIC_API_KEY.	ChatNavigatorView		No API key is configured. Set one in View > Settings… > Chat or export ANTHROPIC_API_KEY.
 \"%name%\" has unsaved changes. Claude's change is written to the file on disk, so its tab is closed and opened again. Save your changes first, or discard them?	MainWindow		\"%name%\" has unsaved changes. Claude's change is written to the file on disk, so its tab is closed and opened again. Save your changes first, or discard them?
 The project was reloaded from disk; the change was not saved.	MainWindow		The project was reloaded from disk; the change was not saved.
 Could not execute the test runner of %target%.	TestsNavigatorView		Could not execute the test runner of %target%.
@@ -506,35 +603,47 @@ Chat: the API key comes from %source%.	ChatNavigatorView		Chat: the API key come
 No project is open.	MainWindow		No project is open.
 The reply ended before it was complete.	ChatNavigatorView		The reply ended before it was complete.
 Reload	DocumentView		Reload
+Swift:	SettingsWindow		Swift:
 This project has no targets.	ProjectEditorView		This project has no targets.
 Could not create the New Project window.	MainWindow		Could not create the New Project window.
 Target:	ProjectEditorView		Target:
 HiLo	System name		HiLo
 Command-Line Tool	NewProjectWindow		Command-Line Tool
+Editor	SettingsWindow		Editor
 \"%path%\" is outside the project directory.	MainWindow		\"%path%\" is outside the project directory.
 Tests	MainWindow	View > Navigators item	Tests
 Build Settings	ProjectEditorView		Build Settings
 Static Library	NewProjectWindow		Static Library
+Settings…	MainWindow		Settings…
 Cancel	DocumentView		Cancel
 Chat: %assistant% changed %path% (outside the project)	ChatNavigatorView		Chat: %assistant% changed %path% (outside the project)
 The build succeeded (%errors%, %warnings%)	ChatNavigatorView		The build succeeded (%errors%, %warnings%)
 Name:	NewProjectWindow		Name:
 a process is already running	BuildRunner		a process is already running
+Chat: %problem%	ChatNavigatorView		Chat: %problem%
+No definition of %name% was found.	MainWindow		No definition of %name% was found.
 The clean was stopped	ChatNavigatorView		The clean was stopped
 %path% (%count%)	FindNavigatorView		%path% (%count%)
 The test runner ended while running this test (exit code %code%).	TestsNavigatorView		The test runner ended while running this test (exit code %code%).
 ctags failed with exit code %code%; the Symbols navigator shows the built-in outline.	SymbolsNavigatorView		ctags failed with exit code %code%; the Symbols navigator shows the built-in outline.
+Remove Watch	DebugAreaView		Remove Watch
 The scheme cannot be saved: %error%	SchemeEditorWindow		The scheme cannot be saved: %error%
 The build was stopped	ChatNavigatorView		The build was stopped
 File	InspectorView	Inspector tab: the current document's file and target membership	File
+Actions:	CompareEditorView		Actions:
 History	InspectorView	Inspector tab: the git commits that changed the file	History
 The unsaved changes were discarded, but the change was made against them, so it was not applied. Read the file again and propose the change anew.	MainWindow		The unsaved changes were discarded, but the change was made against them, so it was not applied. Read the file again and propose the change anew.
+The key you typed is stored when you click OK in Settings.	ChatEndpointWindow		The key you typed is stored when you click OK in Settings.
+Apply Patch: patch file	MainWindow		Apply Patch: patch file
+Could not compact the conversation: %error%	ChatNavigatorView		Could not compact the conversation: %error%
 \"%name%\" is not a valid file name.	MainWindow		\"%name%\" is not a valid file name.
 API key:	ChatEndpointWindow		API key:
 Setting	ProjectEditorView		Setting
-Ask the endpoint which models it offers; they replace the list	ChatEndpointWindow		Ask the endpoint which models it offers; they replace the list
-Find	MainWindow	Menu title	Find
+Remove	DebugAreaView	Watches tab: remove the selected watch	Remove
 Stop	MainWindow	Product menu item: stop the program, build or tests	Stop
+Find	MainWindow	Menu title	Find
+Ask the endpoint which models it offers; they replace the list	ChatEndpointWindow		Ask the endpoint which models it offers; they replace the list
+Add Selection to Watches	MainWindow		Add Selection to Watches
 Find…	MainWindow		Find…
 Input:	DebugAreaView		Input:
 Open as Text	ProjectNavigatorView		Open as Text
@@ -548,12 +657,13 @@ Debug uses the arguments, environment and working directory of Run.	SchemeEditor
 unknown target	MainWindow		unknown target
 The C compiler.	ProjectEditorView		The C compiler.
 Paste	MainWindow		Paste
-The reply was cut off at the token limit.	ChatNavigatorView		The reply was cut off at the token limit.
 Plan	ChatNavigatorView	Chat mode: Claude only reads and answers with a plan	Plan
+The reply was cut off at the token limit.	ChatNavigatorView		The reply was cut off at the token limit.
 Could not read the memory at %expression%: %error%	DebugAreaView		Could not read the memory at %expression%: %error%
 Location:	NewProjectWindow		Location:
 Create	NewProjectWindow		Create
 Could not write the request: %error%	ChatNavigatorView		Could not write the request: %error%
+Could not run diff.	CompareEditorView		Could not run diff.
 Edit Scheme	SchemeEditorWindow		Edit Scheme
 Build and Clean use this configuration.	SchemeEditorWindow		Build and Clean use this configuration.
 Change to %path%: failed	ChatNavigatorView		Change to %path%: failed
@@ -561,17 +671,22 @@ Key sent as:	ChatEndpointWindow		Key sent as:
 Could not apply the change to %path%: %error%	ChatNavigatorView		Could not apply the change to %path%: %error%
 Run	SchemeEditorWindow	Scheme action	Run
 curl could not be run. Install it with \"pkgman install curl\".	ChatEndpointWindow		curl could not be run. Install it with \"pkgman install curl\".
+This removes the issue from the document.	IssuesEditorView		This removes the issue from the document.
 Delete this conversation? It cannot be brought back.	ChatNavigatorView		Delete this conversation? It cannot be brought back.
+Save Patch…	CompareEditorView		Save Patch…
+Cancel	SettingsWindow		Cancel
 The process does not accept input.	MainWindow		The process does not accept input.
+Select a command to change its binding.	KeyBindingsView		Select a command to change its binding.
 Could not save \"%path%\": %error%	MainWindow		Could not save \"%path%\": %error%
-Address:	DebugAreaView		Address:
-ANTHROPIC_API_KEY from the environment is used.	ChatSettingsWindow		ANTHROPIC_API_KEY from the environment is used.
 Mode:	ChatNavigatorView	Chat: label of the mode menu	Mode:
+ANTHROPIC_API_KEY from the environment is used.	ChatSettingsWindow		ANTHROPIC_API_KEY from the environment is used.
+A variable or an expression, such as count, rect.Width() or buffer[i]	DebugAreaView		A variable or an expression, such as count, rect.Width() or buffer[i]
+Address:	DebugAreaView		Address:
 Chat: %error%	ChatNavigatorView		Chat: %error%
 Chat: %assistant% read %path% (outside the project)	ChatNavigatorView		Chat: %assistant% read %path% (outside the project)
 Ready	MainWindow	Activity status: nothing is running	Ready
-git could not show the commit.	InspectorView		git could not show the commit.
 OK	MainWindow		OK
+git could not show the commit.	InspectorView		git could not show the commit.
 No Scheme	SchemeMenu		No Scheme
 Read Only	DocumentView	In the jump bar of a document that cannot be edited	Read Only
 Waiting for your decision on the proposed change	ChatNavigatorView		Waiting for your decision on the proposed change
@@ -583,43 +698,53 @@ Memory	DebugAreaView		Memory
 Delete Group	ProjectNavigatorView		Delete Group
 Configuration:	SchemeEditorWindow		Configuration:
 Could not create the open panel.	MainWindow		Could not create the open panel.
-Allow Once	ChatNavigatorView	Button: let Claude read this file this one time	Allow Once
+Key Bindings	SettingsWindow		Key Bindings
 Overwrite	MainWindow		Overwrite
+Allow Once	ChatNavigatorView	Button: let Claude read this file this one time	Allow Once
 Hide Inspector	MainWindow		Hide Inspector
+Settings	SettingsWindow		Settings
+No language server completes this file.	MainWindow		No language server completes this file.
 Minimize	MainWindow		Minimize
 Could not list the tests of %target%: %error%	TestsNavigatorView		Could not list the tests of %target%: %error%
-You denied the test run	ChatNavigatorView		You denied the test run
 Debug	MainWindow	Product menu item: run the program in the debugger	Debug
+You denied the test run	ChatNavigatorView		You denied the test run
+No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		No API key is configured for %endpoint%. Set one in View > Settings… > Chat.
 ctags failed; built-in outline	SymbolsNavigatorView		ctags failed; built-in outline
-The command could not start: %error%	ChatNavigatorView		The command could not start: %error%
 Editor Only	MainWindow		Editor Only
-Registers	DebugAreaView		Registers
+The command could not start: %error%	ChatNavigatorView		The command could not start: %error%
+Preset:	KeyBindingsView		Preset:
 Edit…	ChatSettingsWindow		Edit…
+Registers	DebugAreaView		Registers
 All configurations	ProjectEditorView		All configurations
 New Project…	MainWindow		New Project…
+Both (Right First)	CompareEditorView		Both (Right First)
 %target% is a library: there is nothing to run.	MainWindow		%target% is a library: there is nothing to run.
 Read the build issues	ChatNavigatorView		Read the build issues
+OK	CompareEditorView		OK
 No commit changed this file.	InspectorView		No commit changed this file.
 Regular expression	FindNavigatorView		Regular expression
 Refresh	SourceControlNavigatorView	Button: read the repository status again	Refresh
 Push	SourceControlNavigatorView	git push	Push
-{0, plural, one{Found # model.} other{Found # models.}}	ChatEndpointWindow		{0, plural, one{Found # model.} other{Found # models.}}
 Could not create the file panel.	MainWindow		Could not create the file panel.
-Clear	DebugAreaView	Debug area button: clear the console	Clear
+{0, plural, one{Found # model.} other{Found # models.}}	ChatEndpointWindow		{0, plural, one{Found # model.} other{Found # models.}}
 Could not open project \"%path%\": %error%	MainWindow		Could not open project \"%path%\": %error%
-Model:	ChatSettingsWindow		Model:
+Add	IssuesEditorView		Add
+Clear	DebugAreaView	Debug area button: clear the console	Clear
+Use Selection for Find	MainWindow		Use Selection for Find
 You denied the clean	ChatNavigatorView		You denied the clean
 Deny	ChatNavigatorView	Button: do not let Claude read the file	Deny
-Use Selection for Find	MainWindow		Use Selection for Find
+Model:	ChatSettingsWindow		Model:
 Configuration Defaults	ProjectEditorView		Configuration Defaults
 Cleaning…	ChatNavigatorView		Cleaning…
 Waiting for %assistant%…	ChatNavigatorView		Waiting for %assistant%…
 the environment variable %variable%	MainWindow	Fills %source% in \"Chat: the API key of %endpoint% comes from %source%.\"	the environment variable %variable%
 Cleaning %target%	MainWindow		Cleaning %target%
 {0, plural, one{# occurrence} other{# occurrences}}	MainWindow		{0, plural, one{# occurrence} other{# occurrences}}
+Style:	EditorSettingsView		Style:
 Stage	SourceControlNavigatorView	Context menu of the Source Control navigator: git add	Stage
 Build Failed ({0, plural, one{# error} other{# errors}})	MainWindow		Build Failed ({0, plural, one{# error} other{# errors}})
 %name% – HiLo	MainWindow		%name% – HiLo
+patch %patch% into %path%:	MainWindow		patch %patch% into %path%:
 New File…	ProjectNavigatorView		New File…
 Auto mode lets the model read any file your account can read, anywhere on this computer, without asking; what it reads is sent to the service the model runs on.	ChatNavigatorView		Auto mode lets the model read any file your account can read, anywhere on this computer, without asking; what it reads is sent to the service the model runs on.
 curl could not be run. Install it with \"pkgman install curl\".	ChatNavigatorView		curl could not be run. Install it with \"pkgman install curl\".
@@ -634,119 +759,23 @@ New Group	MainWindow		New Group
 Branch: %branch%, %ahead% ahead of %upstream%	SourceControlNavigatorView		Branch: %branch%, %ahead% ahead of %upstream%
 Allow	ChatNavigatorView	Chat mode: builds and tests run, changes are reviewed	Allow
 Remove Key	ChatSettingsWindow		Remove Key
+Clear	KeyBindingsView	Key Bindings: remove the binding	Clear
+git refused the stored password; it was removed from the key store.	SourceControlNavigatorView		git refused the stored password; it was removed from the key store.
 Tests Passed	MainWindow		Tests Passed
 %index% of %count%	EditorAreaView		%index% of %count%
-The build could not start: %error%	ChatNavigatorView		The build could not start: %error%
 Run	MainWindow	Product menu item: run the program	Run
+The build could not start: %error%	ChatNavigatorView		The build could not start: %error%
 Jump to Definition	MainWindow		Jump to Definition
 Project	MainWindow	View > Navigators item	Project
 Show Changes	MainWindow		Show Changes
+Could not read \"%path%\" from HEAD: %error%	MainWindow		Could not read \"%path%\" from HEAD: %error%
 Use Auto Mode?	ChatNavigatorView		Use Auto Mode?
+Add to Watches	DebugAreaView		Add to Watches
 A debug session is running.	MainWindow		A debug session is running.
 No Symbols	DocumentView		No Symbols
+Size:	EditorSettingsView		Size:
 Process ignored SIGTERM; killed.	MainWindow		Process ignored SIGTERM; killed.
 Step Out	MainWindow		Step Out
+Use Command with a key, or a function key.	KeyBindingsView		Use Command with a key, or a function key.
 Show Inspector	MainWindow		Show Inspector
 Open…	MainWindow		Open…
-Settings	SettingsWindow		Settings
-Editor	SettingsWindow		Editor
-Chat	SettingsWindow		Chat
-OK	SettingsWindow		OK
-Cancel	SettingsWindow		Cancel
-Font:	EditorSettingsView		Font:
-Style:	EditorSettingsView		Style:
-Size:	EditorSettingsView		Size:
-Show a column marker after column:	EditorSettingsView		Show a column marker after column:
-Highlight the current line	EditorSettingsView		Highlight the current line
-System fixed font (%family%)	EditorSettingsView		System fixed font (%family%)
-System size (%size%)	EditorSettingsView		System size (%size%)
-Settings…	MainWindow		Settings…
-Could not create the Settings window.	MainWindow		Could not create the Settings window.
-Condition for %location%	MainWindow		Condition for %location%
-Stop only when:	MainWindow		Stop only when:
-%location% when %condition%	BreakpointItem	A conditional breakpoint: \"src/main.cpp:8 when count > 3\"	%location% when %condition%
-Edit Condition…	BreakpointsNavigatorView		Edit Condition…
-Delete Breakpoint	BreakpointsNavigatorView		Delete Breakpoint
-Edit Condition…	GutterView		Edit Condition…
-Add Conditional Breakpoint…	GutterView		Add Conditional Breakpoint…
-Delete Breakpoint	GutterView		Delete Breakpoint
-Watches	DebugAreaView		Watches
-Watch:	DebugAreaView		Watch:
-A variable or an expression, such as count, rect.Width() or buffer[i]	DebugAreaView		A variable or an expression, such as count, rect.Width() or buffer[i]
-Add	DebugAreaView	Watches tab: add the expression typed	Add
-Remove	DebugAreaView	Watches tab: remove the selected watch	Remove
-Remove Watch	DebugAreaView		Remove Watch
-Add to Watches	DebugAreaView		Add to Watches
-Add Selection to Watches	MainWindow		Add Selection to Watches
-cannot be evaluated here	DebugAreaView	Watches tab: gdb cannot evaluate the expression at this stop	cannot be evaluated here
-Show %count% more (%shown% of %total%)…	DebugAreaView	Variables and Watches tabs: the row after the elements shown of a large array	Show %count% more (%shown% of %total%)…
-Choosing one replaces all the bindings by its own	KeyBindingsView		Choosing one replaces all the bindings by its own
-Clear	KeyBindingsView	Key Bindings: remove the binding	Clear
-Click, then press the keys: Command with a key, or a function key with any modifiers	KeyBindingsView		Click, then press the keys: Command with a key, or a function key with any modifiers
-Could not read %name%: %error%	KeyBindingsView		Could not read %name%: %error%
-Could not write %name%: %error%	KeyBindingsView		Could not write %name%: %error%
-Default	KeyBindingsView	Key Bindings: the preset's binding	Default
-Export Key Bindings	KeyBindingsView		Export Key Bindings
-Exported %name%.	KeyBindingsView		Exported %name%.
-Export…	KeyBindingsView		Export…
-Import Key Bindings	KeyBindingsView		Import Key Bindings
-Imported %name%.	KeyBindingsView		Imported %name%.
-Imported %name%; skipped what could not be used, such as %warning%.	KeyBindingsView		Imported %name%; skipped what could not be used, such as %warning%.
-Import…	KeyBindingsView		Import…
-Key Bindings	SettingsWindow		Key Bindings
-Preset:	KeyBindingsView		Preset:
-Select a command to change its binding.	KeyBindingsView		Select a command to change its binding.
-Shortcut:	KeyBindingsView		Shortcut:
-Taken from %commands%.	KeyBindingsView		Taken from %commands%.
-The bindings of %preset%.	KeyBindingsView		The bindings of %preset%.
-Toggle Breakpoint	MainWindow		Toggle Breakpoint
-Type a shortcut…	KeyBindingsView		Type a shortcut…
-Use Command with a key, or a function key.	KeyBindingsView		Use Command with a key, or a function key.
-Add	IssuesEditorView		Add
-Edit	IssuesEditorView		Edit
-Delete	IssuesEditorView		Delete
-Open	IssuesEditorView		Open
-No open issues	IssuesEditorView		No open issues
-Resolved	IssuesEditorView		Resolved
-No resolved issues	IssuesEditorView		No resolved issues
-Delete %issue%?	IssuesEditorView		Delete %issue%?
-This removes the issue from the document.	IssuesEditorView		This removes the issue from the document.
-Cancel	IssuesEditorView		Cancel
-Delete Issue	IssuesEditorView		Delete Issue
-Edit failed	IssuesEditorView		Edit failed
-OK	IssuesEditorView		OK
-Left	CompareEditorView		Left
-Right	CompareEditorView		Right
-Both (Left First)	CompareEditorView		Both (Left First)
-Both (Right First)	CompareEditorView		Both (Right First)
-Neither	CompareEditorView		Neither
-Previous Difference	CompareEditorView		Previous Difference
-Next Difference	CompareEditorView		Next Difference
-Save Patch…	CompareEditorView		Save Patch…
-Actions:	CompareEditorView		Actions:
-Discard	CompareEditorView		Discard
-Discard your edits in the merge pane?	CompareEditorView		Discard your edits in the merge pane?
-Cancel	CompareEditorView		Cancel
-Difference %index% of %count%	CompareEditorView		Difference %index% of %count%
-Save Patch	CompareEditorView		Save Patch
-The files are now identical; there is no patch to save.	CompareEditorView		The files are now identical; there is no patch to save.
-diff failed	CompareEditorView		diff failed
-Could not run diff.	CompareEditorView		Could not run diff.
-Save failed	CompareEditorView		Save failed
-OK	CompareEditorView		OK
-Compare Files…	MainWindow		Compare Files…
-Apply Patch…	MainWindow		Apply Patch…
-Compare Files: left file	MainWindow		Compare Files: left file
-Compare Files: right file	MainWindow		Compare Files: right file
-Apply Patch: patch file	MainWindow		Apply Patch: patch file
-Apply Patch: file to patch	MainWindow		Apply Patch: file to patch
-Save or close \"%path%\" before comparing it.	MainWindow		Save or close \"%path%\" before comparing it.
-The files are identical.	MainWindow		The files are identical.
-Could not compare the files: %error%	MainWindow		Could not compare the files: %error%
-Compare Files	MainWindow		Compare Files
-Could not read \"%path%\" from HEAD: %error%	MainWindow		Could not read \"%path%\" from HEAD: %error%
-Save or close \"%path%\" before patching it.	MainWindow		Save or close \"%path%\" before patching it.
-patch %patch% into %path%:	MainWindow		patch %patch% into %path%:
-patch succeeded.	MainWindow		patch succeeded.
-patch failed with code %code%.	MainWindow		patch failed with code %code%.
-Compare with HEAD	SourceControlNavigatorView		Compare with HEAD

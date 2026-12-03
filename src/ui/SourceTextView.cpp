@@ -19,6 +19,7 @@
 #include "BreakpointTable.h"
 #include "DocumentView.h"
 #include "GutterView.h"
+#include "LspSemanticTokens.h"
 #include "ProjectSearch.h"
 #include "SyntaxTheme.h"
 
@@ -328,6 +329,7 @@ SourceTextView::LoadText(const char* text, int32 length)
 	SetFontAndColor(0, TextLength(), &font, B_FONT_ALL, &plain);
 
 	fAnnotations.clear();
+	fSemanticTokens.clear();
 	fLoading = true;
 	SetText(text, length);
 	fLoading = false;
@@ -345,7 +347,21 @@ SourceTextView::HighlightAll()
 
 	std::vector<HiLo::Token> tokens
 		= fHighlighter.Highlight(std::string(Text(), TextLength()));
+	if (!fSemanticTokens.empty())
+		tokens = HiLo::OverlayTokens(tokens, fSemanticTokens, TextLength());
 	_ApplyTokens(tokens, 0, TextLength());
+}
+
+
+// SetRunArray() would cancel an input method's inline state, as for
+// _Update().
+void
+SourceTextView::SetSemanticTokens(const std::vector<HiLo::Token>& tokens)
+{
+	if (!_IsHighlighting() || fInInputMethodEvent || fHighlightPending)
+		return;
+	fSemanticTokens = tokens;
+	HighlightAll();
 }
 
 
@@ -609,6 +625,9 @@ SourceTextView::InsertText(const char* text, int32 length, int32 offset,
 	const text_run_array* runs)
 {
 	fModified = true;
+	// Their offsets are those of the old text; the colours they gave stay
+	// where the edit leaves them until the server sends new ones.
+	fSemanticTokens.clear();
 
 	const bool track = !fLoading && length > 0
 		&& (_IsHighlighting() || !fAnnotations.empty()
@@ -641,6 +660,7 @@ void
 SourceTextView::DeleteText(int32 fromOffset, int32 toOffset)
 {
 	fModified = true;
+	fSemanticTokens.clear();
 
 	fromOffset = std::min(std::max(fromOffset, (int32)0), TextLength());
 	toOffset = std::min(std::max(toOffset, (int32)0), TextLength());

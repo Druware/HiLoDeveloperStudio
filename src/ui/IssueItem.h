@@ -13,14 +13,15 @@
 
 
 // An item of the Issues navigator: one compiler, linker or make diagnostic,
-// labelled like "error: main.cpp:12: message", or "error: message" when it
-// names no file.
+// or one of a language server about an open file, labelled like
+// "error: main.cpp:12: message", or "error: message" when it names no file.
 class IssueItem : public BStringItem {
 public:
 								IssueItem(const char* path, int32 line,
 									int32 column,
 									HiLo::Severity severity,
-									const char* message);
+									const char* message,
+									bool fromLanguageServer = false);
 
 			const char*			Path() const;
 									// Absolute, or "" for no file.
@@ -28,6 +29,7 @@ public:
 			int32				Column() const;
 			HiLo::Severity		Severity() const;
 			const char*			Message() const;
+			bool				IsFromLanguageServer() const;
 
 private:
 			BString				fPath;
@@ -35,6 +37,7 @@ private:
 			int32				fColumn;
 			HiLo::Severity		fSeverity;
 			BString				fMessage;
+			bool				fFromLanguageServer;
 };
 
 

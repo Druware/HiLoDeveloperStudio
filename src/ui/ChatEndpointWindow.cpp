@@ -226,6 +226,11 @@ ChatEndpointWindow::ChatEndpointWindow(BMessenger target,
 		B_TRANSLATE("Token limit:"), "", NULL);
 	fMaxTokensControl->SetToolTip(B_TRANSLATE("The most tokens of a reply; "
 		"empty for the server's own limit"));
+	fContextControl = new (std::nothrow) BTextControl("contextTokens",
+		B_TRANSLATE("Context window:"), "", NULL);
+	fContextControl->SetToolTip(B_TRANSLATE("The most tokens the models "
+		"take in a request with its reply, as their documentation gives it; "
+		"a conversation is compacted well before. Empty when not known"));
 	fCompletionTokensBox = new (std::nothrow) BCheckBox("completionTokens",
 		B_TRANSLATE("Send the limit as max_completion_tokens"), NULL);
 	fCompletionTokensBox->SetToolTip(B_TRANSLATE("OpenAI's reasoning models "
@@ -269,6 +274,7 @@ ChatEndpointWindow::ChatEndpointWindow(BMessenger target,
 	.AddGrid()
 		.AddTextControl(fQueryControl, 0, 0)
 		.AddTextControl(fMaxTokensControl, 0, 1)
+		.AddTextControl(fContextControl, 0, 2)
 		.SetColumnWeight(1, 1.0f)
 	.End()
 	.Add(fCompletionTokensBox)
@@ -388,6 +394,10 @@ ChatEndpointWindow::_SetFields(const HiLo::ChatEndpoint& endpoint)
 	if (endpoint.maxTokens > 0)
 		maxTokens << endpoint.maxTokens;
 	fMaxTokensControl->SetText(maxTokens.String());
+	BString contextTokens;
+	if (endpoint.contextTokens > 0)
+		contextTokens << endpoint.contextTokens;
+	fContextControl->SetText(contextTokens.String());
 	fCompletionTokensBox->SetValue(endpoint.maxCompletionTokens
 		? B_CONTROL_ON : B_CONTROL_OFF);
 	fFetchStatusView->SetText("");
@@ -396,7 +406,8 @@ ChatEndpointWindow::_SetFields(const HiLo::ChatEndpoint& endpoint)
 
 
 // The endpoint the fields describe, with the id it had; false only for a
-// token limit that is not a whole number. The endpoint is not checked.
+// token limit or a context window that is not a whole number. The endpoint
+// is not checked.
 bool
 ChatEndpointWindow::_ReadFields(HiLo::ChatEndpoint& endpoint,
 	std::string& error) const
@@ -425,6 +436,18 @@ ChatEndpointWindow::_ReadFields(HiLo::ChatEndpoint& endpoint,
 			return false;
 		}
 		endpoint.maxTokens = (int32)value;
+	}
+
+	const std::string contextTokens = TrimmedText(fContextControl);
+	if (!contextTokens.empty()) {
+		char* end = NULL;
+		const long long value = strtoll(contextTokens.c_str(), &end, 10);
+		if (end == NULL || *end != '\0' || value < 0 || value > 100000000) {
+			error = "the context window is not a whole number up to "
+				"100000000";
+			return false;
+		}
+		endpoint.contextTokens = value;
 	}
 	return true;
 }

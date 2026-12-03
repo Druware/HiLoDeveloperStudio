@@ -77,6 +77,7 @@ IsReadOnlyChatTool(ChatTool tool)
 		case ChatTool::SearchProject:
 		case ChatTool::BuildIssues:
 		case ChatTool::BuildOutput:
+		case ChatTool::UseSkill:
 			return true;
 		case ChatTool::Build:
 		case ChatTool::RunTests:

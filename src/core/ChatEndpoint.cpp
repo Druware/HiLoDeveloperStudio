@@ -16,6 +16,7 @@ namespace HiLo {
 
 static const size_t kMaxIdLength = 40;
 static const int32_t kMaxTokensLimit = 10000000;
+static const int64_t kMaxContextTokens = 100000000;
 
 
 static bool
@@ -417,6 +418,11 @@ ValidateChatEndpoint(const ChatEndpoint& endpoint, std::string& error)
 		error = "the token limit is out of range";
 		return false;
 	}
+	if (endpoint.contextTokens < 0
+		|| endpoint.contextTokens > kMaxContextTokens) {
+		error = "the context window is out of range";
+		return false;
+	}
 	return true;
 }
 
@@ -544,6 +550,10 @@ ChatEndpointsToJson(const std::vector<ChatEndpoint>& endpoints)
 		value.Set("max_tokens", JsonValue::Number(endpoint.maxTokens));
 		value.Set("max_completion_tokens",
 			JsonValue::Bool(endpoint.maxCompletionTokens));
+		if (endpoint.contextTokens > 0) {
+			value.Set("context_tokens",
+				JsonValue::Number((double)endpoint.contextTokens));
+		}
 		list.Append(value);
 	}
 	return list.Serialize();
@@ -585,6 +595,8 @@ ChatEndpointsFromJson(const std::string& text,
 		endpoint.maxTokens = (int32_t)value.NumberAt("max_tokens", 0);
 		endpoint.maxCompletionTokens
 			= value.BoolAt("max_completion_tokens", false);
+		endpoint.contextTokens
+			= (int64_t)value.NumberAt("context_tokens", 0);
 
 		std::string invalid;
 		if (endpoint.id.empty() || endpoint.name.empty()

@@ -41,6 +41,7 @@ HelpSearchPaths(const std::string& systemDocumentationDirectory,
 	AddPath(paths, userNonPackagedDocumentationDirectory,
 		"hilo/user-guide.md");
 	AddPath(paths, executableDirectory, "../docs/user-guide.md");
+	AddPath(paths, executableDirectory, "../../docs/user-guide.md");
 	AddPath(paths, executableDirectory, "docs/user-guide.md");
 	return paths;
 }

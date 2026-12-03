@@ -32,6 +32,9 @@ public:
 			void				TestContext();
 			void				TestSaveAndRestore();
 			void				TestHistoryFiles();
+			void				TestContextTokens();
+			void				TestCompaction();
+			void				TestCompactionLimit();
 
 	static	CppUnit::Test*		suite();
 };

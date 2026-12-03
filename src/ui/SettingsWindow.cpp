@@ -9,14 +9,18 @@
 #include <Button.h>
 #include <CardLayout.h>
 #include <Catalog.h>
+#include <GridView.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
 #include <ScrollView.h>
 #include <StringItem.h>
+#include <StringView.h>
+#include <TextControl.h>
 #include <new>
 
 #include "ChatSettingsView.h"
 #include "EditorSettingsView.h"
+#include "LanguageServerCatalog.h"
 #include "Messages.h"
 #include "Settings.h"
 
@@ -37,7 +41,7 @@ SettingsWindow::SettingsWindow(BMessenger mainWindow, BRect mainFrame,
 	const std::vector<KeyCommandLabel>& commands, const char* chatModel,
 	const char* chatEndpointId,
 	const std::vector<HiLo::ChatEndpoint>& chatEndpoints,
-	ApiKeySource keySource, bool environmentKey)
+	ApiKeySource keySource, bool environmentKey, const char* languageServers)
 	:
 	BWindow(BRect(200, 200, 760, 520), B_TRANSLATE("Settings"),
 		B_TITLED_WINDOW_LOOK, B_NORMAL_WINDOW_FEEL,
@@ -53,6 +57,8 @@ SettingsWindow::SettingsWindow(BMessenger mainWindow, BRect mainFrame,
 		B_TRANSLATE("Key Bindings")));
 	fSectionList->AddItem(new (std::nothrow) BStringItem(
 		B_TRANSLATE("Chat")));
+	fSectionList->AddItem(new (std::nothrow) BStringItem(
+		B_TRANSLATE("Language Servers")));
 	fSectionList->SetSelectionMessage(
 		new (std::nothrow) BMessage(kMsgSectionSelected));
 	BScrollView* sectionScroll = new (std::nothrow) BScrollView(
@@ -66,6 +72,40 @@ SettingsWindow::SettingsWindow(BMessenger mainWindow, BRect mainFrame,
 	fKeyBindingsView = new (std::nothrow) KeyBindingsView(keyMap, commands);
 	fChatView = new (std::nothrow) ChatSettingsView(mainWindow, chatModel,
 		chatEndpointId, chatEndpoints, keySource, environmentKey);
+
+	// In the order of HiLo::LanguageServerChoices().
+	const char* serverLabels[] = {
+		B_TRANSLATE("C and C++:"),
+		B_TRANSLATE("Python:"),
+		B_TRANSLATE("JavaScript and TypeScript:"),
+		B_TRANSLATE("Swift:")
+	};
+	const std::vector<HiLo::LanguageServerChoice>& choices
+		= HiLo::LanguageServerChoices();
+	const std::map<std::string, std::string> serverCommands
+		= HiLo::ParseLanguageServerCommands(languageServers);
+	BGridView* serverGrid = new (std::nothrow) BGridView("serverGrid");
+	for (size_t i = 0; i < choices.size()
+			&& i < sizeof(serverLabels) / sizeof(serverLabels[0]); i++) {
+		std::map<std::string, std::string>::const_iterator command
+			= serverCommands.find(choices[i].key);
+		BTextControl* field = new (std::nothrow) BTextControl(
+			choices[i].key.c_str(), serverLabels[i],
+			command != serverCommands.end() ? command->second.c_str() : "",
+			NULL);
+		serverGrid->GridLayout()->AddItem(field->CreateLabelLayoutItem(), 0,
+			i);
+		serverGrid->GridLayout()->AddItem(field->CreateTextViewLayoutItem(),
+			1, i);
+		fServerFields.push_back(field);
+	}
+	BGroupView* serversView = new (std::nothrow) BGroupView(B_VERTICAL);
+	BLayoutBuilder::Group<>(serversView)
+		.Add(new (std::nothrow) BStringView("serverNote",
+			B_TRANSLATE("The command that starts each language's server; "
+				"empty for the one HiLo finds.")))
+		.Add(serverGrid)
+		.AddGlue();
 
 	BButton* cancelButton = new (std::nothrow) BButton("cancel",
 		B_TRANSLATE("Cancel"), new (std::nothrow) BMessage(kMsgSettingsCancel));
@@ -81,6 +121,7 @@ SettingsWindow::SettingsWindow(BMessenger mainWindow, BRect mainFrame,
 				.Add(fEditorView)
 				.Add(fKeyBindingsView)
 				.Add(fChatView)
+				.Add(serversView)
 			.End()
 		.End()
 		.AddGroup(B_HORIZONTAL)
@@ -110,6 +151,7 @@ SettingsWindow::MessageReceived(BMessage* message)
 		case kMsgSettingsOK:
 			_SendEditorSettings();
 			_SendKeyBindings();
+			_SendLanguageServers();
 			fChatView->Apply();
 			fChatView->CloseEditor();
 			Quit();
@@ -158,6 +200,21 @@ SettingsWindow::_SendKeyBindings()
 	BMessage message(kMsgKeyBindingsChanged);
 	message.AddString("bindings",
 		HiLo::KeyMapToText(fKeyBindingsView->Map(), false).c_str());
+	fMainWindow.SendMessage(&message);
+}
+
+
+void
+SettingsWindow::_SendLanguageServers()
+{
+	std::map<std::string, std::string> commands;
+	const std::vector<HiLo::LanguageServerChoice>& choices
+		= HiLo::LanguageServerChoices();
+	for (size_t i = 0; i < fServerFields.size() && i < choices.size(); i++)
+		commands[choices[i].key] = fServerFields[i]->Text();
+	BMessage message(kMsgLanguageServerSettingsChanged);
+	message.AddString("commands",
+		HiLo::LanguageServerCommandsText(commands).c_str());
 	fMainWindow.SendMessage(&message);
 }
 

@@ -40,6 +40,8 @@ HelpPathsTest::TestOrder()
 			"user-guide.md",
 		"/boot/home/HiLo/objects.x86_64-cc13-debug/../docs/"
 			"user-guide.md",
+		"/boot/home/HiLo/objects.x86_64-cc13-debug/../../docs/"
+			"user-guide.md",
 		"/boot/home/HiLo/objects.x86_64-cc13-debug/docs/user-guide.md"
 	};
 	CPPUNIT_ASSERT(expected == HelpSearchPaths("/boot/system/documentation",
@@ -52,10 +54,12 @@ void
 HelpPathsTest::TestSkipsEmptyArguments()
 {
 	CPPUNIT_ASSERT(Paths({ "/u/hilo/user-guide.md",
-			"/e/../docs/user-guide.md", "/e/docs/user-guide.md" })
+			"/e/../docs/user-guide.md",
+			"/e/../../docs/user-guide.md", "/e/docs/user-guide.md" })
 		== HelpSearchPaths("", "/u", "/e"));
 	CPPUNIT_ASSERT(Paths({ "/s/packages/hilo/user-guide.md",
-			"/e/../docs/user-guide.md", "/e/docs/user-guide.md" })
+			"/e/../docs/user-guide.md",
+			"/e/../../docs/user-guide.md", "/e/docs/user-guide.md" })
 		== HelpSearchPaths("/s", "", "/e"));
 	CPPUNIT_ASSERT(Paths({ "/s/packages/hilo/user-guide.md",
 			"/u/hilo/user-guide.md" })
@@ -76,7 +80,7 @@ HelpPathsTest::TestTrailingSlash()
 {
 	CPPUNIT_ASSERT(Paths({ "/s/packages/hilo/user-guide.md",
 			"/u/hilo/user-guide.md", "/../docs/user-guide.md",
-			"/docs/user-guide.md" })
+			"/../../docs/user-guide.md", "/docs/user-guide.md" })
 		== HelpSearchPaths("/s/", "/u/", "/"));
 }
 
@@ -86,7 +90,8 @@ void
 HelpPathsTest::TestNoDuplicates()
 {
 	CPPUNIT_ASSERT(Paths({ "/s/packages/hilo/user-guide.md",
-			"/e/../docs/user-guide.md", "/e/docs/user-guide.md" })
+			"/e/../docs/user-guide.md",
+			"/e/../../docs/user-guide.md", "/e/docs/user-guide.md" })
 		== HelpSearchPaths("/s", "/s/packages", "/e"));
 }
 

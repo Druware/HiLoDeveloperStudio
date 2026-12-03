@@ -14,10 +14,12 @@
 
 #include "ChatCompletions.h"
 #include "ChatEndpoint.h"
+#include "ChatInstructions.h"
 #include "ChatMode.h"
 #include "ChatProtocol.h"
 #include "ChatReadAccess.h"
 #include "ChatSession.h"
+#include "ChatSkills.h"
 #include "ChatTools.h"
 #include "ChatTransport.h"
 #include "Diagnostic.h"
@@ -198,6 +200,8 @@ private:
 
 			void				_ResetConversation();
 			void				_ApplyEndpoint();
+			void				_LoadSkills();
+			void				_ApplyCompactionLimit();
 			BString				_AssistantName() const;
 			HiLo::ChatReplyAssembler& _Assembler();
 			const HiLo::ChatReplyAssembler& _Assembler() const;
@@ -213,6 +217,8 @@ private:
 			void				_StartRequest();
 			void				_RequestOutput(const char* line);
 			void				_RequestFinished(int32 exitCode);
+			bool				_StartCompaction(bool now);
+			void				_CompactionFinished(int32 exitCode);
 			void				_DrainEvents();
 			void				_RunPendingTools();
 			bool				_RunTool(const HiLo::ChatToolCall& call);
@@ -302,6 +308,9 @@ private:
 			BButton*			fSendStopButton;
 			BButton*			fNewButton;
 			BButton*			fHistoryButton;
+			BButton*			fCompactButton;
+									// Compacts the conversation now; only
+									// between turns, after a reply.
 			BStringView*		fStatusView;
 			BuildRunner*		fRunner;
 			BMessageRunner*		fRenderRunner;
@@ -315,6 +324,14 @@ private:
 			bool				fHasProject;
 			HiLo::Project		fProject;
 			HiLo::ChatSession fSession;
+			std::vector<HiLo::ChatSkill> fSkills;
+									// The user's and the project's skills,
+									// loaded when a conversation starts or
+									// is opened (ChatSkills.h).
+			std::vector<HiLo::ChatInstructions> fInstructions;
+									// The user's and the project's
+									// AGENTS.md, loaded with the skills
+									// (ChatInstructions.h).
 			TurnState			fState;
 			bool				fStopRequested;
 									// Stop was pressed during this turn.
@@ -331,6 +348,10 @@ private:
 			bool				fRequestDeferred;
 									// A request waits for an earlier curl
 									// to end.
+			bool				fCompacting;
+									// The request asks for the summary that
+									// compacts the conversation; its reply
+									// is not shown.
 			HiLo::ChatRequestFiles fRequestFiles;
 									// Of the running curl.
 			HiLo::SseParser fParser;

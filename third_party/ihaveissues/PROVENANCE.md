@@ -12,25 +12,20 @@ This directory holds a vendored copy of part of **I Have Issues**, the user's ow
 
 ## Licence
 
-Two licences apply, and they differ; see "Open licence question" below.
+MIT or commercial, at the licensee's choice, Copyright 2026 Druware Software Designs; Druware keeps the right to license the code commercially. Since 2026-12-03 this holds for `kit/` as well (see "Local edits"); `COPYING` here is the statement of the choice and `LICENSE` the MIT text.
 
-- `kit/` (from `libs/issueskit`) is covered by the repository's top-level licence: GPLv3 or a commercial licence, at the licensee's choice, Copyright 2026 Druware Software Designs. `COPYING` here is that statement of the choice and `LICENSE` the full GPLv3 text, both byte-for-byte copies of the repository's top-level files.
-- `haiku/` (from `apps/Haiku`) is covered by that directory's own `LICENSE`, copied as `haiku/LICENSE`: its source code is MIT (Part A); official binary distributions built by Druware are under the Druware Commercial Binary License (Part B); the names "I Have Issues" and "Druware", the icon and the application signature are not licensed.
+- `haiku/` (from `apps/Haiku`) is covered by that directory's own `LICENSE`, copied as `haiku/LICENSE`: its source code is MIT (Part A); official binary distributions built by Druware of the I Have Issues application are under the Druware Commercial Binary License (Part B), which does not concern HiLo; the names "I Have Issues" and "Druware", the icon and the application signature are not licensed.
 
 The kit and the Haiku views use no third-party code. The repository's `NOTICE` lists only components of its Windows application and was not copied.
 
-### Open licence question
-
-HiLo's own sources are MIT, and the vendored Markedly code was relicensed by its owner to MIT or commercial (see `third_party/markedly/PROVENANCE.md` and `docs/licensing.md`). The issueskit part here is GPLv3 or commercial. As it stands, a HiLo binary built from this tree contains GPLv3-or-commercial code and can be distributed by anyone other than Druware only under the GPLv3. Druware owns I Have Issues and can resolve this the way it did for Markedly (a relicensing of the vendored kit recorded under "Local edits", or a decision that Druware's binaries take the kit under the commercial option); that decision has not been made, and `docs/licensing.md` has not been updated for it.
-
 ## Copied files
 
-Paths on the left are relative to this directory, on the right relative to the I Have Issues repository. Every file is a byte-for-byte copy of the file at the commit above (checked with `cmp`).
+Paths on the left are relative to this directory, on the right relative to the I Have Issues repository. Every file is a byte-for-byte copy of the file at the commit above (checked with `cmp`), except `COPYING` and `LICENSE` (see "Local edits").
 
 | Here | In I Have Issues |
 |---|---|
-| `COPYING` | `COPYING` |
-| `LICENSE` | `LICENSE` |
+| `COPYING` (local edit) | `COPYING` |
+| `LICENSE` (local edit) | `LICENSE` |
 | `kit/include/issueskit/IssueDate.h` | `libs/issueskit/include/issueskit/IssueDate.h` |
 | `kit/include/issueskit/IssueEnums.h` | `libs/issueskit/include/issueskit/IssueEnums.h` |
 | `kit/include/issueskit/IssueModel.h` | `libs/issueskit/include/issueskit/IssueModel.h` |
@@ -79,4 +74,11 @@ The kit is included as `<issueskit/X.h>` (`kit/include` is on both the local and
 
 ## Local edits
 
-None. Any future edit to a file in this directory must be listed here.
+Two files, both about the licence and nothing else:
+
+| File | Edit | Date |
+|---|---|---|
+| `LICENSE` | Replaced by the MIT License text, Copyright (c) 2026 Druware Software Designs (it was the full GPLv3 text) | 2026-12-03 |
+| `COPYING` | Rewritten: option 1 is the MIT License, option 2 a commercial licence negotiated with dru@druware.com (it offered the GPLv3 or a commercial licence) | 2026-12-03 |
+
+These are the owner's relicensing: Druware owns I Have Issues and decided on 2026-12-03 that HiLo is fully MIT. The change is made in this tree ahead of the I Have Issues repository, whose licence files must follow; it is not a drift to be undone by a sync. Any future edit to a file in this directory must be listed here.

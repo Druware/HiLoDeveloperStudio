@@ -561,6 +561,42 @@ HistoryIcon()
 }
 
 
+// Compact: New Conversation's light speech bubble with two dark chevrons
+// that point at each other, pressing the conversation together.
+static HvifIcon
+CompactIcon()
+{
+	HvifIcon icon;
+	uint8_t black = AddSolid(icon, 0x000000);
+
+	uint8_t bubblePath = AddRoundedRect(icon, 5, 7, 59, 45, 9, 9, 9, 9);
+	uint8_t tailPath = AddPath(icon,
+		{ { 15, 41 }, { 13, 57 }, { 29, 41 } }, true);
+	AddOutline(icon, black, tailPath, kHvifLineJoinRound);
+	AddOutline(icon, black, bubblePath, kHvifLineJoinRound);
+	uint8_t bubbleStyle = AddGradient(icon, 0, 7, 0xffffff, 0, 57,
+		0xd4d9e0);
+	AddFill(icon, bubbleStyle, tailPath);
+	AddFill(icon, bubbleStyle, bubblePath);
+
+	// Bolder in the 16 pixel rendering, as History's hands.
+	uint8_t chevrons = AddSolid(icon, 0x34435c);
+	uint8_t topPath = AddPath(icon, { { 21, 14 }, { 32, 22 }, { 43, 14 } },
+		false);
+	uint8_t bottomPath = AddPath(icon,
+		{ { 21, 38 }, { 32, 30 }, { 43, 38 } }, false);
+	const uint8_t kStrokes[] = { topPath, bottomPath };
+	for (uint8_t path : kStrokes) {
+		SetLod(AddStroke(icon, chevrons, path, 8, kHvifLineJoinRound,
+			kHvifLineCapRound), 0, kLodSplit);
+		SetLod(AddStroke(icon, chevrons, path, 6, kHvifLineJoinRound,
+			kHvifLineCapRound), kLodSplit, 255);
+	}
+
+	return icon;
+}
+
+
 // Restart: a green arrow going round three quarters of a circle, from the
 // right counterclockwise to its head at the top, which points on into the
 // gap: start again.
@@ -630,6 +666,8 @@ ToolBarIconShapes(ToolBarIcon icon)
 			return NewConversationIcon();
 		case ToolBarIcon::History:
 			return HistoryIcon();
+		case ToolBarIcon::Compact:
+			return CompactIcon();
 		case ToolBarIcon::Restart:
 			return RestartIcon();
 	}
@@ -683,6 +721,8 @@ ToolBarIconName(ToolBarIcon icon)
 			return "new-conversation";
 		case ToolBarIcon::History:
 			return "history";
+		case ToolBarIcon::Compact:
+			return "compact";
 		case ToolBarIcon::Restart:
 			return "restart";
 	}

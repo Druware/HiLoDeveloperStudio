@@ -34,7 +34,10 @@ static const rgb_color kLightPalette[] = {
 	{ 100, 56, 32, 255 },
 	{ 14, 14, 255, 255 },
 	{ 120, 120, 120, 255 },
-	{ 0, 102, 90, 255 }
+	{ 0, 102, 90, 255 },
+	{ 50, 109, 116, 255 },
+	{ 50, 109, 116, 255 },
+	{ 77, 92, 140, 255 }
 };
 
 static const rgb_color kDarkPalette[] = {
@@ -50,12 +53,15 @@ static const rgb_color kDarkPalette[] = {
 	{ 231, 160, 110, 255 },
 	{ 84, 130, 255, 255 },
 	{ 140, 150, 160, 255 },
-	{ 103, 213, 170, 255 }
+	{ 103, 213, 170, 255 },
+	{ 103, 183, 164, 255 },
+	{ 103, 183, 164, 255 },
+	{ 166, 178, 221, 255 }
 };
 
 static const size_t kPaletteSize
 	= sizeof(kLightPalette) / sizeof(kLightPalette[0]);
-static_assert(kPaletteSize == size_t(HiLo::TokenKind::Key) + 1
+static_assert(kPaletteSize == size_t(HiLo::TokenKind::Parameter) + 1
 	&& sizeof(kDarkPalette) == sizeof(kLightPalette),
 	"the palettes must have one entry per token kind");
 

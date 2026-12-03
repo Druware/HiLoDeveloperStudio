@@ -38,6 +38,7 @@ enum class ChatTool {
 	RunTests,
 	ProposeChange,
 	RunCommand,
+	UseSkill,
 	Unknown
 };
 
@@ -56,13 +57,15 @@ static const int32_t kMaxCommandSeconds = 600;
 // The tool called name, or Unknown.
 ChatTool		ChatToolForName(const std::string& name);
 // "list_files", "read_file", "search_project", "build_issues",
-// "build_output", "build", "run_tests", "propose_change" or
-// "run_command"; "" for Unknown.
+// "build_output", "build", "run_tests", "propose_change",
+// "run_command" or "use_skill"; "" for Unknown.
 const char*		ChatToolName(ChatTool tool);
 
 // The tools as the Messages API takes them: an array of objects with the
 // members "name", "description" and "input_schema" and no others.
-JsonValue		ChatToolDefinitions();
+// use_skill comes last, and only with skills, when the user has any
+// (ChatSkills.h).
+JsonValue		ChatToolDefinitions(bool skills = false);
 
 // The system prompt for a chat about the project of that name in that
 // directory; it begins "You are <assistant>, working inside HiLo", so

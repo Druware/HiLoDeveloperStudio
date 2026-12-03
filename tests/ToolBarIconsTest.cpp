@@ -94,7 +94,7 @@ ToolBarIconsTest::TestNames()
 	const char* kNames[] = { "build", "run", "stop", "debug", "navigator",
 		"debug-area", "inspector", "continue", "pause", "step-over",
 		"step-into", "step-out", "clear", "send", "new-conversation",
-		"history", "restart" };
+		"history", "compact", "restart" };
 	CPPUNIT_ASSERT_EQUAL(kToolBarIconCount,
 		(int)(sizeof(kNames) / sizeof(kNames[0])));
 	for (int i = 0; i < kToolBarIconCount; i++) {

@@ -41,7 +41,8 @@ class MarkdownPreviewView;
 //   (HiLo::FindQuickReference), rendered as Markdown: its declarations
 //   with their comments and parameters, the values of enum parameters,
 //   links to the Haiku Book and the Be Book for the Haiku headers, and the
-//   lines of the project's documents that mention it. The Haiku headers
+//   lines of the project's documents that mention it, after what the
+//   language server says about it (SetServerReference()). The Haiku headers
 //   are indexed with ctags the first time they are needed. Selecting the
 //   tab posts kMsgQuickReferenceShown to the window, which then calls
 //   SetQuickReference().
@@ -75,6 +76,12 @@ public:
 									const std::vector<std::string>&
 										documents);
 									// An empty name shows a hint.
+									// Another name drops the server's
+									// text.
+			void				SetServerReference(
+									const std::string& markdown);
+									// A language server's hover text for
+									// the name, shown under its title.
 
 private:
 			enum HeaderIndexState {
@@ -122,6 +129,7 @@ private:
 			std::vector<HiLo::IndexedSymbol> fProjectSymbols;
 			std::string			fProjectDirectory;
 			std::vector<std::string> fDocuments;
+			std::string			fServerReference;
 			bool				fReferenceShown;
 				// fReference is shown as it is now; reset when the headers
 				// are indexed.

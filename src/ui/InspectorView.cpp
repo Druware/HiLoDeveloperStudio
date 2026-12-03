@@ -589,6 +589,8 @@ InspectorView::SetQuickReference(const HiLo::SymbolReference& reference,
 		return;
 	}
 
+	if (!(reference == fReference))
+		fServerReference.clear();
 	fReference = reference;
 	fProjectSymbols = projectSymbols;
 	fProjectDirectory = projectDirectory;
@@ -596,6 +598,17 @@ InspectorView::SetQuickReference(const HiLo::SymbolReference& reference,
 	if (!fReference.name.empty())
 		_IndexHeaders();
 	_ShowQuickReference();
+}
+
+
+void
+InspectorView::SetServerReference(const std::string& markdown)
+{
+	if (markdown == fServerReference)
+		return;
+	fServerReference = markdown;
+	if (IsQuickReferenceShown())
+		_ShowQuickReference();
 }
 
 
@@ -828,6 +841,8 @@ InspectorView::_ShowQuickReference()
 	const std::string title = fReference.qualifier.empty()
 		? fReference.name : fReference.qualifier + "::" + fReference.name;
 	markdown << "# " << HiLo::EscapeMarkdown(title).c_str() << "\n\n";
+	if (!fServerReference.empty())
+		markdown << fServerReference.c_str() << "\n\n";
 
 	for (const HiLo::ReferenceEntry& entry : result.entries) {
 		const HiLo::IndexedSymbol& symbol = entry.symbol;
@@ -889,7 +904,7 @@ InspectorView::_ShowQuickReference()
 			(int32)result.moreEntries) << "*\n\n";
 	}
 
-	if (result.entries.empty()) {
+	if (result.entries.empty() && fServerReference.empty()) {
 		BString none(B_TRANSLATE("No declaration of %name% was found."));
 		none.ReplaceFirst("%name%", fReference.name.c_str());
 		markdown << "*" << HiLo::EscapeMarkdown(none.String()).c_str()

@@ -21,7 +21,7 @@ Nothing in this note has been tried on a Haiku machine yet. It describes what th
 | Application | `/boot/system/apps/HaikuCode` | `/boot/system/apps/HiLo` |
 | Deskbar entry | HaikuCode | HiLo Developer Studio |
 | Installed documentation | `/boot/system/documentation/packages/haikucode/` | `/boot/system/documentation/packages/hilo/` |
-| GitHub repository | `Druware/HaikuCode` | unchanged for now, see the last section |
+| GitHub repository | `Druware/HaikuCode` | `Druware/HiLoDeveloperStudio`, see the last section |
 
 ## What moves automatically
 
@@ -70,4 +70,4 @@ A HiLo built from source is `objects/HiLo` (it was `objects/HaikuCode`), and the
 
 ## The GitHub repository
 
-The repository is still `Druware/HaikuCode` on GitHub, and the release pages, issue links and the source tarball of a tag (`HaikuCode-<tag>.tar.gz`) keep that name for now. The repository is to be renamed at the next release. GitHub redirects the old address after a rename, but update your clone's remote then (`git remote set-url origin <new address>`) rather than relying on the redirect.
+The GitHub repository is now `Druware/HiLoDeveloperStudio`; the source tarball of a tag is `HiLoDeveloperStudio-<tag>.tar.gz`, and earlier release pages and issue links under `Druware/HaikuCode` keep that name. GitHub redirects the old address, but update your clone's remote (`git remote set-url origin <new address>`) rather than relying on the redirect.

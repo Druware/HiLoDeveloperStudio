@@ -82,7 +82,17 @@ public:
 									// Replaces the text and highlights it
 									// once.
 			void				HighlightAll();
-									// Rescans the whole text.
+									// Rescans the whole text, with the
+									// semantic tokens laid over it.
+			void				SetSemanticTokens(
+									const std::vector<HiLo::Token>&
+										tokens);
+									// A language server's tokens of the
+									// text as it is now, laid over the
+									// built-in colours
+									// (HiLo::OverlayTokens()) until the
+									// next edit or load. Ignored while an
+									// input method composes.
 			void				ApplyEditorFont();
 									// SyntaxTheme::EditorFont() for the
 									// whole text, tabs of four of its
@@ -165,6 +175,7 @@ private:
 			DocumentView*		fDocument;
 			bool				fModified;
 			HiLo::SyntaxHighlighter fHighlighter;
+			std::vector<HiLo::Token> fSemanticTokens;
 			bool				fLoading;
 			bool				fInInputMethodEvent;
 			bool				fHighlightPending;

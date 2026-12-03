@@ -2,9 +2,23 @@
 
 All notable changes to HiLo Developer Studio (short HiLo; named HaikuCode up to and including 1.0.4-alpha) are listed here, newest first. The dated sections below are the record of their releases and keep the names of that time. Version numbers follow the `VERSION` file at the repository root (`MAJOR.MIDDLE.MINOR[-VARIETY[.INTERNAL]]`, see `docs/releasing.md`); `tools/bump-version` starts a new section.
 
-## Unreleased
+## 1.0.10-alpha - 2026-12-03
 
-Not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 613 tests with one failure, `CatkeysTest/EnglishMatchesSources`, which was already failing before these changes (seven strings of the SSH password prompt in `SourceControlNavigatorView` are not in the catalogs); `make -f Makefile.host syntax-check` was clean apart from the warnings it already had, run with `HAIKU_HEADERS` set to a local Haiku header tree.
+1.0.8-alpha and 1.0.9-alpha were never tagged; their changes are released here, together with the 1.0.8-alpha section below. On Haiku (arm64) `make` built with 0 warnings and `make test` passed 683 of 683. The package and the GitHub release were not made on this machine (`tools/make-package` needs x86_64 Haiku).
+
+### Fixed
+
+- Help > HiLo Help did not find the user guide when HiLo ran from its own build directory (`build/<target>-<configuration>/`, where HiLo builds itself): `HelpSearchPaths` also tries `<executable directory>/../../docs/user-guide.md`.
+
+### Changed
+
+- HiLo is fully MIT (decided 2026-12-03; Druware Software Designs keeps its commercial rights). The vendored I Have Issues kit is relicensed from GPLv3 or commercial to MIT or commercial (a recorded local edit, see `third_party/ihaveissues/PROVENANCE.md`); the About box, the package (the licence `MIT` only; `packaging/Markedly-Commercial-Licence.txt` is removed, the notices of I Have Issues and PatchWork are installed) and the recipe follow; `docs/licensing.md` has the decision, which supersedes those of 2026-11-03 and 2026-11-06. Both catalogs have the new About text.
+- The GitHub repository is `Druware/HiLoDeveloperStudio`: the recipe's `HOMEPAGE`, `SOURCE_URI`, `SOURCE_FILENAME` and `SOURCE_DIR` and the docs say so; the recipe's `CHECKSUM_SHA256` is still that of the old archive.
+- `README.md` is a short introduction for new users; the former README, with the Status table and the known limitations, moved unchanged to `docs/status.md`.
+
+## 1.0.8-alpha - 2026-12-03
+
+The chat's skills, AGENTS.md instructions and compaction were built on Haiku (arm64, no warnings) but their unit tests were not run there, as cppunit was not installed; their core was checked with standalone programs. The changes before them were not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 613 tests with one failure, `CatkeysTest/EnglishMatchesSources`, which was already failing before these changes (seven strings of the SSH password prompt in `SourceControlNavigatorView` are not in the catalogs); `make -f Makefile.host syntax-check` was clean apart from the warnings it already had, run with `HAIKU_HEADERS` set to a local Haiku header tree.
 
 ### Added
 
@@ -13,17 +27,29 @@ Not built or run on Haiku. On the Mac `make -f Makefile.host test` ran 613 tests
 - File > Apply Patch… (PatchWork's): a patch, then the file to patch, `patch -N` without a shell, its output in the console; a file open with unsaved changes is refused and open files are reloaded afterwards.
 - `.issues` documents (I Have Issues) open in the I Have Issues editor plugin (`src/plugins/issues/IssuesEditorView`): the issues in Open and Resolved groups, Add, Edit and Delete, and the selected issue with its notes, resolution and Resolve As / Reopen edited in place; Save writes the document atomically. The kit and the issue views of I Have Issues are vendored in `third_party/ihaveissues` (see its `PROVENANCE.md`); new `IssuesKitTest` checks that `HaikuCode.issues` round-trips byte for byte. A `.issues` file that is not an issues document, or one opened read-only, opens as JSON text.
 - Target dependencies (phase 1 of `docs/dependencies-plan.md`): a target can depend on other targets of the project (`dependency <target>` in the project file, a "Depends on" field in the project editor). Build, Run, Debug and Test build the scheme's target after its dependencies, depth first and each once; every step's Makefile is written before the first starts, the first failure stops the build, and the Issues navigator is cleared once per build and opens a dependency's files from its own build directory. Clean cleans the scheme's target only. Dependencies only order the build: a library is still linked with `library` and `LIBPATHS`. The parser rejects an unknown target, a self-dependency and a cycle on the offending line; new `BuildPlanner::Plan`, `DependencyOrder`, `DependencyError` and `SetDependencies`.
+- Language Server Protocol engine in the core (phase 1 of `01 - LSP Integration.md`, issue 19): `LspClient` speaks JSON-RPC to a language server over its stdin and stdout (Content-Length framing in `LspFraming`), `LspSession` runs a server from `initialize` to `exit` with document synchronization, diagnostics and semantic tokens, `LspProtocol` has the types, URIs and position encodings, `LanguageServerCatalog` knows clangd for C and C++ and, dormant until installed, pylsp, pyright, typescript-language-server and sourcekit-lsp, and `CompilationDatabase` writes `build/compile_commands.json` from the project for clangd. `tools/mock-lsp-server.py` is the tests' server.
+- Chat skills (`ChatSkills`): a directory with a `SKILL.md` (front matter with `name` and `description`, then the instructions) in `B_USER_SETTINGS_DIRECTORY/HiLo/Skills` or in the project's `.claude/skills` or `.hilo/skills` is a skill; a project's skill takes the place of the user's of the same name. The system prompt lists every skill's name and description, and the new read-only tool `use_skill`, offered only when there are skills and run in every mode, returns a skill's instructions and the files of its directory. Skills are loaded when a conversation starts or is opened; one that cannot be read is left out with a line in the Console.
+- Chat instructions (`ChatInstructions`): the `AGENTS.md` of `B_USER_SETTINGS_DIRECTORY/HiLo` (the user's, for every project) and of the project directory go into the system prompt of every conversation, the project's after the user's, each up to 64 KB.
+- Chat compaction: once a turn ends with the conversation at its compaction limit, or when the new Compact Conversation button is pressed between turns, the model writes a summary of the conversation, and later requests send the summary and the messages since in place of the earlier ones. The transcript and the saved conversation keep every message, a note marks the compaction, and a summary that cannot be had leaves the conversation as it was. The limit is three quarters of what the model's context window leaves besides a reply, at most 400,000 tokens (`ChatCompactionLimit`): from the model table for the Anthropic models, from the endpoint's new Context window setting (`context_tokens`) for an endpoint, and 400,000 when the window is not known. The conversation's size is the last reply's usage, or an estimate of a token per four bytes of the request.
+- Language servers in the editor (phases 2 and 3 of `01 - LSP Integration.md`): with clangd installed (`pkgman install llvm17_clang`), C and C++ files of an open project get clangd's colours over the built-in ones (functions, types, members, parameters, macros, code left out by the preprocessor) and live errors and warnings as badges and as Issues navigator rows marked `[clangd]`, a moment after typing pauses. HiLo keeps `build/compile_commands.json` in step with the project and the active scheme's Build configuration. One server per project window, restarted at most three times after a crash; the console says once what to install for a language without a server.
+- Language servers, phase 4: Navigate > Jump to Definition (Ctrl+Cmd+J) goes to where the server says the name at the caret is defined, or to the Symbols navigator's symbol of that name without one; Edit > Complete (Ctrl+Cmd+Space) shows the server's completions in a menu under the caret; the Inspector's Quick Reference shows the server's hover text; View > Settings > Language Servers sets the command that starts the server of each language.
 
 ### Changed
 
+- A build clears only its own issues; the language servers' stay, and the chat's `build_issues` lists only the build's.
+- `ProcessRunner` can give a child's stderr a pipe of its own and read stdout as raw bytes (`WaitData`) and write raw bytes (`Write`); `Wait()` and `WriteLine()` work as before.
 - Project file format 4: written only when a target has a `dependency`, so projects without one keep their version and bytes; a build that knows only up to version 3 refuses a `format 4` file.
 - `.issues` files are JSON to the syntax highlighter and the JSON preview.
+- `ChatModelInfo` holds each model's context window (`ChatModelContextTokens`); the values for the current Claude models are assumed (1M tokens for Opus 5.5 and Sonnet 5.5, 200k for Haiku 5.5 and Fable 5.1) and should be checked against Anthropic's documentation.
+- Saved conversations keep their compaction (`compacted` and `summary`); files without them open as before.
 
 ### Known limitations
 
+- Language servers: the editor link was driven on Haiku by a test program with clangd 17.0.6 (colours and an error came back for the right document version), but not yet clicked through in the running IDE; Python, JavaScript, TypeScript and Swift servers were not tried; Jump to Definition, Complete, the hover text and the Settings section were checked with a test program only; the completion menu does not narrow while typing and a completion cannot be undone; no rename.
 - The I Have Issues plugin does not notice changes to its file on disk, and its Save overwrites them; the find bar, Go to Line and the chat's change proposals do not reach a plugin tab.
 - The PatchWork comparison reads both files once and does not notice changes on disk while it is open (Save then overwrites the right file); diff, git and patch run on the window's thread; the tab has no keyboard shortcuts for the differences, and Save always writes the right file (no Save Merge panel).
 - The vendored I Have Issues kit is GPLv3 or commercial, unlike the rest of the tree (MIT, and Markedly's MIT or commercial); see `third_party/ihaveissues/PROVENANCE.md`.
+- Compaction happens only between turns, so a single turn of many tool calls can still outgrow the limit. Only a project's top-level `AGENTS.md` is read, not those of its subdirectories. Reading a file of one of the user's own skills, which lie outside the project, asks first except in Auto mode.
 
 ## 1.0.7-alpha - 2026-11-08
 

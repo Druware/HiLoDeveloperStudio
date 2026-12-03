@@ -89,6 +89,7 @@ private:
 			BTextView*			fHeadersView;
 			BTextControl*		fQueryControl;
 			BTextControl*		fMaxTokensControl;
+			BTextControl*		fContextControl;
 			BCheckBox*			fCompletionTokensBox;
 			HiLo::ChatEndpointAuth fAuth;
 			bool				fKeyStored;

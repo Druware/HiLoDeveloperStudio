@@ -45,6 +45,10 @@ enum {
 		// messenger "window", the window that changed the editor settings;
 		// the others apply SyntaxTheme::EditorPreferences() to their
 		// editors
+	kMsgLanguageServerSettingsApplied = 'lsSA',
+		// To the application, which passes it on to the other windows:
+		// messenger "window", the window that changed the language
+		// servers' commands; the others restart their servers with them
 	kMsgImportBuildFile			= 'impB',
 	kMsgImportRefs				= 'impR',
 		// entry_ref "refs" (one Makefile or Jamfile)
@@ -125,6 +129,42 @@ enum {
 		// not only the current one
 	kMsgDocumentCaretMoved		= 'dCrt',
 		// From a document to the window, when its caret moved
+	kMsgDocumentLoaded			= 'dLod',
+	kMsgDocumentEdited			= 'dEdt',
+	kMsgDocumentSaved			= 'dSav',
+	kMsgDocumentClosed			= 'dCls',
+		// From a document, or for Closed from the editor area, to the
+		// window: string "path". Loaded after a load or reload, Edited once
+		// typing pauses, for the language servers
+	kMsgLanguageServerState		= 'lsSt',
+		// From a language server's thread: string "server", int32 "state"
+		// (an HiLo::LspSession::State), string "reason" (for Failed)
+	kMsgLanguageServerDiagnostics = 'lsDg',
+		// From a language server's thread: strings "server" and "path",
+		// int64 "version" (-1 for none), and per diagnostic int32 "line"
+		// and "character" (0-based, in the server's position encoding),
+		// int32 "severity" (an HiLo::LspSeverity) and string "message"
+	kMsgLanguageServerTokens	= 'lsTk',
+		// From a language server's thread: strings "server" and "path",
+		// int64 "version" (of the document they are for) and data "data"
+		// (the semantic tokens' uint32 numbers); a failed request posts
+		// nothing
+	kMsgLanguageServerHover		= 'lsHv',
+	kMsgLanguageServerDefinition = 'lsDf',
+	kMsgLanguageServerCompletion = 'lsCm',
+		// From a language server's thread, the answer to
+		// LanguageServers::Ask(), also when the request failed: string
+		// "path", int64 "version" and int32 "offset" of the question,
+		// int32 "encoding" (an HiLo::LspPositionEncoding); Hover string
+		// "markdown"; Definition per place string "file" and int32 "line"
+		// and "character"; Completion per item strings "label", "detail"
+		// and "text", bool "has_range" and int32 "start_line",
+		// "start_character", "end_line" and "end_character"
+	kMsgJumpToDefinition		= 'jDef',
+	kMsgComplete				= 'cmpl',
+	kMsgInsertCompletion		= 'cmIn',
+		// From the completion menu: string "path", int32 "start" and
+		// "end" (byte offsets of the text replaced), string "text"
 	kMsgUpdateQuickReference	= 'qRUp',
 		// The window's one-shot timer after the caret stopped moving
 	kMsgQuickReferenceShown		= 'qRSh',
@@ -246,6 +286,9 @@ enum {
 	kMsgKeyBindingsChanged		= 'kbSC',
 		// From the Settings window: string "bindings", the key map as
 		// HiLo::KeyMapToText() writes it
+	kMsgLanguageServerSettingsChanged = 'lsSC',
+		// From the Settings window: string "commands", the chosen server
+		// commands as HiLo::LanguageServerCommandsText() writes them
 	kMsgChatSettingsChanged		= 'chSC',
 		// string "model" and string "endpoint" (its endpoint's id, empty
 		// for the Anthropic API), string "endpoints" (the configured

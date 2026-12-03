@@ -24,13 +24,16 @@ SRCS = \
 	src/core/ChatCompletions.cpp \
 	src/core/ChatEndpoint.cpp \
 	src/core/ChatHistory.cpp \
+	src/core/ChatInstructions.cpp \
 	src/core/ChatMode.cpp \
 	src/core/ChatProtocol.cpp \
 	src/core/ChatReadAccess.cpp \
 	src/core/ChatSession.cpp \
+	src/core/ChatSkills.cpp \
 	src/core/ChatTools.cpp \
 	src/core/ChatTransport.cpp \
 	src/core/CompareCommands.cpp \
+	src/core/CompilationDatabase.cpp \
 	src/core/DebugSession.cpp \
 	src/core/Diagnostic.cpp \
 	src/core/EditorPreferences.cpp \
@@ -46,7 +49,14 @@ SRCS = \
 	src/core/JsonOutline.cpp \
 	src/core/KeyBindings.cpp \
 	src/core/KeyStoreIdentifiers.cpp \
+	src/core/LanguageServerCatalog.cpp \
+	src/core/LanguageServerPool.cpp \
 	src/core/LineDiff.cpp \
+	src/core/LspClient.cpp \
+	src/core/LspFraming.cpp \
+	src/core/LspProtocol.cpp \
+	src/core/LspSemanticTokens.cpp \
+	src/core/LspSession.cpp \
 	src/core/MakefileGenerator.cpp \
 	src/core/NavigatorIcons.cpp \
 	src/core/PreviewSync.cpp \
@@ -96,6 +106,7 @@ SRCS = \
 	src/ui/IssuesNavigatorView.cpp \
 	src/ui/JsonPreviewView.cpp \
 	src/ui/KeyBindingsView.cpp \
+	src/ui/LanguageServers.cpp \
 	src/ui/MainWindow.cpp \
 	src/ui/MarkdownPreviewView.cpp \
 	src/ui/NamePromptWindow.cpp \
