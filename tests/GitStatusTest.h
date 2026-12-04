@@ -41,6 +41,7 @@ public:
 			void				TestAddIgnorePattern();
 			void				TestSshRemoteUrl();
 			void				TestRemoteUrlCommand();
+			void				TestPullRequestUrl();
 			void				TestAskPassScript();
 			void				TestAddGitPassword();
 			void				TestAuthenticationFailed();

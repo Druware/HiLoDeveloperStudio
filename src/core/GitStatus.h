@@ -105,6 +105,14 @@ Command			GitRemoteUrlCommand(const std::string& root);
 // or the scp-like "[user@]host:path". Trailing white space is ignored.
 bool			IsSshRemoteUrl(const std::string& url);
 
+// The page on which GitHub starts a pull request for the branch,
+// "https://github.com/<owner>/<repo>/pull/new/<branch>", from the URL of a
+// remote on github.com (scp-like, ssh://, https:// or git://; a ".git"
+// suffix and trailing white space are ignored). Empty for any other host,
+// a URL that is not owner/repo, or no branch ("" or "(detached)").
+std::string		GitHubPullRequestUrl(const std::string& remoteUrl,
+					const std::string& branch);
+
 // The name of the environment variable that carries the password to the
 // script of GitAskPassScript().
 const char* const kGitPasswordVariable = "HILO_GIT_PASSWORD";

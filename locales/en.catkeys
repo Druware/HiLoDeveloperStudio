@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	3437974093
+1	English	x-vnd.Druware-HiLo	3410084087
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 Python:	SettingsWindow		Python:
@@ -269,6 +269,7 @@ Build failed: %error%	MainWindow		Build failed: %error%
 Waiting for your permission	ChatNavigatorView		Waiting for your permission
 Next Difference	CompareEditorView		Next Difference
 Pop Latest Stash	SourceControlNavigatorView	git stash pop	Pop Latest Stash
+Create Pull Request	SourceControlNavigatorView	Opens GitHub's page for a pull request of the branch	Create Pull Request
 Read %path%	ChatNavigatorView		Read %path%
 Searched for “%query%”: %matches%	ChatNavigatorView		Searched for “%query%”: %matches%
 Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Tests are already running; the tests of %target% were not run.

@@ -17,6 +17,7 @@
 #include <MenuItem.h>
 #include <Path.h>
 #include <PopUpMenu.h>
+#include <Url.h>
 #include <ScrollView.h>
 #include <String.h>
 #include <StringItem.h>
@@ -67,6 +68,7 @@ enum {
 		// int32 "which" (1: Delete), strings "tracked" and "untracked"
 	kMsgGitPull					= 'gPul',
 	kMsgGitPush					= 'gPus',
+	kMsgGitPullRequest			= 'gPRq',
 	kMsgGitStash				= 'gSta',
 	kMsgGitStashPop				= 'gPop',
 		// From the Repository pop-up.
@@ -318,6 +320,12 @@ SourceControlNavigatorView::SourceControlNavigatorView()
 	repositoryMenu->AddItem(new (std::nothrow) BMenuItem(
 		B_TRANSLATE_COMMENT("Push", "git push"),
 		new (std::nothrow) BMessage(kMsgGitPush)));
+	fPullRequestItem = new (std::nothrow) BMenuItem(
+		B_TRANSLATE_COMMENT("Create Pull Request",
+			"Opens GitHub's page for a pull request of the branch"),
+		new (std::nothrow) BMessage(kMsgGitPullRequest));
+	fPullRequestItem->SetEnabled(false);
+	repositoryMenu->AddItem(fPullRequestItem);
 	repositoryMenu->AddSeparatorItem();
 	repositoryMenu->AddItem(new (std::nothrow) BMenuItem(
 		B_TRANSLATE_COMMENT("Stash Changes",
@@ -471,6 +479,16 @@ SourceControlNavigatorView::MessageReceived(BMessage* message)
 			if (!_AskForPassword(message->what))
 				_StartAction({ HiLo::GitPushCommand(fRoot) });
 			break;
+
+		// The branch has to be on GitHub already, or its page says so.
+		case kMsgGitPullRequest:
+		{
+			const std::string url = HiLo::GitHubPullRequestUrl(
+				fAnyRemoteUrl, fBranch);
+			if (!url.empty())
+				BUrl(url.c_str(), false).OpenWithPreferredApplication();
+			break;
+		}
 
 		case kMsgGitPasswordEntered:
 			_PasswordEntered(message);
@@ -719,6 +737,7 @@ SourceControlNavigatorView::_RemoteFinished(int32 exitCode)
 		url.Trim();
 	}
 	fSshRemote = !url.IsEmpty();
+	fAnyRemoteUrl = exitCode == 0 && !fOutput.empty() ? fOutput[0] : "";
 	// Another remote has another password.
 	if (url != fRemoteUrl.c_str())
 		_ForgetPassword();
@@ -1101,6 +1120,7 @@ void
 SourceControlNavigatorView::_ShowState(const char* label)
 {
 	fBranchView->SetText(label);
+	fPullRequestItem->SetEnabled(false);
 	_RemoveItems();
 	_UpdateCommitButton();
 }
@@ -1111,6 +1131,10 @@ void
 SourceControlNavigatorView::_ShowStatus(
 	const HiLo::RepositoryStatus& status)
 {
+	fBranch = status.branch;
+	fPullRequestItem->SetEnabled(
+		!HiLo::GitHubPullRequestUrl(fAnyRemoteUrl, fBranch).empty());
+
 	if (status.branch == "(detached)")
 		fBranchView->SetText(B_TRANSLATE("Detached HEAD"));
 	else {

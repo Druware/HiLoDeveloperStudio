@@ -473,6 +473,46 @@ GitStatusTest::TestRemoteUrlCommand()
 
 
 void
+GitStatusTest::TestPullRequestUrl()
+{
+	const std::string expected
+		= "https://github.com/Druware/HiLo/pull/new/fix/find";
+	CPPUNIT_ASSERT_EQUAL(expected, GitHubPullRequestUrl(
+		"git@github.com:Druware/HiLo.git\n", "fix/find"));
+	CPPUNIT_ASSERT_EQUAL(expected, GitHubPullRequestUrl(
+		"git@github.com:Druware/HiLo", "fix/find"));
+	CPPUNIT_ASSERT_EQUAL(expected, GitHubPullRequestUrl(
+		"ssh://git@github.com:22/Druware/HiLo.git", "fix/find"));
+	CPPUNIT_ASSERT_EQUAL(expected, GitHubPullRequestUrl(
+		"https://github.com/Druware/HiLo.git", "fix/find"));
+	CPPUNIT_ASSERT_EQUAL(expected, GitHubPullRequestUrl(
+		"https://user@github.com/Druware/HiLo/", "fix/find"));
+
+	// Characters outside the safe set are escaped.
+	CPPUNIT_ASSERT_EQUAL(
+		std::string("https://github.com/a/b/pull/new/x%23%20y"),
+		GitHubPullRequestUrl("git@github.com:a/b.git", "x# y"));
+
+	// Not GitHub, not owner/repo, or no branch.
+	CPPUNIT_ASSERT_EQUAL(std::string(), GitHubPullRequestUrl(
+		"git@gitlab.com:a/b.git", "main"));
+	CPPUNIT_ASSERT_EQUAL(std::string(), GitHubPullRequestUrl(
+		"https://github.com.evil.example/a/b", "main"));
+	CPPUNIT_ASSERT_EQUAL(std::string(), GitHubPullRequestUrl(
+		"git@github.com:a", "main"));
+	CPPUNIT_ASSERT_EQUAL(std::string(), GitHubPullRequestUrl(
+		"git@github.com:a/b/c.git", "main"));
+	CPPUNIT_ASSERT_EQUAL(std::string(), GitHubPullRequestUrl(
+		"/boot/home/repo", "main"));
+	CPPUNIT_ASSERT_EQUAL(std::string(), GitHubPullRequestUrl("origin", "main"));
+	CPPUNIT_ASSERT_EQUAL(std::string(), GitHubPullRequestUrl(
+		"git@github.com:a/b.git", ""));
+	CPPUNIT_ASSERT_EQUAL(std::string(), GitHubPullRequestUrl(
+		"git@github.com:a/b.git", "(detached)"));
+}
+
+
+void
 GitStatusTest::TestAskPassScript()
 {
 	const std::string script = GitAskPassScript();
@@ -580,6 +620,8 @@ GitStatusTest::suite()
 		&GitStatusTest::TestSshRemoteUrl));
 	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("RemoteUrlCommand",
 		&GitStatusTest::TestRemoteUrlCommand));
+	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("PullRequestUrl",
+		&GitStatusTest::TestPullRequestUrl));
 	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("AskPassScript",
 		&GitStatusTest::TestAskPassScript));
 	suite->addTest(new CppUnit::TestCaller<GitStatusTest>("AddGitPassword",
