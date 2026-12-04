@@ -8,11 +8,14 @@
 
 #include <algorithm>
 #include <cctype>
+#include <dirent.h>
 #include <map>
+#include <sys/stat.h>
 #include <utility>
 
 #include "MakefileGenerator.h"
 #include "ProjectEdit.h"
+#include "ProjectFile.h"
 
 
 namespace HiLo {
@@ -2914,6 +2917,75 @@ ImportBuildFile(ImportKind kind, const std::string& text,
 	warnings.clear();
 	error = "only makefile-engine Makefiles and Jamfiles can be imported";
 	return false;
+}
+
+
+// Fills group with the regular files below root/relative and a child group
+// per directory that holds any. Dot-entries, project files and links to
+// directories are skipped; depth and count stop a loop or a whole disk.
+// shortcut: every other file is listed, binaries and build output too, and
+// at most kMaxFindEntries; read .gitignore when that gets in the way.
+static void
+ScanDirectory(const std::string& root, const std::string& relative,
+	int depth, size_t& count, Group& group)
+{
+	DIR* directory = opendir(
+		(relative.empty() ? root : root + "/" + relative).c_str());
+	if (directory == nullptr)
+		return;
+	std::vector<std::string> names;
+	while (dirent* entry = readdir(directory)) {
+		if (entry->d_name[0] != '.')
+			names.push_back(entry->d_name);
+	}
+	closedir(directory);
+	std::sort(names.begin(), names.end());
+
+	for (const std::string& name : names) {
+		const std::string path
+			= relative.empty() ? name : relative + "/" + name;
+		const std::string full = root + "/" + path;
+		struct stat status;
+		if (lstat(full.c_str(), &status) != 0)
+			continue;
+		if (S_ISLNK(status.st_mode)) {
+			if (stat(full.c_str(), &status) != 0 || S_ISDIR(status.st_mode))
+				continue;
+		}
+		if (S_ISDIR(status.st_mode)) {
+			Group child;
+			child.name = name;
+			if (depth < kMaxFindDepth)
+				ScanDirectory(root, path, depth + 1, count, child);
+			if (!child.files.empty() || !child.groups.empty())
+				group.groups.push_back(child);
+		} else if (S_ISREG(status.st_mode) && !IsProjectFileName(name)
+			&& count < kMaxFindEntries) {
+			group.files.push_back(path);
+			count++;
+		}
+	}
+}
+
+
+bool
+ProjectFromDirectory(const std::string& directory,
+	const std::string& projectName, Project& project, std::string& error)
+{
+	DIR* opened = opendir(directory.c_str());
+	if (opened == nullptr) {
+		error = "the directory cannot be read";
+		return false;
+	}
+	closedir(opened);
+
+	Project result;
+	result.name = projectName;
+	result.configurations = DefaultConfigurations();
+	size_t count = 0;
+	ScanDirectory(directory, "", 0, count, result.rootGroup);
+	project = result;
+	return true;
 }
 
 

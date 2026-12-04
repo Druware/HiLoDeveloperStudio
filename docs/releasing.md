@@ -48,13 +48,13 @@ Counts are formatted by `BStringFormat` plural patterns through `src/ui/PluralTe
 
 ## The package
 
-`tools/make-package` builds a package on Haiku without haikuporter. It runs on Haiku only (x86_64); `tools/make-package --print-version` prints the package version anywhere. In order, it:
+`tools/make-package` builds a package on Haiku without haikuporter. It runs on Haiku only (x86_64 or arm64, the architecture of the machine it runs on); `tools/make-package --print-version` prints the package version anywhere. In order, it:
 
 - computes the package version from `VERSION` with the grammar of `tools/bump-version` and reads the revision from the `REVISION` line of `packaging/hilo-<package version>.recipe`;
 - runs the release build, `make DEBUGGER= OPTIMIZE=FULL OBJ_DIR=objects`, and `make bindcatalogs` (unless `--no-build` is given), producing `objects/HiLo`;
-- assembles `build/package/` from scratch: `apps/HiLo` (after `mimeset -f`), the Deskbar menu link `data/deskbar/menu/Applications/HiLo Developer Studio`, and under `documentation/packages/hilo` the user guide, its screenshots, `CHANGELOG.md` and the licence files `LICENSE`, `COPYING-markedly`, `LICENSE-markedly` and `LICENSE-md4c.md`;
-- writes `.PackageInfo` from `packaging/PackageInfo.in`, replacing `@VERSION@` and `@REVISION@` and dropping the template's comment lines;
-- runs `package create`, which writes `build/hilo-<package version>-<revision>-x86_64.hpkg`, and lists the package.
+- assembles `build/package/` from scratch: `apps/HiLo` (after `mimeset -f`), the Deskbar menu link `data/deskbar/menu/Applications/HiLo Developer Studio`, and under `documentation/packages/hilo` the user guide, its screenshots, `CHANGELOG.md` and the licence files `LICENSE`, `COPYING-markedly`, `LICENSE-markedly`, `LICENSE-md4c.md`, `LICENSE-ihaveissues` and `LICENSE-patchwork`;
+- writes `.PackageInfo` from `packaging/PackageInfo.in`, replacing `@VERSION@`, `@REVISION@` and `@ARCH@` (the machine's `uname -m`, x86_64 or arm64) and dropping the template's comment lines;
+- runs `package create`, which writes `build/hilo-<package version>-<revision>-<arch>.hpkg`, and lists the package.
 
 The user guide is installed where Help > HiLo Help looks first (`src/core/HelpPaths`): the packaged documentation directory, then the user's non-packaged documentation directory (`hilo/user-guide.md`), then `docs/` next to the executable's parent directory (a source checkout) and `docs/` next to the executable.
 

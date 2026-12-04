@@ -119,6 +119,15 @@ bool			ImportBuildFile(ImportKind kind, const std::string& text,
 					const ImportReadFile& readFile = ImportReadFile());
 
 
+// For File > Open of a directory: a project without targets (the Debug and
+// Release configurations only) whose groups mirror the directory's tree and
+// hold every regular file in it, with paths relative to the directory. False
+// with error when the directory cannot be read.
+bool			ProjectFromDirectory(const std::string& directory,
+						const std::string& projectName, Project& project,
+						std::string& error);
+
+
 } // namespace HiLo
 
 

@@ -1680,13 +1680,63 @@ void
 MainWindow::_HandleRef(const entry_ref& ref, bool routed)
 {
 	BPath path(&ref);
-	if (path.InitCheck() == B_OK && HiLo::IsProjectFileName(path.Path())) {
+	if (path.InitCheck() == B_OK && BEntry(&ref).IsDirectory())
+		_OpenDirectory(path);
+	else if (path.InitCheck() == B_OK
+		&& HiLo::IsProjectFileName(path.Path())) {
 		if (routed)
 			_OpenProject(path.Path());
 		else
 			_RequestProject(ref);
 	} else if (_OpenRef(ref) == B_OK && path.InitCheck() == B_OK)
 		_AddRecentPath(path.Path());
+}
+
+
+// A folder is a project: the project file in it, else a new
+// <folder>.hiloproj that lists the folder's files (ProjectFromDirectory()).
+void
+MainWindow::_OpenDirectory(const BPath& directory)
+{
+	std::string projectPath;
+	BDirectory listed(directory.Path());
+	BEntry entry;
+	char name[B_FILE_NAME_LENGTH];
+	while (listed.GetNextEntry(&entry) == B_OK) {
+		if (entry.GetName(name) == B_OK && HiLo::IsProjectFileName(name)) {
+			projectPath = std::string(directory.Path()) + "/" + name;
+			break;
+		}
+	}
+
+	std::string error;
+	if (projectPath.empty()) {
+		projectPath = std::string(directory.Path()) + "/" + directory.Leaf()
+			+ "." + HiLo::kProjectFileExtension;
+		HiLo::Project project;
+		if (!HiLo::ProjectFromDirectory(directory.Path(), directory.Leaf(),
+				project, error)
+			|| !HiLo::ProjectFile::Save(project, projectPath, error)) {
+			projectPath.clear();
+		}
+	}
+
+	entry_ref projectRef;
+	if (!projectPath.empty()) {
+		status_t status = get_ref_for_path(projectPath.c_str(), &projectRef);
+		if (status != B_OK)
+			error = strerror(status);
+		else {
+			_RequestProject(projectRef);
+			return;
+		}
+	}
+
+	BString line(B_TRANSLATE("Could not open project \"%path%\": "
+		"%error%"));
+	line.ReplaceFirst("%path%", directory.Path());
+	line.ReplaceFirst("%error%", error.c_str());
+	_Log(line.String());
 }
 
 
@@ -1926,7 +1976,7 @@ MainWindow::_ShowOpenPanel()
 		BMessenger target(this);
 		BMessage message(kMsgOpenRef);
 		fOpenPanel = new (std::nothrow) BFilePanel(B_OPEN_PANEL, &target,
-			NULL, B_FILE_NODE, true, &message);
+			NULL, B_FILE_NODE | B_DIRECTORY_NODE, true, &message);
 		if (fOpenPanel == NULL) {
 			_Log(B_TRANSLATE("Could not create the open panel."));
 			return;

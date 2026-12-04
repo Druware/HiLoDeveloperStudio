@@ -1673,6 +1673,44 @@ ProjectImportTest::TestImportBuildFile()
 }
 
 
+void
+ProjectImportTest::TestProjectFromDirectory()
+{
+	const std::string root = FreshDirectory("FromDirectory");
+	CPPUNIT_ASSERT(!root.empty());
+	CPPUNIT_ASSERT_EQUAL(0, std::system(("cd '" + root + "' && mkdir -p "
+		"src/deep .git empty && touch a.txt src/b.cpp src/deep/c.h "
+		".git/HEAD .hidden Old.hiloproj").c_str()));
+
+	Project project;
+	std::string error;
+	CPPUNIT_ASSERT_MESSAGE(error,
+		ProjectFromDirectory(root, "Folder", project, error));
+	CPPUNIT_ASSERT_EQUAL(std::string("Folder"), project.name);
+	CPPUNIT_ASSERT(project.targets.empty());
+	CPPUNIT_ASSERT_EQUAL(size_t(2), project.configurations.size());
+	CPPUNIT_ASSERT_EQUAL(Describe({ "a.txt" }),
+		Describe(project.rootGroup.files));
+
+	// "empty" has no files, so it has no group.
+	CPPUNIT_ASSERT_EQUAL(size_t(1), project.rootGroup.groups.size());
+	const Group& source = project.rootGroup.groups[0];
+	CPPUNIT_ASSERT_EQUAL(std::string("src"), source.name);
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/b.cpp" }), Describe(source.files));
+	CPPUNIT_ASSERT_EQUAL(size_t(1), source.groups.size());
+	CPPUNIT_ASSERT_EQUAL(Describe({ "src/deep/c.h" }),
+		Describe(source.groups[0].files));
+
+	Project parsed;
+	CPPUNIT_ASSERT_MESSAGE(error, ProjectFile::Parse(
+		ProjectFile::Serialize(project), parsed, error));
+	CPPUNIT_ASSERT(parsed == project);
+
+	CPPUNIT_ASSERT(!ProjectFromDirectory(root + "/missing", "X", project,
+		error));
+}
+
+
 CppUnit::Test*
 ProjectImportTest::suite()
 {
@@ -1729,5 +1767,8 @@ ProjectImportTest::suite()
 		"RoundTrip", &ProjectImportTest::TestRoundTrip));
 	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
 		"ImportBuildFile", &ProjectImportTest::TestImportBuildFile));
+	suite->addTest(new CppUnit::TestCaller<ProjectImportTest>(
+		"ProjectFromDirectory",
+		&ProjectImportTest::TestProjectFromDirectory));
 	return suite;
 }

@@ -146,6 +146,7 @@ private:
 			void				_ShowHelp();
 
 			void				_OpenProject(const char* path);
+			void				_OpenDirectory(const BPath& directory);
 			void				_RequestProject(const entry_ref& ref);
 			void				_ReportProject();
 			void				_SetWindowList(const BMessage* message);

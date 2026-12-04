@@ -19,7 +19,8 @@
 # link, the user guide, its figures, CHANGELOG.md and the licence files under
 # documentation/packages/hilo, and .PackageInfo from
 # packaging/PackageInfo.in), and creates
-# build/hilo-<version>-<revision>-x86_64.hpkg with package create.
+# build/hilo-<version>-<revision>-<arch>.hpkg with package create, where
+# <arch> is the machine's: x86_64 or arm64.
 # --print-version prints the package version and exits; it is the only part
 # that runs on another system. The script never runs git.
 
@@ -170,11 +171,17 @@ revision=$(sed -n 's/^REVISION="\([0-9]*\)"$/\1/p' "$recipe")
 is_number "$revision" && [ "$revision" != 0 ] \
 	|| fail "$recipe: no REVISION=\"<number>\" line"
 
-# The package metadata says x86_64, the only architecture built so far.
 [ "$(uname -s)" = Haiku ] || fail "this runs on Haiku only" \
 	"(--print-version runs anywhere)"
-[ "$(uname -m)" = x86_64 ] || fail "packaging/PackageInfo.in says x86_64," \
-	"this machine is $(uname -m)"
+# The package is built for the machine it runs on.
+arch=$(uname -m)
+case $arch in
+	x86_64 | arm64)
+		;;
+	*)
+		fail "unsupported architecture $arch (x86_64 and arm64 are built)"
+		;;
+esac
 for tool in package mimeset; do
 	command -v $tool > /dev/null 2>&1 || fail "no $tool command"
 done
@@ -193,7 +200,7 @@ fi
 packageDir=$root/build/package
 docDir=$packageDir/documentation/packages/hilo
 menuDir=$packageDir/data/deskbar/menu/Applications
-hpkg=$root/build/hilo-$packageVersion-$revision-x86_64.hpkg
+hpkg=$root/build/hilo-$packageVersion-$revision-$arch.hpkg
 
 rm -rf "$packageDir"
 mkdir -p "$packageDir/apps" "$menuDir" "$docDir/screenshots"
@@ -214,7 +221,7 @@ cp "$root/third_party/ihaveissues/LICENSE" "$docDir/LICENSE-ihaveissues"
 cp "$root/third_party/patchwork/LICENSE" "$docDir/LICENSE-patchwork"
 
 sed -e '/^#/d' -e "s/@VERSION@/$packageVersion/g" \
-	-e "s/@REVISION@/$revision/g" "$template" > "$packageDir/.PackageInfo"
+	-e "s/@REVISION@/$revision/g" -e "s/@ARCH@/$arch/g" "$template" > "$packageDir/.PackageInfo"
 if grep -q '@[A-Z]*@' "$packageDir/.PackageInfo"; then
 	fail "$packageDir/.PackageInfo: a placeholder is left"
 fi

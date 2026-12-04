@@ -26,8 +26,8 @@ annotations.
 - Markdown tabs with a live preview.
 - Import of a makefile-engine Makefile or a Haiku Jamfile as a project.
 
-The debugger needs gdb and the Source Control navigator needs git; neither \
-is installed with this package."
+The debugger, the symbols, the Source Control navigator and the language \
+server support use gdb, ctags, git and clangd, which the package requires."
 HOMEPAGE="https://github.com/Druware/HiLoDeveloperStudio"
 COPYRIGHT="2026 HiLo Developer Studio contributors
 	2026 Druware Software Designs
@@ -58,10 +58,10 @@ CHECKSUM_SHA256="edf8ecf1775ced9162b950ab1c88370764328b9d5cc8a273cf68a1068541a53
 SOURCE_FILENAME="HiLoDeveloperStudio-$srcVersion.tar.gz"
 SOURCE_DIR="HiLoDeveloperStudio-$srcVersion"
 
-# Built and run on x86_64 only so far; x86_gcc2 is excluded because the
+# Built and run on x86_64 and arm64 (tools/make-package); x86_gcc2 is excluded because the
 # code is C++17, which gcc2 cannot build. unverified: how haikuporter reads
 # the list ("?all" marking every other architecture untested).
-ARCHITECTURES="?all !x86_gcc2 x86_64"
+ARCHITECTURES="?all !x86_gcc2 x86_64 arm64"
 
 PROVIDES="
 	hilo = $portVersion
@@ -87,6 +87,10 @@ REQUIRES="
 	cmd:gcc
 	cmd:g++
 	cmd:ar
+	cmd:gdb
+	cmd:ctags
+	cmd:git
+	cmd:clangd
 	"
 
 # HiLo links nothing outside haiku: md4c and Markedly are compiled from

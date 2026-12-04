@@ -714,7 +714,7 @@ VersionTest::TestPackageInfoTemplate()
 		"packaging/PackageInfo.in"));
 	CPPUNIT_ASSERT(!text.empty());
 	for (const char* line : { "name hilo",
-			"version @VERSION@-@REVISION@", "architecture x86_64",
+			"version @VERSION@-@REVISION@", "architecture @ARCH@",
 			"hilo = @VERSION@", "app:HiLo = @VERSION@",
 			"\"MIT\"" })
 		CPPUNIT_ASSERT_MESSAGE(line, HasLine(text, line));

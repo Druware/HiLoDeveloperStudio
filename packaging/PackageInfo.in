@@ -3,7 +3,8 @@
 # follow packaging/hilo-*.recipe. tools/make-package replaces @VERSION@ with
 # the package version (PackageVersion() of VERSION, the "~" spelling) and
 # @REVISION@ with the recipe's REVISION, and drops these comment lines; the
-# template itself names no version.
+# template itself names no version. @ARCH@ is the architecture of the machine
+# (x86_64 or arm64).
 # Grammar: docs/develop/packages/BuildingPackages.rst in Haiku's sources.
 #
 # The licence names must be those of /boot/system/data/licenses or of a
@@ -11,7 +12,7 @@
 # whole tree is MIT (decided 2026-12-03, see docs/licensing.md).
 name			hilo
 version			@VERSION@-@REVISION@
-architecture	x86_64
+architecture	@ARCH@
 summary			"An Xcode-style IDE for Haiku"
 description		"HiLo Developer Studio is a native IDE for Haiku, written in C++17 against the public Haiku API and modeled on the workflow of Apple's Xcode: one window with a navigator, an editor area, an inspector and a debug area, and a project model of targets, configurations and schemes.
 
@@ -26,7 +27,7 @@ description		"HiLo Developer Studio is a native IDE for Haiku, written in C++17 
 - Markdown tabs with a live preview.
 - Import of a makefile-engine Makefile or a Haiku Jamfile as a project.
 
-The debugger needs gdb and the Source Control navigator needs git; neither is installed with this package."
+The debugger, the symbols, the Source Control navigator and the language server support use gdb, ctags, git and clangd, which the package requires and Haiku installs with it."
 packager		"Druware Software Designs <dru@openbcm.com>"
 vendor			"Druware"
 copyrights {
@@ -55,8 +56,11 @@ requires {
 	cmd:gcc
 	cmd:g++
 	cmd:ar
+	cmd:gdb
+	cmd:ctags
+	cmd:git
+	cmd:clangd
 }
-# The repository keeps its name, Druware/HaikuCode, until it is renamed.
 urls {
-	"https://github.com/Druware/HaikuCode"
+	"https://github.com/Druware/HiLoDeveloperStudio"
 }

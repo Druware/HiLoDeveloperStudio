@@ -38,6 +38,7 @@ public:
 			void				TestJamfileKernelAddon();
 			void				TestRoundTrip();
 			void				TestImportBuildFile();
+			void				TestProjectFromDirectory();
 
 	static	CppUnit::Test*		suite();
 };
