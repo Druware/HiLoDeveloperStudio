@@ -124,7 +124,10 @@ static const char* kRunCommandDescription =
 	"command before it runs unless the chat is in Auto mode; the result "
 	"says when the user denied it. Prefer read_file, search_project, build "
 	"and run_tests where they do the job, and do not run commands that "
-	"wait for input or run for ever.";
+	"wait for input or run for ever. Git over SSH (push, pull, fetch, "
+	"clone) cannot unlock a passphrase-protected key here and fails with "
+	"\"Permission denied (publickey)\": do not retry it, tell the user to "
+	"run it from the Source Control navigator.";
 
 static const char* kUseSkillDescription =
 	"Returns the instructions of one of the skills the user gave you, "
@@ -911,6 +914,15 @@ CommandOutcomeText(int32_t exitCode, bool timedOut, int32_t timeoutSeconds,
 			"run.";
 	} else
 		result = "Exit code " + std::to_string(exitCode) + ".";
+
+	// The key's passphrase is out of reach of a command run like this.
+	if (exitCode != 0 && output.find("Permission denied (publickey")
+			!= std::string::npos) {
+		result += "\nssh could not log in: it cannot unlock a "
+			"passphrase-protected key from here. Do not retry or change the "
+			"SSH setup; tell the user to run this git command from the Source "
+			"Control navigator (Repository > Push or Pull).";
+	}
 
 	if (output.empty())
 		return result + "\nThe command printed nothing.";

@@ -917,6 +917,16 @@ ChatToolsTest::TestCommandTexts()
 	CPPUNIT_ASSERT(Contains(CommandOutcomeText(143, true, 5, "x\n"),
 		"stopped after 5 seconds, its time limit"));
 
+	// A refused SSH login tells the model to leave git to the navigator.
+	const std::string denied = "git@github.com: Permission denied "
+		"(publickey).\n";
+	CPPUNIT_ASSERT(Contains(CommandOutcomeText(128, false, 60, denied),
+		"Source Control navigator"));
+	CPPUNIT_ASSERT(!Contains(CommandOutcomeText(0, false, 60, denied),
+		"Source Control navigator"));
+	CPPUNIT_ASSERT(!Contains(CommandOutcomeText(1, false, 60, "x\n"),
+		"Source Control navigator"));
+
 	// A long output keeps its end.
 	std::string output;
 	for (int i = 0; i < 30000; i++)

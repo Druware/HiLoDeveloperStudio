@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	3984695751
+1	German	x-vnd.Druware-HiLo	3410084087
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -249,6 +249,7 @@ Test	SchemeEditorWindow	Scheme action	Testen
 Build failed: %error%	MainWindow		Erstellen fehlgeschlagen: %error%
 Waiting for your permission	ChatNavigatorView		Wartet auf Ihre Erlaubnis
 Pop Latest Stash	SourceControlNavigatorView	git stash pop	Letzten Stash anwenden
+Create Pull Request	SourceControlNavigatorView	Opens GitHub's page for a pull request of the branch	Pull-Request erstellen
 Read %path%	ChatNavigatorView		%path% gelesen
 Searched for “%query%”: %matches%	ChatNavigatorView		Nach „%query%“ gesucht: %matches%
 Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Es laufen bereits Tests; die Tests von %target% wurden nicht ausgeführt.
@@ -364,7 +365,7 @@ New File	MainWindow		Neue Datei
 Edit	MainWindow		Bearbeiten
 No Scheme	ToolBarView		Kein Schema
 Chat: the API key of %endpoint% comes from %source%.	ChatNavigatorView		Chat: Der API-Schlüssel von %endpoint% stammt aus %source%.
-Console	DebugAreaView		Konsole
+Output	DebugAreaView	Debug area tab: build and run output, and the debugger's console	Ausgabe
 Deleted the scheme %name%.	MainWindow		Schema %name% gelöscht.
 Ran the tests: %passed% passed, %failed% failed, %errors% errors	ChatNavigatorView		Tests ausgeführt: %passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
 %assistant% wants to read a file outside the project (%tool%)	ChatNavigatorView		%assistant% möchte eine Datei außerhalb des Projekts lesen (%tool%)

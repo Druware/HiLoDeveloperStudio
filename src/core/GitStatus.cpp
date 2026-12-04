@@ -6,6 +6,7 @@
 
 #include "GitStatus.h"
 
+#include <cctype>
 #include <cstdio>
 
 
@@ -343,6 +344,66 @@ IsSshRemoteUrl(const std::string& url)
 	if (colon == std::string::npos || colon == 0)
 		return false;
 	return slash == std::string::npos || colon < slash;
+}
+
+
+std::string
+GitHubPullRequestUrl(const std::string& remoteUrl,
+	const std::string& branch)
+{
+	if (branch.empty() || branch == "(detached)")
+		return "";
+
+	std::string rest = remoteUrl;
+	while (!rest.empty() && (rest.back() == '\n' || rest.back() == '\r'
+			|| rest.back() == ' ' || rest.back() == '\t')) {
+		rest.pop_back();
+	}
+
+	// [user@]host[:port]/path after a scheme, [user@]host:path without.
+	const size_t scheme = rest.find("://");
+	const bool scpLike = scheme == std::string::npos;
+	if (!scpLike)
+		rest.erase(0, scheme + 3);
+	size_t separator = rest.find_first_of(scpLike ? ":" : "/");
+	if (separator == std::string::npos)
+		return "";
+	const size_t at = rest.find('@');
+	if (at != std::string::npos && at < separator) {
+		rest.erase(0, at + 1);
+		separator -= at + 1;
+	}
+	std::string host = rest.substr(0, separator);
+	if (!scpLike)
+		host = host.substr(0, host.find(':'));
+	if (host != "github.com")
+		return "";
+
+	std::string path = rest.substr(separator + 1);
+	while (!path.empty() && path.back() == '/')
+		path.pop_back();
+	if (path.size() > 4 && path.compare(path.size() - 4, 4, ".git") == 0)
+		path.resize(path.size() - 4);
+	const size_t slash = path.find('/');
+	if (slash == std::string::npos || slash == 0
+			|| slash == path.size() - 1
+			|| path.find('/', slash + 1) != std::string::npos) {
+		return "";
+	}
+
+	std::string encoded;
+	for (unsigned char c : branch) {
+		if (isalnum(c) || c == '-' || c == '.' || c == '_' || c == '~'
+				|| c == '/') {
+			encoded += (char)c;
+		} else {
+			static const char* const kHex = "0123456789ABCDEF";
+			encoded += '%';
+			encoded += kHex[c >> 4];
+			encoded += kHex[c & 15];
+		}
+	}
+	return "https://github.com/" + path + "/pull/new/" + encoded;
 }
 
 

@@ -10,6 +10,7 @@
 #include <Font.h>
 #include <Input.h>
 #include <Message.h>
+#include <Region.h>
 #include <Window.h>
 #include <algorithm>
 #include <math.h>
@@ -92,6 +93,24 @@ SourceTextView::Draw(BRect updateRect)
 	// Wrapped lines have no fixed columns.
 	if (preferences.showColumnMarker && !DoesWordWrap())
 		_DrawColumnMarker(preferences.columnMarker, updateRect);
+
+	// BTextView draws no selection without the focus, and the focus stays in
+	// the find bar while a match is found.
+	int32 selectionStart;
+	int32 selectionEnd;
+	GetSelection(&selectionStart, &selectionEnd);
+	if (selectionStart != selectionEnd && !IsFocus()) {
+		BRegion region;
+		GetTextRegion(selectionStart, selectionEnd, &region);
+		rgb_color color = ui_color(B_CONTROL_HIGHLIGHT_COLOR);
+		color.alpha = 170;
+		PushState();
+		SetDrawingMode(B_OP_ALPHA);
+		SetBlendingMode(B_PIXEL_ALPHA, B_ALPHA_OVERLAY);
+		SetHighColor(color);
+		FillRegion(&region);
+		PopState();
+	}
 
 	if (!IsEditable())
 		return;

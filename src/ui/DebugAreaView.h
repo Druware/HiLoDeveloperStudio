@@ -17,16 +17,19 @@
 class BButton;
 class BListView;
 class BOutlineListView;
+class BTab;
 class BTabView;
 class BTextControl;
 class BTextView;
 class TerminalPane;
 
 
-// The debug area: two tabs. Debug has a row of debugger buttons over a
-// split: at the left the tabs Variables, Watches, Threads and Registers, at
-// the right the tabs Console, with its input field, and Memory. Terminal
-// has a shell in the project directory, Haiku Terminal's own view with a
+// The debug area: the tabs Output, Terminal and, only while a debug session
+// runs (SetDebugVisible()), Debug. Output has the Console, which takes all
+// build, run and debugger output, with its input field and a Clear button.
+// Debug has a row of debugger buttons over a split: at the left the tabs
+// Variables, Watches, Threads and Registers, at the right the tab Memory.
+// Terminal has a shell in the project directory, Haiku Terminal's own view with a
 // scroll bar, started when the tab is first shown, and a Restart button
 // that starts a new one. Enter in the input field posts kMsgConsoleInput
 // with string "text" to the window. Expanding or collapsing a row of the
@@ -49,6 +52,7 @@ class TerminalPane;
 class DebugAreaView : public BGroupView {
 public:
 								DebugAreaView();
+	virtual						~DebugAreaView();
 
 	virtual	void				AttachedToWindow();
 	virtual	void				MessageReceived(BMessage* message);
@@ -72,9 +76,14 @@ public:
 									// watch expression in order; a row
 									// without value and type shows only the
 									// expression.
+			void				SetDebugVisible(bool visible);
+									// Adds the Debug tab and selects it, or
+									// removes it; the Output tab is then
+									// selected if Debug was.
 			void				ShowWatches();
 									// Selects the Watches tab and focuses
-									// its field.
+									// its field; does nothing while the
+									// Debug tab is not shown.
 			void				SetThreads(
 									const std::vector<HiLo::DebugThread>&
 										threads);
@@ -140,6 +149,10 @@ private:
 			BTextView*			fMemoryView;
 			std::vector<HiLo::DebugThread> fThreads;
 			std::vector<HiLo::Register> fRegisters;
+			BTab*				fDebugTab;
+									// Owns the Debug pane while the
+									// tab view does not.
+			bool				fDebugShown;
 			bool				fPaused;
 };
 

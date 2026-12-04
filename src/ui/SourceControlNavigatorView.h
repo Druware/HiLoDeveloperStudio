@@ -18,6 +18,7 @@
 
 class BButton;
 class BListView;
+class BMenuItem;
 class BMenuField;
 class BStringView;
 class BTextControl;
@@ -122,6 +123,9 @@ private:
 			BButton*			fRefreshButton;
 			BButton*			fCommitButton;
 			BMenuField*			fRepositoryField;
+			BMenuItem*			fPullRequestItem;
+									// Create Pull Request; enabled for a
+									// branch of a github.com remote.
 			BuildRunner*		fRunner;
 
 			std::string			fDirectory;
@@ -135,6 +139,10 @@ private:
 				// The remote that pull and push use is reached over SSH.
 			std::string			fRemoteUrl;
 				// Its URL; empty unless fSshRemote.
+			std::string			fAnyRemoteUrl;
+				// The URL of that remote over any protocol, as git prints it.
+			std::string			fBranch;
+				// The branch of the last status, "" before one.
 			bool				fPasswordAsked;
 			bool				fPasswordStored;
 				// The password is in the key store.
