@@ -13,6 +13,7 @@
 #include <Invoker.h>
 #include <LayoutBuilder.h>
 #include <ListView.h>
+#include <Menu.h>
 #include <MenuField.h>
 #include <MenuItem.h>
 #include <Path.h>
@@ -69,6 +70,7 @@ enum {
 	kMsgGitPull					= 'gPul',
 	kMsgGitPush					= 'gPus',
 	kMsgGitPullRequest			= 'gPRq',
+	kMsgGitSwitch				= 'gSwb',
 	kMsgGitStash				= 'gSta',
 	kMsgGitStashPop				= 'gPop',
 		// From the Repository pop-up.
@@ -326,6 +328,10 @@ SourceControlNavigatorView::SourceControlNavigatorView()
 		new (std::nothrow) BMessage(kMsgGitPullRequest));
 	fPullRequestItem->SetEnabled(false);
 	repositoryMenu->AddItem(fPullRequestItem);
+	fBranchMenu = new (std::nothrow) BMenu(B_TRANSLATE_COMMENT(
+		"Switch Branch", "git switch: a submenu of the local branches"));
+	repositoryMenu->AddItem(fBranchMenu);
+	fBranchMenu->Superitem()->SetEnabled(false);
 	repositoryMenu->AddSeparatorItem();
 	repositoryMenu->AddItem(new (std::nothrow) BMenuItem(
 		B_TRANSLATE_COMMENT("Stash Changes",
@@ -480,6 +486,14 @@ SourceControlNavigatorView::MessageReceived(BMessage* message)
 				_StartAction({ HiLo::GitPushCommand(fRoot) });
 			break;
 
+		case kMsgGitSwitch:
+		{
+			const char* branch = message->GetString("branch", "");
+			if (branch[0] != '\0' && branch[0] != '-')
+				_StartAction({ HiLo::GitSwitchCommand(fRoot, branch) });
+			break;
+		}
+
 		// The branch has to be on GitHub already, or its page says so.
 		case kMsgGitPullRequest:
 		{
@@ -613,6 +627,9 @@ SourceControlNavigatorView::_StartStep(Step step)
 			// the project lives in a subdirectory of the repository.
 			command = HiLo::GitStatusCommand(fRoot);
 			break;
+		case kStepBranches:
+			command = HiLo::GitBranchesCommand(fRoot);
+			break;
 		case kStepAdd:
 			command = HiLo::GitAddCommand(fRoot, fAddPaths);
 			break;
@@ -679,6 +696,9 @@ SourceControlNavigatorView::_StepFinished(int32 exitCode)
 			break;
 		case kStepStatus:
 			_StatusFinished(exitCode);
+			break;
+		case kStepBranches:
+			_BranchesFinished(exitCode);
 			break;
 		case kStepAdd:
 		case kStepCommit:
@@ -750,6 +770,7 @@ void
 SourceControlNavigatorView::_StatusFinished(int32 exitCode)
 {
 	HiLo::RepositoryStatus status;
+	bool listBranches = false;
 	if (exitCode != 0) {
 		_ShowState(B_TRANSLATE("git failed"));
 		_LogOutput();
@@ -758,9 +779,10 @@ SourceControlNavigatorView::_StatusFinished(int32 exitCode)
 		std::string output;
 		for (const std::string& line : fOutput)
 			output += line + "\n";
-		if (HiLo::ParseGitStatus(output, status))
+		if (HiLo::ParseGitStatus(output, status)) {
 			_ShowStatus(status);
-		else {
+			listBranches = true;
+		} else {
 			_ShowState(B_TRANSLATE("git failed"));
 			_LogOutput();
 			_Log(B_TRANSLATE("Could not read the output of git status."));
@@ -770,6 +792,41 @@ SourceControlNavigatorView::_StatusFinished(int32 exitCode)
 	// or a checkout may have moved.
 	if (Window() != NULL)
 		Window()->PostMessage(kMsgSourceControlRefreshed);
+	if (listBranches)
+		_StartStep(kStepBranches);
+	else
+		_SequenceEnded();
+}
+
+
+// A failure only leaves the submenu empty. The current branch is marked and
+// cannot be chosen.
+void
+SourceControlNavigatorView::_BranchesFinished(int32 exitCode)
+{
+	while (BMenuItem* old = fBranchMenu->RemoveItem((int32)0))
+		delete old;
+
+	if (exitCode == 0) {
+		for (const std::string& line : fOutput) {
+			BString name(line.c_str());
+			name.Trim();
+			if (name.IsEmpty())
+				continue;
+
+			BMessage* message = new (std::nothrow) BMessage(kMsgGitSwitch);
+			message->AddString("branch", name.String());
+			BMenuItem* item = new (std::nothrow) BMenuItem(name.String(),
+				message);
+			item->SetTarget(this);
+			if (name == fBranch.c_str()) {
+				item->SetMarked(true);
+				item->SetEnabled(false);
+			}
+			fBranchMenu->AddItem(item);
+		}
+	}
+	fBranchMenu->Superitem()->SetEnabled(fBranchMenu->CountItems() > 0);
 	_SequenceEnded();
 }
 
@@ -1121,6 +1178,7 @@ SourceControlNavigatorView::_ShowState(const char* label)
 {
 	fBranchView->SetText(label);
 	fPullRequestItem->SetEnabled(false);
+	fBranchMenu->Superitem()->SetEnabled(false);
 	_RemoveItems();
 	_UpdateCommitButton();
 }

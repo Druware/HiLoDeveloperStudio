@@ -134,6 +134,14 @@ void			AddGitPassword(Command& command,
 // refused the credentials, so that the password was wrong.
 bool			GitAuthenticationFailed(const std::vector<std::string>& lines);
 
+// {root, {"git", "for-each-ref", "--format=%(refname:short)",
+// "refs/heads"}}: the local branches, one name per line.
+Command			GitBranchesCommand(const std::string& root);
+
+// {root, {"git", "switch", branch}}; a branch name cannot begin with '-'.
+Command			GitSwitchCommand(const std::string& root,
+					const std::string& branch);
+
 // {root, {"git", "stash", "push", "--include-untracked"}}
 Command			GitStashCommand(const std::string& root);
 

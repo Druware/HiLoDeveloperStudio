@@ -403,6 +403,14 @@ GitStatusTest::TestRepositoryCommands()
 		{"git", "push"}));
 	CPPUNIT_ASSERT_EQUAL(size_t(1), push.environment.size());
 
+	CPPUNIT_ASSERT(GitBranchesCommand("/r").arguments
+		== std::vector<std::string>({"git", "for-each-ref",
+			"--format=%(refname:short)", "refs/heads"}));
+	CPPUNIT_ASSERT(GitSwitchCommand("/r", "fix/find").arguments
+		== std::vector<std::string>({"git", "switch", "fix/find"}));
+	CPPUNIT_ASSERT_EQUAL(std::string("/r"),
+		GitSwitchCommand("/r", "main").workingDirectory);
+
 	CPPUNIT_ASSERT(GitStashCommand("/r").arguments
 		== std::vector<std::string>(
 			{"git", "stash", "push", "--include-untracked"}));

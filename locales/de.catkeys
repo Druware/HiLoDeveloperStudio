@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	3410084087
+1	German	x-vnd.Druware-HiLo	1255978341
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -250,6 +250,7 @@ Build failed: %error%	MainWindow		Erstellen fehlgeschlagen: %error%
 Waiting for your permission	ChatNavigatorView		Wartet auf Ihre Erlaubnis
 Pop Latest Stash	SourceControlNavigatorView	git stash pop	Letzten Stash anwenden
 Create Pull Request	SourceControlNavigatorView	Opens GitHub's page for a pull request of the branch	Pull-Request erstellen
+Switch Branch	SourceControlNavigatorView	git switch: a submenu of the local branches	Branch wechseln
 Read %path%	ChatNavigatorView		%path% gelesen
 Searched for “%query%”: %matches%	ChatNavigatorView		Nach „%query%“ gesucht: %matches%
 Tests are already running; the tests of %target% were not run.	TestsNavigatorView		Es laufen bereits Tests; die Tests von %target% wurden nicht ausgeführt.

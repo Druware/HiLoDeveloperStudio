@@ -446,6 +446,21 @@ GitAuthenticationFailed(const std::vector<std::string>& lines)
 
 
 Command
+GitBranchesCommand(const std::string& root)
+{
+	return Command{root, {"git", "for-each-ref", "--format=%(refname:short)",
+		"refs/heads"}};
+}
+
+
+Command
+GitSwitchCommand(const std::string& root, const std::string& branch)
+{
+	return Command{root, {"git", "switch", branch}};
+}
+
+
+Command
 GitStashCommand(const std::string& root)
 {
 	return Command{root, {"git", "stash", "push", "--include-untracked"}};

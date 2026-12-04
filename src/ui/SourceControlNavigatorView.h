@@ -18,6 +18,7 @@
 
 class BButton;
 class BListView;
+class BMenu;
 class BMenuItem;
 class BMenuField;
 class BStringView;
@@ -71,7 +72,9 @@ private:
 				kStepStatus,
 				kStepAdd,
 				kStepCommit,
-				kStepAction
+				kStepAction,
+				kStepBranches
+					// Lists the local branches after a status.
 			};
 
 			void				_StartRefresh();
@@ -81,6 +84,8 @@ private:
 			void				_RootFinished(int32 exitCode);
 			void				_RemoteFinished(int32 exitCode);
 			void				_StatusFinished(int32 exitCode);
+			void				_BranchesFinished(int32 exitCode);
+									// Refills Repository > Switch Branch.
 			void				_CommitStepFinished(Step step,
 									int32 exitCode);
 			void				_StartAction(const std::vector<
@@ -123,6 +128,8 @@ private:
 			BButton*			fRefreshButton;
 			BButton*			fCommitButton;
 			BMenuField*			fRepositoryField;
+			BMenu*				fBranchMenu;
+									// Switch Branch: the local branches.
 			BMenuItem*			fPullRequestItem;
 									// Create Pull Request; enabled for a
 									// branch of a github.com remote.
