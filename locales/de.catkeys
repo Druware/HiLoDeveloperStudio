@@ -1,4 +1,4 @@
-1	German	x-vnd.Druware-HiLo	3984695751
+1	German	x-vnd.Druware-HiLo	3437974093
 Could not create \"%path%\": %error%	MainWindow		\"%path%\" konnte nicht angelegt werden: %error%
 Another action is still running.	MainWindow		Eine andere Aktion läuft noch.
 No API key is configured for %endpoint%. Set one in View > Settings… > Chat.	ChatNavigatorView		Für %endpoint% ist kein API-Schlüssel eingerichtet. Legen Sie einen unter Ansicht > Einstellungen … > Chat fest.
@@ -364,7 +364,7 @@ New File	MainWindow		Neue Datei
 Edit	MainWindow		Bearbeiten
 No Scheme	ToolBarView		Kein Schema
 Chat: the API key of %endpoint% comes from %source%.	ChatNavigatorView		Chat: Der API-Schlüssel von %endpoint% stammt aus %source%.
-Console	DebugAreaView		Konsole
+Output	DebugAreaView	Debug area tab: build and run output, and the debugger's console	Ausgabe
 Deleted the scheme %name%.	MainWindow		Schema %name% gelöscht.
 Ran the tests: %passed% passed, %failed% failed, %errors% errors	ChatNavigatorView		Tests ausgeführt: %passed% bestanden, %failed% fehlgeschlagen, %errors% Fehler
 %assistant% wants to read a file outside the project (%tool%)	ChatNavigatorView		%assistant% möchte eine Datei außerhalb des Projekts lesen (%tool%)

@@ -1,4 +1,4 @@
-1	English	x-vnd.Druware-HiLo	3984695751
+1	English	x-vnd.Druware-HiLo	3437974093
 Could not create \"%path%\": %error%	MainWindow		Could not create \"%path%\": %error%
 Another action is still running.	MainWindow		Another action is still running.
 Python:	SettingsWindow		Python:
@@ -418,7 +418,7 @@ New File	MainWindow		New File
 Edit	MainWindow		Edit
 No Scheme	ToolBarView		No Scheme
 Chat: the API key of %endpoint% comes from %source%.	ChatNavigatorView		Chat: the API key of %endpoint% comes from %source%.
-Console	DebugAreaView		Console
+Output	DebugAreaView	Debug area tab: build and run output, and the debugger's console	Output
 Deleted the scheme %name%.	MainWindow		Deleted the scheme %name%.
 Ran the tests: %passed% passed, %failed% failed, %errors% errors	ChatNavigatorView		Ran the tests: %passed% passed, %failed% failed, %errors% errors
 Edit	IssuesEditorView		Edit

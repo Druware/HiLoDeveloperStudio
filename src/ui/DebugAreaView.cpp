@@ -42,8 +42,9 @@
 #define B_TRANSLATION_CONTEXT "DebugAreaView"
 
 
+// The Debug tab comes after them while a debug session runs.
 enum {
-	kDebugTab = 0,
+	kOutputTab = 0,
 	kTerminalTab = 1
 };
 
@@ -57,8 +58,7 @@ enum {
 
 
 enum {
-	kConsoleTab = 0,
-	kMemoryTab
+	kMemoryTab = 0
 };
 
 
@@ -866,6 +866,8 @@ DebugAreaTabView::Select(int32 index)
 DebugAreaView::DebugAreaView()
 	:
 	BGroupView("debugArea", B_VERTICAL, 0),
+	fDebugTab(NULL),
+	fDebugShown(false),
 	fPaused(false)
 {
 	// The pane must not cap the split view: its width comes from the split
@@ -1000,9 +1002,13 @@ DebugAreaView::DebugAreaView()
 	BGroupView* consoleTab = new (std::nothrow) BGroupView("consoleTab",
 		B_VERTICAL, 0);
 	BLayoutBuilder::Group<>(consoleTab)
+		.AddGroup(B_HORIZONTAL, B_USE_HALF_ITEM_SPACING)
+			.SetInsets(B_USE_HALF_ITEM_INSETS)
+			.AddGlue()
+			.Add(fClearButton)
+		.End()
 		.AddGroup(B_VERTICAL, 0)
-			.SetInsets(B_USE_HALF_ITEM_INSETS, B_USE_HALF_ITEM_INSETS,
-				B_USE_HALF_ITEM_INSETS, 0)
+			.SetInsets(B_USE_HALF_ITEM_INSETS, 0, B_USE_HALF_ITEM_INSETS, 0)
 			.Add(consoleScroll)
 		.End()
 		.AddGroup(B_HORIZONTAL, 0)
@@ -1021,8 +1027,6 @@ DebugAreaView::DebugAreaView()
 		.Add(memoryScroll);
 
 	fOutputTabs = NewTabView("outputTabs");
-	fOutputTabs->AddTab(consoleTab);
-	fOutputTabs->TabAt(kConsoleTab)->SetLabel(B_TRANSLATE("Console"));
 	fOutputTabs->AddTab(memoryTab);
 	fOutputTabs->TabAt(kMemoryTab)->SetLabel(B_TRANSLATE("Memory"));
 
@@ -1037,7 +1041,6 @@ DebugAreaView::DebugAreaView()
 			.Add(fStepIntoButton)
 			.Add(fStepOutButton)
 			.AddGlue()
-			.Add(fClearButton)
 		.End()
 		.AddSplit(B_HORIZONTAL, 0)
 			.Add(fStateTabs, 1.0f)
@@ -1068,18 +1071,53 @@ DebugAreaView::DebugAreaView()
 	fTabView->SetBorder(B_NO_BORDER);
 	// A tab view's maximum is its container's, which the panes would cap.
 	fTabView->SetExplicitMaxSize(BSize(B_SIZE_UNLIMITED, B_SIZE_UNLIMITED));
-	fTabView->AddTab(debugPane);
-	fTabView->TabAt(kDebugTab)->SetLabel(B_TRANSLATE_COMMENT("Debug",
-		"Debug area tab: the debugger's buttons, variables and console"));
+	fTabView->AddTab(consoleTab);
+	fTabView->TabAt(kOutputTab)->SetLabel(B_TRANSLATE_COMMENT("Output",
+		"Debug area tab: build and run output, and the debugger's console"));
 	fTabView->AddTab(terminalTab);
 	fTabView->TabAt(kTerminalTab)->SetLabel(B_TRANSLATE_COMMENT("Terminal",
 		"Debug area tab: a shell in the project directory"));
+
+	// Kept out of the tab view until SetDebugVisible(true); the tab then
+	// owns the pane.
+	fDebugTab = new (std::nothrow) BTab(debugPane);
+	fDebugTab->SetLabel(B_TRANSLATE_COMMENT("Debug",
+		"Debug area tab: the debugger's buttons, variables and console"));
 
 	BLayoutBuilder::Group<>(this)
 		.Add(fTabView);
 
 	SetPaused(false);
 	_UpdateWatchButtons();
+}
+
+
+DebugAreaView::~DebugAreaView()
+{
+	// A tab that is out of the tab view still owns the Debug pane.
+	if (!fDebugShown)
+		delete fDebugTab;
+}
+
+
+void
+DebugAreaView::SetDebugVisible(bool visible)
+{
+	if (visible == fDebugShown || fDebugTab == NULL)
+		return;
+
+	fDebugShown = visible;
+	if (visible) {
+		fTabView->AddTab(fDebugTab->View(), fDebugTab);
+		fTabView->Select(fTabView->CountTabs() - 1);
+		return;
+	}
+
+	// The Terminal is not selected instead: that would start its shell.
+	const int32 index = fTabView->CountTabs() - 1;
+	if (fTabView->Selection() == index)
+		fTabView->Select(kOutputTab);
+	fTabView->RemoveTab(index);
 }
 
 
@@ -1217,7 +1255,10 @@ DebugAreaView::SetWatches(const std::vector<HiLo::Variable>& watches)
 void
 DebugAreaView::ShowWatches()
 {
-	fTabView->Select(kDebugTab);
+	if (!fDebugShown)
+		return;
+
+	fTabView->Select(fTabView->CountTabs() - 1);
 	fStateTabs->Select(kWatchesTab);
 	fWatchControl->MakeFocus(true);
 }

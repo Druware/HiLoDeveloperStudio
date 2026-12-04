@@ -3770,6 +3770,7 @@ MainWindow::_StartDebugging()
 	}
 
 	fDebugging = true;
+	fDebugArea->SetDebugVisible(true);
 	_UpdateStopButton();
 	fDebugTargetName = target->name.c_str();
 	for (const std::string& setup : HiLo::DebugSession::SetupCommands())
@@ -3962,6 +3963,7 @@ MainWindow::_DebugFinished(int32 exitCode)
 	delete fDebugStopTimer;
 	fDebugStopTimer = NULL;
 	fDebugging = false;
+	fDebugArea->SetDebugVisible(false);
 	_UpdateStopButton();
 	fDebugSession = HiLo::DebugSession();
 	_SetExecutionMarker(NULL, 0);
